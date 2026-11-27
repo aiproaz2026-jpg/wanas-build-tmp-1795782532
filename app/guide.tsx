@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { IText } from "@/components/app-icon";
+import { LanguageList } from "@/components/language-list";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ScreenShell, Avatar } from "@/components/wanas-ui";
@@ -37,6 +38,7 @@ export default function GuideScreen() {
   const [loading, setLoading] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [showMore, setShowMore] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -201,18 +203,15 @@ export default function GuideScreen() {
                 <Text style={styles.rowLabel}>{t("settings.language")}</Text>
               </View>
               <Text style={styles.langHint}>{t("settings.languageHint")}</Text>
-              <View style={styles.langRow}>
-                {UI_LANGS.map((l) => (
-                  <Pressable
-                    key={l.code}
-                    accessibilityRole="button"
-                    onPress={() => void setLang(l.code)}
-                    style={[styles.themeChip, lang === l.code && styles.themeChipActive]}
-                  >
-                    <Text style={[styles.themeChipText, lang === l.code && { color: colors.ink }]}>{l.native}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <Pressable accessibilityRole="button" onPress={() => setLangOpen((v) => !v)} style={styles.langPick}>
+                <Ionicons name={langOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
+                <Text style={styles.langCur}>{UI_LANGS.find((l) => l.code === lang)?.native ?? lang}</Text>
+              </Pressable>
+              {langOpen && (
+                <View style={styles.langBox}>
+                  <LanguageList items={UI_LANGS} selected={lang} uiLang={lang} onSelect={(c) => { void setLang(c).then(() => setLangOpen(false)); }} />
+                </View>
+              )}
             </View>
             <MenuItem icon="person-outline" label="الملف الشخصي" onPress={() => router.push("/(tabs)/profile")} />
             <MenuItem icon="people-outline" label="الأصدقاء" onPress={() => router.push("/friends")} />
@@ -334,6 +333,9 @@ const styles = themedStyles(() =>
     signOutText: { color: colors.red, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     langBlock: { gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 0.5, borderTopColor: colors.border },
     langHint: { color: colors.muted, fontSize: 10.5, textAlign: "right" },
+    langPick: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: colors.surface2, marginTop: 4 },
+    langCur: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 14 },
+    langBox: { height: 380, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden", marginTop: 8 },
     langRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 4 },
   }),
 );
