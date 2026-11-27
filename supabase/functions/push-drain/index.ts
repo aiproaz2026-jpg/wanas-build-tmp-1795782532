@@ -97,8 +97,12 @@ Deno.serve(async (request: Request) => {
     const MSG_KINDS = new Set(["message", "dm", "chat_message", "chat", "voice_message"]);
     for (const r of rows) {
       const n = info.get(r.notification_id);
-      const peerLocked = !!(n?.actor_id && convBy.get(r.user_id)?.[n.actor_id]?.locked);
-      if (peerLocked || (lockBy.has(r.user_id) && MSG_KINDS.has(n?.kind ?? ""))) genericIds.add(r.id);
+      const d = (r.data ?? {}) as { kind?: string; sender_id?: string; squad_id?: string };
+      const peer = n?.actor_id ?? d.sender_id ?? null;
+      const kind = n?.kind ?? d.kind ?? "";
+      const conv = convBy.get(r.user_id) ?? {};
+      const peerLocked = !!((peer && conv[peer]?.locked) || (d.squad_id && conv[d.squad_id]?.locked));
+      if (peerLocked || (lockBy.has(r.user_id) && (MSG_KINDS.has(kind) || kind === "dm" || kind === "group" || kind === "message_request"))) genericIds.add(r.id);
     }
   } catch { /* لو فشل نكمل بالنص الأصلي */ }
 
