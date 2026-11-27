@@ -55,7 +55,9 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 }
 
 export function validateMedia(m: PickedMedia): string | null {
-  if (m.size && m.size > (normalizeMime(m.mime, m.name).startsWith("audio/") && m.kind === "audio" ? 300 * 1024 * 1024 : MAX_BYTES)) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك، فقصّ الفيديو أو قسّمه وجرّب تاني.`;
+  if (m.size && normalizeMime(m.mime, m.name).startsWith("audio/") && m.kind === "audio") {
+    if (m.size > 300 * 1024 * 1024) return "ملف الصوت أكبر من 300 ميجا";
+  } else if (m.size && m.size > MAX_BYTES) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك، فقصّ الفيديو أو قسّمه وجرّب تاني.`;
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }

@@ -867,5 +867,14 @@
 "By network: Wi-Fi = highest quality, mobile data = lightest",
 "Cut-out stamp ✂️ remove background automatically",
 "Cut-out stamp ✓ (tap to restore original)",
-"Wi-Fi = 720p, mobile data = 480p. Images load in full."
+"Wi-Fi = 720p, mobile data = 480p. Images load in full.",
+"Audio was compressed to AAC to fit under 48 MB (slightly lower quality than the original).",
+"The file is too long ({0} min) and can't be compressed under 48 MB at acceptable quality. Trim it or pick a shorter file.",
+"The file is still too large after compression. Trim it or pick a shorter file.",
+"Couldn't compress the audio file. Try another file.",
+"Audio compression isn't available in this version. Pick a file under 48 MB.",
+"Couldn't read the file's duration. Try another file.",
+"Audio file is larger than 300 MB",
+"Large file: compressing on your device before sending… 0%",
+"Large file: compressing on your device before sending… {0}%"
 ]

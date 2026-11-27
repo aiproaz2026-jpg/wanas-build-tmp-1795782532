@@ -867,5 +867,14 @@
 "Selon le réseau : Wi-Fi = qualité max, données mobiles = le plus léger",
 "Sticker détouré ✂️ supprime le fond automatiquement",
 "Sticker détouré ✓ (touchez pour revenir à l'original)",
-"Wi-Fi = 720p, données mobiles = 480p. Les images se chargent en entier."
+"Wi-Fi = 720p, données mobiles = 480p. Les images se chargent en entier.",
+"L'audio a été compressé en AAC pour tenir sous 48 Mo (qualité un peu inférieure à l'original).",
+"Le fichier est trop long ({0} min) et ne peut pas être compressé sous 48 Mo avec une qualité acceptable. Coupez-le ou choisissez un fichier plus court.",
+"Le fichier est encore trop volumineux après compression. Coupez-le ou choisissez un fichier plus court.",
+"Impossible de compresser le fichier audio. Essayez un autre fichier.",
+"La compression audio n'est pas disponible dans cette version. Choisissez un fichier de moins de 48 Mo.",
+"Impossible de lire la durée du fichier. Essayez un autre fichier.",
+"Le fichier audio dépasse 300 Mo",
+"Gros fichier : compression sur votre appareil avant l'envoi… 0%",
+"Gros fichier : compression sur votre appareil avant l'envoi… {0}%"
 ]
