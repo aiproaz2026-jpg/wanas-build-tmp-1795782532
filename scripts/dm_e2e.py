@@ -106,6 +106,14 @@ try:
     A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm2"})
     chk("temp mute expired: push enqueued",(200,None),lambda s,b:pushes()>=1)
     sql(f"delete from public.muted_users where muter_id='{b_id}'; delete from public.push_tokens where token like 'ExponentPushToken[e2e-%'; delete from public.push_dispatch where user_id='{b_id}'")
+    # view-once window
+    req("POST",f"{B}/storage/v1/object/dm-media/{a_id}/once.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300))
+    om=A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"dm-media/{a_id}/once.jpg","viewed_once":True,"view_seconds":10})[1][0]["id"]
+    chk("once: invalid view_seconds rejected",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"x","viewed_once":True,"view_seconds":7}),lambda s,b:s>=400)
+    chk("once: B can sign before open",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s==200)
+    sql(f"update public.direct_messages set viewed_at = now() - interval '5 minutes' where id='{om}'")
+    chk("once: B cannot sign after window",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s>=400)
+    chk("once: sender can still sign",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})

@@ -61,6 +61,7 @@ type DM = {
   disappear_after: string | null;
   unlock_at: string | null;
   viewed_once: boolean;
+  view_seconds?: number | null;
   viewed_at: string | null;
   reaction: string | null;
 };
@@ -112,6 +113,18 @@ export default function ChatScreen() {
   const [showMoreReactions, setShowMoreReactions] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState<DM | null>(null);
   const [onceMessage, setOnceMessage] = useState<DM | null>(null);
+  const [onceLeft, setOnceLeft] = useState(0);
+  useEffect(() => {
+    if (!onceMessage) return;
+    let left = onceMessage.view_seconds ?? 60;
+    setOnceLeft(left);
+    const t = setInterval(() => {
+      left -= 1;
+      setOnceLeft(left);
+      if (left <= 0) { clearInterval(t); setOnceMessage(null); }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [onceMessage]);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
@@ -641,6 +654,7 @@ export default function ChatScreen() {
         media_type: mediaType,
         media_url: mediaUrl,
         viewed_once: payload.onceView ?? false,
+        view_seconds: payload.onceView ? payload.onceSeconds ?? 15 : null,
         disappear_after: payload.disappearAfter ?? null,
         reply_to: replyTo?.id ?? null,
       });
@@ -1097,7 +1111,7 @@ export default function ChatScreen() {
       <Modal visible={!!onceMessage} transparent animationType="fade" onRequestClose={() => setOnceMessage(null)}>
         <View style={styles.onceBackdrop}>
           <View style={styles.onceCard}>
-            <Text style={styles.sheetTitle}>رسالة لمرة واحدة</Text>
+            <Text style={styles.sheetTitle}>رسالة لمرة واحدة · {onceLeft}ث</Text>
             {onceMessage?.media_type?.startsWith("image") && !!mediaUrls[onceMessage.id] && <Image source={{ uri: mediaUrls[onceMessage.id] }} style={styles.onceImage} resizeMode="contain" />}
             {onceMessage?.media_type?.startsWith("video") && <Pressable style={styles.onceOpenVideo} onPress={() => { setPlaying(mediaUrls[onceMessage.id]); setOnceMessage(null); }}><Ionicons name="play-circle" size={32} color={colors.ink} /><Text style={styles.onceOpenVideoText}>شغّل الفيديو</Text></Pressable>}
             {!!onceMessage?.body && onceMessage.media_type !== "audio" && <Text style={styles.onceBody}>{onceMessage.body}</Text>}
