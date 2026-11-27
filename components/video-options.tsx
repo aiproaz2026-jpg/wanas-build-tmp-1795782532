@@ -298,7 +298,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
             { key: "stats", label: "إحصائيات الفيديو", icon: "stats-chart-outline", hint: ins ? `${ins.views} مشاهدة · ${ins.reach} وصول · ${ins.reactions} تفاعل` : undefined, onPress: () => undefined },
             { key: "cover", label: busy === "cover" ? "برفع الغلاف…" : "غيّر غلاف الفيديو", icon: "image-outline", onPress: () => void changeCover() },
             { key: "comm", label: "التعليقات", icon: "chatbubble-outline", hint: commentsOn ? "مفتوحة" : "مقفولة", onPress: () => void toggleComments(!commentsOn), trailing: <Sw value={commentsOn} onChange={(v) => void toggleComments(v)} /> },
-            { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك + شعار ونس + بطاقة نهاية 4 ثواني", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
+            { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك وبطاقة نهاية ونس — مفتوحة افتراضيًا", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
             { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "مين يقدر يعمل ريميكس لفيديوهاتك", onPress: () => router.push("/remix" as never) },
             { key: "all", label: "كل خيارات المنشور", icon: "ellipsis-horizontal-circle-outline", hint: "خصوصية التنزيل · الجمهور · التعليقات · تثبيت · أرشفة · حذف", onPress: () => setPostOpen(true) },
           ],
