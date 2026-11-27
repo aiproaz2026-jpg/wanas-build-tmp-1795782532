@@ -1,0 +1,4 @@
+
+## 2026-11-27 17:12 (v1.0.5 in progress, NOT built/pushed)
+Done+committed locally: profiles trigger/backfill, FKs, RPCs (migrations 0400-0900), catch-all +not-found, /clips route fix, post-delete undo, owner admin+red badge, admin verification tab, 15-colour pickers, verification screen matches brand PDF pages 7-8, first-100 founding badge (yellow, founding_members table, test mailinator/+wanastest excluded), set_my_badge_tone RPC, voice via LiveKit (components/jitsi-room.tsx + voice-token function).
+Pending: headless/emulator test of voice join (headless chrome showed status stuck, not yet debugged), voice story, filters, comment actions, post card redesign (user 17:11), profile ensure safety net, emulator login sweep, bump 1.0.5/7, build, gofile.
