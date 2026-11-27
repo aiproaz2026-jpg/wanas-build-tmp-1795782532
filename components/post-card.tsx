@@ -464,7 +464,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           </Pressable>
         )}
         <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
-          <Ionicons name="bookmark-outline" size={21} color={colors.muted} />
+          <Ionicons name="bookmark-outline" size={24} color={colors.goldText} />
         </Pressable>
       </View>
 
