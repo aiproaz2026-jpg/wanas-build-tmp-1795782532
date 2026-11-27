@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { VoiceNote } from "@/components/voice-note";
 
 type Notification = {
   id: string;
@@ -128,6 +129,7 @@ export default function NotificationsScreen() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [friendState, setFriendState] = useState<Record<string, FriendState>>({});
   const [reacted, setReacted] = useState<Record<string, boolean>>({});
+  const [audioBy, setAudioBy] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -263,6 +265,9 @@ export default function NotificationsScreen() {
         const { data: mine } = await supabase.from("comment_reactions").select("comment_id").eq("user_id", userId).in("comment_id", commentIds);
         const set = new Set((mine ?? []).map((m) => m.comment_id as string));
         setReacted(Object.fromEntries(commentIds.map((c) => [c, set.has(c)])));
+        // تعليقات صوتية: نجيب المسار عشان نشغّلها جوه الإشعار
+        const { data: aud } = await supabase.from("comments").select("id, audio_path").in("id", commentIds).not("audio_path", "is", null);
+        setAudioBy(Object.fromEntries((aud ?? []).map((a) => [a.id as string, a.audio_path as string])));
       }
 
       const { data: token } = await supabase.from("push_tokens").select("quiet_mode").eq("user_id", userId).limit(1).maybeSingle();
@@ -578,6 +583,10 @@ export default function NotificationsScreen() {
             )}
           </View>
         )}
+
+        {(n.kind === "comment" || n.kind === "reply") && typeof n.payload?.comment_id === "string" && audioBy[n.payload.comment_id as string] ? (
+          <VoiceNote path={audioBy[n.payload.comment_id as string]} label="تعليق صوتي" />
+        ) : null}
 
         {(n.kind === "comment" || n.kind === "reply") && (
           <View style={styles.actions}>
