@@ -22,6 +22,7 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "ml": require("./dict/ml.json"),
   "ms": require("./dict/ms.json"),
   "nl": require("./dict/nl.json"),
+  "no": require("./dict/no.json"),
   "pl": require("./dict/pl.json"),
   "pt": require("./dict/pt.json"),
   "ro": require("./dict/ro.json"),
