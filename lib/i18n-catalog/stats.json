@@ -1,4 +1,9 @@
 {
+ "am": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "bn": {
   "done": 2885,
   "total": 2885,
@@ -29,6 +34,11 @@
   "total": 2885,
   "droppedPlaceholder": 0
  },
+ "he": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "hi": {
   "done": 2883,
   "total": 2885,
@@ -49,10 +59,20 @@
   "total": 2885,
   "droppedPlaceholder": 0
  },
+ "kn": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "ko": {
   "done": 2882,
   "total": 2885,
   "droppedPlaceholder": 3
+ },
+ "ml": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
  },
  "ms": {
   "done": 2885,
@@ -79,7 +99,17 @@
   "total": 2885,
   "droppedPlaceholder": 0
  },
+ "th": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "tr": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
+ "uk": {
   "done": 2885,
   "total": 2885,
   "droppedPlaceholder": 0
@@ -88,6 +118,11 @@
   "done": 2884,
   "total": 2885,
   "droppedPlaceholder": 1
+ },
+ "vi": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
  },
  "zh": {
   "done": 2885,
