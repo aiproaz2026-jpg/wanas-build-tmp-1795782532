@@ -15,7 +15,7 @@ import { colors, reactions, type ReactionType } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
 import { playReactionSound } from "@/lib/reactions";
-import { translateText, targetLangLabel } from "@/lib/translate";
+import { translateText } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
 import { FilterLayers } from "@/components/media-filters";
@@ -265,6 +265,17 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
+  async function quickSave() {
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      const { error } = await supabase.from("saves").upsert({ user_id: u.user?.id, post_id: post.id });
+      if (error) throw error;
+      Alert.alert("اتحفظ", "المنشور بقى في المحفوظات بتاعتك.");
+    } catch (e) {
+      Alert.alert("الحفظ فشل", e instanceof Error ? e.message : "جرّب تاني");
+    }
+  }
+
   async function toggleTranslate() {
     if (!post.body) return;
     if (translated) {
@@ -305,7 +316,12 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <Text style={styles.body}>{post.body}</Text>}
         </Pressable>
       )}
-      {!!translated && <Text style={styles.translated}>🌐 {translated}</Text>}
+      {!!translated && (
+        <View style={styles.translatedBox}>
+          <Ionicons name="language-outline" size={14} color={colors.goldText} />
+          <Text style={styles.translated}>{translated}</Text>
+        </View>
+      )}
       {!!post.media_url && (
         <View>
         <PostMedia
@@ -392,33 +408,50 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           delayLongPress={280}
           hitSlop={8}
           style={styles.actionBtn}
+          accessibilityRole="button"
+          accessibilityLabel={mineMeta ? `تفاعلك: ${mineMeta.type}` : "تفاعل"}
           accessibilityHint="اضغط مطولًا لاختيار تفاعل"
         >
-          <Text style={[styles.action, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>
-            {mineMeta ? `${mineMeta.emoji} ${mineMeta.type}` : "🫶 تفاعل"}
-          </Text>
+          {mineMeta ? (
+            <Text style={styles.actionEmoji}>{mineMeta.emoji}</Text>
+          ) : (
+            <Ionicons name="heart-outline" size={22} color={colors.muted} />
+          )}
+          {total > 0 && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} hitSlop={8}>
-          <Text style={styles.action}>💬 {post.comments_count ?? 0}</Text>
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات">
+          <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
+          {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
-        {!!post.body && (
-          <Pressable onPress={toggleTranslate} hitSlop={8}>
-            <Text style={styles.action}>{translating ? "بينقّل…" : translated ? "الأصل" : `🌐 ${targetLangLabel()}`}</Text>
-          </Pressable>
-        )}
-        <Pressable onPress={sharePost} hitSlop={8} accessibilityLabel="مشاركة المنشور">
-          <Text style={styles.action}>↗ شارك</Text>
+        <Pressable onPress={sharePost} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
+          <Ionicons name="paper-plane-outline" size={21} color={colors.muted} />
         </Pressable>
         {hasCard && (
-          <Pressable onPress={exportCard} hitSlop={8} accessibilityLabel="تصدير البطاقة كصورة">
-            <Text style={styles.action}>🖼 صورة</Text>
+          <Pressable onPress={exportCard} hitSlop={8} style={styles.actionBtn} accessibilityLabel="تصدير البطاقة كصورة">
+            <Ionicons name="image-outline" size={21} color={colors.muted} />
           </Pressable>
         )}
         {!!post.media_url && !(post.music?.dl === "me" && meId !== post.author_id) && (
-        <Pressable onPress={downloadMedia} disabled={downloading} hitSlop={8} accessibilityLabel="تنزيل ميديا المنشور">
-          {downloading ? <ActivityIndicator size="small" color={colors.goldText} /> : <Text style={styles.action}>⬇ تنزيل</Text>}
-        </Pressable>
+          <Pressable onPress={downloadMedia} disabled={downloading} hitSlop={8} style={styles.actionBtn} accessibilityLabel="تنزيل ميديا المنشور">
+            {downloading ? <ActivityIndicator size="small" color={colors.goldText} /> : <Ionicons name="download-outline" size={21} color={colors.muted} />}
+          </Pressable>
         )}
+        <View style={{ flex: 1 }} />
+        {!!post.body && (
+          <Pressable onPress={toggleTranslate} hitSlop={8} style={styles.translateChip} accessibilityLabel="ترجمة المنشور">
+            {translating ? (
+              <ActivityIndicator size="small" color={colors.goldText} />
+            ) : (
+              <>
+                <Ionicons name="language-outline" size={14} color={colors.goldText} />
+                <Text style={styles.translateText}>{translated ? "الأصل" : "ترجمة"}</Text>
+              </>
+            )}
+          </Pressable>
+        )}
+        <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
+          <Ionicons name="bookmark-outline" size={21} color={colors.muted} />
+        </Pressable>
       </View>
 
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
@@ -428,25 +461,29 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />
-      <Text style={styles.total}>{total} تفاعل</Text>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: 24, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.border },
+    card: { backgroundColor: colors.surface, borderRadius: 24, padding: 14, gap: 12, borderWidth: 1, borderColor: colors.border, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
     nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
     authorName: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     time: { color: colors.muted, fontSize: 10, textAlign: "right" },
     body: { color: colors.text, fontSize: 16, textAlign: "right", lineHeight: 23 },
-    translated: { color: colors.goldText, fontSize: 13.5, textAlign: "right", lineHeight: 21 },
+    translated: { flex: 1, color: colors.goldText, fontSize: 13.5, textAlign: "right", lineHeight: 21 },
     media: { color: colors.muted, fontSize: 11, textAlign: "right" },
     chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
     chip: { color: colors.text, backgroundColor: colors.surface3, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, fontSize: 11 },
-    actions: { flexDirection: "row-reverse", gap: 14, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10, flexWrap: "wrap" },
-    actionBtn: { minWidth: 60 },
+    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 18, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10 },
+    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 32 },
+    actionEmoji: { fontSize: 21 },
+    actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
+    translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },
+    translateText: { color: colors.goldText, fontSize: 11 },
+    translatedBox: { flexDirection: "row-reverse", gap: 6, alignItems: "flex-start", backgroundColor: colors.surface3, borderRadius: 14, padding: 10 },
     action: { color: colors.muted, fontSize: 12 },
     whoBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
     whoSheet: { maxHeight: "50%", backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },

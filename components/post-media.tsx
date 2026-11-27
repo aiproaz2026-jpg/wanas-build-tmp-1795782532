@@ -180,14 +180,14 @@ export function ImageViewer({
 }
 
 const styles = StyleSheet.create({
-  image: { width: "100%", height: 220, borderRadius: 16, marginTop: 8, backgroundColor: "#111" },
+  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 4, backgroundColor: "#111" },
   viewerBackdrop: { flex: 1, backgroundColor: "#000" },
   viewerBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 10 },
   viewerScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   viewerImage: { width: 360, height: 520 },
   viewerComments: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, margin: 16, backgroundColor: colors.gold, borderRadius: 16, paddingVertical: 12 },
   viewerCommentsText: { color: colors.ink, fontSize: 13.5, fontWeight: "800" },
-  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 16, overflow: "hidden", marginTop: 8, backgroundColor: "#000" },
+  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", marginTop: 4, backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   audioBox: {
     flexDirection: "row-reverse",
