@@ -86,7 +86,7 @@ export function FeelingsSheet({ visible, onClose, onSelect }: { visible: boolean
 
   const row = (f: Feeling) => (
     <Pressable key={f.label} style={styles.row} onPress={() => pick(f)} accessibilityRole="button" accessibilityLabel={f.label}>
-      <AppIcon name={feelingIcon(f.emoji)} size={26} />
+      <AppIcon name={feelingIcon(f.emoji)} size={30} />
       <Text style={styles.label}>{f.label}</Text>
     </Pressable>
   );
