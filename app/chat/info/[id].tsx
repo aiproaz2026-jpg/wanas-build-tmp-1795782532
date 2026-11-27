@@ -1,5 +1,5 @@
 import { createAudioPlayer } from "expo-audio";
-import { SectionTitle } from "@/components/premium-ui";
+import { SectionTitle, DrawnIcon } from "@/components/premium-ui";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -401,7 +401,7 @@ function Row({
 }) {
   return (
     <Pressable style={styles.row} onPress={onPress}>
-      <Ionicons name={icon} size={20} color={danger ? colors.red : colors.text} />
+      <DrawnIcon name={icon} size={20} color={danger ? colors.red : colors.text} />
       <Text style={[styles.rowLabel, danger && { color: colors.red }]}>{label}</Text>
       <Ionicons name="chevron-back" size={16} color={colors.muted} />
     </Pressable>
