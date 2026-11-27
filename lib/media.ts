@@ -24,7 +24,7 @@ export type PickedMedia = {
 };
 
 const MAX_BYTES = 50 * 1024 * 1024; // 50MB per the bucket limit
-const ALLOWED = /^(image\/(jpeg|png|webp|gif|heic|heif)|video\/(mp4|quicktime|webm|3gpp|x-matroska)|audio\/(mpeg|mp4|aac|ogg|wav|webm|flac|amr|3gpp|opus)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)|text\/plain)$/;
+const ALLOWED = /^(image|video|audio|text|font|application)\/[\w.+-]+$/; // أي صيغة ملف (docx, xlsx, pptx, zip, ttf, otf, csv, ...)
 
 /** امتداد الملف -> نوع MIME معياري (الموبايل أحيانًا بيرجّع أنواع غريبة زي audio/m4a أو application/octet-stream). */
 const EXT_MIME: Record<string, string> = {
@@ -34,6 +34,12 @@ const EXT_MIME: Record<string, string> = {
   flac: "audio/flac", amr: "audio/amr", "3ga": "audio/3gpp",
   pdf: "application/pdf", doc: "application/msword",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", txt: "text/plain",
+  xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  odt: "application/vnd.oasis.opendocument.text", ods: "application/vnd.oasis.opendocument.spreadsheet", odp: "application/vnd.oasis.opendocument.presentation",
+  rtf: "application/rtf", csv: "text/csv", json: "application/json", xml: "application/xml", md: "text/markdown", html: "text/html",
+  zip: "application/zip", rar: "application/vnd.rar", "7z": "application/x-7z-compressed", tar: "application/x-tar", gz: "application/gzip",
+  ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2", epub: "application/epub+zip", apk: "application/vnd.android.package-archive",
 };
 const MIME_ALIASES: Record<string, string> = {
   "audio/m4a": "audio/mp4", "audio/x-m4a": "audio/mp4", "audio/mp3": "audio/mpeg", "audio/x-wav": "audio/wav", "audio/wave": "audio/wav",

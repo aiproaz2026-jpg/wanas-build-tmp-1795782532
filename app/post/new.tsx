@@ -169,10 +169,6 @@ export default function NewPostScreen() {
       : kind === "audio" ? await pickAudio()
       : await pickFile();
     if (!picked) return;
-    if (kind === "file" && !/pdf|word|text/.test(picked.mime)) {
-      Alert.alert("نوع الملف مش مدعوم", "الملفات المدعومة: PDF و Word ونصوص. للصوت استخدم «صوت من الجهاز».");
-      return;
-    }
     if (kind === "audio" && !picked.mime.startsWith("audio/")) {
       Alert.alert("مش ملف صوتي", "اختار ملف صوتي (mp3 أو m4a أو wav أو aac).");
       return;
