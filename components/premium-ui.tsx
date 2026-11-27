@@ -29,7 +29,7 @@ const ION_TO_ART: Record<string, string> = {
   "mic-outline": "mic", "sparkles-outline": "sparkle", "musical-notes-outline": "music", "link-outline": "link", "pin-outline": "pushpin",
   "pricetag-outline": "tag", "notifications-off-outline": "mute", "people-circle-outline": "users", "location-outline": "pin",
   "briefcase-outline": "briefcase", "school-outline": "cap", "heart-outline": "heart", "flag-outline": "sign", "ban-outline": "close",
-  "radio-button-on-outline": "record", "lock-closed-outline": "lock",
+  "radio-button-on-outline": "record", "lock-closed-outline": "lock", "mic": "mic", "play-circle-outline": "clapper", "shield-checkmark-outline": "shield", "cloud-download-outline": "doc", "trash-outline": "close", "key-outline": "key", "call-outline": "phone", "volume-high-outline": "speaker", "moon-outline": "moon", "bookmark-outline": "star", "time-outline": "clock", "people-outline": "users", "gift-outline": "gift", "camera-outline": "camera", "chatbubble-ellipses-outline": "chat",
 };
 /** أيقونة مرسومة لو ليها مقابل، وإلا أيقونة النظام. */
 export function DrawnIcon({ name, size = 22, color }: { name: string; size?: number; color?: string }) {

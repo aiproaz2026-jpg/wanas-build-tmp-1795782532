@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { DrawnIcon } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -168,7 +169,7 @@ export default function SafetyScreen() {
 
         <View style={styles.card}>
           <View style={styles.cardHeader}>
-            <Ionicons name="lock-closed-outline" size={16} color={colors.goldText} />
+            <DrawnIcon name="lock-closed-outline" size={16} color={colors.goldText} />
             <Text style={styles.cardTitle}>قفل الحساب</Text>
             <Switch value={accountLocked} onValueChange={(v) => void toggleAccountLock(v)} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} />
           </View>
@@ -179,7 +180,7 @@ export default function SafetyScreen() {
         {reports.map((r) => (
           <View key={r.id} style={styles.card}>
             <View style={styles.cardHeader}>
-              <Ionicons name="flag-outline" size={16} color={colors.goldText} />
+              <DrawnIcon name="flag-outline" size={16} color={colors.goldText} />
               <Text style={styles.cardTitle} numberOfLines={1}>{r.reason || "بلاغ"}</Text>
               <Text style={[styles.status, r.status === "resolved" || r.status === "actioned" ? { color: colors.green } : null]}>
                 {STATUS_LABEL[r.status] ?? r.status}

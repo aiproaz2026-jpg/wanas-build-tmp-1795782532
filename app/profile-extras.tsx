@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, ScrollView, Alert, ActivityIndicator } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -98,7 +99,7 @@ export default function ProfileExtras() {
               <Text style={s.btnTx}>{rec ? "إيقاف وحفظ" : voice ? "سجّل من جديد" : "ابدأ التسجيل"}</Text>
             </Pressable>
             {!!voice && !rec && <Pressable style={s.btn2} onPress={() => { player.seekTo(0); player.play(); }}><Ionicons name="play" size={18} color={colors.text} /></Pressable>}
-            {!!voice && !rec && <Pressable style={s.btn2} onPress={removeVoice}><Ionicons name="trash-outline" size={18} color={colors.red} /></Pressable>}
+            {!!voice && !rec && <Pressable style={s.btn2} onPress={removeVoice}><DrawnIcon name="trash-outline" size={18} color={colors.red} /></Pressable>}
           </View>
         </View>
         <View style={s.card}>

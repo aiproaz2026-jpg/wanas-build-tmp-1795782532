@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { DrawnIcon } from "@/components/premium-ui";
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -108,7 +109,7 @@ export default function StickersScreen() {
           ListEmptyComponent={<Text style={styles.empty}>لسه مفيش ستيكرات — ابدأ بصورة تعجبك.</Text>}
           renderItem={({ item }) => (
             <View style={styles.cell}>
-              {item.url ? <Image source={{ uri: item.url }} style={styles.img} resizeMode="contain" /> : <Ionicons name="image-outline" size={30} color={colors.muted} />}
+              {item.url ? <Image source={{ uri: item.url }} style={styles.img} resizeMode="contain" /> : <DrawnIcon name="image-outline" size={30} color={colors.muted} />}
               {!!item.label && <Text numberOfLines={1} style={styles.cellLabel}>{item.label}</Text>}
               {item.owner_id === uid && (
                 <Pressable style={styles.remove} onPress={() => remove(item.id)} hitSlop={6}>
