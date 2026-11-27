@@ -7,6 +7,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { supabase } from "@/lib/supabase";
 import { hijriDate, formatClock, methodForCountry, prayerTimes, cityTzOffset, type MethodKey } from "@/lib/prayer";
 import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type RamadanCfg } from "@/lib/ramadan";
+import { RamadanTools } from "@/components/ramadan-tools";
 import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
 
 const CATS: { key: Hadith["cat"]; label: string }[] = [
@@ -116,6 +117,9 @@ export function RamadanHome() {
           <View key={r.n} style={[s.pRow, r.cur && s.curRow]}><Text style={s.sCell}>{r.iftar}</Text><Text style={s.sCell}>{r.suhoor}</Text><Text style={s.sCell}>{r.date}</Text><Text style={s.sCellN}>{r.n}</Text></View>
         ))}
       </View>
+
+      <Text style={s.sec}>مسبحة وختمة</Text>
+      <RamadanTools />
 
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
       <Text style={s.note}>أحاديث صحيحة أو حسنة بس من صحيح البخاري ومسلم وأبي داود (بتصحيح الألباني)، متحقق منها في الدرر السنية مع الحكم.</Text>
