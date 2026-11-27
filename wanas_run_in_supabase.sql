@@ -33,7 +33,7 @@ begin
   if j is not null then perform cron.unschedule(j); end if;
   perform cron.schedule('wanas-purge-media', '0 3 * * *', $job$
     select net.http_post(
-      url := 'https://ycqvqcbejzzbxsnkqkxk.supabase.co/functions/v1/purge-media',
+      url := 'https://jsahypfghttityckdkpu.supabase.co/functions/v1/purge-media',
       headers := jsonb_build_object('Content-Type','application/json',
         'x-push-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'wanas_push_drain_secret')),
       body := '{}'::jsonb, timeout_milliseconds := 20000);
