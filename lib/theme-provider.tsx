@@ -31,7 +31,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // على أندرويد Appearance.setColorScheme بيغيّر وضع الواجهة، وتغيير الوضع
     // بيعيد إنشاء الـActivity (التطبيق يطلع تاني). فبنناديها بس لو الوضع مختلف فعلاً.
     try {
-      if (modeRef.current === "system") Appearance.setColorScheme?.(null as never);
+      if (modeRef.current === "system") Appearance.setColorScheme?.("unspecified" as never); // null بيعمل NPE في أندرويد (AppearanceModule non-null)
       else if (Appearance.getColorScheme() !== scheme) Appearance.setColorScheme?.(scheme);
     } catch {
       /* الثيم يفضل شغال للجلسة الحالية */
