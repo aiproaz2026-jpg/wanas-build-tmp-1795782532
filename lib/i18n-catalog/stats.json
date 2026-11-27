@@ -48,5 +48,15 @@
   "done": 250,
   "total": 2495,
   "droppedPlaceholder": 0
+ },
+ "ur": {
+  "done": 2494,
+  "total": 2495,
+  "droppedPlaceholder": 1
+ },
+ "zh": {
+  "done": 2495,
+  "total": 2495,
+  "droppedPlaceholder": 0
  }
 }
