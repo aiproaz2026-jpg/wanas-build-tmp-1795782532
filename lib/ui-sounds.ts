@@ -83,6 +83,12 @@ let quiet = false;
 let settingsLoaded = false;
 
 const players = new Map<UiSoundName, AudioPlayer>();
+let lastAnyAt = 0;
+
+/** آخر لحظة اتشغّل فيها أي صوت — بتستخدمها مكوّنات تانية عشان ما تكررش النغمة. */
+export function lastUiSoundAt() {
+  return lastAnyAt;
+}
 const lastAt = new Map<UiSoundName, number>();
 
 function readSettings() {
@@ -149,6 +155,7 @@ export function playUiSound(name: UiSoundName, options?: { force?: boolean; volu
   const gap = name === "tap" || name === "toggle" ? 40 : 70;
   if (now - (lastAt.get(name) ?? 0) < gap) return;
   lastAt.set(name, now);
+  lastAnyAt = now;
 
   try {
     const p = player(name);

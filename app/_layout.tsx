@@ -4,6 +4,7 @@ import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { IncomingCallListener } from "@/components/incoming-call";
+import { NotificationSoundListener } from "@/components/notification-sound";
 import { CallHost } from "@/components/call-host";
 import { LaunchSplash } from "@/components/launch-splash";
 import { StatusBar } from "expo-status-bar";
@@ -124,6 +125,7 @@ export default function RootLayout() {
               <MfaGate>
               <WellbeingGuard>
                 <IncomingCallListener />
+        <NotificationSoundListener />
                 <CallHost />
                 <LaunchSplash />
                 <Stack screenOptions={{ headerShown: false }}>
