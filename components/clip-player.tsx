@@ -11,6 +11,7 @@ import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
 import { ReactionIcon } from "@/components/reaction-icon";
 import { supabase } from "@/lib/supabase";
+import { RemixSheet } from "@/components/remix-sheet";
 import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
@@ -61,6 +62,7 @@ export function ClipPlayer({
   const [mineR, setMineR] = useState<string | null>(null);
   const liked = mineR !== null;
   const [whoOpen, setWhoOpen] = useState(false);
+  const [remixOpen, setRemixOpen] = useState(false);
   const [rxCount, setRxCount] = useState(0);
   useEffect(() => {
     if (!postId || !visible) return;
@@ -374,7 +376,7 @@ export function ClipPlayer({
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
                   <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
                 </Pressable>
-                <Pressable style={styles.action} onPress={() => setOptsOpen(true)} disabled={!postId} accessibilityLabel="ريميكس (من قايمة الخيارات)">
+                <Pressable style={styles.action} onPress={() => setRemixOpen(true)} disabled={!postId} accessibilityLabel="ريميكس">
                   <Ionicons name="git-compare-outline" size={24} color="#fff" />
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
@@ -420,6 +422,7 @@ export function ClipPlayer({
           )}
         </Pressable>
       </View>
+      {!!postId && <RemixSheet visible={remixOpen} postId={postId} authorName={label} title={label} onClose={() => setRemixOpen(false)} />}
       {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
       <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
