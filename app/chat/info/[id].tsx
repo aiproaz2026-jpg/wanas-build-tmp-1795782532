@@ -1,3 +1,5 @@
+import { RINGTONES } from "@/lib/chat-preferences";
+import { createAudioPlayer } from "expo-audio";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -258,6 +260,12 @@ export default function ChatInfoScreen() {
 
         <Text style={styles.sectionTitle}>المحتوى</Text>
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
+        <Row icon="musical-notes-outline" label={`نغمة الرنين: ${RINGTONES.find((r) => r.key === preferences.ringtone)?.label ?? "نغمة ونس"}`} onPress={() => {
+          const i = RINGTONES.findIndex((r) => r.key === (preferences.ringtone ?? "ring"));
+          const next = RINGTONES[(i + 1) % RINGTONES.length];
+          void patchPref({ ringtone: next.key });
+          try { const pl = createAudioPlayer(next.src); pl.play(); setTimeout(() => { try { pl.remove(); } catch { /* */ } }, 3000); } catch { /* */ }
+        }} />
         <Row icon="pin-outline" label="الرسائل المثبتة" onPress={() => void showPinned()} />
         <Row icon="link-outline" label="الروابط" onPress={() => void openShared("links")} />
         <Row icon="document-text-outline" label="الملفات" onPress={() => void openShared("files")} />
