@@ -19,6 +19,8 @@ import { useUploadStatus } from "@/lib/upload-status";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getContentPref } from "@/lib/content-prefs";
 
 /**
  * الرئيسية — بار علوي (البحث · الأختام · الإشعارات · ☰) · القصص تحت الأزرار ·
@@ -50,6 +52,15 @@ export default function HomeScreen() {
   const [unread, setUnread] = useState(0);
   const [me, setMe] = useState<string | null>(null);
   const firstLoad = useRef(true);
+  const [lastVisit, setLastVisit] = useState<number | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const prev = Number((await AsyncStorage.getItem("wanas:home-last-visit").catch(() => null)) ?? 0);
+      const on = await getContentPref("posts", "catchUp", true);
+      if (prev && on) setLastVisit(prev);
+      await AsyncStorage.setItem("wanas:home-last-visit", String(Date.now())).catch(() => undefined);
+    })();
+  }, []);
   const listRef = useRef<FlatList<unknown>>(null);
   const [subs, setSubs] = useState<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>([]);
 
@@ -279,6 +290,9 @@ export default function HomeScreen() {
         ListEmptyComponent={!loading && !error ? <Text style={styles.empty}>مفيش منشورات لسه — ابدأ أول منشور واجمع الونس.</Text> : null}
         renderItem={({ item, index }) => (
           <>
+            {lastVisit && new Date(item.created_at).getTime() < lastVisit && (index === 0 || new Date(posts[index - 1].created_at).getTime() >= lastVisit) && (
+              <View style={styles.catchUp}><View style={styles.catchLine} /><Text style={styles.catchTx}>وصلت لحد هنا، دي منشورات شفتها قبل كده</Text><View style={styles.catchLine} /></View>
+            )}
             <PostCard post={item} />
             {index === 0 && subs.length > 0 && (
               <View style={styles.subsBlock}>
@@ -332,6 +346,9 @@ function Quick({ label, art, onPress }: { label: string; art: string; onPress: (
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    catchUp: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginVertical: 6 },
+    catchLine: { flex: 1, height: 1, backgroundColor: colors.border },
+    catchTx: { color: colors.muted, fontSize: 11.5 },
     screen: { flex: 1, backgroundColor: colors.background },
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     headerAction: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
