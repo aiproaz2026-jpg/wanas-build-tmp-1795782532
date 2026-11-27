@@ -64,8 +64,17 @@ try:
     chk("A uploads chat image",A.upload("p.jpg","image/jpeg",b"\xff\xd8"+os.urandom(2000)))
     chk("A sends image msg",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"{a_id}/p.jpg","viewed_once":True}))
     chk("A deletes own message hard",A.patch("direct_messages",f"id=eq.{m}",{"deleted_at":"2026-01-02T00:00:00Z"}),lambda s,b:True)
+    # post audience / blocks / reactions
+    pf=A.post("posts",{"author_id":a_id,"body":"aud-friends","audience":"friends"})[1][0]["id"]
+    pp=A.post("posts",{"author_id":a_id,"body":"aud-public","audience":"public"})[1][0]["id"]
+    A.post("post_reactions",{"post_id":pf,"user_id":a_id,"reaction":"like"})
+    chk("audience friends: stranger C cannot see post",C.get("posts",f"select=id&id=eq.{pf}"),lambda s,b:b==[])
+    chk("audience friends: C cannot see reactions",C.get("post_reactions",f"select=post_id&post_id=eq.{pf}"),lambda s,b:b==[])
+    chk("audience friends: author sees it",A.get("posts",f"select=id&id=eq.{pf}"),lambda s,b:len(b)==1)
+    chk("audience public: C sees post",C.get("posts",f"select=id&id=eq.{pp}"),lambda s,b:len(b)==1)
+    sql(f"delete from public.post_reactions where post_id='{pf}'; delete from public.posts where id in ('{pf}','{pp}')")
     # locked account
-    post=A.post("posts",{"author_id":a_id,"body":"locked-test"})[1][0]["id"]
+    post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
     chk("before lock: C sees post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
     chk("A locks account",A.rpc("set_account_locked",{"p_locked":True}))

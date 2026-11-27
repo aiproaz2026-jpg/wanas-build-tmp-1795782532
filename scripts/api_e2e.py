@@ -45,7 +45,7 @@ chk("profile update",A.patch("profiles",f"id=eq.{a_id}",{"bio":"hi","display_nam
 now=datetime.datetime.utcnow()
 for n,m,d in [("image upload","image/jpeg",b"\xff\xd8"+os.urandom(30000)),("video upload","video/mp4",os.urandom(4_000_000)),("audio upload","audio/mp4",os.urandom(30000)),("pdf upload","application/pdf",b"%PDF-1.4\n"+os.urandom(2000))]:
     chk(n,A.upload("f."+m.split('/')[1],m,d))
-p=chk("post text",A.post("posts",{"author_id":a_id,"body":"hello world"}))[0]["id"]
+p=chk("post text",A.post("posts",{"author_id":a_id,"body":"hello world","audience":"public"}))[0]["id"]
 chk("post with audio",A.post("posts",{"author_id":a_id,"body":"x","media_type":"audio","media_url":f"{a_id}/x.m4a","music":{"title":"t"}}))
 chk("post with pdf",A.post("posts",{"author_id":a_id,"body":"x","media_type":"file","media_url":f"{a_id}/x.pdf"}))
 chk("story image",A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":(now+datetime.timedelta(hours=24)).isoformat()+"Z"}))
