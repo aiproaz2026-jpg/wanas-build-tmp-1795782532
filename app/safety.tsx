@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { DrawnIcon } from "@/components/premium-ui";
+import { DrawnIcon, SectionTitle } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -175,7 +175,7 @@ export default function SafetyScreen() {
           </View>
           <Text style={styles.cardMeta}>لما يتفعّل: أي حد مش صديقك ومش متابعة متبادلة بيشوف بس الصورة والاسم واليوزر مع «الحساب مقفول». المنشورات والقصص والتفاصيل ما بتظهرش له، والمنع من السيرفر.</Text>
         </View>
-        <Text style={styles.section}>بلاغاتي ({reports.length})</Text>
+        <SectionTitle icon="sign" title={`بلاغاتي (${reports.length})`} />
         {reports.length === 0 && !loading && <Text style={styles.empty}>مفيش بلاغات. لو حصلت مشكلة ابلّغ من المنشور أو المحادثة.</Text>}
         {reports.map((r) => (
           <View key={r.id} style={styles.card}>
@@ -193,7 +193,7 @@ export default function SafetyScreen() {
           </View>
         ))}
 
-        <Text style={styles.section}>الحسابات المحظورة ({blocked.length})</Text>
+        <SectionTitle icon="close" title={`الحسابات المحظورة (${blocked.length})`} />
         {blocked.length === 0 && !loading && <Text style={styles.empty}>مفيش حد محظور.</Text>}
         {blocked.map((b) => (
           <View key={b.id} style={styles.row}>
@@ -204,7 +204,7 @@ export default function SafetyScreen() {
           </View>
         ))}
 
-        <Text style={styles.section}>المكتمين ({muted.length})</Text>
+        <SectionTitle icon="mute" title={`المكتمين (${muted.length})`} />
         {muted.length === 0 && !loading && <Text style={styles.empty}>مفيش حد مكتوم.</Text>}
         {muted.map((m) => (
           <View key={m.id} style={styles.row}>
