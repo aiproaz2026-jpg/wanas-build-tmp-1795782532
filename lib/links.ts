@@ -1,10 +1,10 @@
 /**
  * روابط ونس:
- * - رابط ويب حقيقي (مجاني) على GitHub Pages (repo wanas-links): صفحة بتقرأ المنشور من
+ * - رابط ويب حقيقي (مجاني) على GitHub Pages (repo aiproaz2026-jpg.github.io، جذر الدومين): صفحة بتقرأ المنشور من
  *   Edge Function `share` (json=1) وبتعرضه بصورته/فيديوه، وفيه زر «افتح في ونس» بينده wanas://post/<id>.
  * - رابط التطبيق المباشر wanas:// (الـscheme الثابت مش المشتق من الـbundle).
  */
-export const WEB_BASE = "https://aiproaz2026-jpg.github.io/wanas-links";
+export const WEB_BASE = "https://aiproaz2026-jpg.github.io";
 
 export function wanasWebLink(path: string): string {
   return `${WEB_BASE}/?p=${encodeURIComponent(path)}`;

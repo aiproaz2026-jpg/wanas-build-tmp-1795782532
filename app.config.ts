@@ -114,6 +114,19 @@ const config: ExpoConfig = {
         ],
         category: ["BROWSABLE", "DEFAULT"],
       },
+      {
+        // Android App Links: روابط https بتاعة المشاركة تفتح التطبيق مباشرة (assetlinks في repo الصفحة)
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          {
+            scheme: "https",
+            host: "aiproaz2026-jpg.github.io",
+            pathPrefix: "/",
+          },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
     ],
   },
   web: {
