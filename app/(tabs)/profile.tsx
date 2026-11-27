@@ -13,6 +13,7 @@ import { PostCard, type FeedPost } from "@/components/post-card";
 import { setUploadStatus, useUploadStatus } from "@/lib/upload-status";
 import { uploadWithProgress } from "@/lib/upload";
 import { getProfile, updateProfile, myEarnings, friendsCount, type PublicProfile, TONES, TONE_LABELS } from "@/lib/social";
+import { BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -230,7 +231,7 @@ export default function ProfileTab() {
         </Pressable>
 
         {/* التوثيق */}
-        <Pressable style={styles.row} onPress={() => setVerifyOpen(true)}>
+        <Pressable style={styles.row} onPress={() => (profile?.is_verified ? router.push("/verification") : setVerifyOpen(true))}>
           <Ionicons name="shield-checkmark-outline" size={20} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>التوثيق وشارات ونس</Text>
@@ -527,13 +528,13 @@ function VerifySheet({ visible, uid, onClose, onSent }: { visible: boolean; uid:
           </View>
           <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 30 }}>
             <Text style={styles.hint}>
-              الشارات الستة (أحمر · برتقالي · أخضر · أزرق · أصفر · بنفسجي) بتتحط بعد مراجعة الطلب فقط — مفيش حد يقدر يزوّرها من التطبيق.
+              شارات ونس الخمستاشر لون بتتحط بعد مراجعة الطلب فقط — مفيش حد يقدر يزوّرها من التطبيق.
             </Text>
             <View style={styles.toneRow}>
-              {TONES.map((t) => (
-                <View key={t} style={{ alignItems: "center", gap: 4 }}>
+              {BADGE_TONES.map((t) => (
+                <View key={t} style={{ alignItems: "center", gap: 4, minWidth: 48 }}>
                   <VerificationBadge tone={t} size={26} />
-                  <Text style={styles.toneText}>{TONE_LABELS[t].split(" · ")[1]}</Text>
+                  <Text style={styles.toneText}>{BADGE_LABELS[t]}</Text>
                 </View>
               ))}
             </View>
@@ -602,7 +603,7 @@ const styles = themedStyles(() =>
     input: { backgroundColor: colors.surface2, borderRadius: 12, borderWidth: 1, borderColor: colors.border, color: colors.text, padding: 12, textAlign: "right", fontSize: 13.5 },
     error: { color: colors.red, fontSize: 12, textAlign: "right" },
     hint: { color: colors.muted, fontSize: 11.5, textAlign: "right", lineHeight: 18 },
-    toneRow: { flexDirection: "row-reverse", justifyContent: "space-between", paddingHorizontal: 6 },
+    toneRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10, justifyContent: "center", paddingHorizontal: 6 },
     toneText: { color: colors.muted, fontSize: 9.5 },
   }),
 );
