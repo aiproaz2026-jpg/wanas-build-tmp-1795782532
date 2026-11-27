@@ -25,7 +25,7 @@ export function HeroTile({ icon, size = 64 }: { icon: string; size?: number }) {
 }
 
 const ION_TO_ART: Record<string, string> = {
-  "image-outline": "image", "images-outline": "image", "videocam-outline": "videocam", "document-outline": "doc", "document-text-outline": "doc",
+  "image-outline": "camera", "images-outline": "camera", "videocam-outline": "videocam", "document-outline": "doc", "document-text-outline": "doc",
   "mic-outline": "mic", "sparkles-outline": "sparkle", "musical-notes-outline": "music", "link-outline": "link", "pin-outline": "pushpin",
   "pricetag-outline": "tag", "notifications-off-outline": "mute", "people-circle-outline": "users", "location-outline": "pin",
   "briefcase-outline": "briefcase", "school-outline": "cap", "heart-outline": "heart", "flag-outline": "sign", "ban-outline": "close",

@@ -110,7 +110,7 @@ function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () =
   if (lazy) {
     return (
       <Pressable onPress={() => setLoadOriginal(true)} style={[styles.image, { alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="حمّل الصورة الأصلية">
-        <AppIcon name="image" size={38} />
+        <AppIcon name="camera" size={38} />
         <Text style={{ color: colors.text, fontSize: 13, fontFamily: "Cairo_700Bold" }}>اضغط لتحميل الصورة الأصلية</Text>
         <Text style={{ color: colors.muted, fontSize: 11 }}>توفير البيانات شغّال</Text>
       </Pressable>

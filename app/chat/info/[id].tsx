@@ -282,7 +282,7 @@ export default function ChatInfoScreen() {
           <Stat label="ملف" value={counts.files} />
         </View>
 
-        <SectionTitle icon="image" title="المحتوى" />
+        <SectionTitle icon="camera" title="المحتوى" />
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
         <Row icon="radio-button-on-outline" label={`حضوري: ${presenceOn ? "شغّال 🟢" : "مقفول"}`} onPress={() => void togglePresence()} />
         <Row icon="musical-notes-outline" label={`نغمة الرنين: ${RINGTONES.find((r) => r.key === preferences.ringtone)?.label ?? "نغمة ونس"}`} onPress={() => {

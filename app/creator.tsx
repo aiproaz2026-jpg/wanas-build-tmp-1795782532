@@ -78,7 +78,7 @@ export default function CreatorScreen() {
             <Card icon="doc" label="منشورات" value={cards.posts} />
             <Card icon="heart" label="تفاعلات" value={cards.reactions} />
             <Card icon="chat" label="تعليقات" value={cards.comments} />
-            <Card icon="image" label="مشاهدات القصص" value={cards.views} />
+            <Card icon="camera" label="مشاهدات القصص" value={cards.views} />
             <Card icon="users" label="متابعين" value={cards.followers} />
             <Card icon="gold_medal" label="أرباح (جنيه)" value={Number(cards.earnings.toFixed(2))} />
           </View>

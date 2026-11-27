@@ -318,7 +318,7 @@ export default function SquadScreen() {
               </Pressable>
             ))}
 
-            <SectionTitle icon="image" title="الألبوم المشترك" />
+            <SectionTitle icon="camera" title="الألبوم المشترك" />
             {album.length === 0 ? (
               <Text style={styles.empty}>لسه مفيش صور أو فيديوهات في ونسة الشلّة.</Text>
             ) : (
