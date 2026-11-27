@@ -244,7 +244,7 @@ export default function GuideScreen() {
           { icon: "💌", label: "بطاقة شكر", sub: "شكر صوتي قصير لصاحب منشور", route: "/thank-card" },
           { icon: "🌿", label: "حدود صحية", sub: "«ارتاح شوية» بلطف", route: "/wellbeing" },
           { icon: "☀️", label: "ونسة الصباح", sub: "سؤال يومي ترد عليه بصوتك", route: "/morning" },
-          { icon: "🎬", label: "اللقطات", sub: "مشغّل الفيديو بالمقاسين", route: "/clips" },
+          { icon: "🎬", label: "اللقطات", sub: "مشغّل الفيديو بالمقاسين", route: "/(tabs)/video" },
         ].map((item) => (
           <Pressable key={item.route} style={styles.extraRow} onPress={() => router.push(item.route as never)}>
             <Text style={styles.extraIcon}>{item.icon}</Text>
