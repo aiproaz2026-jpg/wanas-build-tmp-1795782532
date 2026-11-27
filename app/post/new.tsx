@@ -19,6 +19,7 @@ import { setUploadStatus } from "@/lib/upload-status";
 import * as Notifications from "expo-notifications";
 import { FilterLayers, FilterPicker, type FilterStrength } from "@/components/media-filters";
 import { CardStylePicker, TextCard } from "@/components/text-cards";
+import { TemplateStudio } from "@/components/post-templates";
 import { FeelingsSheet } from "@/components/feelings-sheet";
 import { errorMessage } from "@/lib/errors";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -76,6 +77,7 @@ export default function NewPostScreen() {
   const [music, setMusic] = useState<Track | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [body, setBody] = useState("");
   const [media, setMedia] = useState<PickedMedia | null>(null);
   // جودة الرفع: افتراضيًا ضغط (أخف للشبكات الضعيفة) — الزر بيخلي المنشور ده بأصله.
@@ -345,6 +347,10 @@ export default function NewPostScreen() {
           <View style={styles.extraRow}>
             <Pressable style={styles.extraChip} onPress={() => setTemplatesOpen((v) => !v)}>
               <Ionicons name="albums-outline" size={15} color={colors.goldText} />
+              <Text style={styles.extraText}>أفكار للمنشور</Text>
+            </Pressable>
+            <Pressable style={styles.extraChip} onPress={() => setStudioOpen(true)} accessibilityLabel="قوالب كتابة">
+              <Ionicons name="color-palette-outline" size={15} color={colors.goldText} />
               <Text style={styles.extraText}>قوالب كتابة</Text>
             </Pressable>
             <Pressable style={styles.extraChip} onPress={() => setMusicOpen(true)}>
@@ -360,6 +366,7 @@ export default function NewPostScreen() {
           </View>
           {templatesOpen && (
             <View style={styles.templatesBox}>
+              <Text style={[styles.templateTitle, { width: "100%", fontSize: 13 }]}>أفكار للمنشور</Text>
               {POST_TEMPLATES.map((tp) => (
                 <Pressable
                   key={tp.key}
@@ -378,7 +385,7 @@ export default function NewPostScreen() {
 
           {!media && (
             <View style={{ gap: 10 }}>
-              <CardStylePicker value={cardStyle} onChange={setCardStyle} />
+              <CardStylePicker value={cardStyle} onChange={setCardStyle} onOpenTemplates={() => setStudioOpen(true)} />
               {!!cardStyle && <TextCard text={body} styleKey={cardStyle} compact />}
             </View>
           )}
@@ -544,6 +551,13 @@ export default function NewPostScreen() {
           </View>
         </View>
       </Modal>
+      <TemplateStudio
+        visible={studioOpen}
+        initialText={body}
+        initialGrad={cardStyle}
+        onClose={() => setStudioOpen(false)}
+        onDone={(m, t) => { setMedia(m); setCover(null); setCardStyle(null); setBody((b) => b.trim() || t); setStudioOpen(false); }}
+      />
       <FeelingsSheet visible={feelingsOpen} onClose={() => setFeelingsOpen(false)} onSelect={setFeeling} />
     </ScreenShell>
   );
@@ -580,8 +594,8 @@ const styles = themedStyles(() =>
     authorName: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
     audienceBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 4, alignSelf: "flex-end", borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, marginTop: 4 },
     audienceBtnText: { color: colors.goldText, fontSize: 11 },
-    input: { color: colors.text, fontSize: 17, lineHeight: 26, minHeight: 140, textAlign: "right" },
-    counter: { color: colors.muted, fontSize: 10.5, textAlign: "left" },
+    input: { color: colors.text, fontSize: 17, lineHeight: 26, minHeight: 72, textAlign: "right" },
+    counter: { color: colors.text, opacity: 0.85, fontSize: 12.5, textAlign: "left", fontFamily: "Cairo_700Bold" },
     mediaCard: { borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface2, minHeight: 120, justifyContent: "center" },
     mediaImg: { width: "100%", height: 220 },
     fileRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, padding: 16 },
