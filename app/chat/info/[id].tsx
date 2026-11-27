@@ -122,6 +122,16 @@ export default function ChatInfoScreen() {
     await patchPref(on ? { restricted: true, hideActivity: true, hideTyping: true, readReceipts: false } : { restricted: false, hideActivity: false, hideTyping: false, readReceipts: true });
   }
 
+  async function showPinned() {
+    if (!me) return;
+    const { data } = await supabase.from("direct_messages").select("body, media_type, viewed_once")
+      .eq("pinned", true).is("deleted_at", null)
+      .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
+      .order("pinned_at", { ascending: false }).limit(10);
+    const rows = (data ?? []).filter((r) => !r.viewed_once).map((r) => (r.body ? r.body.slice(0, 80) : r.media_type ? "مرفق" : "—"));
+    Alert.alert("الرسائل المثبتة", rows.length ? rows.map((r, i) => `${i + 1}. ${r}`).join("\n") : "مفيش رسائل مثبتة. اضغط مطولًا على رسالة ← تثبيت.");
+  }
+
   async function openShared(type: "media" | "links" | "files") {
     if (!me) return;
     setSharedType(type);
@@ -248,6 +258,7 @@ export default function ChatInfoScreen() {
 
         <Text style={styles.sectionTitle}>المحتوى</Text>
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
+        <Row icon="pin-outline" label="الرسائل المثبتة" onPress={() => void showPinned()} />
         <Row icon="link-outline" label="الروابط" onPress={() => void openShared("links")} />
         <Row icon="document-text-outline" label="الملفات" onPress={() => void openShared("files")} />
 

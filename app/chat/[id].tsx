@@ -29,7 +29,7 @@ import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
 import { Avatar } from "@/components/wanas-ui";
 import { AttachmentBag, type BagPayload } from "@/components/attachment-bag";
-import { uploadDmMedia, parseMediaRef } from "@/lib/media";
+import { uploadDmMedia, uploadMedia, parseMediaRef } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -671,6 +671,19 @@ export default function ChatScreen() {
     }
   }
 
+  async function stampFromMessage(m: DM) {
+    const uri = mediaUrls[m.id];
+    if (!uri || !me) { setToast("الصورة لسه بتتحمّل، جرّب تاني"); return; }
+    try {
+      const path = await uploadMedia(me, { uri, name: `stamp-${Date.now()}.jpg`, mime: "image/jpeg", kind: "stamp" as never });
+      const { error } = await supabase.from("stamps").insert({ owner_id: me, name: "ختم من ونستك", image_url: path, pack: "mine", is_public: false });
+      if (error) throw error;
+      setToast("اتحفظ في «أختامي» ✓ (غيّر الاسم من صفحة الأختام)");
+    } catch {
+      setToast("تعذّر عمل الختم");
+    }
+  }
+
   async function viewOnce(m: DM) {
     if (!m.viewed_once || m.viewed_at || m.sender_id === me) return;
     const viewedAt = new Date().toISOString();
@@ -1091,6 +1104,9 @@ export default function ChatScreen() {
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
+              {!!selectedMessage?.media_type?.startsWith("image") && !selectedMessage.viewed_once && (
+                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><Text style={styles.actionText}>🏷 اختم الصورة</Text></Pressable>
+              )}
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>
           </Pressable>
