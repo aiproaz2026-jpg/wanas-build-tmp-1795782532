@@ -22,7 +22,7 @@ function TabIcon({ focused, name, activeName, label }: { focused: boolean; name:
   return (
     <View style={[styles.pill, focused && styles.pillActive]}>
       <Ionicons name={focused ? activeName : name} size={26} color={focused ? colors.yellow : colors.muted} />
-      <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1}>
+      <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {label}
       </Text>
     </View>
@@ -92,7 +92,7 @@ export default function TabLayout() {
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
-  pill: { alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, minWidth: 56 },
+  pill: { alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 4, paddingVertical: 5, borderRadius: 16, minWidth: 56, maxWidth: "100%" },
   pillActive: { backgroundColor: colors.goldSoft },
   label: { fontSize: 10, color: colors.muted, fontFamily: "Cairo_600SemiBold" },
   labelActive: { color: colors.goldText },
