@@ -24,8 +24,6 @@ jobs:
     timeout-minutes: 60
     env:
       # اختياري: لو مضفتهمش كـ Secrets بيتاخدوا من app.config.ts
-      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
       NODE_ENV: production
     steps:
       - uses: actions/checkout@v4

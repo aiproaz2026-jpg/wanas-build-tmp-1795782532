@@ -62,17 +62,17 @@ const publicRuntime = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.3",
+  version: "1.0.4",
   // بيانات Supabase العامة (URL + مفتاح anon). المفتاح anon عام بطبيعته وبيتحمي بـ RLS،
   // وضمّه هنا ضروري لأن .env مستثنى من git فبناء EAS ماكانش هيوصله.
   owner: "abdallahzohair1",
   extra: {
     ...publicRuntime,
     eas: { projectId: "9f0f4719-1795-4014-85bb-96b52a634191" },
-    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? "https://jsahypfghttityckdkpu.supabase.co",
-    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU",
+    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || "https://jsahypfghttityckdkpu.supabase.co",
+    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU",
     // Giphy public client key for GIF search in messages and comments.
-    giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY ?? "2FYRGZ6RTUhoQFCT6YSiHcdiuZbU4ZUF",
+    giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY || "2FYRGZ6RTUhoQFCT6YSiHcdiuZbU4ZUF",
   },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
@@ -88,7 +88,7 @@ const config: ExpoConfig = {
       }
   },
   android: {
-    versionCode: 5,
+    versionCode: 6,
     adaptiveIcon: {
       backgroundColor: "#000000",
       foregroundImage: "./assets/images/android-icon-foreground.png",
