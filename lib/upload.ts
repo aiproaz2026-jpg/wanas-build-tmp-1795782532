@@ -53,6 +53,7 @@ export async function uploadWithProgress(
   userId: string,
   rawMedia: PickedMedia,
   onProgress?: Progress,
+  bucket: string = BUCKET,
 ): Promise<string> {
   const media = normalizeMedia(rawMedia);
   const problem = validateMedia(media);
@@ -69,7 +70,7 @@ export async function uploadWithProgress(
   const baseUrl = SUPABASE_URL;
   if (!token) throw new Error("الجلسة انتهت — سجّل دخولك تاني وجرّب");
   if (!baseUrl) throw new Error("إعدادات الاتصال ناقصة (رابط Supabase) — راجع .env أو app.config.ts");
-  const url = `${baseUrl}/storage/v1/object/${BUCKET}/${path}`;
+  const url = `${baseUrl}/storage/v1/object/${bucket}/${path}`;
 
   if (Platform.OS === "web") {
     const blob = await (await fetch(media.uri)).blob();

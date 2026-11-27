@@ -29,7 +29,7 @@ import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
 import { Avatar } from "@/components/wanas-ui";
 import { AttachmentBag, type BagPayload } from "@/components/attachment-bag";
-import { uploadMedia } from "@/lib/media";
+import { uploadDmMedia, parseMediaRef } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -43,6 +43,7 @@ import { VoiceNote } from "@/components/voice-note";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
+import { friendlyDmError } from "@/lib/dm-errors";
 type DM = {
   id: string;
   sender_id: string;
@@ -363,7 +364,7 @@ export default function ChatScreen() {
       }
       if (!me) return;
       setSending(true);
-      const mediaUrl = await uploadMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
+      const mediaUrl = await uploadDmMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
       const { error } = await supabase.from("direct_messages").insert({
         sender_id: me,
         recipient_id: peerId,
@@ -420,7 +421,7 @@ export default function ChatScreen() {
     setSending(false);
     if (error) {
       setDraft(body);
-      setToast(`الرسالة ما اتبعتتش: ${error.message}`);
+      setToast(friendlyDmError(error.message));
     } else {
       playUiSound("send");
       setReplyTo(null);
@@ -440,7 +441,7 @@ export default function ChatScreen() {
       reply_to: replyTo?.id ?? null,
     });
     setSending(false);
-    if (error) setToast(`الـGIF مش اتبعت: ${error.message}`);
+    if (error) setToast(friendlyDmError(error.message, "الـGIF مش اتبعت"));
     else {
       setReplyTo(null);
       void load();
@@ -509,9 +510,9 @@ export default function ChatScreen() {
       return;
     }
     if (m.media_url && !/^https?:\/\//i.test(m.media_url)) {
-      const path = m.media_url.startsWith("chat-media/") ? m.media_url.slice("chat-media/".length) : m.media_url;
-      if (path.startsWith(`${me}/`)) {
-        const { error: storageError } = await supabase.storage.from("chat-media").remove([path]);
+      const ref = parseMediaRef(m.media_url);
+      if (ref.path.startsWith(`${me}/`)) {
+        const { error: storageError } = await supabase.storage.from(ref.bucket).remove([ref.path]);
         if (storageError) setToast("اتحذفت الرسالة للجميع، لكن الملف نفسه محتاج تنظيف من التخزين");
       }
     }
@@ -551,7 +552,8 @@ export default function ChatScreen() {
   async function copyMessage(m: DM) {
     await Clipboard.setStringAsync(m.body ?? "");
     setSelectedMessage(null);
-    setToast("اتنسخت الرسالة");
+    setToast("اتنسخ النص ✓");
+    playUiSound("done");
   }
 
   function showMoreActions(m: DM) {
@@ -583,7 +585,7 @@ export default function ChatScreen() {
       let mediaUrl: string | null = null;
 
       if (payload.media) {
-        mediaUrl = await uploadMedia(me, payload.media);
+        mediaUrl = await uploadDmMedia(me, payload.media);
         const mime = payload.media.mime.toLowerCase();
         mediaType = mime.startsWith("image") ? mime : mime.startsWith("video") ? "video" : mime.startsWith("audio") ? "audio" : payload.kind;
         if (!body) body = payload.media.mime.startsWith("image") ? "صورة" : "مرفق";
@@ -651,8 +653,8 @@ export default function ChatScreen() {
           if (active) setMediaUrls((prev) => ({ ...prev, [m.id]: m.media_url! }));
           continue;
         }
-        const path = m.media_url.startsWith("chat-media/") ? m.media_url.slice("chat-media/".length) : m.media_url;
-        const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(path, 1800);
+        const ref = parseMediaRef(m.media_url);
+        const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, 1800);
         if (error) {
           setToast(`تعذّر فتح المرفق: ${error.message}`);
           continue;
@@ -730,7 +732,7 @@ export default function ChatScreen() {
         </Pressable>
         <Pressable
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
-          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); setSelectedMessage(m); }}
+          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص ✓"); playUiSound("tap"); } setSelectedMessage(m); }}
           delayLongPress={350}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark]}
         >
@@ -1018,7 +1020,7 @@ export default function ChatScreen() {
             <View style={styles.actionRow}>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>
           </Pressable>

@@ -15,11 +15,18 @@ def req(method,url,body=None,headers=None,raw=None):
         try: return e.code,json.loads(t)
         except: return e.code,t
 def sql(q): return req("POST","https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/database/query",{"query":q},{"Authorization":"Bearer "+PAT})[1]
+_SK=[None]
+def _service_key():
+    if _SK[0] is None:
+        s,r=req("GET","https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/api-keys?reveal=true",None,{"Authorization":"Bearer "+PAT})
+        _SK[0]=next(k["api_key"] for k in r if k.get("name")=="service_role" or k.get("id")=="service_role")
+    return _SK[0]
 def newuser(tag):
+    # admin create (email already confirmed) so test runs don't hit the signup email rate limit
     e=f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
-    s,r=req("POST",B+"/auth/v1/signup",{"email":e,"password":"Wanas!Qa2026","data":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":ANON})
-    uid=r["id"] if "id" in r else r["user"]["id"]
-    sql(f"update auth.users set email_confirmed_at=now() where id='{uid}'")
+    k=_service_key()
+    s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":"Wanas!Qa2026","email_confirm":True,"user_metadata":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":k,"authorization":"Bearer "+k})
+    uid=r["id"]
     s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":"Wanas!Qa2026"},{"apikey":ANON})
     return uid,r["access_token"]
 class U:

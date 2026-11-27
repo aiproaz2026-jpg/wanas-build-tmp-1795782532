@@ -44,6 +44,7 @@ export default function MessagesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [whoCan, setWhoCan] = useState<"everyone" | "friends" | "nobody">("everyone");
   const [userId, setUserId] = useState<string | null>(null);
   const [localState, setLocalState] = useState<MessageLocalState | null>(null);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
@@ -312,6 +313,18 @@ export default function MessagesScreen() {
     );
   }
 
+  useEffect(() => {
+    void supabase.rpc("get_message_settings").then(({ data }) => {
+      const w = (data as { who_can_message?: string } | null)?.who_can_message;
+      if (w === "friends" || w === "nobody" || w === "everyone") setWhoCan(w);
+    });
+  }, []);
+  async function saveWhoCan(v: "everyone" | "friends" | "nobody") {
+    const prev = whoCan;
+    setWhoCan(v);
+    const { error: err } = await supabase.rpc("set_message_settings", { p_who: v });
+    if (err) { setWhoCan(prev); Alert.alert("تعذّر الحفظ", err.message); }
+  }
   const global = localState?.global;
   const actionMeta = actionConversation ? localState?.conversations[actionConversation.peer_id] ?? {} : {};
   const menuActions = actionConversation ? [
@@ -348,6 +361,17 @@ export default function MessagesScreen() {
               <GlobalSwitch label="إخفاء حالة النشاط" hint="لكل المحادثات على الجهاز ده" value={global?.hideActivity ?? false} onChange={(v) => void saveGlobal("hideActivity", v)} />
               <GlobalSwitch label="إخفاء الكتابة" hint="لكل المحادثات على الجهاز ده" value={global?.hideTyping ?? false} onChange={(v) => void saveGlobal("hideTyping", v)} />
               <GlobalSwitch label="إشعار القراءة" hint="لو اتقفل، الطرف الآخر هيشوف تم التسليم فقط" value={global?.readReceipts ?? true} onChange={(v) => void saveGlobal("readReceipts", v)} />
+              <View style={{ gap: 8, backgroundColor: colors.surface2, borderRadius: 14, padding: 12 }}>
+                <Text style={{ color: colors.text, fontSize: 14, fontWeight: "700", textAlign: "right" }}>مين يقدر يراسلني</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, textAlign: "right" }}>بيتطبّق من السيرفر: اللي مش مسموح له مش هيقدر يبعتلك. اللي كلمته إنت أولًا يقدر يرد عليك.</Text>
+                <View style={{ flexDirection: "row-reverse", gap: 8 }}>
+                  {([["everyone", "الجميع"], ["friends", "الأصدقاء بس"], ["nobody", "محدش"]] as const).map(([k, l]) => (
+                    <Pressable key={k} onPress={() => void saveWhoCan(k)} style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: whoCan === k ? colors.gold : colors.surface3 }}>
+                      <Text style={{ color: whoCan === k ? "#1a1a1a" : colors.text, fontSize: 13, fontWeight: "700" }}>{l}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
               <Text style={styles.sectionTitle}>عام</Text>
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
