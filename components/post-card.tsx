@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { SeeMoreText } from "@/components/see-more-text";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -314,7 +315,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
 
       {!!post.body && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })}>
-          {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <Text style={styles.body}>{post.body}</Text>}
+          {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <SeeMoreText text={post.body} style={styles.body} />}
         </Pressable>
       )}
       {!!translated && (

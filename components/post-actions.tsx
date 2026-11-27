@@ -1,4 +1,5 @@
 import { wanasWebLink } from "@/lib/links";
+import { copyText } from "@/lib/copy-text";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Modal, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -352,6 +353,7 @@ export function PostActionsSheet({
             <View style={{ gap: 4 }}>
               <Row icon="bookmark-outline" label="حفظ في المحفوظات" onPress={save} busy={busy === "save"} />
               <Row icon="share-social-outline" label="مشاركة داخل ونس" onPress={shareInside} busy={busy === "share"} />
+              {!!post?.body?.trim() && <Row icon="copy-outline" label="نسخ النص" onPress={() => { void copyText(post.body); onClose(); }} />}
               <Row icon="link-outline" label="نسخ/مشاركة الرابط" onPress={shareOutside} />
               {isMine ? (
                 <>

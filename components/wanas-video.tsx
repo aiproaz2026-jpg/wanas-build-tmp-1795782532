@@ -26,12 +26,15 @@ export function WanasVideo({
   label,
   onMore,
   autoPlay = false,
+  autoMuted = false,
 }: {
   url: string;
   postId?: string;
   label?: string;
   onMore?: () => void;
   autoPlay?: boolean;
+  /** تشغيل تلقائي كتم: أول ضغطة بتفتح الصوت. */
+  autoMuted?: boolean;
 }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
@@ -39,7 +42,8 @@ export function WanasVideo({
     p.volume = 1;
   });
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(autoMuted);
+  const [silentAuto, setSilentAuto] = useState(autoMuted);
   const [loop, setLoop] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [pos, setPos] = useState(0);
@@ -51,14 +55,15 @@ export function WanasVideo({
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
-    void SecureStore.getItemAsync(MUTE_KEY).then((v) => {
+    if (autoMuted) { try { player.muted = true; } catch { /* خلص */ } }
+    else void SecureStore.getItemAsync(MUTE_KEY).then((v) => {
       if (v === "1") {
         setMuted(true);
         try { player.muted = true; } catch { /* خلص */ }
       }
     }).catch(() => undefined);
     if (autoPlay) try { player.play(); } catch { /* خلص */ }
-  }, [player, autoPlay]);
+  }, [player, autoPlay, autoMuted]);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -74,6 +79,11 @@ export function WanasVideo({
   }, [player, loop]);
 
   function toggle() {
+    if (silentAuto) {
+      setSilentAuto(false); setMuted(false);
+      try { player.muted = false; player.volume = 1; } catch { /* خلص */ }
+      return;
+    }
     try {
       if (ended) { player.currentTime = 0; player.play(); return; }
       if (player.playing) player.pause(); else player.play();
