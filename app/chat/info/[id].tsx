@@ -1,4 +1,3 @@
-import { RINGTONES } from "@/lib/chat-preferences";
 import { createAudioPlayer } from "expo-audio";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
@@ -13,7 +12,7 @@ import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import { loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
+import { RINGTONES, loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
 type Peer = {
   id: string;
   username: string;
@@ -113,6 +112,17 @@ export default function ChatInfoScreen() {
   }
 
   const [nick, setNick] = useState<string | null>(null);
+  const [presenceOn, setPresenceOn] = useState(true);
+  useEffect(() => {
+    if (!me) return;
+    void loadMessageState(me).then((st) => setPresenceOn(!st.global.hideActivity)).catch(() => undefined);
+  }, [me]);
+  async function togglePresence() {
+    if (!me) return;
+    const next = !presenceOn;
+    setPresenceOn(next);
+    await updateMessageState(me, (cur) => ({ ...cur, global: { ...cur.global, hideActivity: !next } })).catch(() => setPresenceOn(!next));
+  }
 
   async function muteFor(ms: number | null) {
     await toggleMute(true);
@@ -260,6 +270,7 @@ export default function ChatInfoScreen() {
 
         <Text style={styles.sectionTitle}>المحتوى</Text>
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
+        <Row icon="radio-button-on-outline" label={`حضوري: ${presenceOn ? "شغّال 🟢" : "مقفول"}`} onPress={() => void togglePresence()} />
         <Row icon="musical-notes-outline" label={`نغمة الرنين: ${RINGTONES.find((r) => r.key === preferences.ringtone)?.label ?? "نغمة ونس"}`} onPress={() => {
           const i = RINGTONES.findIndex((r) => r.key === (preferences.ringtone ?? "ring"));
           const next = RINGTONES[(i + 1) % RINGTONES.length];
