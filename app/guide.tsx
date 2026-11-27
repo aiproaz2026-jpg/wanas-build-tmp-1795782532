@@ -225,6 +225,7 @@ export default function GuideScreen() {
           <Row icon="flag-outline" label="بلّغ عن مشكلة" onPress={go("/support?mode=bug")} />
           <Row icon="mail-outline" label="تواصل معنا" onPress={go("/support?mode=contact")} />
           <Row icon="document-text-outline" label="الشروط والخصوصية" onPress={go("/legal")} />
+          <Row icon="people-circle-outline" label="قواعد المجتمع" onPress={go("/community-rules")} />
           <Row icon="arrow-up-circle-outline" label="جديد ونس: تحديث البرنامج" onPress={go("/whatsnew")} />
           <Row icon="briefcase-outline" label="لوحة الإشراف" onPress={go("/moderation")} />
         </Group>

@@ -1,8 +1,10 @@
 import { DeviceEventEmitter } from "react-native";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "@/lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Platform, StyleSheet, View, Text } from "react-native";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTab } from "@/components/haptic-tab";
 import { colors } from "@/constants/wanas";
@@ -61,6 +63,17 @@ export default function TabLayout() {
   const { colorScheme } = useThemeContext();
   const { t } = useLang();
   const tabRoute = useMemo(() => tabRouteOptions(t), [t]);
+  const router = useRouter();
+  // أول دخول: خطوة قبول قواعد المجتمع (مرة واحدة).
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
+        if (!(await AsyncStorage.getItem("wanas.rules.accepted.v1")) && !data.session.user.user_metadata?.rules_accepted_at) router.push("/community-rules?first=1");
+      } catch { /* اختياري */ }
+    })();
+  }, [router]);
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
   const tabBarHeight = 68 + bottomPadding;
