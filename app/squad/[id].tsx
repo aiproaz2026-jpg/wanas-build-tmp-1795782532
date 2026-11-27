@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, Modal, Linking } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -317,7 +318,7 @@ export default function SquadScreen() {
               </Pressable>
             ))}
 
-            <Text style={styles.sectionTitle}>الألبوم المشترك</Text>
+            <SectionTitle icon="camera" title="الألبوم المشترك" />
             {album.length === 0 ? (
               <Text style={styles.empty}>لسه مفيش صور أو فيديوهات في ونسة الشلّة.</Text>
             ) : (

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image } from "react-native";
@@ -303,7 +304,7 @@ export default function UserProfileScreen() {
         </View>
 
         {!hidden && <View style={{ padding: 16, gap: 12 }}>
-          <Text style={styles.section}>منشوراته</Text>
+          <SectionTitle icon="pencil" title="منشوراته" />
           {posts.length === 0 && <Text style={styles.empty}>مفيش منشورات ظاهرة.</Text>}
           {posts.map((p) => (
             <PostCard key={p.id} post={p} />

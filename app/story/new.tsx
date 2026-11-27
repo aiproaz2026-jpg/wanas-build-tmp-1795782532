@@ -218,7 +218,7 @@ export default function NewStoryScreen() {
               </View>
             ) : (
               <View style={styles.previewEmpty}>
-                <AppIcon name="image" size={44} />
+                <AppIcon name="camera" size={44} />
                 <Text style={styles.previewText}>اختار صورة أو مقطع</Text>
               </View>
             )}

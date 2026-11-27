@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
 import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
@@ -453,7 +454,7 @@ function Stat({ label, value, onPress }: { label: string; value: number; onPress
 function Detail({ icon, label, value, onPress }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; value?: string | null; onPress: () => void }) {
   return (
     <Pressable style={styles.row} onPress={onPress}>
-      <Ionicons name={icon} size={20} color={colors.text} />
+      <DrawnIcon name={icon} size={20} color={colors.text} />
       <Text style={styles.rowTitle}>{label}</Text>
       <Text style={styles.rowValue}>{value || "عيّن"}</Text>
     </Pressable>

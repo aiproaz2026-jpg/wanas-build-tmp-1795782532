@@ -281,7 +281,7 @@ export default function CapsuleScreen() {
 
             <View style={styles.row}>
               <Pressable style={styles.attachBtn} onPress={async () => setMedia(await pickImage())}>
-                <AppIcon name="image" size={18} />
+                <AppIcon name="camera" size={18} />
                 <Text style={styles.attachText}>صورة</Text>
               </Pressable>
               <Pressable style={styles.attachBtn} onPress={async () => setMedia(await pickVideo())}>

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AppIcon } from "@/components/app-icon";
+import { SectionTitle } from "@/components/premium-ui";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -73,14 +75,14 @@ export default function CreatorScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
           <View style={styles.grid}>
-            <Card icon="document-text-outline" label="منشورات" value={cards.posts} />
-            <Card icon="heart-outline" label="تفاعلات" value={cards.reactions} />
-            <Card icon="chatbubble-outline" label="تعليقات" value={cards.comments} />
-            <Card icon="eye-outline" label="مشاهدات القصص" value={cards.views} />
-            <Card icon="people-outline" label="متابعين" value={cards.followers} />
-            <Card icon="cash-outline" label="أرباح (جنيه)" value={Number(cards.earnings.toFixed(2))} />
+            <Card icon="doc" label="منشورات" value={cards.posts} />
+            <Card icon="heart" label="تفاعلات" value={cards.reactions} />
+            <Card icon="chat" label="تعليقات" value={cards.comments} />
+            <Card icon="camera" label="مشاهدات القصص" value={cards.views} />
+            <Card icon="users" label="متابعين" value={cards.followers} />
+            <Card icon="gold_medal" label="أرباح (جنيه)" value={Number(cards.earnings.toFixed(2))} />
           </View>
-          <Text style={styles.section}>أحدث منشوراتك</Text>
+          <SectionTitle icon="pencil" title="أحدث منشوراتك" />
           {rows.length === 0 && <Text style={styles.empty}>لسه مفيش منشورات — انشر أول حاجة وارجع هنا تشوف الأرقام.</Text>}
           {rows.map((r) => (
             <Pressable key={r.id} style={styles.row} onPress={() => router.push(`/post/${r.id}`)}>
@@ -99,10 +101,10 @@ export default function CreatorScreen() {
   );
 }
 
-function Card({ icon, label, value }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; value: number }) {
+function Card({ icon, label, value }: { icon: string; label: string; value: number }) {
   return (
     <View style={styles.card}>
-      <Ionicons name={icon} size={20} color={colors.goldText} />
+      <AppIcon name={icon} size={30} />
       <Text style={styles.cardValue}>{value}</Text>
       <Text style={styles.cardLabel}>{label}</Text>
     </View>

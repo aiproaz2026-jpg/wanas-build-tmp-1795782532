@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Switch, Modal } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -188,7 +189,7 @@ export default function DialectScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.sectionTitle}>إعداداتك</Text>
+        <SectionTitle icon="gear" title="إعداداتك" />
         <View style={styles.card}>
           <Text style={styles.cardHint}>اللهجة/اللغة اللي تحب تقرا بيها أغلب المحتوى:</Text>
           <Pressable style={styles.pickRow} onPress={() => setPicker("pref")}>

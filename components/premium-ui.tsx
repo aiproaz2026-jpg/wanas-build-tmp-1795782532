@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { AppIcon } from "@/components/app-icon";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -21,6 +22,20 @@ export function HeroTile({ icon, size = 64 }: { icon: string; size?: number }) {
       <AppIcon name={icon} size={size} />
     </View>
   );
+}
+
+const ION_TO_ART: Record<string, string> = {
+  "image-outline": "camera", "images-outline": "camera", "videocam-outline": "videocam", "document-outline": "doc", "document-text-outline": "doc",
+  "mic-outline": "mic", "sparkles-outline": "sparkle", "musical-notes-outline": "music", "link-outline": "link", "pin-outline": "pushpin",
+  "pricetag-outline": "tag", "notifications-off-outline": "mute", "people-circle-outline": "users", "location-outline": "pin",
+  "briefcase-outline": "briefcase", "school-outline": "cap", "heart-outline": "heart", "flag-outline": "sign", "ban-outline": "close",
+  "radio-button-on-outline": "record", "lock-closed-outline": "lock",
+};
+/** أيقونة مرسومة لو ليها مقابل، وإلا أيقونة النظام. */
+export function DrawnIcon({ name, size = 22, color }: { name: string; size?: number; color?: string }) {
+  const art = ION_TO_ART[name];
+  if (art) return <AppIcon name={art} size={Math.round(size * 1.25)} />;
+  return <Ionicons name={name as never} size={size} color={color} />;
 }
 
 /** حالة فاضية: أيقونة مرسومة كبيرة + نص. */

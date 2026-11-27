@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -148,7 +149,7 @@ export default function VerificationScreen() {
             </View>
           </View>
 
-          <Text style={styles.section}>أنواع التوثيق</Text>
+          <SectionTitle icon="shield" title="أنواع التوثيق" />
           <Text style={styles.label}>مجاني لكل المستخدمين · الشكل مطابق للتصميم المعتمد</Text>
           <View style={[styles.card, { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }]}>
             {TYPES.map(([t, name, sub]) => (
@@ -170,7 +171,7 @@ export default function VerificationScreen() {
             <Text style={styles.groupTitle}>اشتراك ونس · افتح الألوان الأساسية الستة</Text>
             <Text style={styles.label}>اطلب الاشتراك وصاحب ونس بيفعّله بعد تأكيد التحويل.</Text>
           </Pressable>}
-          <Text style={styles.section}>ألوان الشارات</Text>
+          <SectionTitle icon="star" title="ألوان الشارات" />
           <Text style={styles.label}>
             {profile?.is_verified ? "اضغط على لون عشان تغيّر لون شارتك." : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
           </Text>
@@ -200,7 +201,7 @@ export default function VerificationScreen() {
             </View>
           )}
 
-          {!profile?.is_verified && <Text style={styles.section}>اطلب التوثيق</Text>}
+          {!profile?.is_verified && <SectionTitle icon="check" title="اطلب التوثيق" />}
           {!profile?.is_verified && (
           <View style={styles.card}>
             <Text style={styles.label}>ليه محتاج التوثيق؟</Text>
@@ -230,7 +231,7 @@ export default function VerificationScreen() {
           </View>
           )}
 
-          <Text style={styles.section}>طلباتي</Text>
+          <SectionTitle icon="doc" title="طلباتي" />
           {requests.length === 0 ? (
             <Text style={styles.empty}>مفيش طلبات لسه.</Text>
           ) : (
