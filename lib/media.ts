@@ -121,35 +121,8 @@ const IMAGE_COMPRESS = 0.8;
  * - لو حصل أي خطأ، الملف الأصلي بيتبعت زي ما هو (ما نمنعش النشر بسبب الضغط).
  */
 export async function compressImage(m: PickedMedia): Promise<PickedMedia> {
-  // اختيار «جودة أصلية» (من الإعدادات أو من زر النشر) بيلغي الضغط تمامًا.
-  if (isFullQuality()) return m;
-  const compressible = /^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(normalizeMime(m.mime, m.name));
-  if (!compressible) return m;
-  try {
-    const dims = await new Promise<{ width: number; height: number } | null>((resolve) => {
-      Image.getSize(
-        m.uri,
-        (width, height) => resolve({ width, height }),
-        () => resolve(null),
-      );
-    });
-    const longest = dims ? Math.max(dims.width, dims.height) : 0;
-    const actions =
-      dims && longest > MAX_IMAGE_DIMENSION
-        ? [{ resize: dims.height >= dims.width ? { height: MAX_IMAGE_DIMENSION } : { width: MAX_IMAGE_DIMENSION } }]
-        : [];
-    const out = await manipulateAsync(m.uri, actions, { compress: IMAGE_COMPRESS, format: SaveFormat.JPEG });
-    let size: number | undefined;
-    try {
-      size = new File(out.uri).size ?? undefined;
-    } catch {
-      size = undefined;
-    }
-    const name = `${m.name.replace(/\.[^./]+$/, "") || "image"}.jpg`;
-    return { ...m, uri: out.uri, name, mime: "image/jpeg", size };
-  } catch {
-    return m;
-  }
+  // قرار المستخدم: ممنوع ضغط أي ميديا. الأصل يتحفظ بجودته الكاملة دايمًا.
+  return m;
 }
 
 /**
