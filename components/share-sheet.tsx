@@ -46,6 +46,11 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (visible) void loadPeople();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  useEffect(() => {
     if (!visible) return;
     setStep("menu");
     setCaption("");
@@ -126,6 +131,9 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
 
   async function openSend() {
     setStep("send");
+    await loadPeople();
+  }
+  async function loadPeople() {
     if (people.length || squads.length) return;
     setLoading(true);
     try {
@@ -194,7 +202,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
   const Tile = ({ icon, label, onPress, badge, tone }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; badge?: string; tone?: "gold" | "plain" }) => (
     <Pressable onPress={onPress} style={styles.tile} accessibilityLabel={label}>
       <View style={[styles.tileIcon, tone === "gold" && { backgroundColor: colors.gold }]}>
-        <Ionicons name={icon} size={22} color={tone === "gold" ? colors.ink : colors.goldText} />
+        <Ionicons name={icon} size={26} color={tone === "gold" ? colors.ink : colors.text} />
       </View>
       <Text style={styles.tileLabel} numberOfLines={2}>{label}</Text>
       {!!badge && <Text style={styles.tileBadge}>{badge}</Text>}
@@ -226,10 +234,24 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
 
           {step === "menu" && (
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+              <Pressable style={styles.searchPill} onPress={() => void openSend()} accessibilityLabel="ابحث عن صديق">
+                <Ionicons name="search" size={20} color={colors.muted} />
+                <Text style={styles.searchPillTx}>ابحث عن صديق</Text>
+              </Pressable>
+              {people.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.contactRow}>
+                  {people.slice(0, 12).map((p) => (
+                    <Pressable key={p.id} onPress={() => { setPicked({ [p.id]: "u" }); setStep("send"); }} style={styles.contact} accessibilityLabel={`ابعت لـ ${p.name}`}>
+                      <View style={styles.contactRing}><Avatar initial={(p.name[0] ?? "و").toUpperCase()} color={colors.surface3} size={54} userId={p.id} /></View>
+                      <Text numberOfLines={1} style={styles.contactName}>{p.name}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
               <View style={styles.tiles}>
-                <Tile icon="person-circle-outline" label="على صفحتي" onPress={() => setStep("repost")} />
-                <Tile icon="add-circle-outline" label="في قصتي" onPress={() => void toStory()} badge={busy === "story" ? "…" : undefined} />
-                <Tile icon="chatbubbles-outline" label="ابعت لصاحب" onPress={() => void openSend()} tone="gold" />
+                <Tile icon="person-circle-outline" label="على صفحتي" onPress={() => setStep("repost")} tone="gold" />
+                <Tile icon="add-circle-outline" label="في قصتي" onPress={() => void toStory()} badge={busy === "story" ? "…" : undefined} tone="gold" />
+                <Tile icon="chatbubbles-outline" label="ابعت لصاحب" onPress={() => void openSend()} />
                 <Tile icon="link-outline" label="انسخ الرابط" onPress={() => void copy()} badge={busy === "copy" ? "…" : undefined} />
                 <Tile icon="share-social-outline" label="خيارات تانية" onPress={() => void systemShare()} />
               </View>
@@ -352,7 +374,13 @@ const styles = themedStyles(() =>
     previewBody: { color: colors.muted, fontSize: 11.5, textAlign: "right", marginTop: 1 },
     tiles: { flexDirection: "row-reverse", gap: 10, paddingVertical: 12, justifyContent: "space-between" },
     tile: { flex: 1, alignItems: "center", gap: 6, minWidth: 60 },
-    tileIcon: { width: 50, height: 50, borderRadius: 17, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    tileIcon: { width: 62, height: 62, borderRadius: 20, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    searchPill: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, borderRadius: 22, paddingHorizontal: 16, height: 50, marginTop: 4 },
+    searchPillTx: { color: colors.muted, fontSize: 15, fontFamily: "Cairo_400Regular" },
+    contactRow: { flexDirection: "row-reverse", gap: 14, paddingVertical: 12, paddingHorizontal: 2 },
+    contact: { alignItems: "center", width: 66, gap: 4 },
+    contactRing: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: colors.surface3 },
+    contactName: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_400Regular" },
     tileLabel: { color: colors.text, fontSize: 11, textAlign: "center", fontFamily: "Cairo_600SemiBold" },
     tileBadge: { color: colors.muted, fontSize: 10 },
     linkRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.background, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
