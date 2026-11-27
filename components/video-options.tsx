@@ -276,53 +276,65 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     </View>
   );
 
-  const shareSection: SheetSection = {
-    key: "share",
-    title: "شارك واحفظ",
+  const playRows: SheetSection = {
+    key: "playrows",
     items: [
-      { key: "share", label: "مشاركة", icon: "share-social-outline", hint: "صفحتي · قصتي · الأصدقاء · برّا ونس", onPress: () => setShareOpen(true) },
-      { key: "copy", label: "انسخ الرابط", icon: "link-outline", hint: link.replace(/^https?:\/\//, ""), onPress: () => void copyToClipboard(link) },
-      { key: "save", label: saved ? "شيله من المحفوظات" : "احفظه في المحفوظات", icon: saved ? "bookmark" : "bookmark-outline", onPress: () => void toggleSave(), busy: busy === "save" },
-      { key: "dl", label: "نزّله على جهازي", icon: "download-outline", hint: !mine && wmOn ? "بيتنزّل بعلامة ونس وبطاقة النهاية" : undefined, onPress: () => void download(), busy: busy === "download" },
+      { key: "pure", label: "عرض من غير كتابة", icon: "play-circle-outline", hint: "يخفّي الأزرار والنصوص", trailing: <Sw value={false} onChange={() => { onClose(); ctl.purity(); }} />, onPress: () => undefined },
+      { key: "autonext", label: "تشغيل التالي تلقائيًا", icon: "play", trailing: <Sw value={ctl.autoNext} onChange={ctl.setAutoNext} />, onPress: () => undefined },
+      { key: "lang", label: "الترجمة والصوت واللغة", icon: "document-text-outline", badge: "جديد", onPress: () => router.push("/settings-media" as never) },
+    ],
+  };
+  const actionsSection: SheetSection = {
+    key: "share",
+    title: "إجراءات",
+    items: [
+      { key: "share", label: "شارك", icon: "send-outline", onPress: () => setShareOpen(true) },
+      { key: "dl", label: "نزّله", icon: "download-outline", hint: mine ? undefined : "لو صاحبه سمح", onPress: () => void download(), busy: busy === "download" },
+      { key: "copy", label: "انسخ الرابط", icon: "link-outline", onPress: () => void copyToClipboard(link) },
+      { key: "save", label: saved ? "شيل اللقطة من المحفوظات" : "احفظ اللقطة", icon: saved ? "bookmark" : "bookmark-outline", onPress: () => void toggleSave(), busy: busy === "save" },
       ...(post?.body ? [{ key: "copytext", label: "انسخ الكلام اللي مكتوب", icon: "copy-outline" as const, onPress: () => void copyToClipboard(post.body) }] : []),
     ],
   };
 
   const sections: SheetSection[] = mine
     ? [
-        shareSection,
+        playRows,
         {
           key: "owner",
-          title: "تحكّم صاحب الفيديو",
+          title: "صاحب الفيديو",
           items: [
-            { key: "stats", label: "إحصائيات الفيديو", icon: "stats-chart-outline", hint: ins ? `${ins.views} مشاهدة · ${ins.reach} وصول · ${ins.reactions} تفاعل` : undefined, onPress: () => undefined },
+            { key: "stats", label: "إحصائيات الفيديو", icon: "stats-chart-outline", hint: ins ? `${ins.views} مشاهدة · ${ins.reach} وصول · ${ins.reactions} تفاعل` : "مشاهدات · وصول · تفاعلات · حفظ", onPress: () => undefined },
             { key: "cover", label: busy === "cover" ? "برفع الغلاف…" : "غيّر غلاف الفيديو", icon: "image-outline", onPress: () => void changeCover() },
+            { key: "dlwho", label: "مين يقدر ينزّله", icon: "people-outline", hint: "الجميع / الأصدقاء / أنا بس", badge: "الجميع", onPress: () => setPostOpen(true) },
             { key: "comm", label: "التعليقات", icon: "chatbubble-outline", hint: commentsOn ? "مفتوحة" : "مقفولة", onPress: () => void toggleComments(!commentsOn), trailing: <Sw value={commentsOn} onChange={(v) => void toggleComments(v)} /> },
             { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك وبطاقة نهاية ونس — مفتوحة افتراضيًا", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
+            { key: "all", label: "تعديل · الجمهور · تثبيت · أرشفة", icon: "document-text-outline", onPress: () => setPostOpen(true) },
             { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "مين يقدر يعمل ريميكس لفيديوهاتك", onPress: () => router.push("/remix" as never) },
-            { key: "all", label: "كل خيارات المنشور", icon: "ellipsis-horizontal-circle-outline", hint: "خصوصية التنزيل · الجمهور · التعليقات · تثبيت · أرشفة · حذف", onPress: () => setPostOpen(true) },
           ],
         },
+        actionsSection,
       ]
     : [
-        shareSection,
+        playRows,
         {
           key: "wanas",
-          title: "ونس",
+          title: "اهتماماتي",
           items: [
+            { key: "interested", label: "يهمني", icon: "heart-outline", hint: "أكتر من ده", onPress: () => void interested() },
+            { key: "notint", label: "مش لي", icon: "close", hint: "أقل من ده", onPress: () => void notInterested() },
+            { key: "why", label: "ليه ظهر لي؟", icon: "search-outline", onPress: () => void why() },
             { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => { onClose(); setTimeout(() => setRemixOpen(true), 250); } },
-            { key: "interested", label: "يهمني (أكتر من ده)", icon: "thumbs-up-outline", onPress: () => void interested() },
-            { key: "why", label: "ليه ظهر لي ده؟", icon: "help-circle-outline", onPress: () => void why() },
-            { key: "notint", label: "مش مهتم بالنوع ده", icon: "thumbs-down-outline", onPress: () => void notInterested() },
-            { key: "hideauthor", label: "ارتاح من صاحب الفيديو", icon: "moon-outline", onPress: () => void hideAuthor() },
-            { key: "tech", label: "حصل خطأ ما (تقرير فني)", icon: "bug-outline", onPress: () => void techReport() },
-            { key: "all", label: "خيارات المنشور (بلاغ وحظر وغيره)", icon: "ellipsis-horizontal-circle-outline", onPress: () => setPostOpen(true) },
           ],
         },
+        actionsSection,
         {
-          key: "focus",
-          title: "التركيز",
-          items: [{ key: "purity", label: "وضع الصفاء (إخفاء الأزرار)", icon: "sparkles-outline", onPress: () => { onClose(); ctl.purity(); } }],
+          key: "safety",
+          title: "الأمان",
+          items: [
+            { key: "hideauthor", label: "ارتاح من صاحب الفيديو", icon: "person-outline", hint: "كتم الحساب", onPress: () => void hideAuthor() },
+            { key: "all", label: "حظر الحساب", icon: "person-outline", danger: true, onPress: () => setPostOpen(true) },
+            { key: "tech", label: "حصل خطأ ما (تقرير فني)", icon: "bug-outline", onPress: () => void techReport() },
+          ],
         },
       ];
 
@@ -333,8 +345,8 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       <ActionSheet
         visible={visible}
         onClose={onClose}
-        title={mine ? "خيارات الفيديو بتاعي" : "خيارات الفيديو"}
-        subtitle={mine ? undefined : post?.profiles?.display_name || handle || undefined}
+        title="خيارات الفيديو"
+        pill={mine ? "فيديوك" : "فيديو غيرك"}
         extra={playback}
         sections={sections}
       />
@@ -356,11 +368,11 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    playBox: { backgroundColor: colors.background, borderRadius: 18, padding: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-    sec: { color: colors.goldText, fontWeight: "800", textAlign: "right", marginBottom: 6, fontSize: 12.5, fontFamily: "Cairo_700Bold" },
+    playBox: { paddingHorizontal: 2 },
+    sec: { color: colors.muted, fontWeight: "800", textAlign: "right", marginBottom: 6, fontSize: 13, fontFamily: "Cairo_700Bold" },
     sub: { color: colors.muted, textAlign: "right", fontSize: 11.5, marginTop: 8, marginBottom: 2 },
     chips: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap", marginTop: 4 },
-    chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7 },
+    chip: { backgroundColor: colors.surface2, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 8 },
     chipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
     chipText: { color: colors.text, fontSize: 12.5, fontFamily: "Cairo_600SemiBold" },
   })

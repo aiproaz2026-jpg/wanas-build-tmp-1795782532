@@ -461,18 +461,14 @@ export function PostActionsSheet({
     <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={value ? colors.ink : colors.text} />
   );
 
-  const shareSection: SheetSection = {
-    key: "share",
-    title: "مشاركة وحفظ",
-    items: [
-      { key: "copy", label: "نسخ الرابط", icon: "link-outline", hint: wanasAppLink(`/post/${post.id}`), onPress: () => void copyLink() },
-      { key: "share", label: "مشاركة", icon: "share-social-outline", hint: "صفحتي · قصتي · الأصدقاء · برّا ونس", onPress: () => setShareOpen(true) },
-      { key: "save", label: "حفظ في المحفوظات", icon: "bookmark-outline", onPress: () => void save(), busy: busy === "save" },
-      ...(post.media_url ? [{ key: "dl", label: "تنزيل على جهازي", icon: "download-outline" as const, onPress: () => void download(), busy: busy === "download" }] : []),
-      ...(post.body?.trim() ? [{ key: "copytext", label: "نسخ النص", icon: "copy-outline" as const, onPress: () => { void copyText(post.body); onClose(); } }] : []),
-      { key: "card", label: "حوّل المنشور لكارت صورة", icon: "image-outline", onPress: () => void makeCard() },
-    ],
+  const I = {
+    save: { key: "save", label: "حفظ في المحفوظات", icon: "bookmark-outline" as const, onPress: () => void save(), busy: busy === "save" },
+    share: { key: "share", label: "مشاركة على صفحتي", icon: "send-outline" as const, onPress: () => setShareOpen(true) },
+    card: { key: "card", label: "حوّل لكارت", icon: "image-outline" as const, onPress: () => void makeCard() },
+    copy: { key: "copy", label: "انسخ الرابط", icon: "link-outline" as const, onPress: () => void copyLink() },
+    copytext: { key: "copytext", label: "انسخ النص", icon: "copy-outline" as const, onPress: () => { void copyText(post.body); onClose(); } },
   };
+  const textItems = post.body?.trim() ? [I.copytext] : [];
 
   const remixItem: SheetItem | null =
     !isMine && post.media_url && (isVideo || (media ?? "").toLowerCase() === "image")
@@ -480,55 +476,60 @@ export function PostActionsSheet({
       : null;
 
   const mineSections: SheetSection[] = [
-    shareSection,
+    { key: "actions", title: "إجراءات", items: [I.save, I.share, I.card, I.copy, ...textItems] },
     {
       key: "control",
-      title: "تحكّم صاحب المنشور",
+      title: "صاحب المنشور",
       items: [
         { key: "edit", label: "تعديل المنشور", icon: "create-outline", onPress: () => setEditing(true) },
         { key: "aud", label: "تغيير الجمهور", icon: "people-outline", onPress: setAudience },
-        { key: "comments", label: "التعليقات", icon: "chatbubbles-outline", hint: allowComments ? "مفتوحة" : "مقفولة", trailing: <Sw value={allowComments} onChange={toggleComments} disabled={busy === "comments"} />, onPress: () => undefined },
-        { key: "pin", label: "تثبيت / إلغاء التثبيت في ملفي", icon: "pin-outline", onPress: () => void togglePin(), busy: busy === "pin" },
-        { key: "hideprofile", label: "إخفاء / إظهار في ملفي", icon: "eye-off-outline", hint: "من غير حذف — المنشور يفضل موجود", onPress: () => void toggleHideOnProfile(), busy: busy === "hideprofile" },
-        { key: "dlpriv", label: "خصوصية التنزيل", icon: "lock-closed-outline", hint: "مين يقدر ينزّل محتواك", onPress: () => setDlOpen(true) },
-        ...(isVideo ? [{ key: "wm", label: "علامة مائية على الفيديو المنزّل", icon: "water-outline" as const, hint: "اسمك وبطاقة نهاية ونس — مفتوحة افتراضيًا", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined }] : []),
-        { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "السماح، الموافقة التلقائية، والطلبات", onPress: () => router.push("/remix" as never) },
+        { key: "dlpriv", label: "خصوصية التنزيل", icon: "download-outline", hint: "حسب النوع: صور · فيديو · ملفات · صوت", onPress: () => setDlOpen(true) },
+        { key: "comments", label: "التعليقات", icon: "chatbubble-outline", hint: allowComments ? "مفتوحة" : "مقفولة", trailing: <Sw value={allowComments} onChange={toggleComments} disabled={busy === "comments"} />, onPress: () => undefined },
+        ...(isVideo || media ? [{ key: "wm", label: "وسم مائي على التنزيل", icon: "bookmark-outline" as const, trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined }] : []),
+        { key: "hideprofile", label: "إخفاء من ملفي", icon: "eye-outline", hint: "من غير حذف", trailing: <Sw value={!!music.hidden_profile} onChange={() => void toggleHideOnProfile()} disabled={busy === "hideprofile"} />, onPress: () => undefined },
+        { key: "pin", label: "تثبيت في ملفي", icon: "pin-outline", onPress: () => void togglePin(), busy: busy === "pin" },
         { key: "stats", label: "إحصائيات المنشور", icon: "stats-chart-outline", onPress: () => void insights() },
-      ],
-    },
-    {
-      key: "danger",
-      title: "إدارة",
-      items: [
+        { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", onPress: () => router.push("/remix" as never) },
         { key: "archive", label: "أرشفة (مش حذف)", icon: "archive-outline", onPress: () => void archive(), busy: busy === "archive" },
-        { key: "delete", label: "حذف المنشور", icon: "trash-outline", danger: true, onPress: remove, busy: busy === "delete" },
+        { key: "delete", label: "حذف المنشور", icon: "close", danger: true, onPress: remove, busy: busy === "delete" },
       ],
     },
   ];
 
   const otherSections: SheetSection[] = [
-    shareSection,
+    {
+      key: "actions",
+      title: "إجراءات",
+      items: [
+        I.save,
+        I.share,
+        { key: "dl", label: "تنزيل", icon: "download-outline", hint: "صور · فيديو · ملف · فويس · صوت + تنزيل الكل", onPress: () => void download(), busy: busy === "download" },
+        I.card,
+        I.copy,
+        ...textItems,
+      ],
+    },
     {
       key: "wanas",
-      title: "ونس",
+      title: "اهتماماتي",
       items: [
         ...(remixItem ? [remixItem] : []),
-        { key: "notint", label: "مش مهتم بالنوع ده", icon: "thumbs-down-outline", onPress: () => setPref("not_interested", "مش هتشوف منشورات زي دي.") },
-        { key: "interested", label: "مهتم — وريني أكتر", icon: "thumbs-up-outline", onPress: () => setPref("interested", "هنعرضلك منشورات زي دي أكتر.") },
-        { key: "mute", label: "كتم المنشور", icon: "volume-mute-outline", onPress: () => setPref("muted", "اتكتم المنشور ده.") },
-        { key: "notify", label: "إشعارات المنشور", icon: "notifications-outline", onPress: () => setPref("notify", "هيجيلك إشعار لما حد يتفاعل على المنشور ده.") },
-        { key: "why", label: "ليه ظهر لي ده؟", icon: "help-circle-outline", onPress: () => void why() },
-        { key: "hide", label: "إخفاء من الموجز", icon: "eye-off-outline", onPress: () => void hide(), busy: busy === "hide" },
+        { key: "interested", label: "مهتم", icon: "heart-outline", onPress: () => setPref("interested", "هنعرضلك منشورات زي دي أكتر.") },
+        { key: "notint", label: "غير مهتم", icon: "close", onPress: () => setPref("not_interested", "مش هتشوف منشورات زي دي.") },
+        { key: "why", label: "ليه ظهر لي ده؟", icon: "search-outline", onPress: () => void why() },
+        { key: "hide", label: "إخفاء المنشور", icon: "eye-outline", onPress: () => void hide(), busy: busy === "hide" },
       ],
     },
     {
       key: "account",
-      title: "الحساب",
+      title: "الأمان والمتابعة",
       items: [
-        { key: "unfollow", label: "إلغاء المتابعة", icon: "person-remove-outline", onPress: () => void unfollowAuthor() },
-        { key: "unfriend", label: "إلغاء الصداقة", icon: "heart-dislike-outline", onPress: () => void unfriendAuthor() },
-        { key: "block", label: "حظر صاحب المنشور", icon: "ban-outline", danger: true, onPress: () => void block(), busy: busy === "block" },
-        { key: "report", label: "بلّغ عن المنشور", icon: "flag-outline", danger: true, onPress: () => setReporting(true) },
+        { key: "mute", label: "كتم المنشور", icon: "volume-high-outline", onPress: () => setPref("muted", "اتكتم المنشور ده.") },
+        { key: "notify", label: "إشعارات المنشور", icon: "notifications-outline", onPress: () => setPref("notify", "هيجيلك إشعار لما حد يتفاعل على المنشور ده.") },
+        { key: "unfollow", label: "إلغاء المتابعة", icon: "person-outline", onPress: () => void unfollowAuthor() },
+        { key: "unfriend", label: "إلغاء الصداقة", icon: "person-outline", onPress: () => void unfriendAuthor() },
+        { key: "report", label: "بلّغ عن المنشور", icon: "ellipsis-horizontal", danger: true, onPress: () => setReporting(true) },
+        { key: "block", label: "حظر صاحب المنشور", icon: "person-outline", danger: true, onPress: () => void block(), busy: busy === "block" },
       ],
     },
   ];
@@ -558,7 +559,7 @@ export function PostActionsSheet({
           visible={visible}
           onClose={onClose}
           title="خيارات المنشور"
-          subtitle={isMine ? "منشورك — تحكّم كامل" : `منشور ${author.name || handle || "مستخدم ونس"}`}
+          pill={isMine ? "منشورك" : "منشور غيرك"}
           sections={isMine ? mineSections : otherSections}
         />
       )}
