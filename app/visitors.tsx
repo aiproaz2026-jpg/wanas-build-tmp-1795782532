@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AppIcon } from "@/components/app-icon";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -67,7 +68,7 @@ export default function VisitorsScreen() {
           ListEmptyComponent={!error ? <Text style={[styles.muted, { textAlign: "center", marginTop: 24 }]}>لسه محدش زار ركنك الأسبوع ده.</Text> : null}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push(`/user/${item.visitor_id}`)}>
-              <Ionicons name="person-circle-outline" size={30} color={colors.goldText} />
+              <AppIcon name="user" size={34} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.profiles?.display_name ?? item.profiles?.username ?? "مستخدم"}</Text>
                 <Text style={styles.muted}>{new Date(item.visited_at).toLocaleString("ar-EG-u-nu-latn")}</Text>

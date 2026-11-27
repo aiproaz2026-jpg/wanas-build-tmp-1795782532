@@ -1,4 +1,5 @@
 import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
+import { AppIcon } from "@/components/app-icon";
 import { IText } from "@/components/app-icon";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, TextInput, Modal } from "react-native";
@@ -829,7 +830,7 @@ export default function NotificationsScreen() {
 
         {!loading && !error && items.filter((i) => !i.hidden_at).length === 0 && (
           <View style={styles.emptyBox}>
-            <Ionicons name="notifications-outline" size={56} color={colors.goldText} />
+            <AppIcon name="bell" size={64} />
             <Text style={[styles.empty, { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold" }]}>لا توجد إشعارات بعد</Text>
             <Text style={styles.empty}>ستظهر هنا طلبات الصداقة والتعليقات</Text>
           </View>
