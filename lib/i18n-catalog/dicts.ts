@@ -1,5 +1,6 @@
 // مولَّد بـscripts/build-i18n-dicts.mjs — لا تعدّله يدويًا
 export const CATALOG: Record<string, Record<string, string>> = {
+  "bn": require("./dict/bn.json"),
   "de": require("./dict/de.json"),
   "en": require("./dict/en.json"),
   "es": require("./dict/es.json"),
@@ -10,6 +11,7 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "it": require("./dict/it.json"),
   "ja": require("./dict/ja.json"),
   "ko": require("./dict/ko.json"),
+  "ms": require("./dict/ms.json"),
   "nl": require("./dict/nl.json"),
   "pl": require("./dict/pl.json"),
   "pt": require("./dict/pt.json"),

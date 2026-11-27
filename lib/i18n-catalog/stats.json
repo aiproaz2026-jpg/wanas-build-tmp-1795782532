@@ -1,4 +1,9 @@
 {
+ "bn": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "de": {
   "done": 2885,
   "total": 2885,
@@ -35,7 +40,7 @@
   "droppedPlaceholder": 0
  },
  "it": {
-  "done": 250,
+  "done": 2885,
   "total": 2885,
   "droppedPlaceholder": 0
  },
@@ -49,8 +54,13 @@
   "total": 2885,
   "droppedPlaceholder": 3
  },
+ "ms": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "nl": {
-  "done": 250,
+  "done": 2885,
   "total": 2885,
   "droppedPlaceholder": 0
  },
