@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, Modal, Linking } from "react-native";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -269,7 +270,7 @@ export default function SquadScreen() {
         ) : (
           <>
             <View style={styles.hero}>
-              <Text style={{ fontSize: 40 }}>{squad.emoji}</Text>
+              <IText style={{ fontSize: 40 }}>{squad.emoji}</IText>
               <Text style={styles.name}>{squad.name}</Text>
               <Text style={styles.meta}>
                 {THEMES.find((t) => t.key === squad.theme)?.label} · {members.length}/{squad.max_members} عضو
@@ -312,7 +313,7 @@ export default function SquadScreen() {
                     {m.role === "owner" ? "مالك الشلّة" : m.role === "admin" ? "مشرف" : "عضو"}
                   </Text>
                 </View>
-                {m.role === "owner" && <Text style={styles.crown}>👑</Text>}
+                {m.role === "owner" && <IText style={styles.crown}>👑</IText>}
               </Pressable>
             ))}
 

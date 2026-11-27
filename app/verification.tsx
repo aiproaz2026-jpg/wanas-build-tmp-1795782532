@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -195,7 +196,7 @@ export default function VerificationScreen() {
           {sent && (
             <View style={styles.success}>
               <Ionicons name="checkmark-circle" size={18} color={colors.green} />
-              <Text style={styles.successText}>وصل طلبك ✅ هيراجعه الفريق وهنبلغك بالقرار.</Text>
+              <IText style={styles.successText}>وصل طلبك ✅ هيراجعه الفريق وهنبلغك بالقرار.</IText>
             </View>
           )}
 

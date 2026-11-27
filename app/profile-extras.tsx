@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, ScrollView, Alert, ActivityIndicator } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
@@ -90,7 +91,7 @@ export default function ProfileExtras() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
-          <Text style={s.h}>🎙️ بصمة صوتي (30 ثانية بحد أقصى)</Text>
+          <IText style={s.h}>🎙️ بصمة صوتي (30 ثانية بحد أقصى)</IText>
           {rec && <Text style={s.sub}>بسجّل… {Math.floor((st.durationMillis ?? 0) / 1000)} ث</Text>}
           <View style={s.row}>
             <Pressable style={s.btn} disabled={busy} onPress={rec ? stop : start}>

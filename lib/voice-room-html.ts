@@ -32,6 +32,8 @@ body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-syste
 #status{text-align:center;color:var(--muted);font-size:13px;padding:10px}
 #stage{display:none;background:#000;position:relative;flex:0 0 46vh;max-height:46vh}
 #stage video{position:static;width:100%;height:100%;border-radius:0;object-fit:contain;background:#000}
+button .ic,.mu .ic{display:inline-flex}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-inline-end:6px}
 #stage span{position:absolute;bottom:8px;inset-inline-start:10px;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:12px;font-size:12px}
 #grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px;align-content:start}
 .p{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
@@ -58,14 +60,16 @@ button:disabled{opacity:.45}
 <div id="status">بنجهّز الغرفة…</div>
 <div id="stage"></div>
 <div id="grid"></div>
-<div id="sheet"><div><h4 id="sh"></h4><button id="a-mute">🔇 اكتم المايك</button><button id="a-pro">🎤 رفع للمسرح</button><button id="a-dem">⬇️ إنزال للمدرّج</button><button id="a-kick" class="leave">🚪 طرد من المجلس</button><button id="a-x">إلغاء</button></div></div>
+<div id="sheet"><div><h4 id="sh"></h4><button id="a-mute"><i class="ic" data-i="micoff"></i>اكتم المايك</button><button id="a-pro"><i class="ic" data-i="up"></i>رفع للمسرح</button><button id="a-dem"><i class="ic" data-i="down"></i>إنزال للمدرّج</button><button id="a-kick" class="leave"><i class="ic" data-i="door"></i>طرد من المجلس</button><button id="a-x">إلغاء</button></div></div>
 <div id="bar">
-<button id="mic" class="on">🎙️ <span>المايك شغّال</span></button>
-<button id="hand">✋ <span>ارفع إيدك</span></button>
+<button id="mic" class="on"><i class="ic" data-i="mic"></i><span>المايك شغّال</span></button>
+<button id="hand"><i class="ic" data-i="hand"></i><span>ارفع إيدك</span></button>
 <button id="leave" class="leave">خروج</button>
 </div>
 <script>
 var CFG=${cfg};
+var IC={mic:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',micoff:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v2a3 3 0 0 0 4.5 2.6M15 9.5V6a3 3 0 0 0-5.7-1.3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 10.6 5M18.5 11.5c0 .8-.1 1.5-.4 2.2M12 18v3M3.5 3.5l17 17"/></svg>',hand:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10V6a1.5 1.5 0 0 1 3 0v6M8 12.5 6.4 10.9a1.5 1.5 0 0 0-2.2 2L8.5 19a5 5 0 0 0 4 2h1.2A4.8 4.8 0 0 0 18.5 16v-4"/></svg>',up:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',down:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',door:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9"/></svg>',live:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>'};function ic(k,sz){return IC[k]}
+document.querySelectorAll('.ic[data-i]').forEach(function(e){e.innerHTML=IC[e.getAttribute('data-i')]});
 function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(m))}catch(e){}}
 function load(src,cb,fail){var s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=fail;document.head.appendChild(s)}
 load(${JSON.stringify(LIVEKIT_CLIENT_SRC)},start,function(){load(${JSON.stringify(LIVEKIT_CLIENT_FALLBACK)},start,function(){fail('مقدرناش نحمّل مكتبة الصوت — اتأكد من النت')})});
@@ -97,7 +101,7 @@ function start(){
     return (canTalk()?room.localParticipant.setMicrophoneEnabled(true):Promise.resolve().then(function(){muted=true;setMic()})).catch(function(e){muted=true;setMic();document.getElementById('status').textContent='المايك مش متاح — اسمح بالميكروفون من الإعدادات'});
   }).then(function(){if(CFG.video)room.localParticipant.setCameraEnabled(true).catch(function(){});render()}).catch(function(e){fail('مقدرناش ندخل الغرفة: '+(e&&e.message||e))});
 }
-function setMic(){var b=document.getElementById('mic');b.disabled=!canTalk();b.className=muted?'off':'on';b.querySelector('span').textContent=!canTalk()?'مستمع':muted?'المايك مقفول':'المايك شغّال';b.firstChild.textContent=muted?'🔇 ':'🎙️ '}
+function setMic(){var b=document.getElementById('mic');b.disabled=!canTalk();b.className=muted?'off':'on';b.querySelector('span').textContent=!canTalk()?'مستمع':muted?'المايك مقفول':'المايك شغّال';b.querySelector('.ic').innerHTML=muted?IC.micoff:IC.mic}
 document.getElementById('mic').onclick=function(){if(!room||!canTalk())return;muted=!muted;beep(muted?SND.off:SND.on);room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});setMic()};
 document.getElementById('hand').onclick=function(){if(!room)return;handUp=!handUp;if(handUp)beep(SND.hand);hands[room.localParticipant.identity]=handUp;this.className=handUp?'on':'';this.querySelector('span').textContent=handUp?'نزّل إيدك':'ارفع إيدك';room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'hand',up:handUp})),{reliable:true});render()};
 document.getElementById('leave').onclick=function(){try{room&&room.disconnect()}catch(e){}post({t:'leave'})};
@@ -111,7 +115,7 @@ function renderStage(all){
   all.forEach(function(p){var pub=p.getTrackPublication&&p.getTrackPublication(L.Track.Source.Camera);if(pub&&pub.track&&!pub.isMuted&&(!best||roleOf(p)==='host'))best={p:p,t:pub.track,sid:pub.trackSid||p.identity}});
   if(!best){st.style.display='none';st.innerHTML='';stageSid=null;return}
   st.style.display='block';
-  if(stageSid!==best.sid){st.innerHTML='';var el=best.t.attach();el.setAttribute('playsinline','');el.muted=best.p===room.localParticipant;st.appendChild(el);var l=document.createElement('span');l.textContent='🔴 '+(best.p.name||best.p.identity||'');st.appendChild(l);stageSid=best.sid}
+  if(stageSid!==best.sid){st.innerHTML='';var el=best.t.attach();el.setAttribute('playsinline','');el.muted=best.p===room.localParticipant;st.appendChild(el);var l=document.createElement('span');l.innerHTML='<b class="livedot"></b>'+((best.p.name||best.p.identity||'').replace(/[<>&]/g,''));st.appendChild(l);stageSid=best.sid}
 }
 function render(){
   if(!room)return;var g=document.getElementById('grid');var all=[room.localParticipant].concat(Array.from(room.remoteParticipants.values()));
@@ -121,8 +125,8 @@ function render(){
     var d=document.createElement('div');var rl=roleOf(p);var tapAdmin=isStaff()&&p!==room.localParticipant&&rl!=='host'&&!(myRole==='moderator'&&rl==='moderator');d.className='p'+(sp[p.identity]?' sp':'')+(tapAdmin?' adm':'');if(tapAdmin)d.onclick=function(){sheetId=p.identity;document.getElementById('sh').textContent=(p.name||p.identity);document.getElementById('a-pro').style.display=rl==='listener'?'':'none';document.getElementById('a-dem').style.display=rl==='listener'?'none':'';document.getElementById('sheet').style.display='flex'};
     var nm=(p.name||p.identity||'؟');var av=document.createElement('div');av.className='av';av.textContent=nm.trim().charAt(0)||'؟';d.appendChild(av);
     var t=document.createElement('div');t.className='nm';t.textContent=(p===room.localParticipant?'أنت · ':'')+nm;d.appendChild(t);var rr=document.createElement('div');rr.className='role';rr.textContent={host:'المضيف',moderator:'مشرف',speaker:'متحدث',listener:'مستمع'}[rl]||'';d.appendChild(rr);
-    if(rl!=='listener'&&!p.isMicrophoneEnabled){var m=document.createElement('div');m.className='mu';m.textContent='🔇';d.appendChild(m)}
-    if(hands[p.identity]){var h=document.createElement('div');h.className='hand';h.textContent='✋';d.appendChild(h)}
+    if(rl!=='listener'&&!p.isMicrophoneEnabled){var m=document.createElement('div');m.className='mu';m.innerHTML=IC.micoff.replace(/20/g,'13');d.appendChild(m)}
+    if(hands[p.identity]){var h=document.createElement('div');h.className='hand';h.innerHTML=IC.hand.replace(/20/g,'22');d.appendChild(h)}
     g.appendChild(d);
   });
   setMic();post({t:'presence',speaking:Object.keys(sp),muted:all.filter(function(p){return roleOf(p)!=='listener'&&!p.isMicrophoneEnabled}).map(function(p){return p.identity})});post({t:'state',connected:true,count:all.length,role:myRole});

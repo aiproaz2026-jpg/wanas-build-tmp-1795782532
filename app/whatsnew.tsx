@@ -153,7 +153,7 @@ export default function WhatsNewScreen() {
         {!!error && <Text style={styles.error}>{error}</Text>}
 
         <Text style={styles.sectionLabel}>إيه الجديد</Text>
-        {(release?.notes ?? ["إصلاح مشاكل وتحسين الرسعة 🐞"]).map((n, i) => (
+        {(release?.notes ?? ["إصلاح مشاكل وتحسين الرسعة"]).map((n, i) => (
           <View key={i} style={styles.noteRow}>
             <Ionicons name="checkmark-circle" size={16} color={colors.goldText} />
             <Text style={styles.noteText}>{n}</Text>

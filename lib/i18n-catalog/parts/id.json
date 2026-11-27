@@ -2930,5 +2930,20 @@
 "⭐ السؤال الحالي": "⭐ Pertanyaan saat ini",
 "🎤 ادعيه للكلام": "🎤 Undang bicara",
 "🔇 اكتمه": "🔇 Bisukan",
-"🔊 فك الكتم": "🔊 Aktifkan suara"
+"🔊 فك الكتم": "🔊 Aktifkan suara",
+"أخرى": "Lainnya",
+"ثقافة": "Budaya",
+"ديني": "Religi",
+"فنون": "Seni",
+"مضحك": "Lucu",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Cari kota atau zona waktu (Kairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Masukkan tanggal dan jam yang valid di masa depan (YYYY-MM-DD dan HH:mm)",
+"جدولة النشر": "Jadwalkan publikasi",
+"رئاسة الشؤون الدينية — تركيا": "Kepresidenan Urusan Agama, Turki",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapura / Malaysia / Indonesia",
+"كل مدن العالم (محتاج نت للبحث):": "Semua kota di dunia (butuh internet untuk mencari):",
+"مفيش نتيجة": "Tidak ada hasil",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Akan terbit pada {0} waktu {1}, dan setiap orang melihatnya dalam waktu setempat mereka.",
+"✓ جهازك": "✓ Perangkatmu"
 }

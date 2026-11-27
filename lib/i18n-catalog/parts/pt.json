@@ -2680,5 +2680,20 @@
 "⭐ السؤال الحالي": "⭐ Pergunta atual",
 "🎤 ادعيه للكلام": "🎤 Convidar para falar",
 "🔇 اكتمه": "🔇 Silenciar",
-"🔊 فك الكتم": "🔊 Ativar o som"
+"🔊 فك الكتم": "🔊 Ativar o som",
+"أخرى": "Outros",
+"ثقافة": "Cultura",
+"ديني": "Religioso",
+"فنون": "Artes",
+"مضحك": "Engraçado",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Busque uma cidade ou fuso horário (Cairo, Tóquio…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Digite uma data e hora válidas no futuro (AAAA-MM-DD e HH:mm)",
+"جدولة النشر": "Agendar publicação",
+"رئاسة الشؤون الدينية — تركيا": "Presidência de Assuntos Religiosos, Turquia",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapura / Malásia / Indonésia",
+"كل مدن العالم (محتاج نت للبحث):": "Todas as cidades do mundo (precisa de internet para buscar):",
+"مفيش نتيجة": "Sem resultados",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Será publicado em {0}, horário de {1}, e cada pessoa verá no seu horário local.",
+"✓ جهازك": "✓ Seu dispositivo"
 }

@@ -2930,5 +2930,20 @@
 "⭐ السؤال الحالي": "⭐ Aktuální otázka",
 "🎤 ادعيه للكلام": "🎤 Pozvat mluvit",
 "🔇 اكتمه": "🔇 Ztlumit",
-"🔊 فك الكتم": "🔊 Zrušit ztlumení"
+"🔊 فك الكتم": "🔊 Zrušit ztlumení",
+"ديني": "Náboženství",
+"مضحك": "Vtipné",
+"ثقافة": "Kultura",
+"فنون": "Umění",
+"أخرى": "Ostatní",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Hledej město nebo časové pásmo (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Zadej platné budoucí datum a čas (YYYY-MM-DD a HH:mm)",
+"جدولة النشر": "Naplánovat zveřejnění",
+"رئاسة الشؤون الدينية — تركيا": "Předsednictvo pro náboženské záležitosti, Turecko",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapur / Malajsie / Indonésie",
+"كل مدن العالم (محتاج نت للبحث):": "Všechna města světa (k hledání je potřeba internet):",
+"مفيش نتيجة": "Žádné výsledky",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Zveřejní se v {0}, čas {1} — a každý to uvidí ve svém místním čase.",
+"✓ جهازك": "✓ Tvoje zařízení"
 }

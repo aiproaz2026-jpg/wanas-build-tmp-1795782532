@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { IText } from "@/components/app-icon";
+import { PrayerIcon } from "@/components/prayer-icon";
+import { searchWorldCities, type WorldCity } from "@/lib/world-cities";
+import { deviceTimezone } from "@/lib/timezones";
 import { cancelPrayerAlerts, schedulePrayerAlerts } from "@/lib/prayer-alerts";
 import { View, Text, StyleSheet, ScrollView, Switch, ActivityIndicator, TextInput, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -20,6 +24,8 @@ import {
   displayClock,
   cityWallClock,
   methodForCountry,
+  methodForCountryCode,
+  zoneOffsetHours,
   nextPrayerRolling,
   prayerTimes,
   type MethodKey,
@@ -62,6 +68,10 @@ const METHOD_BY_ID: Record<number, MethodKey> = {
   2: "isna",
   1: "karachi",
   16: "dubai",
+  9: "kuwait",
+  10: "qatar",
+  11: "singapore",
+  13: "turkey",
 };
 const ID_BY_METHOD: Record<MethodKey, number> = {
   egyptian: 5,
@@ -70,10 +80,15 @@ const ID_BY_METHOD: Record<MethodKey, number> = {
   isna: 2,
   karachi: 1,
   dubai: 16,
+  kuwait: 9,
+  qatar: 10,
+  singapore: 11,
+  turkey: 13,
 };
 
 /** توقيت المدينة بالساعات مقارنةً بـ UTC. */
-function cityOffset(city: string | null, country?: string | null): number {
+function cityOffset(city: string | null, country?: string | null, timezone?: string | null): number {
+  if (timezone && timezone.includes("/")) return zoneOffsetHours(timezone, new Date());
   const found = CITIES.find((c) => c.name === city);
   // بنحسب التوقيت الفعلي (مع الصيفي) من منطقة IANA للبلد، مش رقم ثابت
   const offset = cityTzOffset(country ?? found?.country ?? "", new Date());
@@ -93,6 +108,13 @@ export default function PrayerScreen() {
   const [now, setNow] = useState(new Date());
   const [locating, setLocating] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
+  const [worldResults, setWorldResults] = useState<WorldCity[]>([]);
+  useEffect(() => {
+    const q = cityQuery.trim();
+    if (q.length < 2) { setWorldResults([]); return; }
+    const t = setTimeout(() => { void searchWorldCities(q).then(setWorldResults); }, 400);
+    return () => clearTimeout(t);
+  }, [cityQuery]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -157,7 +179,7 @@ export default function PrayerScreen() {
   };
 
   const times = useMemo(() => {
-    const tz = cityOffset(settings.city, settings.country);
+    const tz = cityOffset(settings.city, settings.country, settings.timezone);
     return prayerTimes(
       now,
       settings.latitude ?? 30.0444,
@@ -179,7 +201,7 @@ export default function PrayerScreen() {
         if (alive) setAlertsCount(0);
         return;
       }
-      const tz = cityOffset(settings.city, settings.country);
+      const tz = cityOffset(settings.city, settings.country, settings.timezone);
       const lat = settings.latitude ?? 30.0444;
       const lng = settings.longitude ?? 31.2357;
       const method = METHOD_BY_ID[settings.method] ?? "egyptian";
@@ -208,7 +230,7 @@ export default function PrayerScreen() {
   ]);
 
   const tomorrowTimes = useMemo(() => {
-    const tz = cityOffset(settings.city, settings.country);
+    const tz = cityOffset(settings.city, settings.country, settings.timezone);
     return prayerTimes(
       new Date(now.getTime() + 24 * 60 * 60 * 1000),
       settings.latitude ?? 30.0444,
@@ -237,6 +259,7 @@ export default function PrayerScreen() {
         longitude: pos.coords.longitude,
         city: "موقعك الحالي",
         country: null,
+        timezone: deviceTimezone(),
       });
     } catch {
       Alert.alert("مش قادر أحدد موقعك", "اختار مدينتك من القائمة وهنحسب المواقيت بدقة.");
@@ -254,7 +277,7 @@ export default function PrayerScreen() {
       <Header title="هدوء الصلاة" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>🕌</Text>
+          <IText style={styles.heroEmoji}>🕌</IText>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>هدوء الصلاة</Text>
             <Text style={styles.heroSub}>
@@ -273,8 +296,8 @@ export default function PrayerScreen() {
           <Text style={styles.clockLabel}>الساعة الآن — {settings.city}</Text>
           <Text style={styles.clockValue}>
             {(() => {
-              const { h, m } = displayClock(now, cityOffset(settings.city, settings.country));
-              const sec = cityWallClock(now, cityOffset(settings.city, settings.country)).getUTCSeconds().toString().padStart(2, "0");
+              const { h, m } = displayClock(now, cityOffset(settings.city, settings.country, settings.timezone));
+              const sec = cityWallClock(now, cityOffset(settings.city, settings.country, settings.timezone)).getUTCSeconds().toString().padStart(2, "0");
               const suffix = h < 12 ? "ص" : "م";
               const h12 = h % 12 === 0 ? 12 : h % 12;
               return `${h12}:${m.toString().padStart(2, "0")}:${sec} ${suffix}`;
@@ -291,10 +314,10 @@ export default function PrayerScreen() {
 
         {quiet.active && (
           <View style={styles.quietBanner}>
-            <Text style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</Text>
+            <IText style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</IText>
             <Text style={styles.quietSub}>
               هدوء صلاة {PRAYERS.find((p) => p.key === quiet.key)?.label} — ينتهي{" "}
-              {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country)) : ""}
+              {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country, settings.timezone)) : ""}
             </Text>
           </View>
         )}
@@ -308,11 +331,11 @@ export default function PrayerScreen() {
               const active = upcoming?.key === p.key;
               return (
                 <View key={p.key} style={[styles.timeRow, active && styles.timeRowActive]}>
-                  <Text style={styles.timeEmoji}>{p.emoji}</Text>
+                  <PrayerIcon name={p.icon} size={20} />
                   <Text style={[styles.timeName, active && { color: colors.goldText }]}>{p.label}</Text>
                   {active && <Text style={styles.nextTag}>الجاية</Text>}
                   <Text style={[styles.timeValue, active && { color: colors.goldText }]}>
-                    {formatClock(times[p.key], cityOffset(settings.city, settings.country))}
+                    {formatClock(times[p.key], cityOffset(settings.city, settings.country, settings.timezone))}
                   </Text>
                 </View>
               );
@@ -362,6 +385,25 @@ export default function PrayerScreen() {
               );
             })}
           </View>
+          {worldResults.length > 0 && (
+            <>
+              <Text style={styles.cardHint}>كل مدن العالم (محتاج نت للبحث):</Text>
+              <View style={styles.cityGrid}>
+                {worldResults.map((c) => (
+                  <Pressable
+                    key={`${c.name}-${c.lat}-${c.lng}`}
+                    style={[styles.cityChip, settings.latitude === c.lat && settings.longitude === c.lng && styles.cityChipActive]}
+                    onPress={() => save({ city: c.name, country: c.country, latitude: c.lat, longitude: c.lng, timezone: c.timezone, method: ID_BY_METHOD[methodForCountryCode(c.countryCode)] })}
+                  >
+                    <Text style={styles.cityChipText}>
+                      {c.name}
+                      <Text style={styles.cityCountry}> · {c.admin ? `${c.admin}، ` : ""}{c.country}</Text>
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
         </View>
 
         <Text style={styles.sectionTitle}>مدة الهدوء</Text>
@@ -391,7 +433,7 @@ export default function PrayerScreen() {
                 thumbColor={settings.prayers[p.key] ? "#111" : "#eee"}
               />
               <Text style={styles.switchLabel}>
-                {p.emoji} {p.label}
+                {p.label}
               </Text>
             </View>
           ))}

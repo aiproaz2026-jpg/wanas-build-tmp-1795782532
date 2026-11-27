@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { Alert, Modal, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets, setAudioModeAsync } from "expo-audio";
@@ -51,7 +52,7 @@ export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visibl
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => void cancel()}>
       <Pressable style={s.back} onPress={() => void cancel()}>
         <Pressable style={s.sheet} onPress={() => undefined}>
-          <Text style={s.title}>تعليق صوتي 🎙</Text>
+          <IText style={s.title}>تعليق صوتي 🎙</IText>
           <Text style={s.time}>{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</Text>
           <View style={s.row}>
             {!rec ? (

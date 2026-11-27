@@ -1,4 +1,5 @@
 import React from "react";
+import { IText } from "@/components/app-icon";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/wanas";
 
@@ -47,7 +48,7 @@ export function StoryOverlayView({ overlays }: { overlays: unknown }) {
         if (o.type === "link") {
           return (
             <Pressable key={o.id} onPress={() => { if (/^https?:\/\//i.test(o.url)) void Linking.openURL(o.url); }} style={[styles.abs, styles.linkChip, { left: `${o.x * 100}%`, top: `${o.y * 100}%` }]} accessibilityRole="link">
-              <Text numberOfLines={1} style={styles.linkText}>🔗 {o.label}</Text>
+              <IText numberOfLines={1} style={styles.linkText}>🔗 {o.label}</IText>
             </Pressable>
           );
         }

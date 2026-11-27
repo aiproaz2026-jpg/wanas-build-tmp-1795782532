@@ -2930,5 +2930,20 @@
 "⭐ السؤال الحالي": "⭐ Câu hỏi hiện tại",
 "🎤 ادعيه للكلام": "🎤 Mời phát biểu",
 "🔇 اكتمه": "🔇 Tắt tiếng",
-"🔊 فك الكتم": "🔊 Bật tiếng"
+"🔊 فك الكتم": "🔊 Bật tiếng",
+"ديني": "Tôn giáo",
+"مضحك": "Hài hước",
+"ثقافة": "Văn hóa",
+"فنون": "Nghệ thuật",
+"أخرى": "Khác",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Tìm thành phố hoặc múi giờ (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Nhập ngày và giờ hợp lệ trong tương lai (YYYY-MM-DD và HH:mm)",
+"جدولة النشر": "Lên lịch đăng",
+"رئاسة الشؤون الدينية — تركيا": "Cơ quan Tôn giáo Thổ Nhĩ Kỳ",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapore / Malaysia / Indonesia",
+"كل مدن العالم (محتاج نت للبحث):": "Tất cả thành phố trên thế giới (cần mạng để tìm):",
+"مفيش نتيجة": "Không có kết quả",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Bài sẽ được đăng lúc {0} theo giờ {1} — và mọi người sẽ thấy theo giờ địa phương của mình.",
+"✓ جهازك": "✓ Thiết bị của bạn"
 }

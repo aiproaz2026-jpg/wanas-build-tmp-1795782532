@@ -39,9 +39,15 @@ s,r=u.post("comments",{"author_id":uid,"post_id":okp,"body":"انت غبي وا�
 chk("mild insult: content kept, report filed, no new strike",s<300 and r[0]["body"]=="انت غبي والله" and sql(f"select count(*) n from public.content_reports where comment_id='{mid}'")[0]["n"]==1 and sql(f"select count(*) n from public.user_strikes where user_id='{uid}'")[0]["n"]==2)
 # restore requires moderator
 s,_=u.rpc("mod_restore",{"p_table":"posts","p_id":pid});chk("normal user cannot restore",s>=400)
-sql(f"select 1")  # restore as admin via service path
-r=sql(f"select public.mod_restore('posts','{pid}')") if False else None
-# restore via direct function under moderator impersonation is covered by manual review; verify stash holds original
-chk("original kept for review",sql(f"select original from private.mod_hits where table_name='posts' and row_id='{pid}'")[0]["original"]=="يا ابن الكلب والله")
+A=U(aid,atok)
+sql(f"insert into public.admins(user_id) values ('{aid}') on conflict do nothing")
+sql(f"delete from public.user_restrictions where user_id='{uid}'")
+s,r=A.rpc("mod_restore",{"p_table":"posts","p_id":pid});chk("moderator restores hidden post",s<300,str(r)[:100])
+chk("post body restored",sql(f"select body from public.posts where id='{pid}'")[0]["body"]=="يا ابن الكلب والله")
+chk("strike revoked on restore",sql(f"select count(*) n from public.user_strikes where source_id='{pid}' and revoked_at is not null")[0]["n"]==1)
+chk("restore did not re-hide or re-report",sql(f"select count(*) n from public.content_reports where post_id='{pid}'")[0]["n"]==1)
+chk("second restore refused",A.rpc("mod_restore",{"p_table":"posts","p_id":pid})[0]>=400)
+s,r=A.rpc("mod_restore",{"p_table":"comments","p_id":cid});chk("moderator restores hidden comment",s<300,str(r)[:100])
+sql(f"delete from public.admins where user_id='{aid}'")
 sql(f"delete from public.content_reports where reported_user_id='{uid}'; delete from public.comments where author_id='{uid}'; delete from public.posts where author_id='{uid}'; delete from private.mod_hits where author_id='{uid}'; delete from public.user_strikes where user_id='{uid}'; delete from public.user_restrictions where user_id='{uid}'")
 bad=[n for n,o in res if not o];print(f"{len(res)-len(bad)}/{len(res)} passed");print("FAILED:",bad);sys.exit(1 if bad else 0)

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, ScrollView, Image } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
@@ -79,7 +80,7 @@ export default function TwoFactorScreen() {
           </View>
         ) : (
           <View style={styles.card}>
-            <Text style={styles.h}>{factorId ? "✅ التحقق بخطوتين مفعّل" : "حماية إضافية لحسابك"}</Text>
+            <IText style={styles.h}>{factorId ? "✅ التحقق بخطوتين مفعّل" : "حماية إضافية لحسابك"}</IText>
             <Text style={styles.sub}>{factorId ? "بنطلب كود من تطبيق المصادقة عند تسجيل الدخول." : "فعّله عشان محدش يدخل حسابك حتى لو عرف كلمة السر."}</Text>
             <Pressable style={[styles.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={factorId ? disable : start}>
               <Text style={styles.btnTx}>{factorId ? "إيقاف التحقق بخطوتين" : "تفعيل"}</Text>

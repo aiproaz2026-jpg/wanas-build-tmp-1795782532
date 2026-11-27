@@ -1,4 +1,5 @@
 import React from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet } from "react-native";
 import { colors } from "@/constants/wanas";
 
@@ -51,9 +52,9 @@ export function AlertSeal({ kind, size = 22 }: { kind: AlertKind; size?: number 
         },
       ]}
     >
-      <Text style={[styles.sealText, { fontSize: kind === "live_council" ? size * 0.34 : size * 0.5 }]}>
+      <IText style={[styles.sealText, { fontSize: kind === "live_council" ? size * 0.34 : size * 0.5 }]}>
         {spec.emoji}
-      </Text>
+      </IText>
     </View>
   );
 }

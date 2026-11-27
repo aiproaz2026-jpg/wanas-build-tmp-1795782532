@@ -2680,5 +2680,20 @@
 "⭐ السؤال الحالي": "⭐ Huidige vraag",
 "🎤 ادعيه للكلام": "🎤 Uitnodigen om te spreken",
 "🔇 اكتمه": "🔇 Dempen",
-"🔊 فك الكتم": "🔊 Dempen opheffen"
+"🔊 فك الكتم": "🔊 Dempen opheffen",
+"أخرى": "Overig",
+"ثقافة": "Cultuur",
+"ديني": "Religieus",
+"فنون": "Kunst",
+"مضحك": "Humor",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Zoek een stad of tijdzone (Caïro, Tokio…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Voer een geldige datum en tijd in de toekomst in (JJJJ-MM-DD en UU:mm)",
+"جدولة النشر": "Publicatie plannen",
+"رئاسة الشؤون الدينية — تركيا": "Presidium voor Religieuze Zaken, Turkije",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapore / Maleisië / Indonesië",
+"كل مدن العالم (محتاج نت للبحث):": "Alle steden ter wereld (internet nodig om te zoeken):",
+"مفيش نتيجة": "Geen resultaten",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Wordt gepubliceerd op {0} tijd van {1}, en iedereen ziet het in zijn eigen lokale tijd.",
+"✓ جهازك": "✓ Jouw apparaat"
 }

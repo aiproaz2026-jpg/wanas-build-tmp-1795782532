@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { IText } from "@/components/app-icon";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
 import { QuietMoon } from "@/components/quiet-moon";
@@ -243,7 +244,7 @@ export default function HomeScreen() {
           <Ionicons name="search" size={26} color={colors.text} />
         </Pressable>
         <Pressable onPress={() => router.push("/stamps")} hitSlop={6} style={styles.headerAction}>
-          <Text style={{ fontSize: 22 }}>🏷</Text>
+          <IText style={{ fontSize: 22 }}>🏷</IText>
         </Pressable>
         <Pressable onPress={() => router.push("/notifications")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="notifications-outline" size={26} color={colors.text} />
