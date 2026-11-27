@@ -3,8 +3,8 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
- * أصوات واجهة ونس — عيلة أصوات واحدة (نغمة دافئة، طابع شرقي خفيف) بتتولّد داخليًا
- * ومش متاخدة من أي مكتبة، فحقوقها للتطبيق نفسه.
+ * أصوات واجهة ونس: تسجيلات حقيقية مجانية للاستخدام التجاري (Mixkit Sound Effects Free License)،
+ * بتتقصّ وبتتدمج وبتتظبط جوه التطبيق (التراخيص في assets/sounds/LICENSES.md).
  *
  * كل زرار في التطبيق بيدّي «تكة» قصيرة (tap)، والأفعال الكبيرة ليها صوتها الخاص:
  * إرسال رسالة، وصول رسالة، شير، تحديث، نجاح، خطأ، تنقّل، إشعار.
@@ -30,7 +30,8 @@ export type UiSoundName =
   | "open"
   | "close"
   | "menu"
-  | "done";
+  | "done"
+  | "publish";
 
 const SOURCES: Record<UiSoundName, number> = {
   tap: require("../assets/sounds/ui/tap.wav"),
@@ -51,6 +52,7 @@ const SOURCES: Record<UiSoundName, number> = {
   close: require("../assets/sounds/ui/close.wav"),
   menu: require("../assets/sounds/ui/menu.wav"),
   done: require("../assets/sounds/ui/done.wav"),
+  publish: require("../assets/sounds/ui/publish.wav"),
 };
 
 /** مستوى كل صوت: التكة اليومية هادية جدًا، والأفعال المهمة أعلى شوية. */
@@ -73,6 +75,7 @@ const VOLUME: Record<UiSoundName, number> = {
   close: 0.32,
   menu: 0.35,
   done: 0.4,
+  publish: 0.5,
 };
 
 const STORAGE_KEY = "wanas:ui-sounds";

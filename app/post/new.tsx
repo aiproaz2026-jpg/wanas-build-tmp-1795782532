@@ -179,6 +179,7 @@ export default function NewPostScreen() {
       Alert.alert("المنشور فاضي", "اكتب حاجة أو ضيف مرفق الأول.");
       return;
     }
+    playUiSound("publish");
     if (!me) {
       Alert.alert("محتاج تسجيل دخول", "سجّل دخولك الأول عشان تنشر.");
       return;
