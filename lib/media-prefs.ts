@@ -9,8 +9,9 @@ export type MediaPrefs = {
   wifiOnly: boolean;
   dataSaver: boolean;
   quality: "original" | "light";
+  feedOrder: "recent" | "suggested";
 };
-export const DEFAULT_PREFS: MediaPrefs = { autoplay: true, wifiOnly: true, dataSaver: false, quality: "original" };
+export const DEFAULT_PREFS: MediaPrefs = { autoplay: true, wifiOnly: true, dataSaver: false, quality: "original", feedOrder: "recent" };
 const KEY = "wanas-media-prefs-v1";
 
 let current: MediaPrefs = DEFAULT_PREFS;

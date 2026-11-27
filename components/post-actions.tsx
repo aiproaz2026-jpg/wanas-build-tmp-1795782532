@@ -1,5 +1,7 @@
 import { wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
+import { ShareCardModal } from "@/components/share-card";
+import { publicMediaUrl } from "@/lib/media";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Modal, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -36,6 +38,13 @@ export function PostActionsSheet({
   onChanged?: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [card, setCard] = useState<{ text: string; handle: string | null; img: string | null } | null>(null);
+  async function makeCard() {
+    if (!post) return;
+    const { data } = await supabase.from("posts").select("media_type, media_url, profiles!posts_author_id_fkey(username)").eq("id", post.id).maybeSingle();
+    const d = data as unknown as { media_type?: string | null; media_url?: string | null; profiles?: { username?: string } | null } | null;
+    setCard({ text: post.body ?? "", handle: d?.profiles?.username ?? null, img: d?.media_type === "image" ? publicMediaUrl(d.media_url) : null });
+  }
   const [allowComments, setAllowComments] = useState(!!post?.allow_comments);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post?.body ?? "");
@@ -329,6 +338,8 @@ export function PostActionsSheet({
   if (!post) return null;
 
   return (
+    <>
+    <ShareCardModal visible={!!card} onClose={() => setCard(null)} text={card?.text} handle={card?.handle} imageUrl={card?.img} />
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
@@ -353,6 +364,7 @@ export function PostActionsSheet({
             <View style={{ gap: 4 }}>
               <Row icon="bookmark-outline" label="حفظ في المحفوظات" onPress={save} busy={busy === "save"} />
               <Row icon="share-social-outline" label="مشاركة داخل ونس" onPress={shareInside} busy={busy === "share"} />
+              <Row icon="image-outline" label="حوّل لكارت" onPress={() => void makeCard()} />
               {!!post?.body?.trim() && <Row icon="copy-outline" label="نسخ النص" onPress={() => { void copyText(post.body); onClose(); }} />}
               <Row icon="link-outline" label="نسخ/مشاركة الرابط" onPress={shareOutside} />
               {isMine ? (
@@ -393,6 +405,7 @@ export function PostActionsSheet({
         </Pressable>
       </Pressable>
     </Modal>
+    </>
   );
 }
 

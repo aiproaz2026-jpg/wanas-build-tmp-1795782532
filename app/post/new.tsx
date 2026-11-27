@@ -21,6 +21,7 @@ import { CardStylePicker, TextCard } from "@/components/text-cards";
 import { TemplateStudio } from "@/components/post-templates";
 import { FeelingsSheet } from "@/components/feelings-sheet";
 import { errorMessage } from "@/lib/errors";
+import { AiCaptionModal } from "@/components/ai-caption";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -77,6 +78,7 @@ export default function NewPostScreen() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [body, setBody] = useState("");
   const [media, setMedia] = useState<PickedMedia | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -353,6 +355,10 @@ export default function NewPostScreen() {
               <Ionicons name="color-palette-outline" size={15} color={colors.goldText} />
               <Text style={styles.extraText}>قوالب كتابة</Text>
             </Pressable>
+            <Pressable style={styles.extraChip} onPress={() => setAiOpen(true)} accessibilityLabel="اكتبلي كابشن">
+              <Ionicons name="sparkles-outline" size={15} color={colors.goldText} />
+              <Text style={styles.extraText}>اكتبلي كابشن</Text>
+            </Pressable>
             <Pressable style={styles.extraChip} onPress={() => setMusicOpen(true)}>
               <Ionicons name="musical-notes-outline" size={15} color={colors.goldText} />
               <Text style={styles.extraText}>{music ? music.title.slice(0, 16) : "موسيقى للمنشور"}</Text>
@@ -528,6 +534,7 @@ export default function NewPostScreen() {
           </View>
         </View>
       </Modal>
+      <AiCaptionModal visible={aiOpen} seed={body} onClose={() => setAiOpen(false)} onPick={(t) => setBody(t)} />
       <TemplateStudio
         visible={studioOpen}
         initialText={body}

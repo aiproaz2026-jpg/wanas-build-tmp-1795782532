@@ -132,5 +132,8 @@ sql(f"insert into public.posts(author_id,body,created_at) values ('{a_id}','otd 
 chk("on_this_day returns last year's post",A.rpc("on_this_day",{"p_limit":20}),lambda s,b:s==200 and any(x["body"]=="otd old" and x["years_ago"]==1 for x in b))
 chk("turn off on_this_day",A.rpc("set_on_this_day",{"p_enabled":False}),lambda s,b:s in (200,204))
 chk("on_this_day empty when off",A.rpc("on_this_day",{"p_limit":20}),lambda s,b:s==200 and len(b)==0)
+chk("weekly recap",A.rpc("weekly_recap",{}),lambda s,b:s==200 and b["enabled"] and b["posts"]>=1)
+chk("weekly recap off",(A.rpc("set_weekly_recap",{"p_enabled":False}),A.rpc("weekly_recap",{}))[1],lambda s,b:s==200 and b["enabled"] is False)
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)
+
