@@ -11,6 +11,7 @@ import { copyText as copyToClipboard } from "@/lib/copy-text";
 import { wanasWebLink } from "@/lib/links";
 import { errorMessage } from "@/lib/errors";
 import { processVideo } from "@/lib/video-process";
+import { RemixSheet } from "@/components/remix-sheet";
 import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import { PostActionsSheet } from "@/components/post-actions";
@@ -57,6 +58,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   const [busy, setBusy] = useState<string | null>(null);
   const [remix, setRemix] = useState<RemixStatus>("none");
   const [wmOn, setWmOn] = useState(true);
+  const [remixOpen, setRemixOpen] = useState(false);
   const [commentsOn, setCommentsOn] = useState(true);
   const mark = useWanasMark(post?.profiles?.username ?? null);
   const prefs = useMediaPrefs();
@@ -308,7 +310,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
           key: "wanas",
           title: "ونس",
           items: [
-            { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => void doRemix(), busy: busy === "remix" },
+            { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => { onClose(); setTimeout(() => setRemixOpen(true), 250); } },
             { key: "interested", label: "يهمني (أكتر من ده)", icon: "thumbs-up-outline", onPress: () => void interested() },
             { key: "why", label: "ليه ظهر لي ده؟", icon: "help-circle-outline", onPress: () => void why() },
             { key: "notint", label: "مش مهتم بالنوع ده", icon: "thumbs-down-outline", onPress: () => void notInterested() },
@@ -327,6 +329,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   return (
     <>
       {mark.nodes}
+      <RemixSheet visible={remixOpen} postId={postId} authorName={post?.profiles?.display_name || handle} handle={handle} title={post?.body} onClose={() => setRemixOpen(false)} />
       <ActionSheet
         visible={visible}
         onClose={onClose}

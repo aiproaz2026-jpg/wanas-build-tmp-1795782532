@@ -131,12 +131,8 @@ export default function CouncilsScreen() {
           await supabase.from("majlis_rooms").update({ settings: { ...st0, qa: qaOn, joinPolicy: followersOnly ? "followers" : "all" } }).eq("id", created.id);
         }
         if (scheduledAt) {
-          // إشعار المتابعين بالجلسة المجدولة (أول ٣٠٠)
-          try {
-            const { data: fl } = await supabase.from("follows").select("follower_id").eq("followed_id", data.user.id).limit(300);
-            const rows = (fl ?? []).map((f: { follower_id: string }) => ({ recipient_id: f.follower_id, actor_id: data.user.id, kind: "council", payload: { council_id: created.id, title: title.trim().slice(0, 80), at: scheduledAt } }));
-            if (rows.length) await supabase.from("notifications").insert(rows);
-          } catch { /* اختياري */ }
+          // إشعار المتابعين بالجلسة المجدولة (بدالة على السيرفر)
+          try { await supabase.rpc("notify_room_followers", { p_room: created.id, p_kind: "council" }); } catch { /* اختياري */ }
         }
         router.push({ pathname: "/council/[id]", params: { id: created.id, name: title.trim() } });
       }
