@@ -7,8 +7,7 @@ Source of truth is the Arabic literal in code. `lib/i18n-catalog/dict/<lang>.jso
 | ar | original |
 | en, fr | human-written (by the build agent), complete, all strings |
 | de, hi, id, it, nl, pt, ru, tr | first 250 strings written by hand; the rest falls back to English |
-| ur, zh, fa, tr, es, de, ja, ko | machine translated from the English catalog (free Google gtx endpoint through `scripts/machine-translate.mjs`), complete, not reviewed by a native speaker |
-| pl and others in the picker | 60 core keys only (tabs, buttons); everything else falls back to English |
+| ur, zh, fa, tr, es, de, ja, ko, pl, hi, id | machine translated from the English catalog (free Google gtx endpoint through `scripts/machine-translate.mjs`), complete, not reviewed by a native speaker |
 | ckb, am and the other 40+ picker languages | English fallback for now |
 
 Machine translated text can be wrong or stiff. Placeholders (`{0}`, `%s`) and emoji are checked at build time; any entry that loses one is dropped and falls back to English.
