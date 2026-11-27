@@ -18,6 +18,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { startActiveCall } from "@/lib/active-call";
 import { usePresence } from "@/lib/room-presence";
 import { SpeakingRing } from "@/components/speaking-ring";
+import { inviteToRoom, askQuestion, voteQuestion, pickQuestion, finishQuestion, markHighlight, listQuestions, type MajlisQuestion } from "@/lib/councils";
 type Room = {
   id: string;
   host_id: string;
@@ -30,6 +31,7 @@ type Room = {
   is_live: boolean;
   is_recorded: boolean;
   speaker_slots: number | null;
+  visibility?: string | null;
   settings?: Partial<RoomSettings> | null;
   created_at?: string | null;
   scheduled_at?: string | null;
@@ -47,6 +49,10 @@ export type RoomSettings = {
   tags: string[];
   /** مدة كرسي الكلام بالدقايق للمتحدث (0 = بدون حد) */
   speakerLimit: number;
+  /** Q&A mode */
+  qa?: boolean;
+  /** who may join: all | followers */
+  joinPolicy?: "all" | "followers";
 };
 const DEFAULT_SETTINGS: RoomSettings = { handPolicy: "all", autoAccept: false, reactions: true, comments: "open", maxAttendees: 0, locked: false, speakerLimit: 0, tags: [] };
 
@@ -92,6 +98,13 @@ export default function CouncilRoom() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reactOpen, setReactOpen] = useState(false);
+  const [qaOpen, setQaOpen] = useState(false);
+  const [questions, setQuestions] = useState<MajlisQuestion[]>([]);
+  const [qDraft, setQDraft] = useState("");
+  const [myVotes, setMyVotes] = useState<Record<string, boolean>>({});
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invitable, setInvitable] = useState<{ id: string; name: string }[]>([]);
+  const [invited, setInvited] = useState<Record<string, boolean>>({});
   const [attended, setAttended] = useState<number | null>(null);
   const [lastEmoji, setLastEmoji] = useState("👏");
   const [toast, setToast] = useState<string | null>(null);
@@ -193,6 +206,7 @@ export default function CouncilRoom() {
       .on("postgres_changes", { event: "*", schema: "public", table: "majlis_members", filter: `room_id=eq.${roomId}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "majlis_requests", filter: `room_id=eq.${roomId}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "majlis_rooms", filter: `id=eq.${roomId}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "majlis_questions", filter: `room_id=eq.${roomId}` }, () => { void listQuestions(roomId).then(setQuestions); })
       .subscribe();
     return () => { if (t) clearTimeout(t); void supabase.removeChannel(ch); };
   }, [roomId, load]);
@@ -274,6 +288,51 @@ export default function CouncilRoom() {
     setRoom((r) => (r ? { ...r, settings: next } : r));
     const { error: err } = await supabase.from("majlis_rooms").update({ settings: next }).eq("id", roomId);
     if (err) Alert.alert("الإعداد مش اتحفظ", `${err.message} — شغّل migration 20261108000100`);
+  }
+
+
+  async function loadQuestions() {
+    if (!roomId) return;
+    setQuestions(await listQuestions(roomId));
+    if (me) {
+      const { data } = await supabase.from("majlis_question_votes").select("question_id").eq("user_id", me);
+      setMyVotes(Object.fromEntries((data ?? []).map((v: { question_id: string }) => [v.question_id, true])));
+    }
+  }
+  useEffect(() => { if (qaOpen || st.qa) void loadQuestions(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qaOpen, st.qa, me, roomId]);
+  async function sendQuestion() {
+    const b = qDraft.trim();
+    if (b.length < 3) return Alert.alert("السؤال قصير", "اكتب سؤالك في ٣ حروف على الأقل.");
+    const { error: e } = await supabase.rpc("ask_question", { p_room: roomId, p_body: b });
+    if (e) return Alert.alert("السؤال مبعتش", rpcMessage(e.message));
+    setQDraft(""); void loadQuestions();
+  }
+  async function qAct(fn: "vote" | "pick" | "unpick" | "done" | "hide", id: string) {
+    const r = fn === "vote" ? await voteQuestion(id) : fn === "pick" ? await pickQuestion(id, true) : fn === "unpick" ? await pickQuestion(id, false) : await finishQuestion(id, fn === "hide");
+    if (r.error) return Alert.alert("مش ماشي", rpcMessage(r.error.message));
+    void loadQuestions();
+  }
+  async function openInvite() {
+    setInviteOpen(true);
+    if (!me) return;
+    const [a, b] = await Promise.all([
+      supabase.from("follows").select("follower_id").eq("followed_id", me).limit(60),
+      supabase.from("follows").select("followed_id").eq("follower_id", me).limit(60),
+    ]);
+    const ids = Array.from(new Set([...(a.data ?? []).map((x: { follower_id: string }) => x.follower_id), ...(b.data ?? []).map((x: { followed_id: string }) => x.followed_id)]));
+    if (!ids.length) return setInvitable([]);
+    const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
+    setInvitable((profs ?? []).map((p: { id: string; username: string | null; display_name: string | null }) => ({ id: p.id, name: p.display_name ?? p.username ?? "عضو" })));
+  }
+  async function sendInvite(uid: string) {
+    const { error: e } = await inviteToRoom(roomId, uid);
+    if (e) return Alert.alert("الدعوة ماوصلتش", rpcMessage(e.message));
+    setInvited((m) => ({ ...m, [uid]: true }));
+  }
+  async function highlight() {
+    const { error: e } = await markHighlight(roomId, undefined);
+    showToast(e ? "ماقدرناش نعلّم اللحظة" : "✨ اتعلّمت اللحظة");
   }
 
   async function startNow() {
@@ -746,6 +805,24 @@ export default function CouncilRoom() {
               <Ionicons name="flag-outline" size={20} color={colors.text} />
               <Text style={styles.menuText}>إبلاغ</Text>
             </Pressable>
+            {st.qa && room?.status !== "ended" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setQaOpen(true); }}>
+                <Ionicons name="help-circle-outline" size={20} color={colors.text} />
+                <Text style={styles.menuText}>أسئلة الجمهور{questions.length ? ` (${questions.length})` : ""}</Text>
+              </Pressable>
+            )}
+            {(isHost || isMod) && room?.status === "live" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void highlight(); }}>
+                <Ionicons name="sparkles-outline" size={20} color={colors.text} />
+                <Text style={styles.menuText}>علّم لحظة</Text>
+              </Pressable>
+            )}
+            {(isHost || isMod) && room?.status !== "ended" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void openInvite(); }}>
+                <Ionicons name="person-add-outline" size={20} color={colors.text} />
+                <Text style={styles.menuText}>ادعو حد</Text>
+              </Pressable>
+            )}
             {isHost && room?.status === "scheduled" && (
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void startNow(); }}>
                 <Ionicons name="play-circle-outline" size={20} color={colors.text} />
@@ -789,9 +866,62 @@ export default function CouncilRoom() {
               <SettingChips label="الحد الأقصى للحضور" value={String(st.maxAttendees)} options={[["0", "بدون حد"], ["50", "50"], ["100", "100"], ["500", "500"]]} onChange={(v) => void saveSettings({ maxAttendees: Number(v) })} />
               <SettingChips label="مدة كرسي الكلام" value={String(st.speakerLimit ?? 0)} options={[["0", "بدون حد"], ["3", "3 د"], ["5", "5 د"], ["10", "10 د"]]} onChange={(v) => void saveSettings({ speakerLimit: Number(v) })} />
               <SettingChips label="أقصى عدد متحدثين" value={String(room?.speaker_slots ?? 4)} options={[["2", "2"], ["4", "4"], ["8", "8"], ["12", "12"], ["20", "20"]]} onChange={(v) => { void supabase.from("majlis_rooms").update({ speaker_slots: Number(v) }).eq("id", roomId).then(() => load()); }} />
+              <SettingChips label="مين يدخل الغرفة" value={room?.visibility === "private" ? "private" : st.joinPolicy ?? "all"} options={[["all", "الكل"], ["followers", "المتابعين بس"], ["private", "بدعوة بس"]]} onChange={(v) => { if (!isHost) return Alert.alert("للمضيف بس", "المضيف بس يغيّر الخصوصية."); void (async () => { await supabase.from("majlis_rooms").update({ visibility: v === "private" ? "private" : "public" }).eq("id", roomId); await saveSettings({ joinPolicy: v === "followers" ? "followers" : "all" }); await load(); })(); }} />
+              <SettingSwitch label="وضع الأسئلة والأجوبة" value={!!st.qa} onChange={(v) => void saveSettings({ qa: v })} />
               <SettingSwitch label="قبول طلبات الكلام تلقائيًا" value={st.autoAccept} onChange={(v) => void saveSettings({ autoAccept: v })} />
               <SettingSwitch label="التفاعلات (إيموجي)" value={st.reactions} onChange={(v) => void saveSettings({ reactions: v })} />
               <SettingSwitch label="إيقاف دخول أعضاء جدد (قفل الغرفة)" value={st.locked} onChange={(v) => void saveSettings({ locked: v })} />
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={qaOpen} transparent animationType="slide" onRequestClose={() => setQaOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setQaOpen(false)}>
+          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => undefined}>
+            <Text style={styles.sheetTitle}>أسئلة الجمهور</Text>
+            <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10 }}>
+              {questions.length === 0 && <Text style={styles.setLabel}>لسه مفيش أسئلة. اسأل أنت.</Text>}
+              {[...questions].sort((a, b) => (b.picked_at ? 1 : 0) - (a.picked_at ? 1 : 0) || b.votes - a.votes).map((q) => (
+                <View key={q.id} style={[styles.setRow, { flexDirection: "column", alignItems: "stretch", gap: 6, borderWidth: q.picked_at ? 1 : 0, borderColor: colors.gold ?? colors.text, borderRadius: 12, padding: 8 }]}>
+                  {!!q.picked_at && <Text style={[styles.setLabel, { fontWeight: "bold" }]}>⭐ السؤال الحالي</Text>}
+                  <Text style={styles.setLabel}>{q.body}</Text>
+                  <View style={{ flexDirection: "row-reverse", gap: 10, alignItems: "center" }}>
+                    <Pressable onPress={() => void qAct("vote", q.id)} style={[styles.setChip, myVotes[q.id] && styles.setChipOn]}>
+                      <Text style={styles.setChipText}>▲ {q.votes}</Text>
+                    </Pressable>
+                    {(isHost || isMod) && (
+                      <>
+                        <Pressable onPress={() => void qAct(q.picked_at ? "unpick" : "pick", q.id)} style={styles.setChip}><Text style={styles.setChipText}>{q.picked_at ? "ارجّعه" : "اختار"}</Text></Pressable>
+                        <Pressable onPress={() => void qAct("done", q.id)} style={styles.setChip}><Text style={styles.setChipText}>خلّص</Text></Pressable>
+                        <Pressable onPress={() => void qAct("hide", q.id)} style={styles.setChip}><Text style={styles.setChipText}>اخفي</Text></Pressable>
+                      </>
+                    )}
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: "row-reverse", gap: 8, marginTop: 10 }}>
+              <TextInput style={[styles.setLabel, { flex: 1, borderWidth: 1, borderColor: colors.border ?? "#444", borderRadius: 12, paddingHorizontal: 10, color: colors.text }]} value={qDraft} onChangeText={setQDraft} placeholder="اكتب سؤالك" placeholderTextColor={colors.muted} maxLength={280} textAlign="right" />
+              <Pressable onPress={() => void sendQuestion()} style={styles.setChipOn}><Text style={[styles.setChipText, { color: colors.ink, fontWeight: "bold", padding: 10 }]}>ابعت</Text></Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={inviteOpen} transparent animationType="slide" onRequestClose={() => setInviteOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setInviteOpen(false)}>
+          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => undefined}>
+            <Text style={styles.sheetTitle}>ادعو للمجلس</Text>
+            <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 8 }}>
+              {invitable.length === 0 && <Text style={styles.setLabel}>مفيش متابعين أو متابَعين تدعوهم لسه.</Text>}
+              {invitable.map((u) => (
+                <View key={u.id} style={styles.setRow}>
+                  <Pressable disabled={!!invited[u.id]} onPress={() => void sendInvite(u.id)} style={[styles.setChip, invited[u.id] && styles.setChipOn]}>
+                    <Text style={styles.setChipText}>{invited[u.id] ? "اتبعتت ✓" : "ادعو"}</Text>
+                  </Pressable>
+                  <Text style={styles.setLabel}>{u.name}</Text>
+                </View>
+              ))}
             </ScrollView>
           </Pressable>
         </Pressable>
