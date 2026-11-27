@@ -1,3 +1,4 @@
+import { playUiSound } from "@/lib/ui-sounds";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -71,6 +72,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
     setBusy(key);
     try {
       await fn();
+      playUiSound("share");
     } catch (e) {
       Alert.alert("مشاركة ونس فشلت", errorMessage(e));
     } finally {
