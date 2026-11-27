@@ -2935,5 +2935,15 @@
 "ثقافة": "Cultura",
 "ديني": "Religioso",
 "فنون": "Arte",
-"مضحك": "Divertido"
+"مضحك": "Divertido",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Busca una ciudad o zona horaria (El Cairo, Tokio…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Escribe una fecha y hora válidas en el futuro (AAAA-MM-DD y HH:mm)",
+"جدولة النشر": "Programar publicación",
+"رئاسة الشؤون الدينية — تركيا": "Presidencia de Asuntos Religiosos, Turquía",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapur / Malasia / Indonesia",
+"كل مدن العالم (محتاج نت للبحث):": "Todas las ciudades del mundo (necesita internet para buscar):",
+"مفيش نتيجة": "Sin resultados",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Se publicará el {0}, hora de {1}, y cada persona lo verá en su hora local.",
+"✓ جهازك": "✓ Tu dispositivo"
 }

@@ -2935,5 +2935,15 @@
 "ثقافة": "Kültür",
 "ديني": "Dini",
 "فنون": "Sanat",
-"مضحك": "Komik"
+"مضحك": "Komik",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Şehir veya saat dilimi ara (Kahire, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Gelecekte geçerli bir tarih ve saat gir (YYYY-AA-GG ve SS:dd)",
+"جدولة النشر": "Yayını zamanla",
+"رئاسة الشؤون الدينية — تركيا": "Diyanet İşleri Başkanlığı, Türkiye",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapur / Malezya / Endonezya",
+"كل مدن العالم (محتاج نت للبحث):": "Dünyanın tüm şehirleri (aramak için internet gerekir):",
+"مفيش نتيجة": "Sonuç yok",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "{1} saatiyle {0} tarihinde yayınlanacak ve herkes kendi yerel saatinde görecek.",
+"✓ جهازك": "✓ Cihazın"
 }

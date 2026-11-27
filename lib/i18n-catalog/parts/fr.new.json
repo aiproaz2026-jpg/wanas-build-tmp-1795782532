@@ -1033,5 +1033,15 @@
 "Culture",
 "Religieux",
 "Arts",
-"Humour"
+"Humour",
+"{0},",
+"Rechercher une ville ou un fuseau horaire (Le Caire, Tokyo…)",
+"Saisissez une date et une heure valides dans le futur (AAAA-MM-JJ et HH:mm)",
+"Programmer la publication",
+"Présidence des affaires religieuses, Turquie",
+"Singapour / Malaisie / Indonésie",
+"Toutes les villes du monde (connexion requise pour rechercher) :",
+"Aucun résultat",
+"Publication à {0}, heure de {1}. Chacun la verra à son heure locale.",
+"✓ Votre appareil"
 ]
