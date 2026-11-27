@@ -43,7 +43,7 @@
 | قفل التطبيق | ✅ | `components/message-lock-gate.tsx` (بصمة/رمز الجهاز) |
 | ضغط الصور قبل الرفع | ✅ | `compressImage()` في `lib/media.ts` (1600px، JPEG 0.8) |
 | وصف المتجر + سطر الثقة | ✅ | `docs/STORE_LISTING_AR.md` |
-| ai-chat على طبقة مجانية (Gemini) | ⬜ | الدالة منشورة وبترجع 503 من غير مفتاح — محتاج مفتاح Gemini مجاني |
+| ai-chat على طبقة مجانية (Gemini) | ✅ | مفتاح Gemini مجاني من AI Studio (vault: «Gemini API key (WANAS)») + `GEMINI_API_KEY` كsecret + الدالة v7 بتجرّب `gemini-3.8-flash` ← `gemini-3-flash-preview` — اختبار حقيقي رجّع 200 ورد عربي |
 
 ## بنود تحتاج جهاز حقيقي (مش كود)
 1. تثبيت الـAPK وتسجيل حساب جديد + تأكيد كود البريد.
