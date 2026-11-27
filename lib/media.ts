@@ -1,7 +1,8 @@
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
-import { Platform } from "react-native";
+import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
+import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 
 export type BagKind =
@@ -108,6 +109,46 @@ export async function pickAudio(): Promise<PickedMedia | null> {
   return { uri: a.uri, name: a.name, mime: normalizeMime(a.mimeType, a.name), size: a.size ?? undefined, kind: "audio" };
 }
 
+/** أقصى بُعد للصورة بعد الضغط (بكسل) — بيحافظ على الجودة على الشاشة ويقلل الحجم كثيرًا. */
+const MAX_IMAGE_DIMENSION = 1600;
+const IMAGE_COMPRESS = 0.8;
+
+/**
+ * ضغط الصور قبل الرفع (مجاني بالكامل، على الجهاز):
+ * - الصور الكبيرة بتتصغّر لأقصى 1600 بكسل على البُعد الأطول.
+ * - كل الصور بتتحول JPEG بجودة 0.8 (أخف بكتير من HEIC/PNG والأجهزة كلها بتعرضها).
+ * - لو حصل أي خطأ، الملف الأصلي بيتبعت زي ما هو (ما نمنعش النشر بسبب الضغط).
+ */
+export async function compressImage(m: PickedMedia): Promise<PickedMedia> {
+  const compressible = /^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(normalizeMime(m.mime, m.name));
+  if (!compressible) return m;
+  try {
+    const dims = await new Promise<{ width: number; height: number } | null>((resolve) => {
+      Image.getSize(
+        m.uri,
+        (width, height) => resolve({ width, height }),
+        () => resolve(null),
+      );
+    });
+    const longest = dims ? Math.max(dims.width, dims.height) : 0;
+    const actions =
+      dims && longest > MAX_IMAGE_DIMENSION
+        ? [{ resize: dims.height >= dims.width ? { height: MAX_IMAGE_DIMENSION } : { width: MAX_IMAGE_DIMENSION } }]
+        : [];
+    const out = await manipulateAsync(m.uri, actions, { compress: IMAGE_COMPRESS, format: SaveFormat.JPEG });
+    let size: number | undefined;
+    try {
+      size = new File(out.uri).size ?? undefined;
+    } catch {
+      size = undefined;
+    }
+    const name = `${m.name.replace(/\.[^./]+$/, "") || "image"}.jpg`;
+    return { ...m, uri: out.uri, name, mime: "image/jpeg", size };
+  } catch {
+    return m;
+  }
+}
+
 /**
  * Uploads to the private chat-media bucket inside the user's own folder and
  * returns the storage path (never a public URL — the bucket is private).
@@ -115,7 +156,8 @@ export async function pickAudio(): Promise<PickedMedia | null> {
 export async function uploadMedia(userId: string, media: PickedMedia): Promise<string> {
   // مسار واحد موثوق للرفع (نفس المنشورات): بيستخدم رابط Supabase الصحيح وبيدعم الصور والفيديو والصوت على الموبايل.
   const { uploadWithProgress } = await import("@/lib/upload");
-  return uploadWithProgress(userId, media);
+  const prepared = await compressImage(media);
+  return uploadWithProgress(userId, prepared);
 }
 
 /** Creates a short-lived signed URL to display/download a private object. */
