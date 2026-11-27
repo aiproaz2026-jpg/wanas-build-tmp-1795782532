@@ -530,7 +530,7 @@ export default function CouncilRoom() {
           <Text style={styles.title} numberOfLines={1}>{room?.title ?? name}</Text>
           <Text style={styles.sub}>
             {room?.status === "ended" ? "منتهي" : room?.status === "live" || room?.is_live ? "● مباشر" : room?.status === "scheduled" ? "مجدول" : "منتهي"}
-            {room?.is_recorded && room?.status !== "ended" && (room?.status === "live" || room?.is_live) ? " · بيتسجل" : room?.is_recorded && room?.status === "ended" ? " · اتسجل" : ""}
+            {room?.is_recorded && room?.status !== "ended" && (room?.status === "live" || room?.is_live) ? " · بيتسجل" : ""}
             {` · ${members.length} حاضر`}
           </Text>
         </View>
