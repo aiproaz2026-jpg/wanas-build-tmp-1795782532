@@ -82,6 +82,11 @@ try:
     chk("expired post hidden from C",C.get("posts",f"select=id&id=eq.{pe}"),lambda s,b:b==[])
     chk("expired post still visible to author",A.get("posts",f"select=id&id=eq.{pe}"),lambda s,b:len(b)==1)
     sql(f"delete from public.posts where id in ('{ps}','{pe}')")
+    st=A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/y.jpg","media_type":"image","audience":"specific","expires_at":"2099-01-01T00:00:00Z"})[1][0]["id"]
+    chk("story specific: add B",A.post("story_audience_members",{"story_id":st,"user_id":b_id}))
+    chk("story specific: B sees",Bu.get("stories",f"select=id&id=eq.{st}"),lambda s,b:len(b)==1)
+    chk("story specific: C cannot see",C.get("stories",f"select=id&id=eq.{st}"),lambda s,b:b==[])
+    sql(f"delete from public.stories where id='{st}'")
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
