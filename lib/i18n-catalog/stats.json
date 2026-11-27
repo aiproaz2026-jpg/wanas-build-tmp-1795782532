@@ -84,6 +84,11 @@
   "total": 2960,
   "droppedPlaceholder": 2
  },
+ "hr": {
+  "done": 2947,
+  "total": 2960,
+  "droppedPlaceholder": 0
+ },
  "hu": {
   "done": 2947,
   "total": 2960,
@@ -161,6 +166,11 @@
  },
  "ru": {
   "done": 2960,
+  "total": 2960,
+  "droppedPlaceholder": 0
+ },
+ "sr": {
+  "done": 2947,
   "total": 2960,
   "droppedPlaceholder": 0
  },
