@@ -14,7 +14,7 @@ export const PRAYERS: Array<{ key: PrayerKey; label: string; emoji: string }> = 
   { key: "isha", label: "العشاء", emoji: "🌙" },
 ];
 
-export type MethodKey = "egyptian" | "mwl" | "umm_al_qura" | "isna" | "karachi" | "dubai";
+export type MethodKey = "egyptian" | "mwl" | "umm_al_qura" | "isna" | "karachi" | "dubai" | "kuwait" | "qatar" | "singapore" | "turkey";
 
 export const METHODS: Array<{ key: MethodKey; label: string; fajr: number; isha: number; ishaInterval?: number }> = [
   { key: "egyptian", label: "الهيئة المصرية العامة للمساحة", fajr: 19.5, isha: 17.5 },
@@ -23,6 +23,10 @@ export const METHODS: Array<{ key: MethodKey; label: string; fajr: number; isha:
   { key: "isna", label: "الجمعية الإسلامية بأمريكا الشمالية", fajr: 15, isha: 15 },
   { key: "karachi", label: "جامعة العلوم الإسلامية بكراتشي", fajr: 18, isha: 18 },
   { key: "dubai", label: "الإمارات — دبي", fajr: 18.2, isha: 18.2 },
+  { key: "kuwait", label: "الكويت", fajr: 18, isha: 17.5 },
+  { key: "qatar", label: "قطر", fajr: 18, isha: 0, ishaInterval: 90 },
+  { key: "singapore", label: "سنغافورة / ماليزيا / إندونيسيا", fajr: 20, isha: 18 },
+  { key: "turkey", label: "رئاسة الشؤون الدينية — تركيا", fajr: 18, isha: 17 },
 ];
 
 export type CityPreset = { name: string; country: string; lat: number; lng: number; tz: number };
@@ -166,9 +170,36 @@ export function methodForCountry(country: string): MethodKey {
   if (/الإمارات|امارات|UAE|Emirates/i.test(country)) return "dubai";
   if (/السعودية|Saudi/i.test(country)) return "umm_al_qura";
   if (/مصر|Egypt/i.test(country)) return "egyptian";
-  if (/باكستان|الهند|بنغلاديش|Pakistan|India|Bangladesh/i.test(country)) return "karachi";
-  if (/أمريكا|كندا|USA|Canada/i.test(country)) return "isna";
+  if (/الكويت|Kuwait/i.test(country)) return "kuwait";
+  if (/قطر|Qatar/i.test(country)) return "qatar";
+  if (/تركيا|Turkey|Türkiye/i.test(country)) return "turkey";
+  if (/سنغافورة|ماليزيا|إندونيسيا|اندونيسيا|Singapore|Malaysia|Indonesia/i.test(country)) return "singapore";
+  if (/باكستان|الهند|بنغلاديش|أفغانستان|Pakistan|India|Bangladesh|Afghanistan/i.test(country)) return "karachi";
+  if (/أمريكا|كندا|USA|United States|Canada/i.test(country)) return "isna";
   return "mwl";
+}
+/** Same by ISO 3166 alpha-2 code (used for world-city search results). */
+export function methodForCountryCode(cc: string): MethodKey {
+  const c = (cc || "").toUpperCase();
+  if (c === "EG") return "egyptian";
+  if (c === "SA") return "umm_al_qura";
+  if (c === "AE") return "dubai";
+  if (c === "KW") return "kuwait";
+  if (c === "QA") return "qatar";
+  if (c === "TR") return "turkey";
+  if (["SG", "MY", "ID", "BN"].includes(c)) return "singapore";
+  if (["PK", "IN", "BD", "AF"].includes(c)) return "karachi";
+  if (["US", "CA"].includes(c)) return "isna";
+  return "mwl";
+}
+/** Real UTC offset (hours, DST included) for an IANA zone at a given instant. */
+export function zoneOffsetHours(iana: string, date: Date = new Date()): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: iana, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(date);
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+    return Math.round(((asUtc - Math.floor(date.getTime() / 1000) * 1000) / 3600000) * 100) / 100;
+  } catch { return -date.getTimezoneOffset() / 60; }
 }
 export function julianDay(year: number, month: number, day: number): number {
   if (month <= 2) {
@@ -262,10 +293,16 @@ export function prayerTimes(
   const asrHourAngle = acos((sin(asrAltitude) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl))) / 15;
   const asrJd = midDay(jd) + asrHourAngle / 24;
 
-  const fajrJd = sunAngleTime(jd, method.fajr, true);
-  const sunriseJd = sunAngleTime(jd, 0.833, true);
-  const maghribJd = sunAngleTime(jd, 0.833, false);
-  const ishaJd = method.ishaInterval ? maghribJd + method.ishaInterval / (24 * 60) : sunAngleTime(jd, method.isha, false);
+  let fajrJd = sunAngleTime(jd, method.fajr, true);
+  let sunriseJd = sunAngleTime(jd, 0.833, true);
+  let maghribJd = sunAngleTime(jd, 0.833, false);
+  let ishaJd = method.ishaInterval ? maghribJd + method.ishaInterval / (24 * 60) : sunAngleTime(jd, method.isha, false);
+  // High latitudes / polar: fall back to 6h around solar noon for sunrise/sunset, and one-seventh of the night for fajr/isha.
+  if (Number.isNaN(sunriseJd)) sunriseJd = dhuhrJd - 6 / 24;
+  if (Number.isNaN(maghribJd)) { maghribJd = dhuhrJd + 6 / 24; if (method.ishaInterval) ishaJd = maghribJd + method.ishaInterval / (24 * 60); }
+  const nightJd = sunriseJd + 1 - maghribJd;
+  if (Number.isNaN(fajrJd)) fajrJd = sunriseJd - nightJd / 7;
+  if (Number.isNaN(ishaJd)) ishaJd = maghribJd + nightJd / 7;
 
   // تحويل اليولياني إلى وقت UTC ثم إلى التوقيت المحلي
   const toDate = (j: number) => {
