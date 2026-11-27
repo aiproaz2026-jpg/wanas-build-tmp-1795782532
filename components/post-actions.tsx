@@ -94,9 +94,13 @@ export function PostActionsSheet({
     try {
       const uid = (await supabase.auth.getUser()).data.user?.id;
       if (!uid) throw new Error("محتاج تسجيل دخول");
-      const { error } = await supabase.from("shares").insert({ user_id: uid, post_id: post.id, share_type: "internal" });
-      if (error) throw error;
-      Alert.alert("اتشارك", "المنشور اتضاف لمشاركاتك داخل ونس.");
+      // مشاركة على صفحتي (زي فيسبوك): منشور جديد على بروفايلي بيعرض الأصلي جواه
+      const { data: orig } = await supabase.from("posts").select("id, music").eq("id", post.id).maybeSingle();
+      const rootId = (orig?.music as { shared_post_id?: string } | null)?.shared_post_id ?? post.id;
+      const { error: pe } = await supabase.from("posts").insert({ author_id: uid, body: "", audience: "public", music: { shared_post_id: rootId } as never });
+      if (pe) throw pe;
+      await supabase.from("shares").insert({ user_id: uid, post_id: rootId, share_type: "internal" }).then(() => undefined, () => undefined);
+      Alert.alert("اتشارك على صفحتك", "المنشور ظهر على بروفايلك وفي أخبار أصحابك.");
       onChanged?.();
       onClose();
     } catch (e) {
@@ -386,7 +390,7 @@ export function PostActionsSheet({
           ) : (
             <View style={{ gap: 4 }}>
               <Row icon="bookmark-outline" label="حفظ في المحفوظات" onPress={save} busy={busy === "save"} />
-              <Row icon="share-social-outline" label="مشاركة داخل ونس" onPress={shareInside} busy={busy === "share"} />
+              <Row icon="share-social-outline" label="مشاركة على صفحتي" onPress={shareInside} busy={busy === "share"} />
               <Row icon="image-outline" label="حوّل لكارت" onPress={() => void makeCard()} />
               {!!post?.body?.trim() && <Row icon="copy-outline" label="نسخ النص" onPress={() => { void copyText(post.body); onClose(); }} />}
               <Row icon="link-outline" label="نسخ/مشاركة الرابط" onPress={shareOutside} />

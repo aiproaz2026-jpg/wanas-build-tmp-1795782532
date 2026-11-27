@@ -409,7 +409,7 @@ export default function NewPostScreen() {
               {media.mime.startsWith("image") ? (
                 <View>
                   <Image source={{ uri: media.uri }} style={styles.mediaImg} resizeMode="cover" />
-                  <FilterLayers filter={mediaFilter} strength={filterStrength} />
+                  <FilterLayers filter={mediaFilter} strength={filterStrength} uri={media.uri} />
                 </View>
               ) : (
                 <View style={styles.fileRow}>

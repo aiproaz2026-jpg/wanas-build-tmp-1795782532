@@ -347,7 +347,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             else router.push({ pathname: "/post/[id]", params: { id: post.id } });
           }}
         />
-        <FilterLayers filter={post.music?.filter} strength={post.music?.strength} />
+        <FilterLayers filter={post.music?.filter} strength={post.music?.strength} uri={(post.media_type ?? "").toLowerCase() === "image" ? publicMediaUrl(post.media_url) : null} />
         </View>
       )}
       <ImageViewer

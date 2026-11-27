@@ -150,7 +150,7 @@ export default function StoriesScreen() {
                 </View>
               )}
               {!!open.music?.filter && (filterByKey(open.music.filter) ? (
-                <FilterLayers filter={open.music.filter} strength={(open.music as { strength?: number }).strength} />
+                <FilterLayers filter={open.music.filter} strength={(open.music as { strength?: number }).strength} uri={open.media_type === "image" ? publicMediaUrl(open.media_url) : null} />
               ) : (
                 <View pointerEvents="none" style={[styles.filterLayer, { backgroundColor: filterOverlay(open.music.filter) }]} />
               ))}
