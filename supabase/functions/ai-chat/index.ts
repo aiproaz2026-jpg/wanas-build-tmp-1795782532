@@ -13,7 +13,7 @@ type Result = { ok: true; text: string } | { ok: false; error: string; status: n
 
 // ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
 // ترتيب المفاتيح: GEMINI_API_KEY_PRIMARY (الجديد) ثم GEMINI_API_KEY (القديم كاحتياطي تلقائي).
-const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY_PRIMARY"), Deno.env.get("GEMINI_API_KEY")]
+const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEMINI_API_KEY_PRIMARY")]
   .filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const RETRYABLE = new Set([429, 500, 503, 504]);

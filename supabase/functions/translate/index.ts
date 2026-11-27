@@ -10,7 +10,7 @@ const MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gem
 
 // ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
 // ترتيب المفاتيح: GEMINI_API_KEY_PRIMARY (الجديد) ثم GEMINI_API_KEY (القديم كاحتياطي تلقائي).
-const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY_PRIMARY"), Deno.env.get("GEMINI_API_KEY")]
+const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEMINI_API_KEY_PRIMARY")]
   .filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const RETRYABLE = new Set([429, 500, 503, 504]);
@@ -46,6 +46,23 @@ async function geminiGenerate(models: string[], body: Record<string, unknown>, t
   return { ok: false, status, busy, trace };
 }
 const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة 🙏";
+
+/** احتياطي مجاني بدون مفتاح (Pollinations) لما Gemini يخلص الكوتة. النص بيخرج لخدمة عامة، فاستخدامه محدود بمحتوى مش خاص. */
+async function freeFallback(system: string, user: string, timeoutMs = 20000): Promise<string | null> {
+  if (Deno.env.get("FREE_FALLBACK") === "off") return null;
+  try {
+    const r = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: "openai", messages: [...(system ? [{ role: "system", content: system }] : []), { role: "user", content: user }] }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!r.ok) return null;
+    const d = await r.json().catch(() => ({}));
+    const t = String(d?.choices?.[0]?.message?.content ?? "").trim();
+    return t || null;
+  } catch { return null; }
+}
+
 const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
 
 async function sha(s: string) {
@@ -67,7 +84,7 @@ Deno.serve(async (req) => {
   const admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
     ? createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!) : null;
   const from = typeof source === "string" && NAMES[source] ? NAMES[source] : "";
-  if (!GEMINI_KEYS.length) return J({ ok: false, error: "no key" }, 503);
+  if (!GEMINI_KEYS.length && Deno.env.get("FREE_FALLBACK") === "off") return J({ ok: false, error: "no key" }, 503);
 
   const prompt = `Translate the following text${from ? ` from ${from}` : ""} to ${to}. Keep @mentions, hashtags, links and emojis unchanged. If it is already in ${to}, return it unchanged. Return ONLY the translation.\n\n${clean}`;
   if (admin) { // حد يومي لكل مستخدم للترجمة غير المخزنة
@@ -78,6 +95,10 @@ Deno.serve(async (req) => {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: { temperature: 0.1, maxOutputTokens: 1500 },
   }, 8000);
+  if (!res.ok) {
+    const fb = await freeFallback("You are a translation engine. Output only the translation.", prompt);
+    if (fb) return J({ ok: true, text: fb, via: "fallback" });
+  }
   if (!res.ok) return J({ ok: false, error: res.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, busy: res.busy }, res.busy ? 503 : 502);
   return J({ ok: true, text: res.text });
 });
