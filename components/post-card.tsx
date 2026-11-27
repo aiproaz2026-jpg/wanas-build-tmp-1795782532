@@ -172,8 +172,11 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         if (processed) finalUri = processed;
         else if (!mineP) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
       }
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(finalUri);
-      else Alert.alert("اتنزّل", "اتحفظ الملف على الجهاز.");
+      const canShare = await Sharing.isAvailableAsync();
+      Alert.alert("تم الحفظ ✓", "الملف جاهز. اضغط «افتح» لحفظه في المعرض/الملفات أو فتحه بأي تطبيق.", [
+        { text: "تمام", style: "cancel" },
+        ...(canShare ? [{ text: "افتح", onPress: () => { void Sharing.shareAsync(finalUri); } }] : []),
+      ]);
     } catch (e) {
       Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
     } finally {

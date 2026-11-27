@@ -114,8 +114,10 @@ export function WanasVideo({
 
   function toggle() {
     if (silentAuto) {
+      // ضغطة على الفيديو التلقائي = يفتح مشغّل اللقطات بالصوت (PDF القسم 24)
       setSilentAuto(false); setMuted(false);
-      try { player.muted = false; player.volume = 1; } catch { /* خلص */ }
+      try { player.pause(); } catch { /* خلص */ }
+      setFull(true);
       return;
     }
     try {

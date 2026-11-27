@@ -1,6 +1,6 @@
 import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TextInput, Modal } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, TextInput, Modal } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { errorMessage } from "@/lib/errors";
+import { publicMediaUrl } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -181,6 +182,18 @@ export default function NotificationsScreen() {
   }, [queryInput]);
 
   useEffect(() => { void flushQueue(); }, []);
+  const [previews, setPreviews] = useState<Record<string, { t: string | null; u: string | null; vc?: string | null }>>({});
+  useEffect(() => {
+    const ids = Array.from(new Set(items.map((n) => (typeof n.payload?.post === "string" ? (n.payload.post as string) : null)).filter((x): x is string => !!x && !previews[x]))).slice(0, 60);
+    if (!ids.length) return;
+    void (async () => {
+      const { data } = await supabase.from("posts").select("id, media_type, media_url, music").in("id", ids);
+      const next: Record<string, { t: string | null; u: string | null; vc?: string | null }> = {};
+      for (const r of (data ?? []) as { id: string; media_type: string | null; media_url: string | null; music: { vc?: string } | null }[]) next[r.id] = { t: r.media_type, u: r.media_url, vc: r.music?.vc ?? null };
+      for (const id of ids) if (!next[id]) next[id] = { t: null, u: null };
+      setPreviews((p) => ({ ...p, ...next }));
+    })();
+  }, [items, previews]);
   const [mutedPosts, setMutedPosts] = useState<Set<string>>(new Set());
   useEffect(() => {
     void (async () => {
@@ -575,6 +588,18 @@ export default function NotificationsScreen() {
               <Text style={styles.rowTime}>{n.pinned_at ? `مثبّت · ${relTime(n.created_at)}` : relTime(n.created_at)}</Text>
             </View>
           </View>
+          {(() => {
+            const pv = typeof n.payload?.post === "string" ? previews[n.payload.post as string] : null;
+            if (!pv?.u) return null;
+            const img = pv.t === "image" ? publicMediaUrl(pv.u) : pv.vc ? publicMediaUrl(pv.vc) : null;
+            return (
+              <View style={styles.thumb} accessibilityLabel="معاينة">
+                {img ? <Image source={{ uri: img }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+                {pv.t === "video" ? <View style={styles.thumbPlay}><Ionicons name="play" size={14} color="#fff" /></View> : null}
+                {!img && pv.t !== "video" ? <Ionicons name={pv.t === "audio" || pv.t === "voice" ? "musical-notes" : "document-text"} size={18} color={colors.goldText} /> : null}
+              </View>
+            );
+          })()}
           <Pressable
             onPress={() => setMenuFor(n)}
             hitSlop={8}
@@ -871,6 +896,8 @@ const styles = themedStyles(() =>
     avatarWrap: { width: 46, height: 46 },
     avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     avatarText: { color: colors.ink, fontSize: 18, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+    thumb: { width: 44, height: 44, borderRadius: 8, overflow: "hidden", backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+    thumbPlay: { position: "absolute", backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 12, width: 24, height: 24, alignItems: "center", justifyContent: "center" },
     badge: { position: "absolute", bottom: -4, right: -4, width: 22, height: 22, alignItems: "center", justifyContent: "center" },
     rowText: { color: colors.text, fontSize: 14, textAlign: "right", lineHeight: 21 },
     rowActor: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
