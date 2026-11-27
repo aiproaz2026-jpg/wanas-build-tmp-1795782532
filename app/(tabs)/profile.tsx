@@ -16,6 +16,7 @@ import { uploadWithProgress } from "@/lib/upload";
 import { setCachedAvatar } from "@/lib/avatar-cache";
 import { getProfile, updateProfile, myEarnings, friendsCount, type PublicProfile, TONES, TONE_LABELS } from "@/lib/social";
 import { BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
+import { ImageCropper } from "@/components/image-cropper";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -105,7 +106,8 @@ export default function ProfileTab() {
     void load();
   }, [load]);
 
-  const [pending, setPending] = useState<{ kind: "avatar" | "cover"; picked: Awaited<ReturnType<typeof pickImage>> } | null>(null);
+  const [pending, setPending] = useState<{ kind: "avatar" | "cover"; picked: Awaited<ReturnType<typeof pickImage>>; original: Awaited<ReturnType<typeof pickImage>> } | null>(null);
+  const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; picked: NonNullable<Awaited<ReturnType<typeof pickImage>>> } | null>(null);
   const [asPost, setAsPost] = useState(true);
   const [caption, setCaption] = useState("");
   const [savingImg, setSavingImg] = useState(false);
@@ -114,14 +116,13 @@ export default function ProfileTab() {
     if (!uid) return;
     const picked = await pickImage();
     if (!picked) return;
-    setCaption("");
-    setAsPost(true);
-    setPending({ kind, picked });
+    // محرّر القص والتموضع قبل الرفع (الأصل بيفضل كامل الدقة)
+    setCropping({ kind, picked });
   }
 
   async function confirmChange() {
     if (!uid || !pending || !pending.picked) return;
-    const { kind, picked } = pending;
+    const { kind, picked, original } = pending;
     setSavingImg(true);
     try {
       const path = await uploadWithProgress(uid, picked);
@@ -134,7 +135,7 @@ export default function ProfileTab() {
         const audience = aud === "friends" || aud === "me" || aud === "public" ? aud : "public";
         const text = caption.trim() || (kind === "avatar" ? "غيّر صورته الشخصية" : "غيّر صورة الغلاف");
         const { error: pe } = await supabase.from("posts").insert({
-          author_id: uid, body: text, media_url: path, media_type: "image", audience, music: { profile_change: kind } as never,
+          author_id: uid, body: text, media_url: original ? await uploadWithProgress(uid, original) : path, media_type: "image", audience, music: { profile_change: kind } as never,
         });
         if (pe) Alert.alert("الصورة اتغيّرت", "بس مقدرناش ننشرها كمنشور: " + pe.message);
       }
@@ -159,6 +160,18 @@ export default function ProfileTab() {
 
   return (
     <ScreenShell>
+      <ImageCropper
+        source={cropping?.picked ?? null}
+        shape={cropping?.kind === "avatar" ? "circle" : "cover"}
+        onCancel={() => setCropping(null)}
+        onDone={(cropped) => {
+          const c = cropping;
+          setCropping(null);
+          if (!c) return;
+          setCaption(""); setAsPost(true);
+          setPending({ kind: c.kind, picked: cropped, original: c.picked });
+        }}
+      />
       <Modal visible={!!pending} transparent animationType="fade" onRequestClose={() => !savingImg && setPending(null)}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 24 }}>
           <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 18, gap: 12 }}>
