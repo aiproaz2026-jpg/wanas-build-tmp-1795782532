@@ -51,8 +51,9 @@ export default function DialectScreen() {
     try {
       const prefs = await getDialectPrefs(uid);
       setPreferred(prefs.preferred_dialect);
-      setAuto(prefs.auto_translate);
-      setAutoSuggest(prefs.auto_translate);
+      const on = String(prefs.auto_translate) === "true"; // العمود نصي في القاعدة الحية
+      setAuto(on);
+      setAutoSuggest(on);
       setTargetLang(prefs.preferred_dialect);
       setTarget(prefs.preferred_dialect);
     } catch {
