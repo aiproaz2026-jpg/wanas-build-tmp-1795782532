@@ -239,6 +239,8 @@ export default function GuideScreen() {
         <Text style={styles.sectionLabel}>المميزات الإضافية</Text>
         {[
           { icon: "🌙", label: "هدوء الصلاة", sub: "مواقيت اليوم والتقويم الهجري", route: "/prayer" },
+          { icon: "🌙", label: "رمضان", sub: "تذكير السحور والإفطار", route: "/ramadan" },
+          { icon: "🔕", label: "الوضع الهادئ", sub: "جدول الليل وإيقاف الإشعارات", route: "/quiet-mode" },
           { icon: "🎁", label: "كبسولة الذكرى", sub: "رسالة لنفسك بعد سنة", route: "/capsule" },
           { icon: "👥", label: "الشّلة", sub: "دائرة صغيرة بونسة ومجلس", route: "/squad" },
           { icon: "💌", label: "بطاقة شكر", sub: "شكر صوتي قصير لصاحب منشور", route: "/thank-card" },
