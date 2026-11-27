@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
@@ -32,7 +33,7 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
             <TextInput style={[s.input, { flex: 1 }]} value={value.date} onChangeText={(t) => set({ date: t })} placeholder="2026-12-05" placeholderTextColor={colors.muted} textAlign="center" keyboardType="numbers-and-punctuation" maxLength={10} />
             <TextInput style={[s.input, { width: 90 }]} value={value.time} onChangeText={(t) => set({ time: t })} placeholder="21:30" placeholderTextColor={colors.muted} textAlign="center" keyboardType="numbers-and-punctuation" maxLength={5} />
           </View>
-          <Pressable style={s.input} onPress={() => setOpen(true)}><Text style={s.text}>🌍 {tzLabel(value.tz)}</Text></Pressable>
+          <Pressable style={s.input} onPress={() => setOpen(true)}><View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}><Ionicons name="globe-outline" size={18} color={colors.text} /><Text style={s.text}>{tzLabel(value.tz)}</Text></View></Pressable>
           <Text style={[s.hint, bad && { color: colors.red }]}>
             {bad ? "اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)" : `هيتنشر ${formatLocal(value.utc as Date, value.tz)} بتوقيت ${value.tz.replace(/_/g, " ")} — وكل واحد هيشوفه بتوقيته المحلي.`}
           </Text>
@@ -45,7 +46,7 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
             <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
               {zones.map((z) => (
                 <Pressable key={z} style={[s.zone, z === value.tz && { backgroundColor: colors.surface3 }]} onPress={() => { set({ tz: z }); setOpen(false); setQ(""); }}>
-                  <Text style={s.text}>{tzLabel(z)}{z === deviceTimezone() ? "  ✓ جهازك" : ""}</Text>
+                  <Text style={s.text}>{tzLabel(z)}{z === deviceTimezone() ? "  (جهازك)" : ""}</Text>
                 </Pressable>
               ))}
               {zones.length === 0 && <Text style={s.hint}>مفيش نتيجة</Text>}

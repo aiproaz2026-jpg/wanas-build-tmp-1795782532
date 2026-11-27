@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { PrayerIcon } from "@/components/prayer-icon";
 import { searchWorldCities, type WorldCity } from "@/lib/world-cities";
 import { deviceTimezone } from "@/lib/timezones";
 import { cancelPrayerAlerts, schedulePrayerAlerts } from "@/lib/prayer-alerts";
@@ -329,7 +330,7 @@ export default function PrayerScreen() {
               const active = upcoming?.key === p.key;
               return (
                 <View key={p.key} style={[styles.timeRow, active && styles.timeRowActive]}>
-                  <Text style={styles.timeEmoji}>{p.emoji}</Text>
+                  <PrayerIcon name={p.icon} size={20} />
                   <Text style={[styles.timeName, active && { color: colors.goldText }]}>{p.label}</Text>
                   {active && <Text style={styles.nextTag}>الجاية</Text>}
                   <Text style={[styles.timeValue, active && { color: colors.goldText }]}>
@@ -431,7 +432,7 @@ export default function PrayerScreen() {
                 thumbColor={settings.prayers[p.key] ? "#111" : "#eee"}
               />
               <Text style={styles.switchLabel}>
-                {p.emoji} {p.label}
+                {p.label}
               </Text>
             </View>
           ))}

@@ -67,7 +67,7 @@ export async function schedulePrayerAlerts({ today, tomorrow, enabled }: Schedul
       try {
         await Notifications.scheduleNotificationAsync({
           content: {
-            title: `حان وقت ${p.label} ${p.emoji}`,
+            title: `حان وقت ${p.label}`,
             body: "خد لحظة هدوء مع ونس — الله أكبر.",
             sound: SOUND_FILE,
             data: { kind: DATA_KIND, prayer: p.key },
