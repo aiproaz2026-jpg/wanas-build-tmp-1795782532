@@ -1,4 +1,5 @@
 import React from "react";
+import { peekContentPref } from "@/lib/content-prefs";
 import { View } from "react-native";
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Rect, Text as SvgText } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
@@ -84,6 +85,9 @@ export function groupStories<T extends Row>(rows: T[], seen: Set<string>, me: st
     const am = a.head.user_id === me ? 0 : 1, bm = b.head.user_id === me ? 0 : 1;
     if (am !== bm) return am - bm;
     const an = a.seenCount < a.count ? 0 : 1, bn = b.seenCount < b.count ? 0 : 1;
-    return an - bn;
+    if (an !== bn) return an - bn;
+    // «أكتر القصص»: لو مفعّلة، اللي عنده قصص أكتر الأول
+    if (peekContentPref("posts", "topStories", false)) return b.count - a.count;
+    return 0;
   });
 }
