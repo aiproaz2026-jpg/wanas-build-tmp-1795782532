@@ -102,5 +102,15 @@ chk("B records view twice",Bu.rpc("record_post_view",{"p_post":vp}),lambda s,b:s
 chk("owner insights views=2 reach=1",A.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s==200 and b["views"]==2 and b["reach"]==1)
 chk("non-owner insights denied",Bu.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s>=400)
 chk("owner updates cover (music.vc)",A.patch("posts",f"id=eq.{vp}",{"music":{"dl":"me","vc":f"{a_id}/c.jpg"}}),lambda s,b:s==200 and b[0]["music"]["vc"])
+# stream B: council role escalation guard
+_r=A.post("majlis_rooms",{"host_id":a_id,"title":"e2e-roles","status":"live","is_live":True})[1][0]["id"]
+A.post("majlis_members",{"room_id":_r,"user_id":a_id,"role":"host"})
+Bu.post("majlis_members",{"room_id":_r,"user_id":b_id,"role":"speaker"})
+chk("member insert cannot self-assign speaker",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b and b[0]["role"]=="listener")
+Bu.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"host"})
+chk("member cannot self-promote to host",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b[0]["role"]=="listener")
+chk("host promotes member to speaker",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"speaker"}),lambda s,b:s==200 and len(b)==1)
+chk("host kicks member (left_at)",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"left_at":now.isoformat()+"Z"}),lambda s,b:s==200 and len(b)==1)
+sql(f"delete from public.majlis_rooms where id='{_r}'")
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)
