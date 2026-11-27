@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, I18nManager, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, I18nManager, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { captureRef } from "react-native-view-shot";
 import { Ionicons } from "@expo/vector-icons";
@@ -124,7 +124,7 @@ export function TemplateStudio({
       const uri = await captureRef(cardRef, { format: "png", quality: 1, result: "tmpfile", width: 1080, height: 1080 });
       onDone({ uri, name: `wanas-card-${Date.now()}.png`, mime: "image/png", kind: "image" }, text.trim());
     } catch {
-      // تعذّر الالتقاط: نكمل من غير صورة والبطاقة تتحفظ كنص
+      Alert.alert("تعذّر عمل الصورة", "مقدرناش نحوّل القالب لصورة. جرّب تاني أو قصّر النص.");
     } finally {
       setBusy(false);
     }

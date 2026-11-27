@@ -45,3 +45,13 @@ export function subscribeActive(cb: (a: string | null) => void): () => void {
 export function activeVideoCount(): number {
   return active ? 1 : 0;
 }
+
+/** لما فيديو يخلص: القائمة (لو سجّلت مستمع) تنزل للتالي. */
+let endedHandler: (() => void) | null = null;
+export function setEndedHandler(fn: (() => void) | null) { endedHandler = fn; }
+export function videoEnded(id: string) {
+  if (manual === id) manual = null;
+  entries.delete(id);
+  recompute();
+  endedHandler?.();
+}

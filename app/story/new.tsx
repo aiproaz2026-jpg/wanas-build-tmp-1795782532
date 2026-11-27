@@ -198,7 +198,7 @@ export default function NewStoryScreen() {
             ) : media ? (
               <View style={{ flex: 1 }}>
                 <Image source={{ uri: media.uri }} style={styles.previewImg} resizeMode="cover" />
-                <FilterLayers filter={filter} strength={strength} />
+                <FilterLayers filter={filter} strength={strength} uri={media.mime.startsWith("image") ? media.uri : null} />
               </View>
             ) : (
               <View style={styles.previewEmpty}>

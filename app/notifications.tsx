@@ -1,15 +1,19 @@
 import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TextInput, Modal } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, TextInput, Modal } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { WeeklyRecapCard } from "@/components/weekly-recap-card";
+import { NotifStamp } from "@/components/notif-stamp";
+import { OnThisDayCard } from "@/components/on-this-day-card";
 import { pushUserState, pullUserState } from "@/lib/user-state";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { errorMessage } from "@/lib/errors";
+import { publicMediaUrl } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -178,6 +182,41 @@ export default function NotificationsScreen() {
   }, [queryInput]);
 
   useEffect(() => { void flushQueue(); }, []);
+  const [previews, setPreviews] = useState<Record<string, { t: string | null; u: string | null; vc?: string | null }>>({});
+  useEffect(() => {
+    const ids = Array.from(new Set(items.map((n) => (typeof n.payload?.post === "string" ? (n.payload.post as string) : null)).filter((x): x is string => !!x && !previews[x]))).slice(0, 60);
+    if (!ids.length) return;
+    void (async () => {
+      const { data } = await supabase.from("posts").select("id, media_type, media_url, music").in("id", ids);
+      const next: Record<string, { t: string | null; u: string | null; vc?: string | null }> = {};
+      for (const r of (data ?? []) as { id: string; media_type: string | null; media_url: string | null; music: { vc?: string } | null }[]) next[r.id] = { t: r.media_type, u: r.media_url, vc: r.music?.vc ?? null };
+      for (const id of ids) if (!next[id]) next[id] = { t: null, u: null };
+      setPreviews((p) => ({ ...p, ...next }));
+    })();
+  }, [items, previews]);
+  const [mutedPosts, setMutedPosts] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    void (async () => {
+      const id = (await supabase.auth.getUser()).data.user?.id;
+      if (!id) return;
+      const { data } = await supabase.from("post_prefs").select("post_id").eq("user_id", id).eq("kind", "notif_muted");
+      setMutedPosts(new Set((data ?? []).map((r: { post_id: string }) => r.post_id)));
+    })();
+  }, []);
+  async function muteItem(n: Notification) {
+    const post = typeof n.payload?.post === "string" ? (n.payload.post as string) : null;
+    const id = (await supabase.auth.getUser()).data.user?.id;
+    if (!post || !id) { Alert.alert("مش متاح", "التنبيه ده مش مربوط بمنشور نقدر نكتمه."); return; }
+    const { error } = await supabase.from("post_prefs").upsert({ user_id: id, post_id: post, kind: "notif_muted" });
+    if (error) { Alert.alert("مش تم", error.message); return; }
+    setMutedPosts((m) => new Set(m).add(post));
+    showToast("اتكتمت تنبيهات العنصر ده");
+  }
+  async function reportNotif(n: Notification) {
+    const id = (await supabase.auth.getUser()).data.user?.id;
+    const { error } = await supabase.from("content_reports").insert({ reporter_id: id, reason: `مشكلة في تنبيه (${n.kind}) رقم ${n.id}` });
+    showToast(error ? "البلاغ فشل، جرّب تاني" : "وصل بلاغك لفريق التنبيهات");
+  }
 
   const showToast = useCallback((text: string, undo?: () => void) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -475,6 +514,7 @@ export default function NotificationsScreen() {
     const out = items.filter((n) => {
       if (n.hidden_at) return false;
       if (mutedKinds.includes(n.kind) && !n.pinned_at) return false;
+      if (typeof n.payload?.post === "string" && mutedPosts.has(n.payload.post as string) && !n.pinned_at) return false;
       if (kinds && !kinds.includes(n.kind)) return false;
       if (filter === "unread" && n.read_at) return false;
       if (q) {
@@ -494,7 +534,7 @@ export default function NotificationsScreen() {
     groupRef.current = counts;
     // «أكثر من هذا النوع»: الأنواع المفضّلة فوق، مع الحفاظ على الترتيب الزمني جوّاها
     return boostedKinds.length ? [...out.filter((n) => boostedKinds.includes(n.kind)), ...out.filter((n) => !boostedKinds.includes(n.kind))] : out;
-  }, [items, filter, query, names, mutedKinds, boostedKinds]);
+  }, [items, filter, query, names, mutedKinds, boostedKinds, mutedPosts]);
 
   const pinned = visible.filter((n) => n.pinned_at);
   const recent = visible.filter((n) => !n.pinned_at);
@@ -528,7 +568,7 @@ export default function NotificationsScreen() {
               <Text style={styles.avatarText}>{actor.slice(0, 1)}</Text>
             </View>
             <View style={styles.badge}>
-              <Ionicons name={meta.icon} size={11} color={colors.goldText} />
+              <NotifStamp kind={n.kind} size={22} />
             </View>
           </View>
           <View style={{ flex: 1 }}>
@@ -548,6 +588,18 @@ export default function NotificationsScreen() {
               <Text style={styles.rowTime}>{n.pinned_at ? `مثبّت · ${relTime(n.created_at)}` : relTime(n.created_at)}</Text>
             </View>
           </View>
+          {(() => {
+            const pv = typeof n.payload?.post === "string" ? previews[n.payload.post as string] : null;
+            if (!pv?.u) return null;
+            const img = pv.t === "image" ? publicMediaUrl(pv.u) : pv.vc ? publicMediaUrl(pv.vc) : null;
+            return (
+              <View style={styles.thumb} accessibilityLabel="معاينة">
+                {img ? <Image source={{ uri: img }} style={{ width: "100%", height: "100%" }} resizeMode="cover" /> : null}
+                {pv.t === "video" ? <View style={styles.thumbPlay}><Ionicons name="play" size={14} color="#fff" /></View> : null}
+                {!img && pv.t !== "video" ? <Ionicons name={pv.t === "audio" || pv.t === "voice" ? "musical-notes" : "document-text"} size={18} color={colors.goldText} /> : null}
+              </View>
+            );
+          })()}
           <Pressable
             onPress={() => setMenuFor(n)}
             hitSlop={8}
@@ -689,6 +741,8 @@ export default function NotificationsScreen() {
           />
         }
       >
+        <OnThisDayCard />
+        <WeeklyRecapCard />
         {quiet && (
           <View style={styles.quietBanner}>
             <Ionicons name="moon" size={16} color={colors.goldText} />
@@ -742,12 +796,14 @@ export default function NotificationsScreen() {
             {pinned.map(renderCard)}
           </>
         )}
-        {recent.length > 0 && (
-          <>
-            {pinned.length > 0 && <Text style={styles.sectionLabel}>الأحدث</Text>}
-            {recent.map(renderCard)}
-          </>
-        )}
+        {recent.length > 0 && (() => {
+          const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+          const fresh = recent.filter((n) => !n.read_at);
+          const today = recent.filter((n) => n.read_at && new Date(n.created_at) >= startToday);
+          const older = recent.filter((n) => n.read_at && new Date(n.created_at) < startToday);
+          const sec = (label: string, list: typeof recent) => list.length ? (<React.Fragment key={label}><Text style={styles.sectionLabel}>{label}</Text>{list.map(renderCard)}</React.Fragment>) : null;
+          return <>{sec("جديدة", fresh)}{sec("النهارده", today)}{sec("قبل كده", older)}</>;
+        })()}
       </ScrollView>
 
       {toast && (
@@ -793,6 +849,8 @@ export default function NotificationsScreen() {
               onPress={() => { const n = menu; setMenuFor(null); if (n) void setRead(n, !n.read_at); }}
             />
             <View style={styles.sep} />
+            <MenuItem icon="notifications-off-outline" label="اكتم تنبيهات هذا العنصر" onPress={() => { const n = menu; setMenuFor(null); if (n) void muteItem(n); }} />
+            <MenuItem icon="flag-outline" label="بلّغ فريق التنبيهات عن مشكلة" onPress={() => { const n = menu; setMenuFor(null); if (n) void reportNotif(n); }} />
             <MenuItem icon="trash-outline" label="حذف الإشعار" danger onPress={() => { const n = menu; setMenuFor(null); if (n) removeWithUndo(n); }} />
           </View>
         </Pressable>
@@ -838,7 +896,9 @@ const styles = themedStyles(() =>
     avatarWrap: { width: 46, height: 46 },
     avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     avatarText: { color: colors.ink, fontSize: 18, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-    badge: { position: "absolute", bottom: -2, right: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+    thumb: { width: 44, height: 44, borderRadius: 8, overflow: "hidden", backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+    thumbPlay: { position: "absolute", backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 12, width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+    badge: { position: "absolute", bottom: -4, right: -4, width: 22, height: 22, alignItems: "center", justifyContent: "center" },
     rowText: { color: colors.text, fontSize: 14, textAlign: "right", lineHeight: 21 },
     rowActor: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     rowBody: { color: colors.text, fontFamily: "Cairo_400Regular" },

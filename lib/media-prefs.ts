@@ -9,8 +9,10 @@ export type MediaPrefs = {
   wifiOnly: boolean;
   dataSaver: boolean;
   quality: "original" | "light";
+  feedOrder: "recent" | "suggested";
+  autoNext: boolean;
 };
-export const DEFAULT_PREFS: MediaPrefs = { autoplay: true, wifiOnly: true, dataSaver: false, quality: "original" };
+export const DEFAULT_PREFS: MediaPrefs = { autoplay: true, wifiOnly: true, dataSaver: false, quality: "original", feedOrder: "recent", autoNext: true };
 const KEY = "wanas-media-prefs-v1";
 
 let current: MediaPrefs = DEFAULT_PREFS;
@@ -71,15 +73,25 @@ export function useMediaPrefs(): MediaPrefs {
   return p;
 }
 
-/** هل الجهاز على واي فاي؟ (expo-network). لو الحالة مجهولة نعتبره واي فاي. */
+/** هل الجهاز على واي فاي؟ (expo-network). الحالة المجهولة مش بتتعامل كواي فاي (حفاظًا على باقة المستخدم). */
 export async function isOnWifi(): Promise<boolean> {
   if (Platform.OS === "web") return true;
   try {
     const st = await Network.getNetworkStateAsync();
-    if (st.type === Network.NetworkStateType.CELLULAR) return false;
-    return true;
+    return st.type === Network.NetworkStateType.WIFI || st.type === Network.NetworkStateType.ETHERNET;
   } catch {
-    return true;
+    return false;
+  }
+}
+
+/** بيبلّغ عند تغيّر الشبكة (واي فاي <-> داتا). */
+export function onNetworkChange(cb: () => void): () => void {
+  if (Platform.OS === "web") return () => undefined;
+  try {
+    const sub = Network.addNetworkStateListener(() => cb());
+    return () => sub.remove();
+  } catch {
+    return () => undefined;
   }
 }
 

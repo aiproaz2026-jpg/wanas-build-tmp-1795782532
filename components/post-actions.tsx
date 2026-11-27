@@ -1,5 +1,8 @@
 import { wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
+import { DownloadPrivacySheet } from "@/components/download-privacy";
+import { ShareCardModal } from "@/components/share-card";
+import { publicMediaUrl } from "@/lib/media";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Modal, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -36,6 +39,34 @@ export function PostActionsSheet({
   onChanged?: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [dlOpen, setDlOpen] = useState(false);
+  const [card, setCard] = useState<{ text: string; handle: string | null; img: string | null } | null>(null);
+  async function why() {
+    if (!post) return;
+    const { data: au } = await supabase.auth.getUser();
+    const me = au.user?.id;
+    const reasons: string[] = [];
+    if (me) {
+      const [fr, fo, pr] = await Promise.all([
+        supabase.from("friends").select("user_a").or(`and(user_a.eq.${me},user_b.eq.${post.author_id}),and(user_a.eq.${post.author_id},user_b.eq.${me})`).limit(1),
+        supabase.from("follows").select("follower_id").eq("follower_id", me).eq("followed_id", post.author_id).limit(1),
+        supabase.from("posts").select("created_at, likes_count, comments_count, audience").eq("id", post.id).maybeSingle(),
+      ]);
+      if (fr.data?.length) reasons.push("صاحب المنشور من أصدقائك.");
+      if (fo.data?.length) reasons.push("أنت بتتابع صاحب المنشور.");
+      const d = pr.data as { created_at?: string; likes_count?: number | null; comments_count?: number | null; audience?: string | null } | null;
+      if (d?.audience === "public" && !reasons.length) reasons.push("المنشور عام وبيظهر للكل.");
+      if ((d?.likes_count ?? 0) + (d?.comments_count ?? 0) >= 5) reasons.push("عليه تفاعل كبير من ناس كتير.");
+      if (d?.created_at && Date.now() - new Date(d.created_at).getTime() < 86400000) reasons.push("منشور جديد من آخر 24 ساعة.");
+    }
+    Alert.alert("ليه ظهر لي ده؟", (reasons.length ? reasons.join("\n") : "ظهر ضمن الأخبار العامة.") + "\n\nتقدر تضغط «مهتم» أو «غير مهتم» عشان نضبط اللي بيظهر لك.");
+  }
+  async function makeCard() {
+    if (!post) return;
+    const { data } = await supabase.from("posts").select("media_type, media_url, profiles!posts_author_id_fkey(username)").eq("id", post.id).maybeSingle();
+    const d = data as unknown as { media_type?: string | null; media_url?: string | null; profiles?: { username?: string } | null } | null;
+    setCard({ text: post.body ?? "", handle: d?.profiles?.username ?? null, img: d?.media_type === "image" ? publicMediaUrl(d.media_url) : null });
+  }
   const [allowComments, setAllowComments] = useState(!!post?.allow_comments);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post?.body ?? "");
@@ -63,9 +94,13 @@ export function PostActionsSheet({
     try {
       const uid = (await supabase.auth.getUser()).data.user?.id;
       if (!uid) throw new Error("محتاج تسجيل دخول");
-      const { error } = await supabase.from("shares").insert({ user_id: uid, post_id: post.id, share_type: "internal" });
-      if (error) throw error;
-      Alert.alert("اتشارك", "المنشور اتضاف لمشاركاتك داخل ونس.");
+      // مشاركة على صفحتي (زي فيسبوك): منشور جديد على بروفايلي بيعرض الأصلي جواه
+      const { data: orig } = await supabase.from("posts").select("id, music").eq("id", post.id).maybeSingle();
+      const rootId = (orig?.music as { shared_post_id?: string } | null)?.shared_post_id ?? post.id;
+      const { error: pe } = await supabase.from("posts").insert({ author_id: uid, body: "", audience: "public", music: { shared_post_id: rootId } as never });
+      if (pe) throw pe;
+      await supabase.from("shares").insert({ user_id: uid, post_id: rootId, share_type: "internal" }).then(() => undefined, () => undefined);
+      Alert.alert("اتشارك على صفحتك", "المنشور ظهر على بروفايلك وفي أخبار أصحابك.");
       onChanged?.();
       onClose();
     } catch (e) {
@@ -329,6 +364,9 @@ export function PostActionsSheet({
   if (!post) return null;
 
   return (
+    <>
+    <DownloadPrivacySheet visible={dlOpen} postId={post.id} onClose={() => setDlOpen(false)} />
+    <ShareCardModal visible={!!card} onClose={() => setCard(null)} text={card?.text} handle={card?.handle} imageUrl={card?.img} />
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
@@ -352,7 +390,8 @@ export function PostActionsSheet({
           ) : (
             <View style={{ gap: 4 }}>
               <Row icon="bookmark-outline" label="حفظ في المحفوظات" onPress={save} busy={busy === "save"} />
-              <Row icon="share-social-outline" label="مشاركة داخل ونس" onPress={shareInside} busy={busy === "share"} />
+              <Row icon="share-social-outline" label="مشاركة على صفحتي" onPress={shareInside} busy={busy === "share"} />
+              <Row icon="image-outline" label="حوّل لكارت" onPress={() => void makeCard()} />
               {!!post?.body?.trim() && <Row icon="copy-outline" label="نسخ النص" onPress={() => { void copyText(post.body); onClose(); }} />}
               <Row icon="link-outline" label="نسخ/مشاركة الرابط" onPress={shareOutside} />
               {isMine ? (
@@ -370,6 +409,7 @@ export function PostActionsSheet({
                   </View>
                   <Row icon="create-outline" label="تعديل المنشور" onPress={() => setEditing(true)} />
                   <Row icon="people-outline" label="تغيير الجمهور" onPress={setAudience} />
+                  <Row icon="download-outline" label="خصوصية التنزيل" onPress={() => setDlOpen(true)} />
                   <Row icon="pin-outline" label="تثبيت / إلغاء التثبيت في ملفي" onPress={togglePin} busy={busy === "pin"} />
                   <Row icon="stats-chart-outline" label="إحصائيات المنشور" onPress={insights} />
                   <Row icon="archive-outline" label="أرشفة (مش حذف)" onPress={archive} busy={busy === "archive"} />
@@ -378,6 +418,7 @@ export function PostActionsSheet({
               ) : (
                 <>
                   <Row icon="eye-off-outline" label="إخفاء المنشور" onPress={hide} busy={busy === "hide"} />
+                  <Row icon="help-circle-outline" label="ليه ظهر لي ده؟" onPress={() => void why()} />
                   <Row icon="thumbs-up-outline" label="مهتم" onPress={() => setPref("interested", "هنعرضلك منشورات زي دي أكتر.")} />
                   <Row icon="thumbs-down-outline" label="غير مهتم" onPress={() => setPref("not_interested", "مش هتشوف منشورات زي دي.")} />
                   <Row icon="volume-mute-outline" label="كتم المنشور" onPress={() => setPref("muted", "اتكتم المنشور ده.")} />
@@ -393,6 +434,7 @@ export function PostActionsSheet({
         </Pressable>
       </Pressable>
     </Modal>
+    </>
   );
 }
 

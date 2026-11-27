@@ -33,7 +33,7 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
-  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; vc?: string; ai?: number }) | null;
+  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number }) | null;
   created_at: string;
   likes_count: number | null;
   comments_count: number | null;
@@ -133,7 +133,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       Alert.alert("مفيش حاجة تتنزّل", "المنشور ده مفيهوش صورة أو فيديو أو ملف.");
       return;
     }
-    const scope = post.music?.dl;
+    const scope = (post.music as { dlt?: Record<string, "all" | "friends" | "me"> } | null | undefined)?.dlt?.[post.media_type ?? ""] ?? post.music?.dl;
     const mineP = !!meId && meId === post.author_id;
     if (!mineP && scope === "me") {
       Alert.alert("التنزيل مقفول", "صاحب المنشور مش سامح بتنزيل المحتوى ده.");
@@ -162,7 +162,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         return;
       }
       let finalUri = res.uri;
-      if (!mineP && (post.media_type ?? "").toLowerCase() === "image") {
+      if (!mineP && post.music?.wm && (post.media_type ?? "").toLowerCase() === "image") {
         const w = await watermark(res.uri);
         if (w) finalUri = w;
       }
@@ -172,8 +172,11 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         if (processed) finalUri = processed;
         else if (!mineP) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
       }
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(finalUri);
-      else Alert.alert("اتنزّل", "اتحفظ الملف على الجهاز.");
+      const canShare = await Sharing.isAvailableAsync();
+      Alert.alert("تم الحفظ ✓", "الملف جاهز. اضغط «افتح» لحفظه في المعرض/الملفات أو فتحه بأي تطبيق.", [
+        { text: "تمام", style: "cancel" },
+        ...(canShare ? [{ text: "افتح", onPress: () => { void Sharing.shareAsync(finalUri); } }] : []),
+      ]);
     } catch (e) {
       Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
@@ -344,7 +347,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             else router.push({ pathname: "/post/[id]", params: { id: post.id } });
           }}
         />
-        <FilterLayers filter={post.music?.filter} strength={post.music?.strength} />
+        <FilterLayers filter={post.music?.filter} strength={post.music?.strength} uri={(post.media_type ?? "").toLowerCase() === "image" ? publicMediaUrl(post.media_url) : null} />
         </View>
       )}
       <ImageViewer

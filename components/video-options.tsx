@@ -68,16 +68,14 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     const { error } = saved ? await supabase.from("saves").delete().eq("user_id", me).eq("post_id", postId) : await supabase.from("saves").upsert({ user_id: me, post_id: postId });
     if (error) Alert.alert("الحفظ فشل", errorMessage(error)); else { setSaved(!saved); Alert.alert(saved ? "اتشالت من المحفوظات" : "اتحفظ", saved ? "" : "الفيديو في محفوظاتك."); }
   }
-  async function copyLink() { await Clipboard.setStringAsync(link); Alert.alert("اتنسخ", "رابط الفيديو في الحافظة."); }
+  async function copyLink() { await copyToClipboard(link); }
   async function copyText() { await copyToClipboard(post?.body); }
   async function download() {
     try { if (!postId || !post?.media_url) throw new Error("مفيش ملف"); const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`); if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح"); Alert.alert("اتحمّل", "الفيديو اتحفظ على جهازك."); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }
   }
   async function setDlScope(k: "all" | "friends" | "me") {
     if (!postId) return;
-    const { data: cur } = await supabase.from("posts").select("music").eq("id", postId).maybeSingle();
-    const music = { ...((cur?.music as object | null) ?? {}), dl: k };
-    const { error } = await supabase.from("posts").update({ music: music as never }).eq("id", postId);
+    const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { dl: k } });
     if (error) Alert.alert("مش تم", errorMessage(error)); else setDl(k);
   }
   async function changeCover() {
@@ -87,9 +85,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     setCoverBusy(true);
     try {
       const path = await uploadWithProgress(me, img, () => undefined);
-      const { data: cur } = await supabase.from("posts").select("music").eq("id", postId).maybeSingle();
-      const music = { ...((cur?.music as object | null) ?? {}), vc: path };
-      const { error } = await supabase.from("posts").update({ music: music as never }).eq("id", postId);
+      const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { vc: path } });
       if (error) throw error;
       Alert.alert("اتغيّر الغلاف", "الغلاف الجديد هيظهر في الأخبار.");
     } catch (e) { Alert.alert("تغيير الغلاف فشل", errorMessage(e)); }
@@ -97,7 +93,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   }
   async function hideAuthor() {
     if (!me || !post) return;
-    const { error } = await supabase.from("blocks").insert({ muter_id: me, muted_user_id: post.author_id });
+    const { error } = await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: post.author_id });
     if (error) Alert.alert("فشل", errorMessage(error)); else { Alert.alert("ارتحت", "مش هتشوف فيديوهات صاحب الفيديو ده تاني."); ctl.onNotInterested(); }
   }
   async function notInterested() {
@@ -147,10 +143,10 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
               {mine ? (<>
                 <Text style={styles.sec}>تحكّم صاحب الفيديو</Text>
                 <Text style={styles.stats}>
-                  {ins ? `👁 مشاهدات: ${ins.views} · وصول: ${ins.reach} شخص\n❤️ تفاعلات: ${ins.reactions} · 💬 تعليقات: ${ins.comments}\n↗ مشاركات: ${ins.shares} · 🔖 حفظ: ${ins.saves}` : `إحصائيات: ${views ?? 0} تفاعل · ${post?.comments_count ?? 0} تعليق`}
+                  {ins ? `👁 مشاهدات: ${ins.views} · وصول: ${ins.reach} شخص\n❤️ تفاعلات: ${ins.reactions} · 💬 تعليقات: ${ins.comments}\n↗ مشاركات: ${ins.shares} · 🔖 حفظ: ${ins.saves}` : `إحصائيات: ${views ?? 0} تفاعل (مش مشاهدات) · ${post?.comments_count ?? 0} تعليق`}
                 </Text>
                 <Row icon="image-outline" label={coverBusy ? "برفع الغلاف…" : "غيّر غلاف الفيديو"} onPress={() => void changeCover()} />
-                <Text style={styles.sub}>مين يقدر ينزّل الفيديو؟</Text>
+                <Text style={styles.sub}>مين يقدر ينزّل الفيديو؟ (تقييد داخل ونس بس، مش حماية كاملة)</Text>
                 <View style={styles.chips}>
                   {([["all", "الجميع"], ["friends", "الأصدقاء"], ["me", "أنا بس"]] as const).map(([k, l]) => <Chip key={k} on={dl === k} label={l} onPress={() => void setDlScope(k)} />)}
                 </View>

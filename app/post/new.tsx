@@ -11,7 +11,6 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
 import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/lib/media";
-import { isFullQuality, setFullQualityOverride } from "@/lib/media-quality";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
@@ -23,6 +22,7 @@ import { CardStylePicker, TextCard } from "@/components/text-cards";
 import { TemplateStudio } from "@/components/post-templates";
 import { FeelingsSheet } from "@/components/feelings-sheet";
 import { errorMessage } from "@/lib/errors";
+import { AiCaptionModal } from "@/components/ai-caption";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -68,8 +68,9 @@ const POST_TEMPLATES: { key: string; title: string; body: string }[] = [
 export default function NewPostScreen() {
   useThemeContext();
   const router = useRouter();
-  const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string }>();
+  const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string; prefill?: string }>();
   const [dlScope, setDlScope] = useState<"all" | "friends" | "me">("all");
+  useEffect(() => { void AsyncStorage.getItem("wanas.dlDefault").then((d) => { if (d === "friends" || d === "me") setDlScope(d); }).catch(() => undefined); }, []);
   const [cardStyle, setCardStyle] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<string | null>(null);
   const [filterStrength, setFilterStrength] = useState<FilterStrength>(2);
@@ -80,10 +81,9 @@ export default function NewPostScreen() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [body, setBody] = useState("");
   const [media, setMedia] = useState<PickedMedia | null>(null);
-  // جودة الرفع: افتراضيًا ضغط (أخف للشبكات الضعيفة) — الزر بيخلي المنشور ده بأصله.
-  const [fullQuality, setFullQualityState] = useState(isFullQuality());
   const [cover, setCover] = useState<string | null>(null);
   const [audience, setAudience] = useState<AudienceKey>("public");
   const [allowComments, setAllowComments] = useState(true);
@@ -127,6 +127,7 @@ export default function NewPostScreen() {
       if (params.mode === "live") {
         router.replace("/live/new" as never);
       }
+      if (params.prefill) setBody(params.prefill);
       if (params.focus === "mention") setBody((b) => (b ? `${b} @` : "@"));
       if (params.focus === "feeling") {
         setFeelingsOpen(true);
@@ -134,7 +135,7 @@ export default function NewPostScreen() {
     }, 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.media, params.mode, params.focus]);
+  }, [params.media, params.mode, params.focus, params.prefill]);
   async function attach(kind: "image" | "video" | "file" | "audio") {
     const picked =
       kind === "image" ? await pickImage()
@@ -224,11 +225,13 @@ export default function NewPostScreen() {
       if (audience === "specific") await saveAudienceMembers("post_audience_members", "post_id", inserted.id, specificIds);
       if (mentioned.length) {
         // إشعار لكل شخص اتعمله منشن في العنوان
-        await supabase.from("notifications").insert(
-          mentioned
-            .filter((m) => m.id !== me.id)
-            .map((m) => ({ recipient_id: m.id, actor_id: me.id, kind: "mention", payload: { post: inserted.id, text: body.slice(0, 120) } })),
-        );
+        const rows = mentioned
+          .filter((m) => m.id !== me.id)
+          .map((m) => ({ recipient_id: m.id, actor_id: me.id, kind: "mention", payload: { post: inserted.id, text: body.slice(0, 120) } }));
+        if (rows.length) {
+          const { error: nErr } = await supabase.from("notifications").insert(rows);
+          if (nErr) Alert.alert("المنشور اتنشر", "بس إشعار المنشن ماوصلش لحد: " + errorMessage(nErr));
+        }
       }
       void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined);
       playUiSound("success");
@@ -264,14 +267,14 @@ export default function NewPostScreen() {
 
   // مسودة: بنحفظ النص لو المستخدم قفل وفيه محتوى، ونرجّعه أول ما يفتح الشاشة
   useEffect(() => {
-    void AsyncStorage.getItem("wanas.postDraft").then((d) => { if (d) setBody((b) => b || d); }).catch(() => undefined);
+    void AsyncStorage.getItem("wanas.postDraft").then((d) => { if (d) { try { const j = JSON.parse(d) as { body?: string; audience?: AudienceKey }; setBody((b) => b || j.body || ""); if (j.audience && AUDIENCES.some((a) => a.key === j.audience)) setAudience(j.audience); } catch { setBody((b) => b || d); } } }).catch(() => undefined);
   }, []);
   const closeWithDraft = useCallback(() => {
     if (!body.trim() && !media) return router.back();
     Alert.alert("تحفظ كمسودة؟", "فيه محتوى لسه ما اتنشرش.", [
       { text: "إكمال الكتابة", style: "cancel" },
       { text: "تجاهل", style: "destructive", onPress: () => { void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined); router.back(); } },
-      { text: "حفظ كمسودة", onPress: () => { void AsyncStorage.setItem("wanas.postDraft", body).catch(() => undefined); router.back(); } },
+      { text: "حفظ كمسودة", onPress: () => { void AsyncStorage.setItem("wanas.postDraft", JSON.stringify({ body, audience })).catch(() => undefined); router.back(); } },
     ]);
   }, [body, media, router]);
 
@@ -360,6 +363,10 @@ export default function NewPostScreen() {
               <Ionicons name="color-palette-outline" size={15} color={colors.goldText} />
               <Text style={styles.extraText}>قوالب كتابة</Text>
             </Pressable>
+            <Pressable style={styles.extraChip} onPress={() => setAiOpen(true)} accessibilityLabel="اكتبلي كابشن">
+              <Ionicons name="sparkles-outline" size={15} color={colors.goldText} />
+              <Text style={styles.extraText}>اكتبلي كابشن</Text>
+            </Pressable>
             <Pressable style={styles.extraChip} onPress={() => setMusicOpen(true)}>
               <Ionicons name="musical-notes-outline" size={15} color={colors.goldText} />
               <Text style={styles.extraText}>{music ? music.title.slice(0, 16) : "موسيقى للمنشور"}</Text>
@@ -402,7 +409,7 @@ export default function NewPostScreen() {
               {media.mime.startsWith("image") ? (
                 <View>
                   <Image source={{ uri: media.uri }} style={styles.mediaImg} resizeMode="cover" />
-                  <FilterLayers filter={mediaFilter} strength={filterStrength} />
+                  <FilterLayers filter={mediaFilter} strength={filterStrength} uri={media.uri} />
                 </View>
               ) : (
                 <View style={styles.fileRow}>
@@ -537,6 +544,7 @@ export default function NewPostScreen() {
           </View>
         </View>
       </Modal>
+      <AiCaptionModal visible={aiOpen} seed={body} onClose={() => setAiOpen(false)} onPick={(t) => setBody(t)} />
       <TemplateStudio
         visible={studioOpen}
         initialText={body}

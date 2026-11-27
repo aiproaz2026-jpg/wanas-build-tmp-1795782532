@@ -231,7 +231,7 @@ export default function UserProfileScreen() {
         }
       >
         <View style={styles.cover}>
-          {!!profile?.cover_url && <Image source={{ uri: profile.cover_url }} style={styles.coverImg} resizeMode="cover" />}
+          {!!profile?.cover_url && <Image source={{ uri: publicMediaUrl(profile.cover_url) ?? undefined }} style={styles.coverImg} resizeMode="cover" />}
           <Pressable style={styles.back} onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={10}>
             <Ionicons name="arrow-forward" size={22} color="#fff" />
           </Pressable>

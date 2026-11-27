@@ -10,7 +10,6 @@ import * as Sharing from "expo-sharing";
 import { ScreenShell, Header, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
-import { loadMediaQuality, setDefaultFullQuality } from "@/lib/media-quality";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { loadMessageState, updateMessageState, withConversation, type MessageGlobalPreferences, type MessageLocalState } from "@/lib/chat-preferences";
@@ -51,7 +50,6 @@ export default function MessagesScreen() {
   const [localState, setLocalState] = useState<MessageLocalState | null>(null);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
-  const [fullQualityDefault, setFullQualityDefault] = useState(false);
   const [search, setSearch] = useState("");
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
 
@@ -131,7 +129,6 @@ export default function MessagesScreen() {
   }, []);
 
   useEffect(() => {
-    void loadMediaQuality().then(setFullQualityDefault);
   }, []);
 
   useEffect(() => {
@@ -408,15 +405,6 @@ export default function MessagesScreen() {
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
               <GlobalSwitch label="قفل التطبيق" hint="ببصمة أو رمز قفل الجهاز عند الرجوع للتطبيق" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
-              <GlobalSwitch
-                label="جودة أصلية للميديا"
-                hint="الصور والفيديو بتترفع بجودتها الأصلية دايمًا — مفيش ضغط"
-                value={fullQualityDefault}
-                onChange={(v) => {
-                  setFullQualityDefault(v);
-                  void setDefaultFullQuality(v);
-                }}
-              />
               <Pressable style={styles.utilityRow} onPress={() => void createBackup()}>
                 <Ionicons name="cloud-download-outline" size={20} color={colors.text} />
                 <View style={{ flex: 1 }}><Text style={styles.utilityTitle}>النسخ الاحتياطي</Text><Text style={styles.utilityHint}>مشاركة ملف JSON لآخر 5000 رسالة وتفضيلاتك</Text></View>
