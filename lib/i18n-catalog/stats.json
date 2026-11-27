@@ -1,4 +1,14 @@
 {
+ "az": {
+  "done": 2884,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
+ "ckb": {
+  "done": 2885,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "de": {
   "done": 2885,
   "total": 2885,
@@ -44,6 +54,11 @@
   "total": 2885,
   "droppedPlaceholder": 0
  },
+ "km": {
+  "done": 2882,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
  "ko": {
   "done": 2882,
   "total": 2885,
@@ -66,6 +81,11 @@
  },
  "ru": {
   "done": 250,
+  "total": 2885,
+  "droppedPlaceholder": 0
+ },
+ "sw": {
+  "done": 2885,
   "total": 2885,
   "droppedPlaceholder": 0
  },
