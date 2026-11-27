@@ -1,8 +1,7 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
-import { IText } from "@/components/app-icon";
+import { IText, AppIcon } from "@/components/app-icon";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
-import { QuietMoon } from "@/components/quiet-moon";
 import { RamadanBanner } from "@/components/ramadan-banner";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, DeviceEventEmitter, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -169,10 +168,10 @@ export default function HomeScreen() {
 
       <RamadanBanner />
       <View style={styles.quickRow}>
-        <Quick label="ونسة الصباح" icon="sunny-outline" onPress={() => router.push("/morning")} />
-        <Quick label="كبسولة" icon="gift-outline" onPress={() => router.push("/capsule")} />
-        <Quick label="الوضع الهادئ" icon="moon-outline" onPress={() => router.push("/quiet-mode")} />
-        <Quick label="مساعد ونس" icon="sparkles-outline" onPress={() => router.push("/ai-chat" as never)} />
+        <Quick label="ونسة الصباح" art="morning" onPress={() => router.push("/morning")} />
+        <Quick label="كبسولة" art="capsule" onPress={() => router.push("/capsule")} />
+        <Quick label="الوضع الهادئ" art="moon" onPress={() => router.push("/quiet-mode")} />
+        <Quick label="مساعد ونس" art="sparkle" onPress={() => router.push("/ai-chat" as never)} />
       </View>
 
       <View style={styles.storiesBlock}>
@@ -212,21 +211,21 @@ export default function HomeScreen() {
         </View>
         <Text style={styles.composerHint}>{t("home.composerHint")}</Text>
         <Pressable style={styles.composerIcon} onPress={() => router.push("/post/new?media=image")} hitSlop={6} accessibilityLabel="إضافة صورة">
-          <Ionicons name="image-outline" size={22} color={colors.goldText} />
+          <AppIcon name="image" size={26} />
           <View style={styles.plusDot}><Ionicons name="add" size={11} color={colors.ink} /></View>
         </Pressable>
       </Pressable>
       <View style={styles.composerRow}>
         <Pressable style={styles.composerChip} onPress={() => router.push("/post/new?mode=live")}>
-          <Ionicons name="radio-outline" size={15} color={colors.red} />
+          <AppIcon name="live" size={20} />
           <Text style={styles.chipText}>{t("home.live")}</Text>
         </Pressable>
         <Pressable style={styles.composerChip} onPress={() => router.push("/post/new?focus=mention")}>
-          <Ionicons name="at" size={15} color={colors.goldText} />
+          <AppIcon name="at" size={20} />
           <Text style={styles.chipText}>{t("home.mentionFriends")}</Text>
         </Pressable>
         <Pressable style={styles.composerChip} onPress={() => router.push("/post/new?focus=feeling")}>
-          <Ionicons name="happy-outline" size={15} color={colors.goldText} />
+          <AppIcon name="happy" size={20} />
           <Text style={styles.chipText}>{t("home.feeling")}</Text>
         </Pressable>
       </View>
@@ -239,7 +238,6 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <BrandMark compact />
         <Text style={styles.hello}>{t("home.hello")}</Text>
-        <QuietMoon />
         <Pressable onPress={() => router.push("/discover")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="search" size={26} color={colors.text} />
         </Pressable>
@@ -326,10 +324,10 @@ export default function HomeScreen() {
   );
 }
 
-function Quick({ label, icon, onPress }: { label: string; icon: React.ComponentProps<typeof Ionicons>["name"]; onPress: () => void }) {
+function Quick({ label, art, onPress }: { label: string; art: string; onPress: () => void }) {
   return (
     <Pressable style={styles.quick} onPress={onPress}>
-      <Ionicons name={icon} size={18} color={colors.goldText} />
+      <AppIcon name={art} size={22} />
       <Text style={styles.quickLabel}>{label}</Text>
     </Pressable>
   );
