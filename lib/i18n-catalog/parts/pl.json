@@ -3326,5 +3326,12 @@
 "سبّح": "Wysław",
 "مسبحة وختمة": "Tasbih i chatma",
 "من 30 جزء": "z 30 dżuz",
-"{0} بعد {1}:{2}:{3}": "{0} za {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} za {1}:{2}:{3}",
+"+ مجموعة": "+ Kolekcja",
+"اسم المجموعة": "Nazwa kolekcji",
+"اعمل مجموعة الأول من فوق.": "Utwórz pierwszą kolekcję u góry.",
+"المجموعة: {0}": "Kolekcja: {0}",
+"حطه في مجموعة": "Dodaj do kolekcji",
+"شيله من المجموعة": "Usuń z kolekcji",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Dotarłeś tutaj, to posty, które już widziałeś"
 }

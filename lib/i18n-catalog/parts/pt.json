@@ -3076,5 +3076,12 @@
 "سبّح": "Glorificar",
 "مسبحة وختمة": "Tasbih e khatma",
 "من 30 جزء": "de 30 juz",
-"{0} بعد {1}:{2}:{3}": "{0} em {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} em {1}:{2}:{3}",
+"+ مجموعة": "+ Coleção",
+"اسم المجموعة": "Nome da coleção",
+"اعمل مجموعة الأول من فوق.": "Crie sua primeira coleção no topo.",
+"المجموعة: {0}": "Coleção: {0}",
+"حطه في مجموعة": "Colocar em uma coleção",
+"شيله من المجموعة": "Remover da coleção",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Você chegou até aqui, estas são publicações que já viu"
 }

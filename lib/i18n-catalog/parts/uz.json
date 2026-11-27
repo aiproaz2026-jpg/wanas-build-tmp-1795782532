@@ -3326,5 +3326,12 @@
 "سبّح": "Tasbeh aytish",
 "مسبحة وختمة": "Tasbeh va xatm",
 "من 30 جزء": "30 juzdan",
-"{0} بعد {1}:{2}:{3}": "{0} {1}:{2}:{3} dan keyin"
+"{0} بعد {1}:{2}:{3}": "{0} {1}:{2}:{3} dan keyin",
+"+ مجموعة": "+ To'plam",
+"اسم المجموعة": "To'plam nomi",
+"اعمل مجموعة الأول من فوق.": "Birinchi to'plamingni yuqoridan yarat.",
+"المجموعة: {0}": "To'plam: {0}",
+"حطه في مجموعة": "To'plamga qo'shish",
+"شيله من المجموعة": "To'plamdan olib tashlash",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Shu yergacha yetding, bu avval ko'rgan postlaring"
 }

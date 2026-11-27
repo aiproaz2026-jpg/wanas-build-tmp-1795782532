@@ -3326,5 +3326,12 @@
 "سبّح": "Tasbihi",
 "مسبحة وختمة": "Tasbihi na khatma",
 "من 30 جزء": "kati ya juzuu 30",
-"{0} بعد {1}:{2}:{3}": "{0} baada ya {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} baada ya {1}:{2}:{3}",
+"+ مجموعة": "+ Mkusanyiko",
+"اسم المجموعة": "Jina la mkusanyiko",
+"اعمل مجموعة الأول من فوق.": "Unda mkusanyiko wako wa kwanza kutoka juu.",
+"المجموعة: {0}": "Mkusanyiko: {0}",
+"حطه في مجموعة": "Weka kwenye mkusanyiko",
+"شيله من المجموعة": "Ondoa kwenye mkusanyiko",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Umefika hapa, hizi ni machapisho uliyokwisha kuona"
 }

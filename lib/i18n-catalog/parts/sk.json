@@ -3326,5 +3326,12 @@
 "سبّح": "Velebiť",
 "مسبحة وختمة": "Tasbíh a chatm",
 "من 30 جزء": "z 30 džuzov",
-"{0} بعد {1}:{2}:{3}": "{0} o {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} o {1}:{2}:{3}",
+"+ مجموعة": "+ Zbierka",
+"اسم المجموعة": "Názov zbierky",
+"اعمل مجموعة الأول من فوق.": "Vytvor svoju prvú zbierku hore.",
+"المجموعة: {0}": "Zbierka: {0}",
+"حطه في مجموعة": "Pridať do zbierky",
+"شيله من المجموعة": "Odstrániť zo zbierky",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Dostal si sa až sem, toto sú príspevky, ktoré si už videl"
 }

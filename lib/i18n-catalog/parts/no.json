@@ -3326,5 +3326,12 @@
 "سبّح": "Lovpris",
 "مسبحة وختمة": "Tasbih og khatma",
 "من 30 جزء": "av 30 juz",
-"{0} بعد {1}:{2}:{3}": "{0} om {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} om {1}:{2}:{3}",
+"+ مجموعة": "+ Samling",
+"اسم المجموعة": "Navn på samlingen",
+"اعمل مجموعة الأول من فوق.": "Lag din første samling øverst.",
+"المجموعة: {0}": "Samling: {0}",
+"حطه في مجموعة": "Legg i en samling",
+"شيله من المجموعة": "Fjern fra samling",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Du har kommet hit, dette er innlegg du allerede har sett"
 }

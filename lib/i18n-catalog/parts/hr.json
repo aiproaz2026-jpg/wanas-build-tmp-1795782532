@@ -3326,5 +3326,12 @@
 "سبّح": "Slavi",
 "مسبحة وختمة": "Tespih i hatma",
 "من 30 جزء": "od 30 džuza",
-"{0} بعد {1}:{2}:{3}": "{0} za {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} za {1}:{2}:{3}",
+"+ مجموعة": "+ Zbirka",
+"اسم المجموعة": "Naziv zbirke",
+"اعمل مجموعة الأول من فوق.": "Napravi svoju prvu zbirku odozgo.",
+"المجموعة: {0}": "Zbirka: {0}",
+"حطه في مجموعة": "Dodaj u zbirku",
+"شيله من المجموعة": "Ukloni iz zbirke",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Stigao si dovde, ovo su objave koje si već vidio"
 }

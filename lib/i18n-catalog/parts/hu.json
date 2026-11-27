@@ -3326,5 +3326,12 @@
 "سبّح": "Dicsőítés",
 "مسبحة وختمة": "Tasbíh és khatma",
 "من 30 جزء": "a 30 dzsuzból",
-"{0} بعد {1}:{2}:{3}": "{0} ennyi múlva: {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} ennyi múlva: {1}:{2}:{3}",
+"+ مجموعة": "+ Gyűjtemény",
+"اسم المجموعة": "A gyűjtemény neve",
+"اعمل مجموعة الأول من فوق.": "Hozd létre az első gyűjteményed fent.",
+"المجموعة: {0}": "Gyűjtemény: {0}",
+"حطه في مجموعة": "Gyűjteménybe tesz",
+"شيله من المجموعة": "Eltávolítás a gyűjteményből",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Idáig jutottál, ezeket a bejegyzéseket már láttad"
 }

@@ -3326,5 +3326,12 @@
 "سبّح": "Tesbih çek",
 "مسبحة وختمة": "Tesbih ve hatim",
 "من 30 جزء": "/ 30 cüz",
-"{0} بعد {1}:{2}:{3}": "{0} için {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} için {1}:{2}:{3}",
+"+ مجموعة": "+ Koleksiyon",
+"اسم المجموعة": "Koleksiyon adı",
+"اعمل مجموعة الأول من فوق.": "İlk koleksiyonunu yukarıdan oluştur.",
+"المجموعة: {0}": "Koleksiyon: {0}",
+"حطه في مجموعة": "Koleksiyona ekle",
+"شيله من المجموعة": "Koleksiyondan kaldır",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Buraya kadar geldin, bunlar daha önce gördüğün gönderiler"
 }

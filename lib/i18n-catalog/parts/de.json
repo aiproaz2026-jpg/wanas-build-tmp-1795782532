@@ -3326,5 +3326,12 @@
 "سبّح": "Lobpreisen",
 "مسبحة وختمة": "Tasbih und Khatma",
 "من 30 جزء": "von 30 Dschuz",
-"{0} بعد {1}:{2}:{3}": "{0} in {1}:{2}:{3}"
+"{0} بعد {1}:{2}:{3}": "{0} in {1}:{2}:{3}",
+"+ مجموعة": "+ Sammlung",
+"اسم المجموعة": "Name der Sammlung",
+"اعمل مجموعة الأول من فوق.": "Erstelle oben deine erste Sammlung.",
+"المجموعة: {0}": "Sammlung: {0}",
+"حطه في مجموعة": "In eine Sammlung legen",
+"شيله من المجموعة": "Aus der Sammlung entfernen",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Du bist hier angekommen, das sind Beiträge, die du schon gesehen hast"
 }
