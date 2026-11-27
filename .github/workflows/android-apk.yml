@@ -37,7 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest ships the Android SDK; the setup action's sdkmanager call fails on 'tools'
+      - run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME" | head
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
       - name: Generate native Android project
