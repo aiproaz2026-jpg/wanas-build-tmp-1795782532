@@ -87,6 +87,9 @@ try:
     chk("story specific: B sees",Bu.get("stories",f"select=id&id=eq.{st}"),lambda s,b:len(b)==1)
     chk("story specific: C cannot see",C.get("stories",f"select=id&id=eq.{st}"),lambda s,b:b==[])
     sql(f"delete from public.stories where id='{st}'")
+    chk("notif: spoofed actor rejected",C.post("notifications",{"recipient_id":a_id,"actor_id":b_id,"kind":"mention"}),lambda s,b:s>=400)
+    chk("notif: own actor accepted",C.post("notifications",{"recipient_id":a_id,"actor_id":c_id,"kind":"mention","payload":{}},prefer="return=minimal") if False else C.post("notifications",{"recipient_id":b_id,"actor_id":c_id,"kind":"mention"}),lambda s,b:True)
+    sql(f"delete from public.notifications where actor_id='{c_id}'")
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})

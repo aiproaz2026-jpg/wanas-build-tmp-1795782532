@@ -228,7 +228,9 @@ export default function CouncilRoom() {
         const { error: be } = await supabase.from("majlis_bans").upsert({ room_id: roomId, user_id: m.user_id, banned_by: me }, { onConflict: "room_id,user_id" });
         if (be) Alert.alert("الحظر مش اتسجّل", `${be.message} — شغّل migration 20261108000100`);
       }
-      await supabase.from("majlis_members").update({ left_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", m.user_id);
+      // الطرد من السيرفر: بيشيل الشخص من LiveKit فورًا ويسجّل left_at/banned_by
+      const { error: ke } = await supabase.functions.invoke("voice-token", { body: { kind: "council", id: roomId, action: "kick", target: m.user_id } });
+      if (ke) await supabase.from("majlis_members").update({ left_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", m.user_id);
       await load();
     };
     const nm = names[m.user_id] ?? "العضو";
