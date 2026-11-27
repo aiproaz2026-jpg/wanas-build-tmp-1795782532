@@ -27,6 +27,7 @@ import { TextCard } from "@/components/text-cards";
 import { MusicChip, type MusicMeta } from "@/components/music-chip";
 import { themedStyles } from "@/lib/theme-runtime";
 import { publicMediaUrl } from "@/lib/media";
+import { usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
 
 export type FeedPost = {
   id: string;
@@ -34,7 +35,7 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
-  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number }) | null;
+  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number; rd?: Renditions; remix_of?: string; remix_credit?: string | null }) | null;
   created_at: string;
   likes_count: number | null;
   comments_count: number | null;
@@ -110,6 +111,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const cardRef = useRef<View>(null);
   const hasCard = !!post.music?.card && !post.media_url;
   const [meId, setMeId] = useState<string | null>(null);
+  // جودة العرض: نسخة 720/480 لو موجودة، أو الأصلية، حسب الاختيار/الشبكة
+  const playback = usePlaybackUrl(post.media_url ?? null, (post.music as { rd?: Renditions } | null | undefined)?.rd);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));
   }, []);
@@ -368,7 +371,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       {!!post.media_url && (
         <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
-          path={post.media_url}
+          path={(post.media_type ?? "").toLowerCase() === "video" && playback.url ? playback.url : post.media_url}
           type={post.media_type}
           cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
           onPress={() => {

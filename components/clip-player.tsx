@@ -14,6 +14,8 @@ import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import { VideoOptions } from "@/components/video-options";
+import { QUALITY_OPTIONS, usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
+import { setMediaPrefs, useMediaPrefs } from "@/lib/media-prefs";
 import { ShareSheet } from "@/components/share-sheet";
 import { setAudioModeAsync } from "expo-audio";
 
@@ -38,11 +40,14 @@ export function ClipPlayer({
   onClose,
   label,
   postId,
+  renditions,
 }: {
   uri: string;
   visible: boolean;
   onClose: () => void;
   label?: string;
+  /** نسخ 720/480 المخزّنة للمنشور (لو موجودة) لاختيار الجودة */
+  renditions?: Renditions;
   /** لو متحدد: أزرار الإعجاب/التعليق/المشاركة/الحفظ بتشتغل على المنشور ده */
   postId?: string;
 }) {
@@ -84,7 +89,24 @@ export function ClipPlayer({
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const player = useVideoPlayer(visible ? uri : "", (p) => {
+  // لو مفيش نسخ متمرّرة، بنجيبها من المنشور نفسه (music.rd) مرة واحدة
+  const [rd, setRd] = useState<Renditions | undefined>(renditions);
+  useEffect(() => {
+    if (renditions || !postId || !visible) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.from("posts").select("music").eq("id", postId).maybeSingle();
+        const m = ((data?.music ?? null) as { rd?: Renditions } | null)?.rd;
+        if (alive && m) setRd(m);
+      } catch { /* الفيديو بيكمّل بالأصلي */ }
+    })();
+    return () => { alive = false; };
+  }, [renditions, postId, visible]);
+
+  const prefs = useMediaPrefs();
+  const playback = usePlaybackUrl(uri, renditions ?? rd);
+  const player = useVideoPlayer(visible ? playback.url ?? uri : "", (p) => {
     p.loop = true;
     p.muted = muted;
     p.playbackRate = speed;
@@ -282,15 +304,16 @@ export function ClipPlayer({
 
               {qualityOpen && (
                 <View style={styles.qualityMenu}>
-                  <Text style={styles.qualityTitle}>الجودة والبيانات</Text>
-                  <Pressable onPress={() => { setDataSaver(false); setQualityOpen(false); }} style={styles.moreItem}>
-                    <Text style={styles.moreText}>{dataSaver ? "" : "✓ "}تشغيل عادي (أفضل جودة متاحة)</Text>
-                  </Pressable>
-                  <Pressable onPress={() => { setDataSaver(true); setQualityOpen(false); }} style={styles.moreItem}>
-                    <Text style={styles.moreText}>{dataSaver ? "✓ " : ""}توفير البيانات (بيتشغّل بضغطتك)</Text>
-                  </Pressable>
+                  <Text style={styles.qualityTitle}>جودة العرض {playback.hasRenditions ? "" : "(الأصلي بس)"}</Text>
+                  {QUALITY_OPTIONS.map((o) => (
+                    <Pressable key={o.key} onPress={() => { void setMediaPrefs({ quality: o.key }); setQualityOpen(false); }} style={styles.moreItem} accessibilityRole="radio" accessibilityState={{ selected: prefs.quality === o.key }}>
+                      <Text style={styles.moreText}>{prefs.quality === o.key ? "✓ " : ""}{o.label}</Text>
+                    </Pressable>
+                  ))}
                   <Text style={styles.qualityNote}>
-                    الفيديو بيتشغّل بالنسخة اللي اترفعت. «توفير البيانات» بيوقف التشغيل التلقائي عشان ما يستهلكش نت من غير ما تطلب.
+                    {playback.hasRenditions
+                      ? `بيتشغّل دلوقتي: ${playback.label}. النسخ المضغوطة بتتعمل عند الرفع، والأصل بيتفضل زي ما هو.`
+                      : "الفيديو ده اترفع قبل ما نضيف النسخ المضغوطة، فبيتشغّل بالأصلي. أي فيديو جديد هيكون فيه 720p و480p."}
                   </Text>
                 </View>
               )}
