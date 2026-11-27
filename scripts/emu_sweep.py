@@ -44,6 +44,7 @@ def rec(name, ok, note=""):
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")  # launcher ANR dialogs on CI emulator hid the app
 sh("shell", "settings", "put", "global", "auto_time_zone", "0")
 sh("shell", "cmd", "time_zone_detector", "set_manual_time_zone", "Africa/Cairo")  # الجهاز الحقيقي بتوقيت القاهرة، المحاكي UTC
+sh("shell", "cmd", "uimode", "night", "yes")  # الموكابات المعتمدة داكنة: المحاكي بيتشغّل ليلي (التطبيق على حسب الجهاز)
 sh("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(40)
