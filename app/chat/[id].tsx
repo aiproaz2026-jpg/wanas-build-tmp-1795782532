@@ -43,6 +43,7 @@ import { VoiceNote } from "@/components/voice-note";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
+import { friendlyDmError } from "@/lib/dm-errors";
 type DM = {
   id: string;
   sender_id: string;
@@ -420,7 +421,7 @@ export default function ChatScreen() {
     setSending(false);
     if (error) {
       setDraft(body);
-      setToast(`الرسالة ما اتبعتتش: ${error.message}`);
+      setToast(friendlyDmError(error.message));
     } else {
       playUiSound("send");
       setReplyTo(null);
@@ -440,7 +441,7 @@ export default function ChatScreen() {
       reply_to: replyTo?.id ?? null,
     });
     setSending(false);
-    if (error) setToast(`الـGIF مش اتبعت: ${error.message}`);
+    if (error) setToast(friendlyDmError(error.message, "الـGIF مش اتبعت"));
     else {
       setReplyTo(null);
       void load();
@@ -551,7 +552,8 @@ export default function ChatScreen() {
   async function copyMessage(m: DM) {
     await Clipboard.setStringAsync(m.body ?? "");
     setSelectedMessage(null);
-    setToast("اتنسخت الرسالة");
+    setToast("اتنسخ النص ✓");
+    playUiSound("done");
   }
 
   function showMoreActions(m: DM) {
@@ -730,7 +732,7 @@ export default function ChatScreen() {
         </Pressable>
         <Pressable
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
-          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); setSelectedMessage(m); }}
+          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص ✓"); playUiSound("tap"); } setSelectedMessage(m); }}
           delayLongPress={350}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark]}
         >
@@ -1018,7 +1020,7 @@ export default function ChatScreen() {
             <View style={styles.actionRow}>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>
           </Pressable>
