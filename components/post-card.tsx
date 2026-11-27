@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { PollBox } from "@/components/poll-box";
 import { HiddenNotice, isHiddenBody } from "@/components/hidden-notice";
 import { IText } from "@/components/app-icon";
 import { QuickVoiceComment } from "@/components/quick-voice-comment";
@@ -341,6 +342,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           {isHiddenBody(post.body) ? <HiddenNotice /> : post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <SeeMoreText text={post.body} style={styles.body} />}
         </Pressable>
       )}
+      <PollBox postId={post.id} />
       {!!translated && (
         <View style={styles.translatedBox}>
           <Ionicons name="language-outline" size={14} color={colors.goldText} />

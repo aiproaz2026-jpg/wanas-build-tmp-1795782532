@@ -1,4 +1,5 @@
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { Switch as PollSwitch } from "react-native";
 import { formatLocal } from "@/lib/timezones";
 import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useState } from "react";
@@ -106,6 +107,8 @@ export default function NewPostScreen() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [body, setBody] = useState("");
+  const [pollOn, setPollOn] = useState(false);
+  const [pollOpts, setPollOpts] = useState<string[]>(["", ""]);
   const [media, setMedia] = useState<PickedMedia | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [audience, setAudience] = useState<AudienceKey>("public");
@@ -304,6 +307,10 @@ export default function NewPostScreen() {
         .single();
       if (insertError) throw insertError;
       if (!inserted?.id) throw new Error("المنشور مش اتسجل");
+      if (pollOn) {
+        const opts = pollOpts.map((o) => o.trim()).filter(Boolean).slice(0, 4);
+        if (opts.length >= 2) await (supabase.from as unknown as (n: string) => { insert: (r: object) => Promise<unknown> })("post_polls").insert({ post_id: inserted.id, options: opts });
+      }
       if (audience === "specific") await saveAudienceMembers("post_audience_members", "post_id", inserted.id, specificIds);
       if (mentioned.length) {
         // إشعار لكل شخص اتعمله منشن في العنوان
@@ -452,6 +459,20 @@ export default function NewPostScreen() {
             editable={!busy}
           />
           <Text style={[styles.counter, remaining < 200 && { color: colors.red }]}>{remaining} حرف متبقي</Text>
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
+            <Text style={{ color: colors.text, fontSize: 13.5, fontFamily: "Cairo_700Bold" }}>أضف استطلاع رأي</Text>
+            <PollSwitch value={pollOn} onValueChange={setPollOn} trackColor={{ true: colors.gold, false: colors.border }} />
+          </View>
+          {pollOn && (
+            <View style={{ gap: 8, marginTop: 6 }}>
+              {pollOpts.map((o, i) => (
+                <TextInput key={i} value={o} maxLength={40} placeholder={`الاختيار ${i + 1}`} placeholderTextColor={colors.muted}
+                  onChangeText={(v) => setPollOpts((cur) => cur.map((x, j) => (j === i ? v : x)))}
+                  style={{ color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, textAlign: "right" }} />
+              ))}
+              {pollOpts.length < 4 && <Pressable onPress={() => setPollOpts((c) => [...c, ""])}><Text style={{ color: colors.goldText, fontSize: 13, textAlign: "right" }}>+ اختيار تاني</Text></Pressable>}
+            </View>
+          )}
           <Text style={styles.groupLabel}>مساعدة للكتابة</Text>
           <View style={styles.extraRow}>
             <Pressable style={styles.extraChip} onPress={() => setTemplatesOpen((v) => !v)}>
