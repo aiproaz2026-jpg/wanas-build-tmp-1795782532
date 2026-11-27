@@ -111,6 +111,7 @@ export default function ProfileTab() {
   const [pending, setPending] = useState<{ kind: "avatar" | "cover"; picked: Awaited<ReturnType<typeof pickImage>>; original: Awaited<ReturnType<typeof pickImage>> } | null>(null);
   const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; picked: NonNullable<Awaited<ReturnType<typeof pickImage>>> } | null>(null);
   const [asPost, setAsPost] = useState(true);
+  const [hideOnProfile, setHideOnProfile] = useState(false);
   const [caption, setCaption] = useState("");
   const [savingImg, setSavingImg] = useState(false);
 
@@ -128,19 +129,13 @@ export default function ProfileTab() {
     setSavingImg(true);
     try {
       const path = await uploadWithProgress(uid, picked);
-      await updateProfile(uid, kind === "avatar" ? { avatar_url: path } : { cover_url: path });
+      const media = asPost && original ? await uploadWithProgress(uid, original) : null;
+      // تغيير الصورة + المنشور (لو اخترت) في خطوة واحدة على السيرفر، بعنوان، وممكن يبدأ مخفي من ملفك
+      const { error: re } = await supabase.rpc("set_profile_image", {
+        p_kind: kind, p_path: path, p_media: media, p_title: caption.trim() || null, p_as_post: asPost, p_hide_profile: asPost && hideOnProfile,
+      });
+      if (re) throw new Error(re.message);
       if (kind === "avatar") setCachedAvatar(uid, path);
-      if (asPost) {
-        // منشور زي فيسبوك: بيظهر في آخر الأخبار وعلى الملف، وبنحترم جمهورك الافتراضي
-        const { data: pr } = await supabase.from("profiles").select("default_audience").eq("id", uid).maybeSingle();
-        const aud = (pr as { default_audience?: string } | null)?.default_audience;
-        const audience = aud === "friends" || aud === "me" || aud === "public" ? aud : "public";
-        const text = caption.trim() || (kind === "avatar" ? "غيّر صورته الشخصية" : "غيّر صورة الغلاف");
-        const { error: pe } = await supabase.from("posts").insert({
-          author_id: uid, body: text, media_url: original ? await uploadWithProgress(uid, original) : path, media_type: "image", audience, music: { profile_change: kind } as never,
-        });
-        if (pe) Alert.alert("الصورة اتغيّرت", "بس مقدرناش ننشرها كمنشور: " + pe.message);
-      }
       setPending(null);
       await load();
     } catch (e) {
@@ -170,7 +165,7 @@ export default function ProfileTab() {
           const c = cropping;
           setCropping(null);
           if (!c) return;
-          setCaption(""); setAsPost(true);
+          setCaption(""); setAsPost(true); setHideOnProfile(false);
           setPending({ kind: c.kind, picked: cropped, original: c.picked });
         }}
       />
@@ -188,11 +183,17 @@ export default function ProfileTab() {
               <TextInput
                 value={caption}
                 onChangeText={setCaption}
-                placeholder={pending?.kind === "avatar" ? "غيّر صورته الشخصية" : "غيّر صورة الغلاف"}
+                placeholder={pending?.kind === "avatar" ? "عنوان المنشور (غيّر صورته الشخصية)" : "عنوان المنشور (غيّر صورة الغلاف)"}
                 placeholderTextColor={colors.muted}
                 style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 10, color: colors.text, textAlign: "right", fontFamily: "Cairo_400Regular" }}
-                maxLength={300}
+                maxLength={120}
               />
+            )}
+            {asPost && (
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={{ color: colors.text, fontFamily: "Cairo_600SemiBold" }}>اخفيه من ملفي (يفضل في الموجز)</Text>
+                <Switch value={hideOnProfile} onValueChange={setHideOnProfile} />
+              </View>
             )}
             <View style={{ flexDirection: "row-reverse", gap: 10 }}>
               <Pressable onPress={() => void confirmChange()} disabled={savingImg} style={{ flex: 1, backgroundColor: colors.gold, borderRadius: 12, paddingVertical: 11, alignItems: "center" }}>
