@@ -30,14 +30,14 @@ import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
 import { Avatar } from "@/components/wanas-ui";
 import { AttachmentBag, type BagPayload } from "@/components/attachment-bag";
-import { uploadDmMedia, parseMediaRef } from "@/lib/media";
+import { uploadDmMedia, uploadMedia, parseMediaRef, signedMediaUrl } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { StickerPicker } from "@/components/sticker-picker";
 import { GifPicker } from "@/components/gif-picker";
 import { useThemeContext } from "@/lib/theme-provider";
-import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
+import { createAudioPlayer, useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
 import * as LocalAuthentication from "expo-local-authentication";
 import { VoiceNote } from "@/components/voice-note";
@@ -672,6 +672,32 @@ export default function ChatScreen() {
     }
   }
 
+  async function playStampSoundFor(imagePath: string) {
+    try {
+      const { data } = await supabase.from("stamps").select("sound_url").eq("image_url", imagePath).not("sound_url", "is", null).limit(1).maybeSingle();
+      const sp = (data as { sound_url?: string } | null)?.sound_url;
+      if (!sp) return;
+      const url = await signedMediaUrl(sp, 600);
+      if (!url) return;
+      const pl = createAudioPlayer({ uri: url });
+      pl.play();
+      setTimeout(() => { try { pl.remove(); } catch { /* */ } }, 4000);
+    } catch { /* الصوت اختياري */ }
+  }
+
+  async function stampFromMessage(m: DM) {
+    const uri = mediaUrls[m.id];
+    if (!uri || !me) { setToast("الصورة لسه بتتحمّل، جرّب تاني"); return; }
+    try {
+      const path = await uploadMedia(me, { uri, name: `stamp-${Date.now()}.jpg`, mime: "image/jpeg", kind: "stamp" as never });
+      const { error } = await supabase.from("stamps").insert({ owner_id: me, name: "ختم من ونستك", image_url: path, pack: "mine", is_public: false });
+      if (error) throw error;
+      setToast("اتحفظ في «أختامي» ✓ (غيّر الاسم من صفحة الأختام)");
+    } catch {
+      setToast("تعذّر عمل الختم");
+    }
+  }
+
   async function viewOnce(m: DM) {
     if (!m.viewed_once || m.viewed_at || m.sender_id === me) return;
     const viewedAt = new Date().toISOString();
@@ -798,7 +824,9 @@ export default function ChatScreen() {
           ) : (
             <>
               {!!mediaUrls[m.id] && m.media_type === "sticker" && (
-                <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 110, height: 110 }} resizeMode="contain" />
+                <Pressable onPress={() => void playStampSoundFor(m.media_url as string)}>
+                  <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 110, height: 110 }} resizeMode="contain" />
+                </Pressable>
               )}
               {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && /giphy|media\d*\.giphy/.test(mediaUrls[m.id]) && (
                 <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 200, height: 150, borderRadius: 12 }} resizeMode="cover" />
@@ -1093,6 +1121,9 @@ export default function ChatScreen() {
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
+              {!!selectedMessage?.media_type?.startsWith("image") && !selectedMessage.viewed_once && (
+                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><Text style={styles.actionText}>🏷 اختم الصورة</Text></Pressable>
+              )}
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>
           </Pressable>

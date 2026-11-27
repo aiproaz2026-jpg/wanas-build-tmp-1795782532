@@ -114,6 +114,30 @@ try:
     sql(f"update public.direct_messages set viewed_at = now() - interval '5 minutes' where id='{om}'")
     chk("once: B cannot sign after window",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s>=400)
     chk("once: sender can still sign",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
+    # adversarial: stranger C probes
+    mm=A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"secret-adv"})[1][0]["id"]
+    chk("adv: C cannot read A-B DMs",C.get("direct_messages",f"select=id&id=eq.{mm}"),lambda s,b:b==[])
+    chk("adv: C cannot send as A",C.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"spoof"}),lambda s,b:s>=400)
+    chk("adv: C cannot edit A-B DM",C.patch("direct_messages",f"id=eq.{mm}",{"body":"hacked"}),lambda s,b:True)
+    chk("adv: DM body unchanged",A.get("direct_messages",f"select=body&id=eq.{mm}"),lambda s,b:b[0]["body"]=="secret-adv")
+    chk("adv: C cannot read A message_settings",C.get("message_settings",f"select=user_id&user_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot read A message_requests",C.get("message_requests",f"select=sender_id&recipient_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot set A account_locked",C.patch("profiles",f"id=eq.{a_id}",{"account_locked":True}),lambda s,b:True)
+    chk("adv: A still unlocked",A.get("profiles",f"select=account_locked&id=eq.{a_id}"),lambda s,b:b[0]["account_locked"] is False)
+    chk("adv: C cannot read A notifications",C.get("notifications",f"select=id&recipient_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot read A muted_users",C.get("muted_users",f"select=id&muter_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot add self to A room-like audience",C.post("post_audience_members",{"post_id":mm,"user_id":c_id}),lambda s,b:s>=400)
+    chk("adv: C cannot insert story member for A story",C.post("story_audience_members",{"story_id":mm,"user_id":c_id}),lambda s,b:s>=400)
+    sql(f"delete from public.direct_messages where id='{mm}'")
+    # private council room isolation
+    rid=sql(f"insert into public.majlis_rooms (host_id,title,kind,status,visibility) values ('{a_id}','adv-private','private','live','private') returning id")[0]["id"]
+    sql(f"insert into public.majlis_members (room_id,user_id,role) values ('{rid}','{a_id}','host')")
+    sql(f"insert into public.majlis_messages (room_id,sender_id,body) values ('{rid}','{a_id}','adv-secret')")
+    chk("private room: host reads messages",A.get("majlis_messages",f"select=id&room_id=eq.{rid}"),lambda s,b:len(b)==1)
+    chk("private room: stranger cannot read messages",C.get("majlis_messages",f"select=id&room_id=eq.{rid}"),lambda s,b:b==[])
+    chk("private room: stranger cannot see room",C.get("majlis_rooms",f"select=id&id=eq.{rid}"),lambda s,b:b==[])
+    chk("private room: stranger cannot see members",C.get("majlis_members",f"select=user_id&room_id=eq.{rid}"),lambda s,b:b==[])
+    sql(f"delete from public.majlis_messages where room_id='{rid}'; delete from public.majlis_members where room_id='{rid}'; delete from public.majlis_rooms where id='{rid}'")
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})

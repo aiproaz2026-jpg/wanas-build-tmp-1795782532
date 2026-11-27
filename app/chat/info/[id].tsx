@@ -1,3 +1,4 @@
+import { createAudioPlayer } from "expo-audio";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -11,7 +12,8 @@ import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import { loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
+import { createSquad, inviteToSquad } from "@/lib/excellence";
+import { RINGTONES, loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
 type Peer = {
   id: string;
   username: string;
@@ -111,6 +113,17 @@ export default function ChatInfoScreen() {
   }
 
   const [nick, setNick] = useState<string | null>(null);
+  const [presenceOn, setPresenceOn] = useState(true);
+  useEffect(() => {
+    if (!me) return;
+    void loadMessageState(me).then((st) => setPresenceOn(!st.global.hideActivity)).catch(() => undefined);
+  }, [me]);
+  async function togglePresence() {
+    if (!me) return;
+    const next = !presenceOn;
+    setPresenceOn(next);
+    await updateMessageState(me, (cur) => ({ ...cur, global: { ...cur.global, hideActivity: !next } })).catch(() => setPresenceOn(!next));
+  }
 
   async function muteFor(ms: number | null) {
     await toggleMute(true);
@@ -120,6 +133,28 @@ export default function ChatInfoScreen() {
 
   async function setRestricted(on: boolean) {
     await patchPref(on ? { restricted: true, hideActivity: true, hideTyping: true, readReceipts: false } : { restricted: false, hideActivity: false, hideTyping: false, readReceipts: true });
+  }
+
+  async function startGroup() {
+    if (!me) return;
+    try {
+      const label = (typeof name === "string" && name) || "صاحبك";
+      const sid = await createSquad({ name: `ونسة مع ${label}`, emoji: "💬", theme: "masri", max: 20 });
+      await inviteToSquad(sid, me, [peerId as string]);
+      router.push({ pathname: "/squad/[id]", params: { id: sid } });
+    } catch (e) {
+      Alert.alert("تعذّر عمل الونسة الجماعية", e instanceof Error ? e.message : "");
+    }
+  }
+
+  async function showPinned() {
+    if (!me) return;
+    const { data } = await supabase.from("direct_messages").select("body, media_type, viewed_once")
+      .eq("pinned", true).is("deleted_at", null)
+      .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
+      .order("pinned_at", { ascending: false }).limit(10);
+    const rows = (data ?? []).filter((r) => !r.viewed_once).map((r) => (r.body ? r.body.slice(0, 80) : r.media_type ? "مرفق" : "—"));
+    Alert.alert("الرسائل المثبتة", rows.length ? rows.map((r, i) => `${i + 1}. ${r}`).join("\n") : "مفيش رسائل مثبتة. اضغط مطولًا على رسالة ← تثبيت.");
   }
 
   async function openShared(type: "media" | "links" | "files") {
@@ -248,6 +283,15 @@ export default function ChatInfoScreen() {
 
         <Text style={styles.sectionTitle}>المحتوى</Text>
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
+        <Row icon="radio-button-on-outline" label={`حضوري: ${presenceOn ? "شغّال 🟢" : "مقفول"}`} onPress={() => void togglePresence()} />
+        <Row icon="musical-notes-outline" label={`نغمة الرنين: ${RINGTONES.find((r) => r.key === preferences.ringtone)?.label ?? "نغمة ونس"}`} onPress={() => {
+          const i = RINGTONES.findIndex((r) => r.key === (preferences.ringtone ?? "ring"));
+          const next = RINGTONES[(i + 1) % RINGTONES.length];
+          void patchPref({ ringtone: next.key });
+          try { const pl = createAudioPlayer(next.src); pl.play(); setTimeout(() => { try { pl.remove(); } catch { /* */ } }, 3000); } catch { /* */ }
+        }} />
+        <Row icon="people-circle-outline" label="ونسة جماعية معاه (شلّة جديدة)" onPress={() => void startGroup()} />
+        <Row icon="pin-outline" label="الرسائل المثبتة" onPress={() => void showPinned()} />
         <Row icon="link-outline" label="الروابط" onPress={() => void openShared("links")} />
         <Row icon="document-text-outline" label="الملفات" onPress={() => void openShared("files")} />
 

@@ -33,7 +33,7 @@ export function playReactionSound(type: ReactionType) {
     current?.remove();
     const player = createAudioPlayer(SOURCES[type]);
     current = player;
-    player.volume = 0.5;
+    player.volume = 0.42;
     player.play();
     setTimeout(() => {
       try { player.remove(); } catch { /* already released */ }

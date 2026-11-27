@@ -36,6 +36,7 @@ export function JitsiRoom({
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tried = useRef<string[]>([]);
+  const autoRetries = useRef(0);
 
   // صلاحية الميكروفون من النظام الأول، وبعدها توكن الغرفة من السيرفر (مزوّد مجاني بدون تسجيل دخول للمستخدم)
   useEffect(() => {
@@ -58,6 +59,7 @@ export function JitsiRoom({
         const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: isUiSoundsEnabled() && !isUiSoundQuiet() });
         if (!dead) setHtml(page);
       } catch (e) {
+        tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
         void reportCrash({ phase: "launch", message: e instanceof Error ? e.message : "voice-token failed" });
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
@@ -83,6 +85,13 @@ export function JitsiRoom({
         setLoaded(true);
         void reportCrash({ phase: "launch", message: String(m.message ?? "room error") });
         // فشل مع المزوّد الحالي: نجرّب المزوّد التالي لو فيه، وإلا نعرض الخطأ
+        if (autoRetries.current < 3) {
+          // السيرفر ده فشل أو وصل للحد: نبدّل لسيرفر الصوت التالي تلقائيًا (الأساسي مستبعد)
+          autoRetries.current += 1;
+          setLoaded(false);
+          setAttempt((n) => n + 1);
+          return;
+        }
         setError(m.message ?? "مقدرناش ندخل الغرفة");
       }
     } catch {

@@ -64,3 +64,5 @@ Parked: Gemini Gmail (D), Google sign-in on emulator (needs real Google login).
 - Legacy DM media and squad media still live in the public `chat-media` bucket (new DM media uses private `dm-media`).
 - No Android emulator: UI verified by tsc + e2e scripts + headless voice rooms only. Screen capture protection / PIN / hidden-chat notification text moved to stream D.
 - Profiles columns (bio/city) of locked accounts are readable via API; UI hides them.
+- Voice capacity (parked): extra free LiveKit Cloud project not created (needs a human sign-up). Code is ready: set Supabase function secrets LIVEKIT_URL_2, LIVEKIT_API_KEY_2, LIVEKIT_API_SECRET_2 (and _3.._8 for more); rooms shard by hash and clients auto-fail over. Each project adds its own free minutes.
+- Not built from the PDF audit: stamps maker extras (cutout, free crop, overlays, sound, pack sharing; only "اختم الصورة" full-stamp save exists), حضوري toggle, per-person ringtone, call PiP window, group call from the info page.
