@@ -11,7 +11,7 @@ import { colors } from "@/constants/wanas";
  * ومش بيتكتب في الكود ولا في الريبو. لو المفتاح مش موجود بنقول للمستخدم كده
  * بوضوح بدل ما نعرض صور وهمية.
  */
-type Gif = { id: string; title: string; preview: string; url: string };
+export type Gif = { id: string; title: string; preview: string; url: string };
 
 const LIMIT = 24;
 
@@ -20,7 +20,7 @@ function giphyKey(): string {
   return process.env.EXPO_PUBLIC_GIPHY_API_KEY || extra?.giphyApiKey || "";
 }
 
-async function fetchGifs(query: string, offset: number): Promise<{ gifs: Gif[]; error: string | null }> {
+export async function fetchGifs(query: string, offset: number): Promise<{ gifs: Gif[]; error: string | null }> {
   const key = giphyKey();
   if (!key) {
     return { gifs: [], error: "مفتاح GIF مش مضبوط في نسخة البناء دي. اضبط EXPO_PUBLIC_GIPHY_API_KEY وابني نسخة جديدة." };

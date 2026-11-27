@@ -5,7 +5,7 @@
  */
 export type Mat = number[]; // 4x5 صف صف (R,G,B,A)
 export type FxKind = "vignette" | "grain" | "snow" | "rain" | "sparkle" | "glitch" | "ripple" | "bokeh" | "scan" | "leak" | "stars" | "hearts" | "dust" | "flare" | "sharp";
-export type EffectGroup = "hot" | "color" | "cine" | "retro" | "night" | "winter" | "wanas" | "fun";
+export type EffectGroup = "hot" | "bw" | "color" | "cine" | "retro" | "night" | "winter" | "wanas" | "fun";
 
 export const ID: Mat = [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0];
 export const satM = (s: number): Mat => { const r = 0.2126, g = 0.7152, b = 0.0722; return [r*(1-s)+s, g*(1-s), b*(1-s), 0, 0, r*(1-s), g*(1-s)+s, b*(1-s), 0, 0, r*(1-s), g*(1-s), b*(1-s)+s, 0, 0, 0,0,0,1,0]; };
@@ -46,6 +46,7 @@ export type Effect = { key: string; label: string; group: EffectGroup; swatch: s
 export const EFFECT_GROUPS: { key: EffectGroup | "all"; label: string }[] = [
   { key: "all", label: "الكل" },
   { key: "hot", label: "مميز" },
+  { key: "bw", label: "أبيض وأسود" },
   { key: "color", label: "ألوان" },
   { key: "cine", label: "سينما" },
   { key: "retro", label: "فنتج" },
@@ -68,10 +69,18 @@ export const EFFECTS: Effect[] = [
   E("dreamy", "حلمي", "hot", "#FF8FB1", chain(conM(0.88), chM(1.06, 0.98, 1.1, 0.04), satM(1.1)), ["bokeh", "sparkle"]),
   E("neonnight", "نيون ليلي", "hot", "#F72585", chain(conM(1.2), satM(1.9), hueM(-12)), ["scan", "bokeh"]),
   E("cleanglow", "نضارة", "hot", "#FFE0C2", chain(briM(0.04), conM(0.96), chM(1.05, 1.02, 1.0), satM(1.08)), ["sparkle"]),
+  // أبيض وأسود
+  E("bwsoft", "رمادي ناعم", "bw", "#B0B0B0", chain(satM(0), conM(0.9), briM(0.03))),
+  E("bwhard", "أسود قوي", "bw", "#222222", chain(satM(0), conM(1.6), briM(-0.04)), ["vignette"]),
+  E("bwfade", "رمادي باهت", "bw", "#C8C8C8", chain(satM(0), conM(0.75), briM(0.08))),
+  E("bwcool", "رمادي بارد", "bw", "#8FA3B8", chain(satM(0), conM(1.1), chM(0.92, 1.0, 1.1))),
+  E("bwwarm", "رمادي دافي", "bw", "#B8A590", chain(satM(0), conM(1.1), chM(1.1, 1.0, 0.88))),
+  E("bwgrain", "أبيض وأسود حبيبات", "bw", "#777777", chain(satM(0), conM(1.25)), ["grain", "vignette"]),
+  E("bwdark", "أسود داكن", "bw", "#0A0A0A", chain(satM(0), conM(1.35), briM(-0.12)), ["vignette"]),
   // ألوان
   E("warm", "دافي", "color", "#FF9F43", chain(chM(1.1, 1.0, 0.88), satM(1.1))),
   E("cool", "بارد", "color", "#5AA9FF", chain(chM(0.9, 1.0, 1.12), satM(1.05))),
-  E("mono", "أبيض وأسود", "color", "#9E9E9E", satM(0)),
+  E("mono", "أبيض وأسود", "bw", "#9E9E9E", satM(0)),
   E("gold", "ذهبي", "color", "#F2C85B", chain(chM(1.12, 1.02, 0.78), satM(1.2))),
   E("rose", "وردي", "color", "#ED5565", chain(chM(1.1, 0.94, 1.0), satM(1.15))),
   E("sunset", "غروب", "color", "#FF6B35", chain(chM(1.15, 0.97, 0.85), satM(1.3))),
@@ -89,14 +98,14 @@ export const EFFECTS: Effect[] = [
   // سينما
   E("cinema", "سينما", "cine", "#1F6F8B", chain(chM(1.05, 1.0, 0.94), conM(1.2), satM(0.9))),
   E("tealorange", "تيل وبرتقالي", "cine", "#2A9D8F", toneM([0.0, 0.1, 0.14], [1.0, 0.85, 0.7], 0.5), ["vignette"]),
-  E("noirfilm", "نوار فيلم", "cine", "#111111", chain(conM(1.45), satM(0)), ["vignette", "grain"]),
+  E("noirfilm", "نوار فيلم", "bw", "#111111", chain(conM(1.45), satM(0)), ["vignette", "grain"]),
   E("bleach", "بليتش", "cine", "#9AA3A8", chain(conM(1.3), satM(0.45)), ["grain"]),
   E("matte", "مات", "cine", "#8B8F95", chain(conM(0.84), satM(0.88), briM(0.05)), ["vignette"]),
   E("epic", "ملحمي", "cine", "#C9A227", chain(conM(1.25), chM(1.08, 1.0, 0.9), satM(1.15)), ["vignette", "flare"]),
   E("moody", "كئيب هادئ", "cine", "#3C4A5C", chain(chM(0.9, 0.97, 1.05), conM(1.1), satM(0.8), briM(-0.03)), ["vignette"]),
   E("blockbuster", "بلوك باستر", "cine", "#0E7C86", toneM([0.0, 0.08, 0.12], [1.0, 0.82, 0.64], 0.65), ["vignette", "flare"]),
   E("fade", "باهت", "cine", "#CFCFCF", chain(chM(1, 1, 1, 0.06), conM(0.82), satM(0.85))),
-  E("noir", "نوار", "cine", "#111111", chain(conM(1.4), satM(0))),
+  E("noir", "نوار", "bw", "#111111", chain(conM(1.4), satM(0))),
   // فنتج
   E("vintage", "قديم", "retro", "#B08D57", chain(conM(0.92), sepiaM)),
   E("polaroid", "بولارويد", "retro", "#D9C7A1", chain(conM(0.9), chM(1.08, 1.02, 0.9, 0.02), satM(0.85)), ["vignette", "grain"]),

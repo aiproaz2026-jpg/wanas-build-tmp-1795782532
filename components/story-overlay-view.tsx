@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/wanas";
 
 /**
@@ -11,6 +11,8 @@ export { filterOverlay } from "@/components/story-filters";
 type Overlay =
   | { type: "text"; id: string; text: string; color: string; x: number; y: number; size: number }
   | { type: "sticker"; id: string; emoji: string; x: number; y: number; size: number }
+  | { type: "image"; id: string; url: string; x: number; y: number; size: number; round?: boolean }
+  | { type: "link"; id: string; url: string; label: string; x: number; y: number }
   | { type: "question"; id: string; prompt: string; x: number; y: number }
   | { type: "mention"; id: string; username: string; display_name: string | null; x: number; y: number }
   | { type: "draw"; id: string; color: string; width: number; points: { x: number; y: number }[] };
@@ -19,7 +21,7 @@ export function StoryOverlayView({ overlays }: { overlays: unknown }) {
   const list = Array.isArray(overlays) ? (overlays as Overlay[]) : [];
   if (!list.length) return null;
   return (
-    <View pointerEvents="none" style={styles.layer}>
+    <View pointerEvents="box-none" style={styles.layer}>
       {list.map((o) => {
         if (o.type === "text") {
           return (
@@ -33,6 +35,20 @@ export function StoryOverlayView({ overlays }: { overlays: unknown }) {
             <Text key={o.id} style={[styles.abs, { left: `${o.x * 100}%`, top: `${o.y * 100}%`, fontSize: o.size }]}>
               {o.emoji}
             </Text>
+          );
+        }
+        if (o.type === "image") {
+          return (
+            <View key={o.id} pointerEvents="none" style={[styles.abs, { left: `${o.x * 100}%`, top: `${o.y * 100}%` }]}>
+              <Image source={{ uri: o.url }} style={{ width: o.size, height: o.size, borderRadius: o.round ? o.size / 2 : 14 }} resizeMode="contain" />
+            </View>
+          );
+        }
+        if (o.type === "link") {
+          return (
+            <Pressable key={o.id} onPress={() => { if (/^https?:\/\//i.test(o.url)) void Linking.openURL(o.url); }} style={[styles.abs, styles.linkChip, { left: `${o.x * 100}%`, top: `${o.y * 100}%` }]} accessibilityRole="link">
+              <Text numberOfLines={1} style={styles.linkText}>🔗 {o.label}</Text>
+            </Pressable>
           );
         }
         if (o.type === "question") {
@@ -87,6 +103,8 @@ const styles = StyleSheet.create({
   questionCard: { backgroundColor: "#FFFFFFEE", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, minWidth: 160 },
   questionText: { color: "#111", fontSize: 14, fontWeight: "800", textAlign: "center" },
   questionHint: { color: "#777", fontSize: 11, textAlign: "center", marginTop: 3 },
+  linkChip: { backgroundColor: "#FFFFFFF2", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 220 },
+  linkText: { color: "#111", fontSize: 13, fontWeight: "800" },
   mentionChip: { backgroundColor: colors.gold, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
   mentionText: { color: colors.ink, fontSize: 12, fontWeight: "800" },
 });

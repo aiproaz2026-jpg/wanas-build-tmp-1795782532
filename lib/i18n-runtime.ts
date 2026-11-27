@@ -107,11 +107,12 @@ export function installRuntimeI18n() {
         return orig.call(this, type, props, ...rest);
       };
     };
-    for (const id of ["react/jsx-runtime", "react/jsx-dev-runtime"]) {
-      try {
-        const m = require(id);
-        wrap("jsx", m); wrap("jsxs", m); wrap("jsxDEV", m);
-      } catch { /* اختياري */ }
+    // require ثابتة (metro بيرفض require(id) الديناميكي)
+    const mods: unknown[] = [];
+    try { mods.push(require("react/jsx-runtime")); } catch { /* اختياري */ }
+    try { mods.push(require("react/jsx-dev-runtime")); } catch { /* اختياري */ }
+    for (const m of mods) {
+      try { wrap("jsx", m); wrap("jsxs", m); wrap("jsxDEV", m); } catch { /* اختياري */ }
     }
     const origAlert = Alert.alert.bind(Alert);
     Alert.alert = ((title: string, message?: string, buttons?: any[], opts?: any) =>
