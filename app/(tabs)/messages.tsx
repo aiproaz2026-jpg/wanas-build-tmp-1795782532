@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { PinSettingsRow } from "@/components/pin-lock";
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Alert, Switch, Modal } from "react-native";
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Alert, Switch, Modal, Platform } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
@@ -15,6 +15,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { loadMessageState, updateMessageState, withConversation, type MessageGlobalPreferences, type MessageLocalState } from "@/lib/chat-preferences";
 import { grantChatAccess } from "@/lib/chat-access";
+import { useChatUnlock } from "@/components/chat-unlock";
 
 type Conversation = {
   peer_id: string;
@@ -38,6 +39,7 @@ const SECTION_TABS: { key: Exclude<Section, "inbox">; label: string; icon: React
 
 export default function MessagesScreen() {
   useThemeContext();
+  const chatUnlock = useChatUnlock();
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [section, setSection] = useState<Section>("inbox");
@@ -204,6 +206,7 @@ export default function MessagesScreen() {
   }
 
   async function authenticate(title: string) {
+    if (!(Platform.OS === "web")) return chatUnlock.unlock(title);
     try {
       const result = await LocalAuthentication.authenticateAsync({ promptMessage: title, cancelLabel: "إلغاء", fallbackLabel: "استخدم رمز الجهاز", disableDeviceFallback: false });
       return result.success;
@@ -371,6 +374,7 @@ export default function MessagesScreen() {
   ] : [];
   return (
     <ScreenShell>
+      {chatUnlock.element}
       <Header title="الرسائل" />
       <View style={styles.tabs}>
         {SECTION_TABS.map((tab) => (
