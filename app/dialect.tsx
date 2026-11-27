@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Switch, Modal } from "react-native";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -106,7 +107,7 @@ export default function DialectScreen() {
       <Header title="اللغات والترجمة" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>🌍</Text>
+          <IText style={styles.heroEmoji}>🌍</IText>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>كلامك يفهمه الكل</Text>
             <Text style={styles.heroSub}>

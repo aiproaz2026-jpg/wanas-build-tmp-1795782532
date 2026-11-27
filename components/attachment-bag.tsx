@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, Modal, TextInput, Image, ActivityIndicator, ScrollView } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -208,12 +209,12 @@ export function AttachmentBag({
 
           {!kind ? (
             <>
-              <Text style={styles.title}>الحقيبة 🎒</Text>
+              <IText style={styles.title}>الحقيبة 🎒</IText>
               <Text style={styles.hint}>اختار اللي عايز تبعته</Text>
               <View style={styles.grid}>
                 {OPTIONS.map((o) => (
                   <Pressable key={o.kind} style={styles.option} onPress={() => choose(o)} disabled={busy}>
-                    <Text style={styles.optionEmoji}>{o.emoji}</Text>
+                    <IText style={styles.optionEmoji}>{o.emoji}</IText>
                     <Text style={styles.optionLabel}>{o.label}</Text>
                   </Pressable>
                 ))}

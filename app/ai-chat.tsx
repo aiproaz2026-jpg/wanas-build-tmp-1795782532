@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
@@ -48,7 +49,7 @@ export default function AiChat() {
     <ScreenShell>
       <View style={s.top}>
         <Pressable onPress={() => router.back()} hitSlop={12}><Ionicons name="arrow-forward" size={24} color={colors.text} /></Pressable>
-        <Text style={s.title}>مساعد ونس ✨</Text>
+        <IText style={s.title}>مساعد ونس ✨</IText>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>المساعد مش خاص: كلامك بيتبعت لخدمة ذكاء اصطناعي خارجية، فمتكتبش فيه أسرار أو بيانات حساسة.</Text>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>

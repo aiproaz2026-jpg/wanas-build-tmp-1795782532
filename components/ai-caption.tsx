@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IText } from "@/components/app-icon";
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
@@ -43,7 +44,7 @@ export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: bo
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.back} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
-          <Text style={styles.title}>اكتبلي كابشن ✨</Text>
+          <IText style={styles.title}>اكتبلي كابشن ✨</IText>
           <TextInput style={styles.input} value={topic} onChangeText={setTopic} placeholder={seed ? "هنستخدم كلام المنشور، أو اكتب فكرة تانية" : "المنشور عن إيه؟"} placeholderTextColor={colors.muted} multiline textAlign="right" />
           <View style={styles.tones}>
             {TONES.map((x) => (

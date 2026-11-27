@@ -1,4 +1,5 @@
 import { areFriends } from "@/lib/social";
+import { IText } from "@/components/app-icon";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -292,7 +293,7 @@ export default function PostDetailScreen() {
     try {
       await sendGift({ senderId: me, recipientId: post.author_id, postId: post.id, amount, note: `هدية ونس على منشور` });
       setGiftOpen(false);
-      Alert.alert("اتبعتت الهدية 🎁", `${amount} نقطة ونس وصلت لصاحب المنشور.`);
+      Alert.alert("اتبعتت الهدية", `${amount} نقطة ونس وصلت لصاحب المنشور.`);
       await load();
     } catch (e) {
       Alert.alert("الهدية مش اتبعتت", e instanceof Error ? e.message : "جرّب تاني");
@@ -433,14 +434,14 @@ export default function PostDetailScreen() {
 
           {!!post && post.author_id !== me && (
             <Pressable style={styles.giftBtn} onPress={() => setGiftOpen(true)}>
-              <Text style={styles.giftEmoji}>🎁</Text>
+              <IText style={styles.giftEmoji}>🎁</IText>
               <Text style={styles.giftText}>ابعت هدية نقاط ونس لصاحب المنشور</Text>
             </Pressable>
           )}
           {gifts.length > 0 && (
-            <Text style={styles.giftsLine}>
+            <IText style={styles.giftsLine}>
               🎁 {gifts.length} هدية · {gifts.reduce((s, g) => s + Number(g.amount), 0)} نقطة ونس
-            </Text>
+            </IText>
           )}
 
           <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>

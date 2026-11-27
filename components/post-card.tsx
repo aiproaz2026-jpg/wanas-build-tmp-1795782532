@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { IText } from "@/components/app-icon";
 import { QuickVoiceComment } from "@/components/quick-voice-comment";
 import { SeeMoreText } from "@/components/see-more-text";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -386,7 +387,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       />
       <QuickVoiceComment visible={voiceOpen} postId={post.id} onClose={() => setVoiceOpen(false)} />
       {!!post.music?.ai && (
-        <Text style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>✦ المحتوى ده اتعمل بالذكاء الاصطناعي</Text>
+        <IText style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>✦ المحتوى ده اتعمل بالذكاء الاصطناعي</IText>
       )}
       {!!post.music?.title && <MusicChip music={post.music} />}
 
@@ -485,7 +486,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             ) : (
               <>
                 <Ionicons name="language-outline" size={14} color={colors.goldText} />
-                <Text style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة ✨" : "ترجمة"}</Text>
+                <IText style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة ✨" : "ترجمة"}</IText>
               </>
             )}
           </Pressable>

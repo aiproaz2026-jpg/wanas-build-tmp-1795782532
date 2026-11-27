@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Modal, Dimensions, Alert } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -341,7 +342,7 @@ export function ClipPlayer({
                   <Text style={styles.qualityTitle}>جودة العرض {playback.hasRenditions ? "" : "(الأصلي بس)"}</Text>
                   {QUALITY_OPTIONS.map((o) => (
                     <Pressable key={o.key} onPress={() => { void setMediaPrefs({ quality: o.key }); setQualityOpen(false); }} style={styles.moreItem} accessibilityRole="radio" accessibilityState={{ selected: prefs.quality === o.key }}>
-                      <Text style={styles.moreText}>{prefs.quality === o.key ? "✓ " : ""}{o.label}</Text>
+                      <IText style={styles.moreText}>{prefs.quality === o.key ? "✓ " : ""}{o.label}</IText>
                     </Pressable>
                   ))}
                   <Text style={styles.qualityNote}>

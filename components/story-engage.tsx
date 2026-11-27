@@ -1,3 +1,4 @@
+import { IText } from "@/components/app-icon";
 import { wanasWebLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
@@ -87,7 +88,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
       <View style={styles.emojis}>
         {EMOJIS.map((e) => (
           <Pressable key={e} onPress={() => void react(e)} style={[styles.emo, mine === e && styles.emoOn]} accessibilityLabel={`تفاعل ${e}`}>
-            <Text style={{ fontSize: 20 }}>{e}</Text>
+            <IText style={{ fontSize: 20 }}>{e}</IText>
           </Pressable>
         ))}
         <Text style={styles.count}>{counts}</Text>

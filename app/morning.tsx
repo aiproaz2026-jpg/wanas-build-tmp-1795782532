@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText, AppIcon } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -73,7 +74,7 @@ export default function MorningScreen() {
   const submit = async () => {
     if (!question || !userId) return;
     if (!body.trim() && !audio) {
-      Alert.alert("اكتب أو سجّل ردك الأول", "سؤال النهارده مستنيك 🙂");
+      Alert.alert("اكتب أو سجّل ردك الأول", "سؤال النهارده مستنيك");
       return;
     }
     setSending(true);
@@ -117,7 +118,7 @@ export default function MorningScreen() {
       <Header title="ونسة الصباح" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>☀️</Text>
+          <AppIcon name="morning" size={72} />
           <Text style={styles.heroTitle}>صباح الونس</Text>
           <Text style={styles.heroDate}>
             {new Date().toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long" })}
@@ -177,7 +178,7 @@ export default function MorningScreen() {
 
             <Text style={styles.sectionTitle}>ردود أصحابك ({answers.length})</Text>
             {answers.length === 0 ? (
-              <Text style={styles.empty}>كون أول واحد يردّ النهارده ☀️</Text>
+              <IText style={styles.empty}>كون أول واحد يردّ النهارده ☀️</IText>
             ) : (
               answers.map((a) => {
                 const cheered = (a.cheers ?? []).some((c) => c.user_id === userId);
@@ -195,9 +196,9 @@ export default function MorningScreen() {
                     {a.body ? <Text style={styles.answerBody}>{a.body}</Text> : null}
                     {a.audio_url ? <VoiceNote path={a.audio_url} label="رد صوتي" /> : null}
                     <Pressable style={[styles.cheerBtn, cheered && styles.cheerBtnActive]} onPress={() => cheer(a)}>
-                      <Text style={[styles.cheerText, cheered && { color: colors.ink }]}>
+                      <IText style={[styles.cheerText, cheered && { color: colors.ink }]}>
                         👏 {(a.cheers ?? []).length > 0 ? (a.cheers ?? []).length : ""} شجّعه
-                      </Text>
+                      </IText>
                     </Pressable>
                   </View>
                 );

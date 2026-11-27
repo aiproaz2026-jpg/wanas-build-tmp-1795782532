@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { ScrollView } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -70,7 +71,7 @@ export default function GlossaryScreen() {
         {list.map((t) => (
           <View key={t.word} style={styles.card}>
             <View style={styles.head}>
-              <Text style={styles.emoji}>{t.emoji}</Text>
+              <IText style={styles.emoji}>{t.emoji}</IText>
               <Text style={styles.word}>{t.word}</Text>
             </View>
             <Text style={styles.meaning}>{t.meaning}</Text>

@@ -332,7 +332,7 @@ export function PostActionsSheet({
     const { count: shares } = await supabase.from("shares").select("id", { count: "exact", head: true }).eq("post_id", post.id);
     const { count: saves } = await supabase.from("saves").select("post_id", { count: "exact", head: true }).eq("post_id", post.id);
     const d = data as { likes_count?: number; comments_count?: number } | null;
-    Alert.alert("إحصائيات المنشور", `❤️ تفاعلات: ${d?.likes_count ?? 0}\n💬 تعليقات: ${d?.comments_count ?? 0}\n↗ مشاركات: ${shares ?? 0}\n🔖 حفظ: ${saves ?? 0}`);
+    Alert.alert("إحصائيات المنشور", ` تفاعلات: ${d?.likes_count ?? 0}\n تعليقات: ${d?.comments_count ?? 0}\n↗ مشاركات: ${shares ?? 0}\n حفظ: ${saves ?? 0}`);
   }
 
   async function setPref(kind: "interested" | "not_interested" | "muted" | "notify", msg: string) {
