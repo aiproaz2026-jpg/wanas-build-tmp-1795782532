@@ -133,7 +133,7 @@ export default function ThankCardScreen() {
             </View>
 
             <View style={styles.card}>
-              <IText style={styles.cardTitle}>💌 اكتب شكرك</IText>
+              <Text style={styles.cardTitle}>اكتب شكرك</Text>
               <TextInput
                 value={message}
                 onChangeText={setMessage}
@@ -166,7 +166,7 @@ export default function ThankCardScreen() {
 
         {!postId && recipientId ? <Text style={styles.empty}>اختار منشور من الموجز عشان تبعت بطاقة شكر.</Text> : null}
 
-        <IText style={styles.sectionTitle}>بطاقات وصلتك 💌 ({inbox.length})</IText>
+        <Text style={styles.sectionTitle}>بطاقات وصلتك ({inbox.length})</Text>
         {loading ? (
           <ActivityIndicator color={colors.goldText} />
         ) : inbox.length === 0 ? (

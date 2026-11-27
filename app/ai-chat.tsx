@@ -49,7 +49,7 @@ export default function AiChat() {
     <ScreenShell>
       <View style={s.top}>
         <Pressable onPress={() => router.back()} hitSlop={12}><Ionicons name="arrow-forward" size={24} color={colors.text} /></Pressable>
-        <IText style={s.title}>مساعد ونس ✨</IText>
+        <Text style={s.title}>مساعد ونس</Text>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>المساعد مش خاص: كلامك بيتبعت لخدمة ذكاء اصطناعي خارجية، فمتكتبش فيه أسرار أو بيانات حساسة.</Text>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>

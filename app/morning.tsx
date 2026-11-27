@@ -178,7 +178,7 @@ export default function MorningScreen() {
 
             <Text style={styles.sectionTitle}>ردود أصحابك ({answers.length})</Text>
             {answers.length === 0 ? (
-              <IText style={styles.empty}>كون أول واحد يردّ النهارده ☀️</IText>
+              <Text style={styles.empty}>كون أول واحد يردّ النهارده</Text>
             ) : (
               answers.map((a) => {
                 const cheered = (a.cheers ?? []).some((c) => c.user_id === userId);

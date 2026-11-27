@@ -268,7 +268,7 @@ export default function UserProfileScreen() {
             {!!profile?.city && true && <IText style={styles.meta}>📍 {profile.city}</IText>}
             {!!profile?.work && true && <IText style={styles.meta}>💼 {profile.work}</IText>}
             {!!profile?.link_url && true && <IText style={styles.meta} numberOfLines={1}>🔗 {profile.link_url}</IText>}
-            <IText style={styles.meta}>📅 عضو من {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("ar-EG-u-nu-latn") : "—"}</IText>
+            <Text style={styles.meta}>عضو من {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("ar-EG-u-nu-latn") : "—"}</Text>
           </View>}
 
           {!hidden && <View style={styles.counts}>

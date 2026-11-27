@@ -314,7 +314,7 @@ export default function PrayerScreen() {
 
         {quiet.active && (
           <View style={styles.quietBanner}>
-            <IText style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</IText>
+            <Text style={styles.quietTitle}>ونس في هدوء دلوقتي</Text>
             <Text style={styles.quietSub}>
               هدوء صلاة {PRAYERS.find((p) => p.key === quiet.key)?.label} — ينتهي{" "}
               {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country, settings.timezone)) : ""}

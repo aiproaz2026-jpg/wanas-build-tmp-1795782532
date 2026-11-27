@@ -388,7 +388,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       />
       <QuickVoiceComment visible={voiceOpen} postId={post.id} onClose={() => setVoiceOpen(false)} />
       {!!post.music?.ai && (
-        <IText style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>✦ المحتوى ده اتعمل بالذكاء الاصطناعي</IText>
+        <Text style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>المحتوى ده اتعمل بالذكاء الاصطناعي</Text>
       )}
       {!!post.music?.title && <MusicChip music={post.music} />}
 
@@ -487,7 +487,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             ) : (
               <>
                 <Ionicons name="language-outline" size={14} color={colors.goldText} />
-                <IText style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة ✨" : "ترجمة"}</IText>
+                <Text style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة" : "ترجمة"}</Text>
               </>
             )}
           </Pressable>
