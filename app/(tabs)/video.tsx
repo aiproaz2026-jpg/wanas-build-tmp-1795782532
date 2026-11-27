@@ -30,6 +30,14 @@ type PublicStory = {
   user_id: string;
   profiles?: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
 };
+/** تصنيفات الفيديو: فلترة بالكلمات المفتاحية في وصف الفيديو (مفيش عمود تصنيف في قاعدة البيانات). */
+const CATS: { key: string; label: string; kw?: string[] }[] = [
+  { key: "all", label: "الكل" },
+  { key: "fun", label: "مضحك", kw: ["مضحك", "كوميدي", "ضحك", "هزار", "نكتة", "😂", "🤣"] },
+  { key: "cook", label: "طبخ", kw: ["طبخ", "وصفة", "أكل", "اكل", "مطبخ", "حلويات", "🍳", "🍲"] },
+  { key: "culture", label: "ثقافة", kw: ["ثقافة", "كتاب", "تاريخ", "معلومة", "علم", "شعر", "قراءة", "📚"] },
+  { key: "sport", label: "رياضة", kw: ["رياضة", "كورة", "كرة", "تمرين", "جيم", "هدف", "⚽"] },
+];
 type VideoPost = {
   id: string;
   body: string;
@@ -89,6 +97,7 @@ export default function VideoScreen() {
   const { t } = useLang();
   const router = useRouter();
   const [posts, setPosts] = useState<VideoPost[]>([]);
+  const [cat, setCat] = useState("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,6 +152,9 @@ export default function VideoScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const kws = CATS.find((c) => c.key === cat)?.kw;
+  const shown = kws ? posts.filter((p) => kws.some((k) => (p.body ?? "").includes(k))) : posts;
+
   return (
     <ScreenShell>
       <View style={styles.header}>
@@ -156,6 +168,13 @@ export default function VideoScreen() {
           <Text style={styles.uploadText}>{t("video.upload")}</Text>
         </Pressable>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
+        {CATS.map((c) => (
+          <Pressable key={c.key} onPress={() => setCat(c.key)} style={[styles.catChip, cat === c.key && styles.catChipOn]} accessibilityLabel={c.label}>
+            <Text style={[styles.catText, cat === c.key && { color: colors.ink }]}>{c.label}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       {!!stories.length && (
         <View style={styles.storyRail}>
           <Text style={styles.railTitle}>حكايات العامة</Text>
@@ -186,7 +205,7 @@ export default function VideoScreen() {
         ref={listRef}
         onScroll={(e) => { offRef.current = e.nativeEvent.contentOffset.y; }}
         scrollEventThrottle={100}
-        data={posts}
+        data={shown}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: 14, gap: 14, paddingBottom: 40 }}
         refreshControl={
@@ -219,6 +238,9 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black", fontWeight: "900", flex: 1, textAlign: "right" },
+    catChip: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surface2 },
+    catChipOn: { backgroundColor: colors.gold },
+    catText: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_700Bold" },
     storiesBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
     storiesText: { color: colors.goldText, fontSize: 12 },
     storyRail: { paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },

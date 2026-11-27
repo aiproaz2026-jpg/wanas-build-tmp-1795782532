@@ -339,8 +339,8 @@ export function ClipPlayer({
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
                   <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
                 </Pressable>
-                <Pressable style={styles.action} onPress={sharePost} disabled={!postId} accessibilityLabel="مشاركة">
-                  <Ionicons name="arrow-redo" size={24} color="#fff" />
+                <Pressable style={styles.action} onPress={() => setOptsOpen(true)} disabled={!postId} accessibilityLabel="ريميكس (من قايمة الخيارات)">
+                  <Ionicons name="git-compare-outline" size={24} color="#fff" />
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
                   <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
@@ -412,7 +412,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
   qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
   bottomBox: { position: "absolute", left: 14, right: 14, bottom: 18 },
-  rightActions: { position: "absolute", left: 12, bottom: 130, alignItems: "center", gap: 18 },
+  rightActions: { position: "absolute", left: 12, bottom: 176, alignItems: "center", gap: 12 },
   action: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(0,0,0,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
