@@ -1,3 +1,4 @@
+import { deviceTimeZone, tzOffsetMinutes } from "@/lib/timezones";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { cancelPrayerAlerts, schedulePrayerAlerts } from "@/lib/prayer-alerts";
 import { View, Text, StyleSheet, ScrollView, Switch, ActivityIndicator, TextInput, Alert } from "react-native";
@@ -73,7 +74,8 @@ const ID_BY_METHOD: Record<MethodKey, number> = {
 };
 
 /** توقيت المدينة بالساعات مقارنةً بـ UTC. */
-function cityOffset(city: string | null, country?: string | null): number {
+function cityOffset(city: string | null, country?: string | null, tz?: string | null): number {
+  if (tz && tz.includes("/")) return tzOffsetMinutes(tz, new Date()) / 60; // منطقة IANA من البحث العالمي
   const found = CITIES.find((c) => c.name === city);
   // بنحسب التوقيت الفعلي (مع الصيفي) من منطقة IANA للبلد، مش رقم ثابت
   const offset = cityTzOffset(country ?? found?.country ?? "", new Date());
@@ -93,6 +95,23 @@ export default function PrayerScreen() {
   const [now, setNow] = useState(new Date());
   const [locating, setLocating] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
+  const [remote, setRemote] = useState<{ name: string; country: string; lat: number; lng: number; tz: string }[]>([]);
+  useEffect(() => {
+    const q = cityQuery.trim();
+    if (q.length < 2) { setRemote([]); return; }
+    let on = true;
+    const h = setTimeout(() => {
+      // بحث عالمي مجاني (Open-Meteo Geocoding، من غير مفتاح)
+      void fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=12&language=ar&format=json`)
+        .then((r) => r.json())
+        .then((j: { results?: { name: string; country?: string; latitude: number; longitude: number; timezone?: string; admin1?: string }[] }) => {
+          if (!on) return;
+          setRemote((j.results ?? []).filter((x) => x.timezone).map((x) => ({ name: x.admin1 && x.admin1 !== x.name ? `${x.name}، ${x.admin1}` : x.name, country: x.country ?? "", lat: x.latitude, lng: x.longitude, tz: x.timezone as string })));
+        })
+        .catch(() => { if (on) setRemote([]); });
+    }, 350);
+    return () => { on = false; clearTimeout(h); };
+  }, [cityQuery]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -157,7 +176,7 @@ export default function PrayerScreen() {
   };
 
   const times = useMemo(() => {
-    const tz = cityOffset(settings.city, settings.country);
+    const tz = cityOffset(settings.city, settings.country, settings.timezone);
     return prayerTimes(
       now,
       settings.latitude ?? 30.0444,
@@ -179,7 +198,7 @@ export default function PrayerScreen() {
         if (alive) setAlertsCount(0);
         return;
       }
-      const tz = cityOffset(settings.city, settings.country);
+      const tz = cityOffset(settings.city, settings.country, settings.timezone);
       const lat = settings.latitude ?? 30.0444;
       const lng = settings.longitude ?? 31.2357;
       const method = METHOD_BY_ID[settings.method] ?? "egyptian";
@@ -208,7 +227,7 @@ export default function PrayerScreen() {
   ]);
 
   const tomorrowTimes = useMemo(() => {
-    const tz = cityOffset(settings.city, settings.country);
+    const tz = cityOffset(settings.city, settings.country, settings.timezone);
     return prayerTimes(
       new Date(now.getTime() + 24 * 60 * 60 * 1000),
       settings.latitude ?? 30.0444,
@@ -237,6 +256,7 @@ export default function PrayerScreen() {
         longitude: pos.coords.longitude,
         city: "موقعك الحالي",
         country: null,
+        timezone: deviceTimeZone(),
       });
     } catch {
       Alert.alert("مش قادر أحدد موقعك", "اختار مدينتك من القائمة وهنحسب المواقيت بدقة.");
@@ -273,8 +293,8 @@ export default function PrayerScreen() {
           <Text style={styles.clockLabel}>الساعة الآن — {settings.city}</Text>
           <Text style={styles.clockValue}>
             {(() => {
-              const { h, m } = displayClock(now, cityOffset(settings.city, settings.country));
-              const sec = cityWallClock(now, cityOffset(settings.city, settings.country)).getUTCSeconds().toString().padStart(2, "0");
+              const { h, m } = displayClock(now, cityOffset(settings.city, settings.country, settings.timezone));
+              const sec = cityWallClock(now, cityOffset(settings.city, settings.country, settings.timezone)).getUTCSeconds().toString().padStart(2, "0");
               const suffix = h < 12 ? "ص" : "م";
               const h12 = h % 12 === 0 ? 12 : h % 12;
               return `${h12}:${m.toString().padStart(2, "0")}:${sec} ${suffix}`;
@@ -294,7 +314,7 @@ export default function PrayerScreen() {
             <Text style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</Text>
             <Text style={styles.quietSub}>
               هدوء صلاة {PRAYERS.find((p) => p.key === quiet.key)?.label} — ينتهي{" "}
-              {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country)) : ""}
+              {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country, settings.timezone)) : ""}
             </Text>
           </View>
         )}
@@ -312,7 +332,7 @@ export default function PrayerScreen() {
                   <Text style={[styles.timeName, active && { color: colors.goldText }]}>{p.label}</Text>
                   {active && <Text style={styles.nextTag}>الجاية</Text>}
                   <Text style={[styles.timeValue, active && { color: colors.goldText }]}>
-                    {formatClock(times[p.key], cityOffset(settings.city, settings.country))}
+                    {formatClock(times[p.key], cityOffset(settings.city, settings.country, settings.timezone))}
                   </Text>
                 </View>
               );
@@ -343,6 +363,16 @@ export default function PrayerScreen() {
             style={styles.input}
             textAlign="right"
           />
+          {remote.length > 0 && (
+            <View style={styles.cityGrid}>
+              {remote.map((c) => (
+                <Pressable key={`${c.name}-${c.lat}-${c.lng}`} style={[styles.cityChip, settings.city === c.name && styles.cityChipActive]}
+                  onPress={() => save({ city: c.name, country: c.country, latitude: c.lat, longitude: c.lng, timezone: c.tz, method: ID_BY_METHOD[methodForCountry(c.country)] })}>
+                  <Text style={[styles.cityChipText, settings.city === c.name && { color: colors.ink }]}>{c.name}<Text style={styles.cityCountry}> · {c.country} · {c.tz.replace(/_/g, " ")}</Text></Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           <View style={styles.cityGrid}>
             {filteredCities.map((c) => {
               const active = settings.city === c.name;

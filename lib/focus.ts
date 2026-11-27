@@ -59,7 +59,7 @@ async function loadPrayerCfg(): Promise<PrayerCfg | null> {
     const cfg: PrayerCfg = {
       enabled: !!data.enabled, lat: Number(data.latitude ?? 30.0444), lng: Number(data.longitude ?? 31.2357),
       method: METHOD_BY_ID[Number(data.method)] ?? "egyptian", hanafi: Number(data.asr_madhab) === 1,
-      country: String(data.country ?? "مصر"), quietMinutes: Number(data.quiet_minutes ?? 15),
+      country: String(typeof data.timezone === "string" && data.timezone.includes("/") ? data.timezone : (data.country ?? "مصر")), quietMinutes: Number(data.quiet_minutes ?? 15),
       prayers: { ...ALL, ...(data.prayers ?? {}) }, fetchedAt: Date.now(),
     };
     await AsyncStorage.setItem(CFG_KEY, JSON.stringify(cfg));
