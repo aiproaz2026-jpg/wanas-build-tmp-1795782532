@@ -10,6 +10,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
 import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/lib/media";
+import { isFullQuality, setFullQualityOverride } from "@/lib/media-quality";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
@@ -77,6 +78,8 @@ export default function NewPostScreen() {
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [body, setBody] = useState("");
   const [media, setMedia] = useState<PickedMedia | null>(null);
+  // جودة الرفع: افتراضيًا ضغط (أخف للشبكات الضعيفة) — الزر بيخلي المنشور ده بأصله.
+  const [fullQuality, setFullQualityState] = useState(isFullQuality());
   const [cover, setCover] = useState<string | null>(null);
   const [audience, setAudience] = useState<AudienceKey>("public");
   const [allowComments, setAllowComments] = useState(true);
@@ -409,8 +412,32 @@ export default function NewPostScreen() {
               </View>
               {media.mime.startsWith("video") && <VideoCoverPicker uri={media.uri} durationSec={media.duration} value={cover} onChange={setCover} />}
               {(media.mime.startsWith("image") || media.mime.startsWith("video")) && (
-                <View style={{ padding: 10 }}>
+                <View style={{ padding: 10, gap: 10 }}>
                   <FilterPicker value={mediaFilter} strength={filterStrength} onChange={setMediaFilter} onStrength={setFilterStrength} />
+                  <Pressable
+                    onPress={() => {
+                      const next = !fullQuality;
+                      setFullQualityState(next);
+                      setFullQualityOverride(next);
+                    }}
+                    style={{
+                      flexDirection: "row-reverse",
+                      alignItems: "center",
+                      gap: 8,
+                      alignSelf: "flex-end",
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: fullQuality ? colors.goldText : colors.border,
+                      backgroundColor: colors.surface,
+                    }}
+                  >
+                    <Ionicons name={fullQuality ? "checkmark-circle" : "ellipse-outline"} size={16} color={colors.goldText} />
+                    <Text style={{ color: colors.text, fontSize: 12 }}>
+                      {fullQuality ? "هيترفع بجودة أصلية" : "جودة أصلية (من غير ضغط)"}
+                    </Text>
+                  </Pressable>
                 </View>
               )}
               {!busy && (

@@ -150,6 +150,7 @@ const config: ExpoConfig = {
         color: "#F2C85B",
         icon: "./assets/images/notification-icon.png",
         defaultChannel: "wanas",
+        sounds: ["./assets/sounds/ui/notify.wav"],
       },
     ],
     [

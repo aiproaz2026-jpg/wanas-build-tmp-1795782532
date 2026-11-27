@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { cancelPrayerAlerts, schedulePrayerAlerts } from "@/lib/prayer-alerts";
 import { View, Text, StyleSheet, ScrollView, Switch, ActivityIndicator, TextInput, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -166,6 +167,45 @@ export default function PrayerScreen() {
       tz,
     );
   }, [now, settings.latitude, settings.longitude, settings.method, settings.asr_madhab, settings.city]);
+
+  // تنبيهات الصلاة بصوت ونس: بتتجدول كل مرة تتغير الإعدادات أو تفتح الشاشة (اليوم + بكرة).
+  const prayersKey = JSON.stringify(settings.prayers);
+  const [alertsCount, setAlertsCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      if (!settings.enabled) {
+        await cancelPrayerAlerts();
+        if (alive) setAlertsCount(0);
+        return;
+      }
+      const tz = cityOffset(settings.city, settings.country);
+      const lat = settings.latitude ?? 30.0444;
+      const lng = settings.longitude ?? 31.2357;
+      const method = METHOD_BY_ID[settings.method] ?? "egyptian";
+      const hanafi = settings.asr_madhab === 1;
+      const day = new Date();
+      const next = new Date(day.getTime() + 24 * 60 * 60 * 1000);
+      const count = await schedulePrayerAlerts({
+        today: prayerTimes(day, lat, lng, method, hanafi, tz),
+        tomorrow: prayerTimes(next, lat, lng, method, hanafi, tz),
+        enabled: settings.prayers,
+      });
+      if (alive) setAlertsCount(count);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [
+    settings.enabled,
+    prayersKey,
+    settings.latitude,
+    settings.longitude,
+    settings.method,
+    settings.asr_madhab,
+    settings.city,
+    settings.country,
+  ]);
 
   const upcoming = nextPrayer(times, settings.prayers, now);
   const quiet = isQuietNow(times, settings.prayers, settings.quiet_minutes, now);

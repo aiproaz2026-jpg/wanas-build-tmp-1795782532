@@ -4,6 +4,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { isFullQuality } from "@/lib/media-quality";
 
 export type BagKind =
   | "image" | "camera" | "video" | "file"
@@ -120,6 +121,8 @@ const IMAGE_COMPRESS = 0.8;
  * - لو حصل أي خطأ، الملف الأصلي بيتبعت زي ما هو (ما نمنعش النشر بسبب الضغط).
  */
 export async function compressImage(m: PickedMedia): Promise<PickedMedia> {
+  // اختيار «جودة أصلية» (من الإعدادات أو من زر النشر) بيلغي الضغط تمامًا.
+  if (isFullQuality()) return m;
   const compressible = /^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(normalizeMime(m.mime, m.name));
   if (!compressible) return m;
   try {
