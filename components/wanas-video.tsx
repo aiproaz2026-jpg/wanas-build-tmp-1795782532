@@ -162,7 +162,7 @@ export function WanasVideo({
 
   return (
     <View style={[styles.box, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
-      <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture />
+      <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture onPictureInPictureStop={() => { try { setPlaying(player.playing); } catch { /* خلص */ } }} />
       <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onTap(e.nativeEvent.locationX)} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
         {!playing && (
           <View style={styles.center}>
