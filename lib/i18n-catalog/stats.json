@@ -49,6 +49,11 @@
   "total": 2932,
   "droppedPlaceholder": 0
  },
+ "ha": {
+  "done": 2932,
+  "total": 2932,
+  "droppedPlaceholder": 0
+ },
  "he": {
   "done": 2932,
   "total": 2932,
@@ -58,6 +63,11 @@
   "done": 2930,
   "total": 2932,
   "droppedPlaceholder": 2
+ },
+ "hu": {
+  "done": 2932,
+  "total": 2932,
+  "droppedPlaceholder": 0
  },
  "id": {
   "done": 2932,
@@ -115,6 +125,11 @@
   "droppedPlaceholder": 0
  },
  "ru": {
+  "done": 2932,
+  "total": 2932,
+  "droppedPlaceholder": 0
+ },
+ "sv": {
   "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
