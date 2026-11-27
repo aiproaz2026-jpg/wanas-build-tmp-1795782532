@@ -114,7 +114,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['posts','comments','direct_messages','group_messages','majlis_messages'] loop
+  foreach t in array array['posts','comments','majlis_messages'] loop
     execute format('drop trigger if exists zz_mod_before on public.%I', t);
     execute format('create trigger zz_mod_before before insert or update of body on public.%I for each row execute function private.mod_before()', t);
     execute format('drop trigger if exists zz_mod_after on public.%I', t);
@@ -139,3 +139,9 @@ begin
 end $$;
 revoke all on function public.mod_restore(text, uuid) from public, anon;
 grant execute on function public.mod_restore(text, uuid) to authenticated, service_role;
+
+-- PRIVACY RULE: private DMs and group chats are never scanned. Remove any triggers from an earlier version.
+drop trigger if exists zz_mod_before on public.direct_messages;
+drop trigger if exists zz_mod_after on public.direct_messages;
+drop trigger if exists zz_mod_before on public.group_messages;
+drop trigger if exists zz_mod_after on public.group_messages;
