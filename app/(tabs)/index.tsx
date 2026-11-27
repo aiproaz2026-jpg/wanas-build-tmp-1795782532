@@ -317,9 +317,6 @@ export default function HomeScreen() {
           </View>
         </Pressable>
       )}
-      <Pressable style={[styles.fab, { bottom: 24 }]} onPress={() => setFabOpen((v) => !v)} accessibilityLabel="إنشاء">
-        <Ionicons name={fabOpen ? "close" : "add"} size={30} color={colors.ink} />
-      </Pressable>
     </View>
   );
 }
