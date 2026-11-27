@@ -14,6 +14,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { StoryEditor, type StoryOverlay } from "@/components/story-editor";
 import type { MentionUser } from "@/components/mention-suggest";
+import { FilterLayers, FilterPicker, type FilterStrength } from "@/components/media-filters";
 import { MusicPicker, type Track } from "@/components/music-picker";
 
 type StoryDuration = 6 | 12 | 24 | 36 | 48;
@@ -46,6 +47,7 @@ export default function NewStoryScreen() {
   const [music, setMusic] = useState<Track | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
+  const [strength, setStrength] = useState<FilterStrength>(2);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recState = useAudioRecorderState(recorder, 250);
 
@@ -124,7 +126,7 @@ export default function NewStoryScreen() {
         // تبويب الفيديو بيعرض القصص العامة بس (بند 21 من الملاحظات)
         allow_in_video_tab: audience === "public",
         overlays: overlays as unknown as never,
-        music: (music ? { ...music, filter } : filter ? { filter } : null) as unknown as never,
+        music: (music ? { ...music, filter, strength } : filter ? { filter, strength } : null) as unknown as never,
         mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
       };
       let { data: story, error } = await supabase.from("stories").insert(fullRow).select("id").single();
@@ -189,7 +191,10 @@ export default function NewStoryScreen() {
                 <Text style={styles.previewText}>قصة صوتية جاهزة · {Math.max(1, Math.round((recState.durationMillis ?? 0) / 1000))} ث</Text>
               </View>
             ) : media ? (
-              <Image source={{ uri: media.uri }} style={styles.previewImg} resizeMode="cover" />
+              <View style={{ flex: 1 }}>
+                <Image source={{ uri: media.uri }} style={styles.previewImg} resizeMode="cover" />
+                <FilterLayers filter={filter} strength={strength} />
+              </View>
             ) : (
               <View style={styles.previewEmpty}>
                 <Ionicons name="images-outline" size={40} color={colors.muted} />
@@ -203,9 +208,10 @@ export default function NewStoryScreen() {
             setOverlays={setOverlays}
             onMention={(u) => setMentioned((prev) => [...prev, u])}
             musicTitle={music?.title ?? null}
-            filter={filter}
-            setFilter={setFilter}
           />
+          {!!media && !media.mime.startsWith("audio") && (
+            <FilterPicker uri={media.mime.startsWith("image") ? media.uri : null} value={filter} strength={strength} onChange={setFilter} onStrength={setStrength} />
+          )}
           <View style={styles.mediaRow}>
             <Pressable style={styles.mediaBtn} onPress={chooseImage}>
               <Ionicons name="image-outline" size={20} color={colors.goldText} />

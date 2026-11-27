@@ -178,7 +178,7 @@ export function StoryEditor({
         <Tool icon="happy" label="ملصق" active={tool === "sticker"} onPress={() => setTool(tool === "sticker" ? null : "sticker")} />
         <Tool icon="help-circle" label="سؤال" active={tool === "question"} onPress={() => setTool(tool === "question" ? null : "question")} />
         <Tool icon="at" label="منشن" active={tool === "mention"} onPress={() => setTool(tool === "mention" ? null : "mention")} />
-        <Tool icon="color-filter" label="فلاتر" active={tool === "filter"} onPress={() => setTool(tool === "filter" ? null : "filter")} />
+        {!!setFilter && <Tool icon="color-filter" label="فلاتر" active={tool === "filter"} onPress={() => setTool(tool === "filter" ? null : "filter")} />}
         {overlays.length > 0 && (
           <Tool icon="trash" label="مسح الكل" active={false} onPress={() => Alert.alert("تمسح الطبقات؟", "هتتشال كل الكتابة والرسم والملصقات.", [{ text: "إلغاء", style: "cancel" }, { text: "امسح", style: "destructive", onPress: () => setOverlays([]) }])} />
         )}

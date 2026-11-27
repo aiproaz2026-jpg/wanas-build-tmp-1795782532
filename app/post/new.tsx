@@ -413,7 +413,7 @@ export default function NewPostScreen() {
               {media.mime.startsWith("video") && <VideoCoverPicker uri={media.uri} durationSec={media.duration} value={cover} onChange={setCover} />}
               {(media.mime.startsWith("image") || media.mime.startsWith("video")) && (
                 <View style={{ padding: 10, gap: 10 }}>
-                  <FilterPicker value={mediaFilter} strength={filterStrength} onChange={setMediaFilter} onStrength={setFilterStrength} />
+                  <FilterPicker uri={media.mime.startsWith("image") ? media.uri : (cover ?? null)} value={mediaFilter} strength={filterStrength} onChange={setMediaFilter} onStrength={setFilterStrength} />
                   <Pressable
                     onPress={() => {
                       const next = !fullQuality;

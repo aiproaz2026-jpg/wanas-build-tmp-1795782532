@@ -11,6 +11,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { StoryOverlayView, filterOverlay } from "@/components/story-overlay-view";
 import { MusicChip } from "@/components/music-chip";
+import { FilterLayers, filterByKey } from "@/components/media-filters";
 import { PostMedia } from "@/components/post-media";
 import { publicMediaUrl } from "@/lib/media";
 
@@ -147,9 +148,11 @@ export default function StoriesScreen() {
                   <PostMedia path={open.media_url} type={open.media_type} />
                 </View>
               )}
-              {!!open.music?.filter && (
+              {!!open.music?.filter && (filterByKey(open.music.filter) ? (
+                <FilterLayers filter={open.music.filter} strength={(open.music as { strength?: number }).strength} />
+              ) : (
                 <View pointerEvents="none" style={[styles.filterLayer, { backgroundColor: filterOverlay(open.music.filter) }]} />
-              )}
+              ))}
               <StoryOverlayView overlays={open.overlays} />
               {!!open.music?.preview && (
                 <View style={styles.viewerMusic}>

@@ -323,7 +323,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         </View>
       )}
       {!!post.media_url && (
-        <View>
+        <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
           path={post.media_url}
           type={post.media_type}

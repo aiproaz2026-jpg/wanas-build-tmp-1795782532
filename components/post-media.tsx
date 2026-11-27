@@ -36,9 +36,50 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
       </Pressable>
     );
   }
+  return <VideoControls player={player} />;
+}
+
+/** مشغّل ونس: لمسة = تشغيل/إيقاف، شريط تقدّم رفيع، كتم، وملء الشاشة. بدون طبقات ملوّنة. */
+function VideoControls({ player }: { player: ReturnType<typeof useVideoPlayer> }) {
+  const ref = React.useRef<VideoView>(null);
+  const [playing, setPlaying] = React.useState(false);
+  const [muted, setMuted] = React.useState(false);
+  const [pos, setPos] = React.useState(0);
+  const [dur, setDur] = React.useState(0);
+  React.useEffect(() => {
+    const t = setInterval(() => {
+      try {
+        setPlaying(player.playing);
+        setPos(player.currentTime ?? 0);
+        setDur(player.duration ?? 0);
+      } catch {
+        /* اللاعب اتقفل */
+      }
+    }, 300);
+    return () => clearInterval(t);
+  }, [player]);
+  const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
   return (
     <View style={styles.videoBox}>
-      <VideoView player={player} style={styles.video} contentFit="contain" nativeControls />
+      <VideoView ref={ref} player={player} style={styles.video} contentFit="cover" nativeControls={false} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => (player.playing ? player.pause() : player.play())} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
+        {!playing && (
+          <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="play" size={28} color="#fff" />
+          </View>
+        )}
+      </Pressable>
+      <View style={{ position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 8 }}>
+        <Pressable onPress={() => { player.muted = !muted; setMuted(!muted); }} hitSlop={8} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" }} accessibilityLabel="كتم الصوت">
+          <Ionicons name={muted ? "volume-mute" : "volume-high"} size={17} color="#fff" />
+        </Pressable>
+        <Pressable onPress={() => void ref.current?.enterFullscreen()} hitSlop={8} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" }} accessibilityLabel="ملء الشاشة">
+          <Ionicons name="expand" size={16} color="#fff" />
+        </Pressable>
+      </View>
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, backgroundColor: "rgba(255,255,255,0.25)" }}>
+        <View style={{ width: `${pct}%`, height: 3, backgroundColor: colors.gold }} />
+      </View>
     </View>
   );
 }
@@ -180,14 +221,14 @@ export function ImageViewer({
 }
 
 const styles = StyleSheet.create({
-  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 4, backgroundColor: "#111" },
+  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 0, backgroundColor: "#111" },
   viewerBackdrop: { flex: 1, backgroundColor: "#000" },
   viewerBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 10 },
   viewerScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   viewerImage: { width: 360, height: 520 },
   viewerComments: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, margin: 16, backgroundColor: colors.gold, borderRadius: 16, paddingVertical: 12 },
   viewerCommentsText: { color: colors.ink, fontSize: 13.5, fontWeight: "800" },
-  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", marginTop: 4, backgroundColor: "#000" },
+  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", marginTop: 0, backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   audioBox: {
     flexDirection: "row-reverse",
