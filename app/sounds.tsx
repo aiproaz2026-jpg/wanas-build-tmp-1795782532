@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IText } from "@/components/app-icon";
 import { AppIcon } from "@/components/app-icon";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -81,20 +82,20 @@ export default function SoundsScreen() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/guide"))} hitSlop={10}>
           <Ionicons name="arrow-forward" size={24} color={colors.text} />
         </Pressable>
-        <Text style={styles.title}>الأصوات والاهتزاز</Text>
+        <IText style={styles.title}>الأصوات والاهتزاز</IText>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }}>
         <View style={styles.hero}>
           <AppIcon name="music" size={40} />
-          <Text style={styles.heroTitle}>صوت ونس، مش صوت أي برنامج تاني</Text>
-          <Text style={styles.heroSub}>
+          <IText style={styles.heroTitle}>صوت ونس، مش صوت أي برنامج تاني</IText>
+          <IText style={styles.heroSub}>
             عيلة أصوات واحدة مخصوصة للتطبيق: نقرة دافية على كل زرار، ونغمات قصيرة للإرسال والوصول والشير
             والتحديث. كل صوت بيتولّد جوه ونس، ومفيش أي صوت متاخد من مكتبة.
-          </Text>
+          </IText>
         </View>
 
         <View style={styles.row}>
-          <Text style={styles.rowLabel}>أصوات الواجهة</Text>
+          <IText style={styles.rowLabel}>أصوات الواجهة</IText>
           <Switch
             value={enabled}
             onValueChange={toggleEnabled}
@@ -104,8 +105,8 @@ export default function SoundsScreen() {
         </View>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.rowLabel}>وضع الهدوء (يسكت كل الأصوات)</Text>
-            <Text style={styles.rowHint}>نفس مفتاح وضع الهدوء اللي بيكتم أصوات التفاعلات</Text>
+            <IText style={styles.rowLabel}>وضع الهدوء (يسكت كل الأصوات)</IText>
+            <IText style={styles.rowHint}>نفس مفتاح وضع الهدوء اللي بيكتم أصوات التفاعلات</IText>
           </View>
           <Switch
             value={quiet}
@@ -117,7 +118,7 @@ export default function SoundsScreen() {
 
         {GROUPS.map((group) => (
           <View key={group.title} style={styles.group}>
-            <Text style={styles.groupTitle}>{group.title}</Text>
+            <IText style={styles.groupTitle}>{group.title}</IText>
             {group.items.map((item) => (
               <Pressable
                 key={item.name}
@@ -126,19 +127,19 @@ export default function SoundsScreen() {
               >
                 <Ionicons name="play-circle" size={26} color={colors.goldText} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.soundLabel}>{item.label}</Text>
-                  <Text style={styles.soundHint}>{item.hint}</Text>
+                  <IText style={styles.soundLabel}>{item.label}</IText>
+                  <IText style={styles.soundHint}>{item.hint}</IText>
                 </View>
-                <Text style={styles.soundFile}>{item.name}.wav</Text>
+                <IText style={styles.soundFile}>{item.name}.wav</IText>
               </Pressable>
             ))}
           </View>
         ))}
 
-        <Text style={styles.note}>
+        <IText style={styles.note}>
           الأصوات بتشتغل في التطبيق على أندرويد وiOS. لو حابب تسكتها كلها مرة واحدة استخدم «وضع الهدوء».
           الإشعارات برة التطبيق ليها صوت النظام العادي.
-        </Text>
+        </IText>
       </ScrollView>
     </ScreenShell>
   );
