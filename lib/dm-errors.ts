@@ -5,3 +5,8 @@ export function friendlyDmError(message: string, fallback = "الرسالة ما
   if (/account_banned/i.test(message)) return "حسابك موقوف من الإشراف";
   return `${fallback}: ${message}`;
 }
+
+/** يهرّب علامات LIKE (_ و %) عشان البحث بالمنشن يكون حرفي. */
+export function escapeLike(v: string): string {
+  return v.replace(/[\\%_]/g, (c) => `\\${c}`);
+}

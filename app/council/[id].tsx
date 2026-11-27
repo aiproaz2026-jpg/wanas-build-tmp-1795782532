@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { JitsiRoom } from "@/components/jitsi-room";
+import { escapeLike } from "@/lib/dm-errors";
 import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -65,6 +66,8 @@ type Request = { user_id: string; status: string };
  * المرسح (المتحدثون) / المدرّج (المستمعون)، كريس الكلام ⏱،
  * طلبات الدور، تصفيق صوتي، تعليق مثبت، ملخص نصي، وإبلاغ من جوّه.
  */
+let mentionSeq = 0;
+
 export default function CouncilRoom() {
   useThemeContext();
   const { id: roomId, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -807,12 +810,14 @@ export default function CouncilRoom() {
               setMentionList([]);
               return;
             }
+            const seq = ++mentionSeq;
             setTimeout(async () => {
               const { data } = await supabase
                 .from("profiles")
                 .select("id, username, display_name")
-                .or(`username.ilike.${m[1]}%,display_name.ilike.${m[1]}%`)
+                .or(`username.ilike.${escapeLike(m[1])}%,display_name.ilike.${escapeLike(m[1])}%`)
                 .limit(5);
+              if (seq !== mentionSeq) return;
               setMentionList((data ?? []) as { id: string; username: string | null; display_name: string | null }[]);
             }, 250);
           }}

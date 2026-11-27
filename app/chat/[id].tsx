@@ -43,7 +43,7 @@ import { VoiceNote } from "@/components/voice-note";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
-import { friendlyDmError } from "@/lib/dm-errors";
+import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { reportCrash } from "@/lib/crash-report";
 type DM = {
   id: string;
@@ -70,6 +70,8 @@ function wallClockMs() {
 }
 
 const REACTION_MAP = Object.fromEntries(reactions.map((r) => [r.type, r]));
+
+let mentionSeq = 0;
 
 export default function ChatScreen() {
   const { colorScheme } = useThemeContext();
@@ -803,7 +805,7 @@ export default function ChatScreen() {
                   <Text style={styles.body}>📍 افتح الموقع المرسل</Text>
                 </Pressable>
               )}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
               {!!translated[m.id] && <Text style={styles.translated}>🌐 {translated[m.id]}</Text>}
               {!!m.body && m.body.trim().length > 1 && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
@@ -978,8 +980,10 @@ export default function ChatScreen() {
               setMentionList([]);
               return;
             }
+            const seq = ++mentionSeq;
             setTimeout(async () => {
-              const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.${m[1]}%,display_name.ilike.${m[1]}%`).limit(5);
+              const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.${escapeLike(m[1])}%,display_name.ilike.${escapeLike(m[1])}%`).limit(5);
+              if (seq !== mentionSeq) return;
               setMentionList((data ?? []) as { id: string; username: string; display_name: string | null }[]);
             }, 250);
           }}
