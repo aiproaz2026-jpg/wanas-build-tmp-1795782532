@@ -2935,5 +2935,15 @@
 "مضحك": "Sjovt",
 "ثقافة": "Kultur",
 "فنون": "Kunst",
-"أخرى": "Andet"
+"أخرى": "Andet",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Søg efter en by eller tidszone (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Skriv en gyldig dato og tid i fremtiden (YYYY-MM-DD og HH:mm)",
+"جدولة النشر": "Planlæg udgivelse",
+"رئاسة الشؤون الدينية — تركيا": "Tyrkiets religiøse myndighed",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapore / Malaysia / Indonesien",
+"كل مدن العالم (محتاج نت للبحث):": "Alle byer i verden (kræver internet for at søge):",
+"مفيش نتيجة": "Ingen resultater",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Udgives {0}, {1}-tid — og alle ser det i deres egen lokale tid.",
+"✓ جهازك": "✓ Din enhed"
 }

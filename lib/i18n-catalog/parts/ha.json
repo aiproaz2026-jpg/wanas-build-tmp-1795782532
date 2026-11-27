@@ -2935,5 +2935,15 @@
 "ثقافة": "Al'ada",
 "ديني": "Addini",
 "فنون": "Fasaha",
-"مضحك": "Barkwanci"
+"مضحك": "Barkwanci",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Nemo birni ko yankin lokaci (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Shigar da ingantaccen kwanan wata da lokaci na gaba (YYYY-MM-DD da HH:mm)",
+"جدولة النشر": "Tsara lokacin wallafawa",
+"رئاسة الشؤون الدينية — تركيا": "Shugabancin Harkokin Addini, Turkiyya",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapore / Malaysia / Indonesia",
+"كل مدن العالم (محتاج نت للبحث):": "Duk biranen duniya (ana bukatar intanet don bincike):",
+"مفيش نتيجة": "Babu sakamako",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Za a wallafa {0} bisa lokacin {1}, kuma kowa zai gan shi a lokacin yankinsa.",
+"✓ جهازك": "✓ Na'urarka"
 }

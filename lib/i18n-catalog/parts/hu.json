@@ -2935,5 +2935,15 @@
 "مضحك": "Vicces",
 "ثقافة": "Kultúra",
 "فنون": "Művészet",
-"أخرى": "Egyéb"
+"أخرى": "Egyéb",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Keress egy várost vagy időzónát (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Adj meg egy érvényes jövőbeli dátumot és időpontot (YYYY-MM-DD és HH:mm)",
+"جدولة النشر": "Közzététel ütemezése",
+"رئاسة الشؤون الدينية — تركيا": "Török Vallásügyi Hivatal",
+"سنغافورة / ماليزيا / إندونيسيا": "Szingapúr / Malajzia / Indonézia",
+"كل مدن العالم (محتاج نت للبحث):": "A világ összes városa (a kereséshez internet kell):",
+"مفيش نتيجة": "Nincs találat",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Ekkor jelenik meg: {0}, {1} szerint — és mindenki a saját helyi idejében látja majd.",
+"✓ جهازك": "✓ Az eszközöd"
 }
