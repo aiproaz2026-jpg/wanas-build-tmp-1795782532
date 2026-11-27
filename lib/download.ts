@@ -20,12 +20,22 @@ export async function checkDownloadAllowed(postId: string): Promise<DownloadReas
 
     const { data: post, error } = await supabase
       .from("posts")
-      .select("id, author_id, audience")
+      .select("id, author_id, audience, music")
       .eq("id", postId)
       .single();
     if (error || !post) return "error";
 
     if (post.author_id === auth.user.id) return "ok";
+    const scope = (post.music as { dl?: string } | null)?.dl;
+    if (scope === "me") return "private";
+    if (scope === "friends") {
+      const { data: fr } = await supabase
+        .from("friends")
+        .select("user_a")
+        .or(`and(user_a.eq.${auth.user.id},user_b.eq.${post.author_id}),and(user_a.eq.${post.author_id},user_b.eq.${auth.user.id})`)
+        .limit(1);
+      if (!fr?.length) return "private";
+    }
 
     // Mutual-block check: blocked accounts cannot save each other's media
     const { data: block } = await supabase
