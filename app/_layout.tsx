@@ -32,11 +32,11 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { MessageLockGate } from "@/components/message-lock-gate";
 import { ScheduledMessageWorker } from "@/components/scheduled-message-worker";
 import { applyCairoGlobally, useWanasFonts } from "@/lib/fonts";
+import * as SecureStore from "expo-secure-store";
 import { installGlobalCrashHandler, reportCrash } from "@/lib/crash-report";
+import Constants from "expo-constants";
 
 installGlobalCrashHandler();
-// ونس عربي RTL: الرئيسية أقصى اليمين حتى لو لغة الجهاز غير عربية (يسري من التشغيل التالي)
-try { I18nManager.allowRTL(true); if (!I18nManager.isRTL) I18nManager.forceRTL(true); } catch { /* اختياري */ }
 applyCairoGlobally();
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -49,6 +49,40 @@ export const unstable_settings = {
 export default function RootLayout() {
   // Load Cairo in the background; app routing must not wait for font loading.
   useWanasFonts();
+
+  // RTL: على أندرويد forceRTL بيعيد تشغيل التطبيق مرة واحدة. لو اتنادى كل مرة،
+  // التطبيق بيفضل «يطلع تاني لوحده». فبنسجّل إننا حاولنا قبل كده وما بنكررش.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    void (async () => {
+      try {
+        I18nManager.allowRTL(true);
+        if (I18nManager.isRTL) return;
+        const key = "wanas_rtl_forced_v1";
+        const done = await SecureStore.getItemAsync(key);
+        if (done === "1") return;
+        await SecureStore.setItemAsync(key, "1");
+        I18nManager.forceRTL(true);
+      } catch {
+        /* اختياري — لو فشل، التطبيق بيفضل شغال بالاتجاه الافتراضي */
+      }
+    })();
+  }, []);
+
+  // علامة تشغيل: بتتسجل على السيرفر أول ما الـJS يشتغل، عشان نعرف من بعيد
+  // لو التطبيق بيقفل قبل ما الـJS يبدأ (كراش نيتف) ولا بعده.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const key = "wanas_boot_marker_v1";
+        if ((await SecureStore.getItemAsync(key)) === "1") return;
+        await SecureStore.setItemAsync(key, "1");
+        await reportCrash({ phase: "launch", message: `boot-ok ${Constants.expoConfig?.version ?? ""}` });
+      } catch {
+        /* اختياري */
+      }
+    })();
+  }, []);
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
