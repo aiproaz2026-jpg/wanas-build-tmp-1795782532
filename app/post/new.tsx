@@ -1,3 +1,4 @@
+import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -44,10 +45,6 @@ const MAX_AUDIO_SECONDS = 300;
 
 type Stage = "idle" | "uploading" | "saving" | "done";
 
-const VIDEO_CATS = [
-  { key: "religion", label: "ديني" }, { key: "fun", label: "مضحك" }, { key: "cook", label: "طبخ" }, { key: "culture", label: "ثقافة" },
-  { key: "sport", label: "رياضة" }, { key: "arts", label: "فنون" }, { key: "draw", label: "رسم" }, { key: "other", label: "أخرى" },
-];
 function mediaKind(mime: string): string {
   if (mime.startsWith("video")) return "video";
   if (mime.startsWith("audio")) return "audio";
@@ -93,7 +90,7 @@ export default function NewPostScreen() {
   const [allowComments, setAllowComments] = useState(true);
   const [commentsFriendsOnly, setCommentsFriendsOnly] = useState(false);
   const [aiMade, setAiMade] = useState(false);
-  const [vcat, setVcat] = useState<string | null>(null);
+  const [vcat, setVcat] = useState<VideoCategory>("other");
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [specificIds, setSpecificIds] = useState<string[]>([]);
   const [expiry, setExpiry] = useState<Expiry>("none");
@@ -218,10 +215,11 @@ export default function NewPostScreen() {
           body: feeling ? `— بيحس إنه ${feeling} —\n${body.trim()}`.trim() : body.trim(),
           media_url: mediaUrl,
           media_type: mediaType,
+          ...(mediaType === "video" ? { category: vcat } : {}),
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly || (media && mediaKind(media.mime) === "video" && vcat) ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(media && mediaKind(media.mime) === "video" && vcat ? { cat: vcat } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
         })
         .select("id")
@@ -472,7 +470,7 @@ export default function NewPostScreen() {
             <>
               <Text style={styles.groupLabel}>قسم الفيديو</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", gap: 8 }}>
-                {VIDEO_CATS.map((c) => (
+                {VIDEO_CATEGORIES.map((c) => (
                   <Pressable key={c.key} onPress={() => setVcat(c.key)} style={[styles.catPick, vcat === c.key && styles.catPickOn]} accessibilityLabel={c.label}>
                     <Text style={[styles.catPickText, vcat === c.key && { color: colors.ink }]}>{c.label}</Text>
                   </Pressable>

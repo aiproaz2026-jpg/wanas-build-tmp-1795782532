@@ -11,6 +11,7 @@ import { processVideo, type Quality } from "@/lib/video-process";
 import { downloadPostMedia } from "@/lib/download";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { colors, reactions, type ReactionType } from "@/constants/wanas";
@@ -191,17 +192,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
-  const [whoOpen, setWhoOpen] = useState<ReactionType | null>(null);
-  const [whoList, setWhoList] = useState<{ id: string; name: string }[]>([]);
-  async function showWho(type: ReactionType) {
-    setWhoOpen(type);
-    setWhoList([]);
-    const { data } = await supabase.from("post_reactions").select("user_id").eq("post_id", post.id).eq("reaction", type).limit(100);
-    const ids = ((data ?? []) as { user_id: string }[]).map((r) => r.user_id);
-    if (!ids.length) return;
-    const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
-    setWhoList(((profs ?? []) as { id: string; username: string; display_name: string | null }[]).map((p) => ({ id: p.id, name: p.display_name ?? p.username })));
-  }
+  const [whoOpen, setWhoOpen] = useState<string | null | false>(false);
+  const showWho = (type: string | null) => setWhoOpen(type);
 
   const loadReactions = useCallback(async () => {
     const { data } = await supabase
@@ -415,14 +407,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           <Text style={{ position: "absolute", bottom: 24, right: 28, color: "#fff", fontSize: 34, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>@{author?.username ?? "wanas"} · WANAS</Text>
         </View>
       )}
-      <Modal visible={!!whoOpen} transparent animationType="fade" onRequestClose={() => setWhoOpen(null)}>
-        <Pressable style={styles.whoBackdrop} onPress={() => setWhoOpen(null)}>
-          <View style={styles.whoSheet}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{!!whoOpen && <ReactionIcon type={whoOpen} size={22} />}<Text style={styles.whoTitle}>{whoOpen ?? ""}</Text></View>
-            <FlatList data={whoList} keyExtractor={(i) => i.id} ListEmptyComponent={<ActivityIndicator color={colors.gold} />} renderItem={({ item }) => <Text style={styles.whoName}>{item.name}</Text>} />
-          </View>
-        </Pressable>
-      </Modal>
+      <WhoReactedSheet visible={whoOpen !== false} postId={post.id} initial={whoOpen || null} onClose={() => setWhoOpen(false)} />
 
       <View style={styles.actions}>
         <Pressable

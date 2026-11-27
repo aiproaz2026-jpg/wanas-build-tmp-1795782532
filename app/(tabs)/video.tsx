@@ -1,3 +1,4 @@
+import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -30,18 +31,6 @@ type PublicStory = {
   user_id: string;
   profiles?: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
 };
-/** تصنيفات الفيديو: فلترة بالكلمات المفتاحية في وصف الفيديو (مفيش عمود تصنيف في قاعدة البيانات). */
-const CATS: { key: string; label: string; kw?: string[] }[] = [
-  { key: "all", label: "الكل" },
-  { key: "religion", label: "ديني", kw: ["ديني", "قرآن", "قران", "دعاء", "أذكار", "اذكار", "إسلام", "اسلام", "صلاة", "خطبة", "تلاوة", "🤲", "🕌"] },
-  { key: "fun", label: "مضحك", kw: ["مضحك", "كوميدي", "ضحك", "هزار", "نكتة", "😂", "🤣"] },
-  { key: "cook", label: "طبخ", kw: ["طبخ", "وصفة", "أكل", "اكل", "مطبخ", "حلويات", "🍳", "🍲"] },
-  { key: "culture", label: "ثقافة", kw: ["ثقافة", "كتاب", "تاريخ", "معلومة", "علم", "شعر", "قراءة", "📚"] },
-  { key: "sport", label: "رياضة", kw: ["رياضة", "كورة", "كرة", "تمرين", "جيم", "هدف", "⚽"] },
-  { key: "arts", label: "فنون", kw: ["فن", "فنون", "موسيقى", "غنا", "أغنية", "اغنية", "تمثيل", "مسرح", "🎭", "🎵"] },
-  { key: "draw", label: "رسم", kw: ["رسم", "رسمة", "لوحة", "سكتش", "تلوين", "🎨", "✏️"] },
-  { key: "other", label: "أخرى" },
-];
 type VideoPost = {
   id: string;
   body: string;
@@ -101,7 +90,7 @@ export default function VideoScreen() {
   const { t } = useLang();
   const router = useRouter();
   const [posts, setPosts] = useState<VideoPost[]>([]);
-  const [cat, setCat] = useState("all");
+  const [cat, setCat] = useState<VideoCategory | "all">("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,13 +122,13 @@ export default function VideoScreen() {
     void loadStories();
     try {
       setError(null);
-      const { data, error: err } = await supabase
+      const { data, error: err } = await applyVideoCategory(supabase
         .from("posts")
         .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(30), cat);
       if (err) throw err;
       setPosts((data ?? []) as unknown as VideoPost[]);
     } catch (e) {
@@ -148,7 +137,7 @@ export default function VideoScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [loadStories]);
+  }, [loadStories, cat]);
 
   useEffect(() => {
     // تأجيل التحميل لما بعد أول رسم (بدون setState متزامن داخل الـeffect)
@@ -156,11 +145,7 @@ export default function VideoScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const catOf = (p: VideoPost): string | null => ((p.music as unknown as { cat?: string } | null)?.cat) ?? null;
-  const matches = (p: VideoPost, kws?: string[]) => !!kws && kws.some((k) => (p.body ?? "").includes(k));
-  // القسم الحقيقي (music.cat من شاشة النشر) الأول، والفيديوهات القديمة بالكلمات المفتاحية
-  const keyOf = (p: VideoPost): string => catOf(p) ?? CATS.find((c) => c.kw && matches(p, c.kw))?.key ?? "other";
-  const shown = cat === "all" ? posts : posts.filter((p) => keyOf(p) === cat);
+  const shown = posts;
 
   return (
     <ScreenShell>
@@ -176,7 +161,7 @@ export default function VideoScreen() {
         </Pressable>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
-        {CATS.map((c) => (
+        {[{ key: "all" as const, label: "الكل" }, ...VIDEO_CATEGORIES].map((c) => (
           <Pressable key={c.key} onPress={() => setCat(c.key)} style={[styles.catChip, cat === c.key && styles.catChipOn]} accessibilityLabel={c.label}>
             <Text style={[styles.catText, cat === c.key && { color: colors.ink }]}>{c.label}</Text>
           </Pressable>

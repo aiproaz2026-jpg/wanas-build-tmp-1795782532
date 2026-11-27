@@ -11,6 +11,7 @@ import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
 import { ReactionIcon } from "@/components/reaction-icon";
 import { supabase } from "@/lib/supabase";
+import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
@@ -54,6 +55,12 @@ export function ClipPlayer({
   const router = useRouter();
   const [mineR, setMineR] = useState<string | null>(null);
   const liked = mineR !== null;
+  const [whoOpen, setWhoOpen] = useState(false);
+  const [rxCount, setRxCount] = useState(0);
+  useEffect(() => {
+    if (!postId || !visible) return;
+    void supabase.from("post_reactions").select("post_id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setRxCount(count ?? 0), () => undefined);
+  }, [postId, visible, mineR]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>(null);
   const heartRef = useRef<View>(null);
@@ -336,6 +343,11 @@ export function ClipPlayer({
                     )}
                   </View>
                 </Pressable>
+                {rxCount > 0 && (
+                  <Pressable onPress={() => setWhoOpen(true)} hitSlop={8} accessibilityLabel="مين تفاعل" style={{ marginTop: -8 }}>
+                    <Text style={styles.rxCount}>{rxCount}</Text>
+                  </Pressable>
+                )}
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
                   <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
                 </Pressable>
@@ -385,6 +397,7 @@ export function ClipPlayer({
           )}
         </Pressable>
       </View>
+      {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
       <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
       <ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
@@ -418,5 +431,6 @@ const styles = themedStyles(() => (StyleSheet.create({
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
   moreText: { color: "#fff", fontSize: 13, textAlign: "right" },
   caption: { color: "#fff", fontSize: 14, textAlign: "right", marginBottom: 4 },
+  rxCount: { color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 },
   purityHint: { color: "rgba(255,255,255,0.55)", fontSize: 11, textAlign: "center", marginBottom: 6 },
 })));
