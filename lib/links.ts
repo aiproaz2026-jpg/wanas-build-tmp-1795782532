@@ -7,7 +7,7 @@
 export const WEB_BASE = "https://aiproaz2026-jpg.github.io/wanas-links";
 
 export function wanasWebLink(path: string): string {
-  return `${WEB_BASE}?p=${encodeURIComponent(path)}`;
+  return `${WEB_BASE}/?p=${encodeURIComponent(path)}`;
 }
 
 export function wanasAppLink(path: string): string {
