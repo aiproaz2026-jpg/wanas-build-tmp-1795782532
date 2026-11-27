@@ -28,6 +28,7 @@ import { TextCard } from "@/components/text-cards";
 import { MusicChip, type MusicMeta } from "@/components/music-chip";
 import { themedStyles } from "@/lib/theme-runtime";
 import { publicMediaUrl } from "@/lib/media";
+import { usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
 
 export type FeedPost = {
   id: string;
@@ -35,7 +36,7 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
-  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number }) | null;
+  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number; rd?: Renditions; remix_of?: string; remix_credit?: string | null }) | null;
   created_at: string;
   likes_count: number | null;
   comments_count: number | null;
@@ -110,6 +111,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const cardRef = useRef<View>(null);
   const hasCard = !!post.music?.card && !post.media_url;
   const [meId, setMeId] = useState<string | null>(null);
+  // جودة العرض: نسخة 720/480 لو موجودة، أو الأصلية، حسب الاختيار/الشبكة
+  const playback = usePlaybackUrl(post.media_url ?? null, (post.music as { rd?: Renditions } | null | undefined)?.rd);
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));
   }, []);
@@ -118,6 +121,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const [shareOpen, setShareOpen] = useState(false);
   function sharePost() { setShareOpen(true); }
   const [orig, setOrig] = useState<FeedPost | null>(null);
+  const remixOfId = (post.music as { remix_of?: string } | null | undefined)?.remix_of ?? null;
+  const remixCreditName = (post.music as { remix_credit?: string } | null | undefined)?.remix_credit ?? null;
   const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
   useEffect(() => {
     if (!sharedId) return;
@@ -326,6 +331,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           <Text style={styles.translated}>{translated}</Text>
         </View>
       )}
+      {!!remixOfId && (
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: remixOfId } })} style={styles.remixRow} accessibilityLabel="المنشور الأصلي في الريميكس">
+          <Ionicons name="git-compare-outline" size={14} color={colors.goldText} />
+          <Text style={styles.remixText}>ريميكس مع {remixCreditName ? `@${remixCreditName}` : "صاحب الأصل"}</Text>
+          <Ionicons name="chevron-back" size={13} color={colors.muted} />
+        </Pressable>
+      )}
       {!!sharedId && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: sharedId } })} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 10, gap: 6 }}>
           {orig ? (<>
@@ -338,7 +350,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       {!!post.media_url && (
         <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
-          path={post.media_url}
+          path={(post.media_type ?? "").toLowerCase() === "video" && playback.url ? playback.url : post.media_url}
           type={post.media_type}
           cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
           onPress={() => {
@@ -472,7 +484,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
-        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null }}
+        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null, media_url: post.media_url ?? null, media_type: post.media_type ?? null }}
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />
@@ -498,6 +510,8 @@ const styles = themedStyles(() =>
     actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
     translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },
     translateText: { color: colors.goldText, fontSize: 11 },
+    remixRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
+    remixText: { color: colors.goldText, fontSize: 12, flex: 1, textAlign: "right", fontFamily: "Cairo_600SemiBold" },
     translatedBox: { flexDirection: "row-reverse", gap: 6, alignItems: "flex-start", backgroundColor: colors.surface3, borderRadius: 14, padding: 10 },
     action: { color: colors.muted, fontSize: 12 },
     whoBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },

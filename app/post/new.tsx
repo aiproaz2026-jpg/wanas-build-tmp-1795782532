@@ -15,6 +15,8 @@ import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/l
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
+import { canMakeRenditions, makeRenditions } from "@/lib/video-renditions";
+import { canComposeOnDevice, composeRemix, remixCredit } from "@/lib/remix";
 import { VideoCoverPicker } from "@/components/video-cover-picker";
 import { setUploadStatus } from "@/lib/upload-status";
 import * as Notifications from "expo-notifications";
@@ -45,6 +47,9 @@ const MAX_AUDIO_SECONDS = 300;
 
 type Stage = "idle" | "uploading" | "saving" | "done";
 
+/** أقل حجم يستاهل نبني له نسخ 720/480 (توفير للمساحة على الباقة المجانية). */
+const RD_MIN_BYTES = 8 * 1024 * 1024;
+
 function mediaKind(mime: string): string {
   if (mime.startsWith("video")) return "video";
   if (mime.startsWith("audio")) return "audio";
@@ -69,7 +74,10 @@ const POST_TEMPLATES: { key: string; title: string; body: string }[] = [
 export default function NewPostScreen() {
   useThemeContext();
   const router = useRouter();
-  const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string; prefill?: string }>();
+  const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string; prefill?: string; remixOf?: string; remixName?: string; remixHandle?: string }>();
+  const remixOf = typeof params.remixOf === "string" ? params.remixOf : undefined;
+  const remixHandle = typeof params.remixHandle === "string" && params.remixHandle ? params.remixHandle : null;
+  const remixName = typeof params.remixName === "string" && params.remixName ? params.remixName : null;
   const [dlScope, setDlScope] = useState<"all" | "friends" | "me">("all");
   useEffect(() => { void AsyncStorage.getItem("wanas.dlDefault").then((d) => { if (d === "friends" || d === "me") setDlScope(d); }).catch(() => undefined); }, []);
   const [cardStyle, setCardStyle] = useState<string | null>(null);
@@ -192,14 +200,45 @@ export default function NewPostScreen() {
       let mediaUrl: string | null = null;
       let mediaType: string | null = null;
       let coverUrl: string | null = null;
+      let rdPaths: { "720"?: string; "480"?: string } | null = null;
       if (media) {
         setStage("uploading");
         setUploadStatus({ state: "uploading", percent: 0, kind: mediaKind(media.mime) });
-        mediaUrl = await uploadWithProgress(me.id, media, (p) => {
+        // ريميكس: لو الاتنين فيديو، بنركّب الأصلي فوق وتصويري تحت على الجهاز (ffmpeg) قبل الرفع
+        let uploadMedia = media;
+        if (remixOf && media.mime.startsWith("video")) {
+          try {
+            const { data: src } = await supabase.from("posts").select("media_url, media_type").eq("id", remixOf).maybeSingle();
+            if (src?.media_url && (src.media_type ?? "").startsWith("video")) {
+              const composed = await composeRemix(src.media_url, media.uri);
+              if (composed) uploadMedia = { ...media, uri: composed, name: `remix-${Date.now()}.mp4`, mime: "video/mp4" };
+            }
+          } catch { /* نكمّل بالتضمين لو التركيب فشل */ }
+        }
+        // نسخ 720/480 على الجهاز بالـffmpeg: بتبدأ في الخلفية بالتوازي مع رفع الأصل (اللي بيتفضل بدون أي ضغط)
+        const videoUpload = mediaKind(uploadMedia.mime) === "video";
+        const eligible = videoUpload && canMakeRenditions() && !(uploadMedia.size && uploadMedia.size < RD_MIN_BYTES);
+        const rdTask = eligible ? makeRenditions(uploadMedia.uri).catch(() => null) : Promise.resolve(null);
+        mediaUrl = await uploadWithProgress(me.id, uploadMedia, (p) => {
           setProgress(p);
           setUploadStatus({ percent: p });
         });
-        mediaType = mediaKind(media.mime);
+        mediaType = mediaKind(uploadMedia.mime);
+        if (videoUpload) {
+          // رفع النسخ بعد الأصل — ولو فشلت أي نسخة النشر بيكمّل بالأصلي
+          const local = await rdTask;
+          if (local) {
+            const out: { "720"?: string; "480"?: string } = {};
+            for (const q of ["720", "480"] as const) {
+              const lu = local[q];
+              if (!lu) continue;
+              try {
+                out[q] = await uploadWithProgress(me.id, { uri: lu, name: `rendition-${q}-${Date.now()}.mp4`, mime: "video/mp4", kind: "video" } as PickedMedia, () => undefined);
+              } catch { /* نسخة اختيارية */ }
+            }
+            if (out["720"] || out["480"]) rdPaths = out;
+          }
+        }
         if (mediaType === "video" && cover) {
           try {
             coverUrl = await uploadWithProgress(me.id, { uri: cover, name: "cover.jpg", mime: "image/jpeg", kind: "image" } as PickedMedia, () => undefined);
@@ -212,14 +251,14 @@ export default function NewPostScreen() {
         .from("posts")
         .insert({
           author_id: me.id,
-          body: feeling ? `— بيحس إنه ${feeling} —\n${body.trim()}`.trim() : body.trim(),
+          body: feeling ? `— بيحس إنه ${feeling} —\n${body.trim()}`.trim() : body.trim() || (remixOf ? remixCredit(remixHandle) : ""),
           media_url: mediaUrl,
           media_type: mediaType,
           ...(mediaType === "video" ? { category: vcat } : {}),
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
         })
         .select("id")
@@ -335,6 +374,22 @@ export default function NewPostScreen() {
             </View>
           </View>
 
+          {!!remixOf && (
+            <View style={styles.remixBanner}>
+              <Ionicons name="git-compare-outline" size={18} color={colors.goldText} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.remixTitle}>ريميكس مع {remixName ?? "صاحب الفيديو"}</Text>
+                <Text style={styles.remixHint}>
+                  {media && media.mime.startsWith("video") && canComposeOnDevice()
+                    ? "هنركّب الأصلي فوق وتصويرك تحت في فيديو واحد، وباسمه كريدت."
+                    : "منشورك هيعرض الفيديو الأصلي جنب كليبك، وباسمه كريدت."}
+                </Text>
+              </View>
+              <Pressable onPress={() => router.push(`/post/${remixOf}` as never)} hitSlop={8} accessibilityLabel="شوف الأصل">
+                <Ionicons name="open-outline" size={16} color={colors.muted} />
+              </Pressable>
+            </View>
+          )}
           {!!feeling && (
             <View style={styles.feelingChip}>
               <Text style={styles.feelingText}>بيحس إنه {feeling}</Text>
@@ -598,6 +653,9 @@ function Tool({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    remixBanner: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: colors.border },
+    remixTitle: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 13.5, textAlign: "right" },
+    remixHint: { color: colors.muted, fontSize: 11.5, textAlign: "right", lineHeight: 17, marginTop: 2 },
     topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
     title: { color: colors.text, fontSize: 19, fontFamily: "Cairo_700Bold", fontWeight: "bold", flex: 1, textAlign: "right" },
     publishBtn: { backgroundColor: colors.gold, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, minWidth: 72, alignItems: "center" },

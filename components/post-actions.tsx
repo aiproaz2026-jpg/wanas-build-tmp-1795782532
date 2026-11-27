@@ -1,28 +1,46 @@
-import { wanasWebLink } from "@/lib/links";
+import { wanasAppLink, wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
 import { DownloadPrivacySheet } from "@/components/download-privacy";
 import { ShareCardModal } from "@/components/share-card";
+import { ShareSheet } from "@/components/share-sheet";
+import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
 import { publicMediaUrl } from "@/lib/media";
-import React, { useState } from "react";
-import { ActivityIndicator, Alert, Modal, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { shareWanas } from "@/lib/share";
+import { downloadPostMedia } from "@/lib/download";
+import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Pressable } from "@/components/sound-pressable";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
- * قائمة المنشور (⋯) — القسم 17 من الدليل:
- * حفظ · مشاركة داخل ونس وخارجها · إخفاء المنشور · الإبلاغ · حظر صاحب المنشور ·
- * تفعيل/إيقاف التعليقات (لصاحب المنشور) · تعديل · أرشفة · حذف منطقي.
- * كل إجراء بيكتب في قاعدة البيانات فعلًا وبيرجّع رسالة نجاح/فشل صريحة.
+ * قائمة المنشور (⋯) — زي فيسبوك/إنستجرام + خيارات ونس:
+ * نسخ الرابط · مشاركة داخل ونس وخارجها · حفظ · تنزيل · تحويل لكارت ·
+ * ريميكس (بموافقة صاحب المحتوى) · إخفاء · إبلاغ · حظر · تعليقات · تعديل · أرشفة · حذف.
+ * الشيت مقسّم مجموعات بأيقونات وشرح، وبيتبع الثيم (فاتح/غامق) وRTL.
  */
 export type PostActionsPost = {
   id: string;
   author_id: string;
   body: string | null;
-  allow_comments?: boolean | null; music?: Record<string, unknown> | null;
+  allow_comments?: boolean | null;
+  music?: Record<string, unknown> | null;
+  media_url?: string | null;
+  media_type?: string | null;
+};
+
+const REMIX_LABEL: Record<RemixStatus, string> = {
+  self: "ده محتواك",
+  none: "ابعت طلب لصاحب المحتوى",
+  pending: "طلبك مستني موافقته",
+  approved: "موافق — تقدر تعمله دلوقتي",
+  declined: "صاحب المحتوى رفض",
+  disabled: "صاحب المحتوى قافل الريميكس",
+  blocked: "مش متاح",
+  missing: "المحتوى مش متاح",
+  anon: "سجّل دخولك الأول",
 };
 
 export function PostActionsSheet({
@@ -38,9 +56,44 @@ export function PostActionsSheet({
   onClose: () => void;
   onChanged?: () => void;
 }) {
+  const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [dlOpen, setDlOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [card, setCard] = useState<{ text: string; handle: string | null; img: string | null } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(post?.body ?? "");
+  const [reporting, setReporting] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [allowComments, setAllowComments] = useState(!!post?.allow_comments);
+  const [author, setAuthor] = useState<{ username: string | null; name: string | null }>({ username: null, name: null });
+  const [remix, setRemix] = useState<RemixStatus>("none");
+  const [wmOn, setWmOn] = useState(true);
+
+  const media = post?.media_type ?? null;
+  const isVideo = (media ?? "").toLowerCase() === "video";
+  const music = (post?.music ?? {}) as { wm?: number; hidden_profile?: boolean; rmx?: string | null; remix_of?: string };
+
+  useEffect(() => {
+    if (!visible || !post) return;
+    setDraft(post.body ?? "");
+    setAllowComments(!!post.allow_comments);
+    setWmOn(music.wm !== 0);
+    void (async () => {
+      const { data } = await supabase.from("profiles").select("username, display_name").eq("id", post.author_id).maybeSingle();
+      setAuthor({ username: data?.username ?? null, name: data?.display_name ?? null });
+      if (!isMine) {
+        const st = await remixStatus(post.id);
+        setRemix(st.status);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, post?.id]);
+
+  if (!post) return null;
+  const link = wanasWebLink(`/post/${post.id}`);
+  const handle = author.username;
+
   async function why() {
     if (!post) return;
     const { data: au } = await supabase.auth.getUser();
@@ -61,17 +114,13 @@ export function PostActionsSheet({
     }
     Alert.alert("ليه ظهر لي ده؟", (reasons.length ? reasons.join("\n") : "ظهر ضمن الأخبار العامة.") + "\n\nتقدر تضغط «مهتم» أو «غير مهتم» عشان نضبط اللي بيظهر لك.");
   }
+
   async function makeCard() {
     if (!post) return;
     const { data } = await supabase.from("posts").select("media_type, media_url, profiles!posts_author_id_fkey(username)").eq("id", post.id).maybeSingle();
     const d = data as unknown as { media_type?: string | null; media_url?: string | null; profiles?: { username?: string } | null } | null;
     setCard({ text: post.body ?? "", handle: d?.profiles?.username ?? null, img: d?.media_type === "image" ? publicMediaUrl(d.media_url) : null });
   }
-  const [allowComments, setAllowComments] = useState(!!post?.allow_comments);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(post?.body ?? "");
-  const [reporting, setReporting] = useState(false);
-  const [reportReason, setReportReason] = useState("");
 
   async function save() {
     if (!post) return;
@@ -88,35 +137,58 @@ export function PostActionsSheet({
     }
   }
 
-  async function shareInside() {
-    if (!post) return;
-    setBusy("share");
+  async function copyLink() {
+    await copyText(link);
+    Alert.alert("الرابط اتنسخ", link);
+    onClose();
+  }
+
+  async function download() {
+    if (!post?.media_url) {
+      Alert.alert("مفيش حاجة تتنزّل", "المنشور ده مفيهوش صورة أو فيديو أو ملف.");
+      return;
+    }
+    setBusy("download");
     try {
-      const uid = (await supabase.auth.getUser()).data.user?.id;
-      if (!uid) throw new Error("محتاج تسجيل دخول");
-      // مشاركة على صفحتي (زي فيسبوك): منشور جديد على بروفايلي بيعرض الأصلي جواه
-      const { data: orig } = await supabase.from("posts").select("id, music").eq("id", post.id).maybeSingle();
-      const rootId = (orig?.music as { shared_post_id?: string } | null)?.shared_post_id ?? post.id;
-      const { error: pe } = await supabase.from("posts").insert({ author_id: uid, body: "", audience: "public", music: { shared_post_id: rootId } as never });
-      if (pe) throw pe;
-      await supabase.from("shares").insert({ user_id: uid, post_id: rootId, share_type: "internal" }).then(() => undefined, () => undefined);
-      Alert.alert("اتشارك على صفحتك", "المنشور ظهر على بروفايلك وفي أخبار أصحابك.");
-      onChanged?.();
-      onClose();
+      const name = post.media_url.split("/").pop() ?? `wanas-${post.id}`;
+      const r = await downloadPostMedia(post.id, post.media_url, name);
+      if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح");
+      Alert.alert("اتنزّل", "الملف بقى في جهازك.");
     } catch (e) {
-      Alert.alert("المشاركة فشلت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التحميل فشل", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
       setBusy(null);
     }
   }
 
-  async function shareOutside() {
+  async function doRemix() {
     if (!post) return;
-    const url = wanasWebLink(`/post/${post.id}`);
+    if (remix === "pending") {
+      Alert.alert("طلبك مستني", "لسه صاحب المحتوى ماوافقش. أول ما يوافق هيوصلك إشعار.");
+      return;
+    }
+    if (remix === "disabled" || remix === "declined" || remix === "blocked") {
+      Alert.alert("الريميكس مش متاح", REMIX_LABEL[remix]);
+      return;
+    }
+    setBusy("remix");
     try {
-      await shareWanas({ message: `${post.body ?? "منشور ونس"}\n${url}` });
-    } catch {
-      Alert.alert("رابط المنشور", url);
+      const r = await requestRemix(post.id);
+      if (r.status === "approved") {
+        router.push({ pathname: "/post/new", params: { remixOf: post.id, remixName: author.name || handle || "ونس", remixHandle: handle ?? "" } } as never);
+      } else if (r.status === "pending") {
+        setRemix("pending");
+        Alert.alert("طلب الريميكس اتبعت", "صاحب المحتوى هيوصله إشعار فيه موافقة أو رفض، وأول ما يوافق تقدر تعمل الريميكس.");
+      } else if (r.status === "self") {
+        Alert.alert("ده محتواك", "الريميكس بيتعمل على محتوى غيرك.");
+      } else {
+        setRemix(r.status);
+        Alert.alert("الريميكس مش متاح", REMIX_LABEL[r.status] ?? "جرّب تاني");
+      }
+    } catch (e) {
+      Alert.alert("الطلب مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -137,6 +209,7 @@ export function PostActionsSheet({
       setBusy(null);
     }
   }
+
   async function report() {
     if (!post) return;
     if (reportReason.trim().length < 5) {
@@ -147,14 +220,7 @@ export function PostActionsSheet({
     try {
       const uid = (await supabase.auth.getUser()).data.user?.id;
       if (!uid) throw new Error("محتاج تسجيل دخول");
-      const { error } = await supabase.from("content_reports").insert({
-        reporter_id: uid,
-        post_id: post.id,
-        reported_user_id: post.author_id,
-        reason: reportReason.trim(),
-        status: "open",
-        kind: "content",
-      });
+      const { error } = await supabase.from("content_reports").insert({ reporter_id: uid, post_id: post.id, reported_user_id: post.author_id, reason: reportReason.trim(), status: "open", kind: "content" });
       if (error) throw error;
       setReporting(false);
       setReportReason("");
@@ -194,28 +260,41 @@ export function PostActionsSheet({
         onPress: async () => {
           const { error } = await supabase.from("posts").update({ audience: value }).eq("id", post.id);
           Alert.alert(error ? "التغيير فشل" : "اتغيّر", error ? error.message : `الجمهور دلوقتي: ${label}`);
-          if (!error) { onChanged?.(); onClose(); }
+          if (!error) {
+            onChanged?.();
+            onClose();
+          }
         },
       })),
       { text: "إلغاء", style: "cancel" as const },
     ]);
   }
 
-  const isPhotoPost = !!(post?.music as { profile_change?: string } | null | undefined)?.profile_change;
   async function toggleHideOnProfile() {
     if (!post) return;
-    setBusy("hide");
+    setBusy("hideprofile");
     try {
-      const { data: cur } = await supabase.from("posts").select("music").eq("id", post.id).maybeSingle();
-      const hidden = !!(cur?.music as { hidden_profile?: boolean } | null)?.hidden_profile;
+      const hidden = !!music.hidden_profile;
       const { error } = await supabase.rpc("patch_post_music", { p_post: post.id, p_patch: { hidden_profile: !hidden } as never });
       if (error) throw error;
-      Alert.alert(hidden ? "رجع على ملفك" : "اتخفى من ملفك", hidden ? "الصورة ظاهرة تاني في ملفك." : "المنشور لسه موجود وتقدر تظهره تاني من نفس القائمة.");
+      Alert.alert(hidden ? "رجع على ملفك" : "اتخفى من ملفك", hidden ? "المنشور ظاهر تاني في ملفك." : "المنشور لسه موجود وتقدر تظهره تاني من نفس القائمة.");
       onChanged?.();
     } catch (e) {
       Alert.alert("معرفناش", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function toggleWatermark(next: boolean) {
+    if (!post) return;
+    setWmOn(next);
+    try {
+      const { error } = await supabase.rpc("patch_post_music", { p_post: post.id, p_patch: { wm: next ? 1 : 0 } as never });
+      if (error) throw error;
+    } catch (e) {
+      setWmOn(!next);
+      Alert.alert("مش تم", e instanceof Error ? e.message : "جرّب تاني");
     }
   }
 
@@ -241,7 +320,7 @@ export function PostActionsSheet({
       onChanged?.();
       onClose();
     } catch (e) {
-      Alert.alert("التثبيت فشل", e instanceof Error ? `${e.message} — شغّل migration 20261107000100` : "جرّب تاني");
+      Alert.alert("التثبيت فشل", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
       setBusy(null);
     }
@@ -256,7 +335,6 @@ export function PostActionsSheet({
     Alert.alert("إحصائيات المنشور", `❤️ تفاعلات: ${d?.likes_count ?? 0}\n💬 تعليقات: ${d?.comments_count ?? 0}\n↗ مشاركات: ${shares ?? 0}\n🔖 حفظ: ${saves ?? 0}`);
   }
 
-  /** تفضيلات المنشور: مهتم / غير مهتم / كتم / إشعارات (جدول post_prefs). */
   async function setPref(kind: "interested" | "not_interested" | "muted" | "notify", msg: string) {
     if (!post) return;
     const uid = (await supabase.auth.getUser()).data.user?.id;
@@ -264,8 +342,11 @@ export function PostActionsSheet({
     const opposite = kind === "interested" ? "not_interested" : kind === "not_interested" ? "interested" : null;
     if (opposite) await supabase.from("post_prefs").delete().eq("user_id", uid).eq("post_id", post.id).eq("kind", opposite);
     const { error } = await supabase.from("post_prefs").upsert({ user_id: uid, post_id: post.id, kind }, { onConflict: "user_id,post_id,kind" });
-    Alert.alert(error ? "فشل" : "تمام", error ? `${error.message} — شغّل migration 20261107000200` : msg);
-    if (!error) { onChanged?.(); onClose(); }
+    Alert.alert(error ? "فشل" : "تمام", error ? error.message : msg);
+    if (!error) {
+      onChanged?.();
+      onClose();
+    }
   }
 
   async function unfollowAuthor() {
@@ -315,10 +396,7 @@ export function PostActionsSheet({
     if (!post) return;
     setBusy("edit");
     try {
-      const { error } = await supabase
-        .from("posts")
-        .update({ body: draft.trim(), edited_at: new Date().toISOString() })
-        .eq("id", post.id);
+      const { error } = await supabase.from("posts").update({ body: draft.trim(), edited_at: new Date().toISOString() }).eq("id", post.id);
       if (error) throw error;
       setEditing(false);
       Alert.alert("اتعدّل", "المنشور اتحدّث وبيظهر عليه «معدّل».");
@@ -379,117 +457,132 @@ export function PostActionsSheet({
     ]);
   }
 
-  if (!post) return null;
+  const Sw = ({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) => (
+    <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={value ? colors.ink : colors.text} />
+  );
+
+  const shareSection: SheetSection = {
+    key: "share",
+    title: "مشاركة وحفظ",
+    items: [
+      { key: "copy", label: "نسخ الرابط", icon: "link-outline", hint: wanasAppLink(`/post/${post.id}`), onPress: () => void copyLink() },
+      { key: "share", label: "مشاركة", icon: "share-social-outline", hint: "صفحتي · قصتي · الأصدقاء · برّا ونس", onPress: () => setShareOpen(true) },
+      { key: "save", label: "حفظ في المحفوظات", icon: "bookmark-outline", onPress: () => void save(), busy: busy === "save" },
+      ...(post.media_url ? [{ key: "dl", label: "تنزيل على جهازي", icon: "download-outline" as const, onPress: () => void download(), busy: busy === "download" }] : []),
+      ...(post.body?.trim() ? [{ key: "copytext", label: "نسخ النص", icon: "copy-outline" as const, onPress: () => { void copyText(post.body); onClose(); } }] : []),
+      { key: "card", label: "حوّل المنشور لكارت صورة", icon: "image-outline", onPress: () => void makeCard() },
+    ],
+  };
+
+  const remixItem: SheetItem | null =
+    !isMine && post.media_url && (isVideo || (media ?? "").toLowerCase() === "image")
+      ? { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => void doRemix(), busy: busy === "remix" }
+      : null;
+
+  const mineSections: SheetSection[] = [
+    shareSection,
+    {
+      key: "control",
+      title: "تحكّم صاحب المنشور",
+      items: [
+        { key: "edit", label: "تعديل المنشور", icon: "create-outline", onPress: () => setEditing(true) },
+        { key: "aud", label: "تغيير الجمهور", icon: "people-outline", onPress: setAudience },
+        { key: "comments", label: "التعليقات", icon: "chatbubbles-outline", hint: allowComments ? "مفتوحة" : "مقفولة", trailing: <Sw value={allowComments} onChange={toggleComments} disabled={busy === "comments"} />, onPress: () => undefined },
+        { key: "pin", label: "تثبيت / إلغاء التثبيت في ملفي", icon: "pin-outline", onPress: () => void togglePin(), busy: busy === "pin" },
+        { key: "hideprofile", label: "إخفاء / إظهار في ملفي", icon: "eye-off-outline", hint: "من غير حذف — المنشور يفضل موجود", onPress: () => void toggleHideOnProfile(), busy: busy === "hideprofile" },
+        { key: "dlpriv", label: "خصوصية التنزيل", icon: "lock-closed-outline", hint: "مين يقدر ينزّل محتواك", onPress: () => setDlOpen(true) },
+        ...(isVideo ? [{ key: "wm", label: "علامة مائية على الفيديو المنزّل", icon: "water-outline" as const, hint: "اسمك وبطاقة نهاية ونس — مفتوحة افتراضيًا", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined }] : []),
+        { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "السماح، الموافقة التلقائية، والطلبات", onPress: () => router.push("/remix" as never) },
+        { key: "stats", label: "إحصائيات المنشور", icon: "stats-chart-outline", onPress: () => void insights() },
+      ],
+    },
+    {
+      key: "danger",
+      title: "إدارة",
+      items: [
+        { key: "archive", label: "أرشفة (مش حذف)", icon: "archive-outline", onPress: () => void archive(), busy: busy === "archive" },
+        { key: "delete", label: "حذف المنشور", icon: "trash-outline", danger: true, onPress: remove, busy: busy === "delete" },
+      ],
+    },
+  ];
+
+  const otherSections: SheetSection[] = [
+    shareSection,
+    {
+      key: "wanas",
+      title: "ونس",
+      items: [
+        ...(remixItem ? [remixItem] : []),
+        { key: "notint", label: "مش مهتم بالنوع ده", icon: "thumbs-down-outline", onPress: () => setPref("not_interested", "مش هتشوف منشورات زي دي.") },
+        { key: "interested", label: "مهتم — وريني أكتر", icon: "thumbs-up-outline", onPress: () => setPref("interested", "هنعرضلك منشورات زي دي أكتر.") },
+        { key: "mute", label: "كتم المنشور", icon: "volume-mute-outline", onPress: () => setPref("muted", "اتكتم المنشور ده.") },
+        { key: "notify", label: "إشعارات المنشور", icon: "notifications-outline", onPress: () => setPref("notify", "هيجيلك إشعار لما حد يتفاعل على المنشور ده.") },
+        { key: "why", label: "ليه ظهر لي ده؟", icon: "help-circle-outline", onPress: () => void why() },
+        { key: "hide", label: "إخفاء من الموجز", icon: "eye-off-outline", onPress: () => void hide(), busy: busy === "hide" },
+      ],
+    },
+    {
+      key: "account",
+      title: "الحساب",
+      items: [
+        { key: "unfollow", label: "إلغاء المتابعة", icon: "person-remove-outline", onPress: () => void unfollowAuthor() },
+        { key: "unfriend", label: "إلغاء الصداقة", icon: "heart-dislike-outline", onPress: () => void unfriendAuthor() },
+        { key: "block", label: "حظر صاحب المنشور", icon: "ban-outline", danger: true, onPress: () => void block(), busy: busy === "block" },
+        { key: "report", label: "بلّغ عن المنشور", icon: "flag-outline", danger: true, onPress: () => setReporting(true) },
+      ],
+    },
+  ];
 
   return (
     <>
-    <DownloadPrivacySheet visible={dlOpen} postId={post.id} onClose={() => setDlOpen(false)} />
-    <ShareCardModal visible={!!card} onClose={() => setCard(null)} text={card?.text} handle={card?.handle} imageUrl={card?.img} />
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
-          <View style={styles.handle} />
-          {editing ? (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.title}>تعديل المنشور</Text>
-              <TextInput value={draft} onChangeText={setDraft} multiline style={styles.input} placeholder="نص المنشور" placeholderTextColor={colors.muted} />
-              <Pressable style={styles.primary} onPress={saveEdit} disabled={busy === "edit"}>
-                {busy === "edit" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>حفظ التعديل</Text>}
-              </Pressable>
-            </View>
-          ) : reporting ? (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.title}>بلّغ عن المنشور</Text>
-              <TextInput value={reportReason} onChangeText={setReportReason} multiline style={styles.input} placeholder="اكتب السبب (إساءة · spam · محتوى مؤذي)" placeholderTextColor={colors.muted} />
-              <Pressable style={styles.primary} onPress={report} disabled={busy === "report"}>
-                {busy === "report" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>ابعت البلاغ</Text>}
-              </Pressable>
-            </View>
-          ) : (
-            <View style={{ gap: 4 }}>
-              <Row icon="bookmark-outline" label="حفظ في المحفوظات" onPress={save} busy={busy === "save"} />
-              <Row icon="share-social-outline" label="مشاركة على صفحتي" onPress={shareInside} busy={busy === "share"} />
-              <Row icon="image-outline" label="حوّل لكارت" onPress={() => void makeCard()} />
-              {!!post?.body?.trim() && <Row icon="copy-outline" label="نسخ النص" onPress={() => { void copyText(post.body); onClose(); }} />}
-              <Row icon="link-outline" label="نسخ/مشاركة الرابط" onPress={shareOutside} />
-              {isMine ? (
-                <>
-                  <View style={styles.switchRow}>
-                    <Ionicons name="chatbubbles-outline" size={20} color={colors.text} />
-                    <Text style={styles.rowLabel}>التعليقات</Text>
-                    <Switch
-                      value={allowComments}
-                      onValueChange={toggleComments}
-                      disabled={busy === "comments"}
-                      trackColor={{ true: colors.gold, false: colors.border }}
-                      thumbColor={allowComments ? colors.ink : colors.text}
-                    />
-                  </View>
-                  <Row icon="create-outline" label="تعديل المنشور" onPress={() => setEditing(true)} />
-                  <Row icon="people-outline" label="تغيير الجمهور" onPress={setAudience} />
-                  <Row icon="download-outline" label="خصوصية التنزيل" onPress={() => setDlOpen(true)} />
-                  {isPhotoPost && <Row icon="eye-off-outline" label="إخفاء / إظهار في ملفي (من غير حذف)" onPress={toggleHideOnProfile} busy={busy === "hide"} />}
-                  <Row icon="pin-outline" label="تثبيت / إلغاء التثبيت في ملفي" onPress={togglePin} busy={busy === "pin"} />
-                  <Row icon="stats-chart-outline" label="إحصائيات المنشور" onPress={insights} />
-                  <Row icon="archive-outline" label="أرشفة (مش حذف)" onPress={archive} busy={busy === "archive"} />
-                  <Row icon="trash-outline" label="حذف المنشور" onPress={remove} busy={busy === "delete"} danger />
-                </>
-              ) : (
-                <>
-                  <Row icon="eye-off-outline" label="إخفاء المنشور" onPress={hide} busy={busy === "hide"} />
-                  <Row icon="help-circle-outline" label="ليه ظهر لي ده؟" onPress={() => void why()} />
-                  <Row icon="thumbs-up-outline" label="مهتم" onPress={() => setPref("interested", "هنعرضلك منشورات زي دي أكتر.")} />
-                  <Row icon="thumbs-down-outline" label="غير مهتم" onPress={() => setPref("not_interested", "مش هتشوف منشورات زي دي.")} />
-                  <Row icon="volume-mute-outline" label="كتم المنشور" onPress={() => setPref("muted", "اتكتم المنشور ده.")} />
-                  <Row icon="notifications-outline" label="إشعارات المنشور" onPress={() => setPref("notify", "هيجيلك إشعار لما حد يتفاعل على المنشور ده.")} />
-                  <Row icon="person-remove-outline" label="إلغاء المتابعة" onPress={unfollowAuthor} />
-                  <Row icon="heart-dislike-outline" label="إلغاء الصداقة" onPress={unfriendAuthor} />
-                  <Row icon="flag-outline" label="بلّغ عن المنشور" onPress={() => setReporting(true)} danger />
-                  <Row icon="ban-outline" label="حظر صاحب المنشور" onPress={block} busy={busy === "block"} danger />
-                </>
-              )}
-            </View>
-          )}
-        </Pressable>
-      </Pressable>
-    </Modal>
+      <DownloadPrivacySheet visible={dlOpen} postId={post.id} onClose={() => setDlOpen(false)} />
+      <ShareCardModal visible={!!card} onClose={() => setCard(null)} text={card?.text} handle={card?.handle} imageUrl={card?.img} />
+      <ShareSheet visible={shareOpen} target={{ kind: "post", id: post.id, authorName: author.name || handle, body: post.body, mediaUrl: post.media_url ?? null, mediaType: post.media_type ?? null }} onClose={() => setShareOpen(false)} onDone={() => { onChanged?.(); }} />
+
+      {editing ? (
+        <Modalish visible={visible} onClose={onClose} title="تعديل المنشور">
+          <TextInput value={draft} onChangeText={setDraft} multiline style={styles.input} placeholder="نص المنشور" placeholderTextColor={colors.muted} />
+          <Pressable style={styles.primary} onPress={() => void saveEdit()} disabled={busy === "edit"}>
+            {busy === "edit" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>حفظ التعديل</Text>}
+          </Pressable>
+        </Modalish>
+      ) : reporting ? (
+        <Modalish visible={visible} onClose={() => setReporting(false)} title="بلّغ عن المنشور">
+          <TextInput value={reportReason} onChangeText={setReportReason} multiline style={styles.input} placeholder="اكتب السبب (إساءة · spam · محتوى مؤذي)" placeholderTextColor={colors.muted} />
+          <Pressable style={styles.primary} onPress={() => void report()} disabled={busy === "report"}>
+            {busy === "report" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>ابعت البلاغ</Text>}
+          </Pressable>
+        </Modalish>
+      ) : (
+        <ActionSheet
+          visible={visible}
+          onClose={onClose}
+          title="خيارات المنشور"
+          subtitle={isMine ? "منشورك — تحكّم كامل" : `منشور ${author.name || handle || "مستخدم ونس"}`}
+          sections={isMine ? mineSections : otherSections}
+        />
+      )}
     </>
   );
 }
 
-function Row({
-  icon,
-  label,
-  onPress,
-  busy,
-  danger,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
-  label: string;
-  onPress: () => void;
-  busy?: boolean;
-  danger?: boolean;
-}) {
+/** شيت بسيط للكتابة (تعديل/بلاغ) بنفس شكل شيت الإجراءات. */
+function Modalish({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   return (
-    <Pressable style={styles.row} onPress={onPress} disabled={busy}>
-      <Ionicons name={icon} size={20} color={danger ? colors.red : colors.text} />
-      <Text style={[styles.rowLabel, danger && { color: colors.red }]}>{label}</Text>
-      {busy ? <ActivityIndicator size="small" color={colors.goldText} /> : <Ionicons name="chevron-back" size={15} color={colors.muted} />}
-    </Pressable>
+    <ActionSheet
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      sections={[]}
+      extra={<View style={{ gap: 10 }}>{children}</View>}
+    />
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-    sheet: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 30, gap: 6 },
-    handle: { width: 42, height: 4, borderRadius: 2, backgroundColor: colors.surface3, alignSelf: "center", marginBottom: 8 },
-    title: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
-    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 13, paddingHorizontal: 8 },
-    switchRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 9, paddingHorizontal: 8 },
-    rowLabel: { color: colors.text, fontSize: 14, flex: 1, textAlign: "right" },
-    input: { backgroundColor: colors.surface2, borderRadius: 12, borderWidth: 1, borderColor: colors.border, color: colors.text, padding: 12, textAlign: "right", minHeight: 90, textAlignVertical: "top" },
+    input: { backgroundColor: colors.background, borderRadius: 12, borderWidth: 1, borderColor: colors.border, color: colors.text, padding: 12, textAlign: "right", minHeight: 90, textAlignVertical: "top", fontFamily: "Cairo_400Regular" },
     primary: { backgroundColor: colors.gold, borderRadius: 999, height: 48, alignItems: "center", justifyContent: "center" },
     primaryText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-  }),
+  })
 );

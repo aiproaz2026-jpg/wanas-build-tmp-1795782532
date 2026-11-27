@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Alert, PanResponder, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, PanResponder, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StorySheetPicker } from "@/components/story-sticker-sheet";
+import type { FavItem } from "@/lib/sticker-data";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import type { GestureResponderHandlers } from "react-native";
@@ -15,6 +17,8 @@ import { STORY_FILTERS, filterOverlay } from "@/components/story-filters";
 export type StoryOverlay =
   | { type: "text"; id: string; text: string; color: string; x: number; y: number; size: number }
   | { type: "sticker"; id: string; emoji: string; x: number; y: number; size: number }
+  | { type: "image"; id: string; url: string; x: number; y: number; size: number; round?: boolean }
+  | { type: "link"; id: string; url: string; label: string; x: number; y: number }
   | { type: "question"; id: string; prompt: string; x: number; y: number }
   | { type: "mention"; id: string; username: string; display_name: string | null; x: number; y: number }
   | { type: "draw"; id: string; color: string; width: number; points: { x: number; y: number }[] };
@@ -56,6 +60,8 @@ export function StoryEditor({
   musicTitle,
   filter,
   setFilter,
+  onMusic,
+  onEffects,
 }: {
   overlays: StoryOverlay[];
   setOverlays: (next: StoryOverlay[] | ((prev: StoryOverlay[]) => StoryOverlay[])) => void;
@@ -66,8 +72,15 @@ export function StoryEditor({
   /** فلتر بصري للقصة (طبقة لون حقيقية فوق الصورة) */
   filter?: string | null;
   setFilter?: (f: string | null) => void;
+  /** فتح مكتبة الموسيقى (الأب بيمتلكها) */
+  onMusic?: () => void;
+  /** فتح شريط التأثيرات (الأب بيمتلكه) */
+  onEffects?: () => void;
 }) {
-  const [tool, setTool] = useState<null | "text" | "draw" | "sticker" | "question" | "mention" | "filter">(null);
+  const [tool, setTool] = useState<null | "text" | "draw" | "sticker" | "question" | "mention" | "filter" | "link">(null);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkLabel, setLinkLabel] = useState("");
+  const [layer, setLayer] = useState({ w: 1, h: 1 });
   const [textDraft, setTextDraft] = useState("");
   const [textColor, setTextColor] = useState(TEXT_COLORS[0]);
   const [textSize, setTextSize] = useState(24);
@@ -101,9 +114,31 @@ export function StoryEditor({
     setTool(null);
   }
   function addSticker(emoji: string) {
-    setOverlays((prev) => [...prev, { type: "sticker", id: nid(), emoji, size: 44, x: 0.5, y: 0.6 }]);
+    setOverlays((prev) => [...prev, { type: "sticker", id: nid(), emoji, size: 56, x: 0.4, y: 0.45 }]);
     setTool(null);
   }
+  function addFromSheet(item: FavItem) {
+    if (item.kind === "emoji") addSticker(item.emoji);
+    else setOverlays((prev) => [...prev, { type: "image", id: nid(), url: item.url, size: 110, x: 0.3, y: 0.4, round: false }]);
+  }
+  function addLink() {
+    let url = linkUrl.trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    setOverlays((prev) => [...prev, { type: "link", id: nid(), url, label: linkLabel.trim() || url.replace(/^https?:\/\//i, "").slice(0, 28), x: 0.3, y: 0.7 }]);
+    setLinkUrl("");
+    setLinkLabel("");
+    setTool(null);
+  }
+  const moveOverlay = (id: string, x: number, y: number) => setOverlays((prev) => prev.map((o) => (o.id === id && "x" in o ? { ...o, x: Math.max(0, Math.min(0.92, x)), y: Math.max(0, Math.min(0.94, y)) } : o)));
+  const bumpSize = (id: string) =>
+    setOverlays((prev) => prev.map((o) => {
+      if (o.id !== id) return o;
+      if (o.type === "sticker") return { ...o, size: o.size >= 120 ? 36 : o.size + 22 };
+      if (o.type === "image") return { ...o, size: o.size >= 240 ? 70 : o.size + 40 };
+      if (o.type === "text") return { ...o, size: o.size >= 56 ? 18 : o.size + 8 };
+      return o;
+    }));
   function addMention(u: MentionUser) {
     setOverlays((prev) => [...prev, { type: "mention", id: nid(), username: u.username, display_name: u.display_name, x: 0.5, y: 0.42 }]);
     onMention?.(u);
@@ -117,23 +152,37 @@ export function StoryEditor({
   return (
     <View style={styles.wrap}>
       {/* معاينة الطبقات فوق الصورة */}
-      <View style={styles.overlayLayer} pointerEvents="box-none">
-        {!!filter && (
-          <View pointerEvents="none" style={[styles.filterPreview, { backgroundColor: filterOverlay(filter) }]} />
-        )}
+      <View style={styles.overlayLayer} pointerEvents="box-none" onLayout={(e) => setLayer({ w: e.nativeEvent.layout.width || 1, h: e.nativeEvent.layout.height || 1 })}>
         {overlays.map((o) => {
           if (o.type === "text") {
             return (
-              <Pressable key={o.id} onLongPress={() => removeOverlay(o.id)} style={[styles.abs, { left: `${o.x * 100}%`, top: `${o.y * 100}%` }]}>
-                <Text style={{ color: o.color, fontSize: o.size, fontWeight: "900", textAlign: "center" }}>{o.text}</Text>
-              </Pressable>
+              <Draggable key={o.id} o={o} layer={layer} onMove={moveOverlay} onTap={() => bumpSize(o.id)} onLongPress={() => removeOverlay(o.id)}>
+                <Text style={{ color: o.color, fontSize: o.size, fontWeight: "900", textAlign: "center", textShadowColor: "#0008", textShadowRadius: 4 }}>{o.text}</Text>
+              </Draggable>
             );
           }
           if (o.type === "sticker") {
             return (
-              <Pressable key={o.id} onLongPress={() => removeOverlay(o.id)} style={[styles.abs, { left: `${o.x * 100}%`, top: `${o.y * 100}%` }]}>
+              <Draggable key={o.id} o={o} layer={layer} onMove={moveOverlay} onTap={() => bumpSize(o.id)} onLongPress={() => removeOverlay(o.id)}>
                 <Text style={{ fontSize: o.size }}>{o.emoji}</Text>
-              </Pressable>
+              </Draggable>
+            );
+          }
+          if (o.type === "image") {
+            return (
+              <Draggable key={o.id} o={o} layer={layer} onMove={moveOverlay} onTap={() => bumpSize(o.id)} onLongPress={() => removeOverlay(o.id)}>
+                <Image source={{ uri: o.url }} style={{ width: o.size, height: o.size, borderRadius: o.round ? o.size / 2 : 14 }} resizeMode="contain" />
+              </Draggable>
+            );
+          }
+          if (o.type === "link") {
+            return (
+              <Draggable key={o.id} o={o} layer={layer} onMove={moveOverlay} onTap={() => undefined} onLongPress={() => removeOverlay(o.id)}>
+                <View style={styles.linkChip}>
+                  <Ionicons name="link" size={14} color={colors.ink} />
+                  <Text numberOfLines={1} style={styles.linkText}>{o.label}</Text>
+                </View>
+              </Draggable>
             );
           }
           if (o.type === "question") {
@@ -171,18 +220,21 @@ export function StoryEditor({
           <Text numberOfLines={1} style={styles.musicChipText}>{musicTitle}</Text>
         </View>
       )}
-      {/* شريط الأدوات */}
-      <View style={styles.tools}>
-        <Tool icon="text" label="كتابة" active={tool === "text"} onPress={() => setTool(tool === "text" ? null : "text")} />
+      {/* شريط الأدوات: أيقونات دائرية زي فيسبوك */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.toolbar}>
+        <Tool icon="musical-notes" label="موسيقى" active={!!musicTitle} onPress={() => onMusic?.()} />
+        <Tool icon="happy" label="ملصقات" active={tool === "sticker"} onPress={() => setTool(tool === "sticker" ? null : "sticker")} />
+        <Tool icon="text" label="نص" active={tool === "text"} onPress={() => setTool(tool === "text" ? null : "text")} />
+        {!!onEffects && <Tool icon="color-wand" label="تأثيرات" active={!!filter} onPress={() => onEffects()} />}
+        <Tool icon="at" label="ذكر" active={tool === "mention"} onPress={() => setTool(tool === "mention" ? null : "mention")} />
+        <Tool icon="link" label="رابط" active={tool === "link"} onPress={() => setTool(tool === "link" ? null : "link")} />
         <Tool icon="brush" label="رسم" active={tool === "draw"} onPress={() => setTool(tool === "draw" ? null : "draw")} />
-        <Tool icon="happy" label="ملصق" active={tool === "sticker"} onPress={() => setTool(tool === "sticker" ? null : "sticker")} />
         <Tool icon="help-circle" label="سؤال" active={tool === "question"} onPress={() => setTool(tool === "question" ? null : "question")} />
-        <Tool icon="at" label="منشن" active={tool === "mention"} onPress={() => setTool(tool === "mention" ? null : "mention")} />
-        {!!setFilter && <Tool icon="color-filter" label="فلاتر" active={tool === "filter"} onPress={() => setTool(tool === "filter" ? null : "filter")} />}
         {overlays.length > 0 && (
           <Tool icon="trash" label="مسح الكل" active={false} onPress={() => Alert.alert("تمسح الطبقات؟", "هتتشال كل الكتابة والرسم والملصقات.", [{ text: "إلغاء", style: "cancel" }, { text: "امسح", style: "destructive", onPress: () => setOverlays([]) }])} />
         )}
-      </View>
+      </ScrollView>
+      <Text style={styles.hint}>اسحب أي عنصر لتحريكه · اضغط لتكبيره · ضغطة طويلة لحذفه</Text>
 
       {tool === "text" && (
         <View style={styles.panel}>
@@ -223,15 +275,15 @@ export function StoryEditor({
         </View>
       )}
 
-      {tool === "sticker" && (
+      <StorySheetPicker visible={tool === "sticker"} onClose={() => setTool(null)} onPick={addFromSheet} />
+
+      {tool === "link" && (
         <View style={styles.panel}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-            {STICKERS.map((s) => (
-              <Pressable key={s} onPress={() => addSticker(s)} style={styles.stickerBtn}>
-                <Text style={{ fontSize: 26 }}>{s}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+          <TextInput value={linkUrl} onChangeText={setLinkUrl} placeholder="الرابط (https://…)" placeholderTextColor={colors.muted} style={styles.input} autoCapitalize="none" keyboardType="url" />
+          <TextInput value={linkLabel} onChangeText={setLinkLabel} placeholder="الكلمة اللي تظهر (اختياري)" placeholderTextColor={colors.muted} style={styles.input} />
+          <Pressable style={styles.apply} onPress={addLink}>
+            <Text style={styles.applyText}>ضيف الرابط</Text>
+          </Pressable>
         </View>
       )}
 
@@ -334,10 +386,40 @@ function DrawPaths({ overlays, live, color, width }: { overlays: StoryOverlay[];
 
 function Tool({ icon, label, active, onPress }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={[styles.tool, active && styles.toolOn]}>
-      <Ionicons name={icon} size={18} color={active ? colors.ink : colors.text} />
-      <Text style={[styles.toolLabel, active && { color: colors.ink }]}>{label}</Text>
+    <Pressable onPress={onPress} style={styles.toolWrap} accessibilityRole="button" accessibilityLabel={label}>
+      <View style={[styles.toolCircle, active && styles.toolOn]}>
+        <Ionicons name={icon} size={22} color={active ? colors.ink : colors.text} />
+      </View>
+      <Text style={[styles.toolLabel, active && { color: colors.goldText, fontWeight: "bold" }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** عنصر قابل للسحب (إحداثياته نسبة من الطبقة). */
+function Draggable({ o, layer, onMove, onTap, onLongPress, children }: { o: { id: string; x: number; y: number }; layer: { w: number; h: number }; onMove: (id: string, x: number, y: number) => void; onTap: () => void; onLongPress: () => void; children: React.ReactNode }) {
+  const [d, setD] = useState({ dx: 0, dy: 0 });
+  const start = React.useRef({ t: 0 });
+  const live = React.useRef({ o, layer, onMove, onTap, onLongPress });
+  live.current = { o, layer, onMove, onTap, onLongPress };
+  const pan = React.useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => { start.current.t = Date.now(); },
+    onPanResponderMove: (_e, g) => setD({ dx: g.dx, dy: g.dy }),
+    onPanResponderRelease: (_e, g) => {
+      const { o: cur, layer: L } = live.current;
+      const moved = Math.abs(g.dx) + Math.abs(g.dy);
+      const held = Date.now() - start.current.t;
+      setD({ dx: 0, dy: 0 });
+      if (moved < 8) { if (held > 450) live.current.onLongPress(); else live.current.onTap(); return; }
+      live.current.onMove(cur.id, cur.x + g.dx / L.w, cur.y + g.dy / L.h);
+    },
+    onPanResponderTerminate: () => setD({ dx: 0, dy: 0 }),
+  }), []);
+  return (
+    <View {...pan.panHandlers} style={[styles.abs, { left: `${o.x * 100}%`, top: `${o.y * 100}%`, transform: [{ translateX: d.dx }, { translateY: d.dy }] }]}>
+      {children}
+    </View>
   );
 }
 
@@ -353,10 +435,15 @@ const styles = StyleSheet.create({
   mentionChipText: { color: colors.ink, fontSize: 12, fontWeight: "800" },
   musicChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-end", backgroundColor: colors.gold, borderRadius: 14, paddingHorizontal: 9, paddingVertical: 4, maxWidth: "70%" },
   musicChipText: { color: colors.ink, fontSize: 11, fontWeight: "700", maxWidth: 170 },
-  tools: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 190 },
+  toolbar: { flexDirection: "row-reverse", gap: 14, paddingHorizontal: 4, paddingVertical: 4 },
+  toolWrap: { alignItems: "center", gap: 4, width: 58 },
+  toolCircle: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  hint: { color: colors.muted, fontSize: 10.5, textAlign: "center" },
+  linkChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: "#FFFFFFF2", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 220 },
+  linkText: { color: colors.ink, fontSize: 13, fontWeight: "800", maxWidth: 170 },
   tool: { flexDirection: "row-reverse", alignItems: "center", gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: colors.surface },
   toolOn: { backgroundColor: colors.gold, borderColor: colors.gold },
-  toolLabel: { color: colors.text, fontSize: 11.5 },
+  toolLabel: { color: colors.text, fontSize: 10.5 },
   panel: { gap: 8, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 10 },
   panelHint: { color: colors.muted, fontSize: 11, textAlign: "right" },
   input: { color: colors.text, fontSize: 13, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, textAlign: "right", minHeight: 40 },

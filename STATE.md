@@ -53,3 +53,38 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - (18:15 تبسيط) التشغيل التلقائي: مفتاح تشغيل/إيقاف واضح في الأعلى + تحته خيار 'واي فاي فقط' (الافتراضي: واي فاي فقط مفعّل).
 - (18:15) توفير بيانات في الإعدادات: لما يكون شغّال: لا تشغيل تلقائي، وتحميل أخف افتراضيًا (صور مصغّرة/بدون preload) مع 'حمّل الأصلي' بلمسة؛ لا ضغط للمرفوع أبدًا؛ يتربط بإعدادات الجودة (أصلي افتراضي).
 - قاعدة (18:17): أي خطوة تتعطّل (Gmail/هاتف/مزوّد): تتأجّل وتتسجّل هنا، والشغل يكمل على الباقي؛ بلاغ سطر واحد للأب؛ ممنوع الانتظار على المستخدم.
+
+## 20:37 stream-e (E): share sheet v2 · post/video "..." menus · remix
+- ShareSheet (components/share-sheet.tsx): tiles (صفحتي · قصتي · ابعت لصاحب · انسخ الرابط · خيارات تانية) + search + multi-select friends/squads + batch send (direct_messages/group_messages + shares row) + preview + real link row.
+- ActionSheet (components/action-sheet.tsx): unified bottom sheet (sections, icon boxes, hints, badges, switch trailing, RTL, safe-area, dark/light). post-actions.tsx and video-options.tsx rebuilt on it: copy link, share, save, download, card export, remix, hide-from-profile, download privacy, watermark switch, insights, archive/delete, report/block/unfollow.
+- Remix (migration 20261127001700_remix.sql applied live): remix_settings (allow/auto_approve), remix_requests (pending/approved/declined), RPCs remix_status/request_remix/respond_remix/remix_settings_get/set; per-video override via patch_post_music {rmx:'allow'|'deny'}. Notifications: remix_request/remix_auto/remix_approved/remix_declined + approve/decline buttons in app/notifications.tsx. Settings screen app/remix.tsx (+ entry in guide).
+- Remix composition: lib/remix.ts composeRemix -> on-device ffmpeg vstack 1080x1920 (top original, bottom yours), amix audio, crf18 (graph verified locally: 1080x1920, audio, correct duration). post/new.tsx: remixOf param -> banner, compose before upload, music {remix_of, remix_credit}. Fallback = embed (post card shows "ريميكس مع @owner" linking the original).
+- Links: lib/links.ts now points at Supabase edge function share (deployed v1, verify_jwt=false) instead of the dead github.io placeholder. NOTE: gateway forces text/plain on GET, so HTML hosting is being re-done (in progress).
+- Tests: tsc clean, api_e2e 99/99 (18 new remix checks), dm_e2e 67/67, vitest 35 passed.
+
+## 20:38 stream-e (E) update: web link now real
+- Supabase gateway serves every edge-function GET as text/plain (and Storage forces text/plain for .html), so HTML can't be hosted there. Moved the landing page to a NEW public repo aiproaz2026-jpg/wanas-links with GitHub Pages (free): https://aiproaz2026-jpg.github.io/wanas-links/?p=/post/<id>
+- The page reads the post from the share function (?json=1, public posts only, CORS *) and renders author + media (video/image/audio) + body, with "افتح في تطبيق ونس" (wanas://post/<id>) and a mobile auto-attempt. Verified: HTTP 200 text/html, Chrome screenshot renders correctly (RTL, dark).
+- lib/links.ts WEB_BASE = that Pages URL (trailing slash so ?p= survives the 301).
+
+## 20:41 stream-e (E): Android App Links live
+- A gave the signing cert (debug.keystore, androiddebugkey). Published .well-known/assetlinks.json (package space.manus.wanas.t236350328582319 + SHA-256) at the HOST ROOT via a new public repo aiproaz2026-jpg.github.io (user Pages site), with .nojekyll so the dot-folder is served. Verified: https://aiproaz2026-jpg.github.io/.well-known/assetlinks.json = 200 application/json.
+- WEB_BASE is now https://aiproaz2026-jpg.github.io (root, short links: /?p=/post/<id>); app.config.ts gained an https autoVerify intent filter for that host, pathPrefix "/". wanas:// still registered.
+- The earlier /wanas-links project site still works (same page) and is kept so nothing already shared breaks.
+
+## 20:18 stream-e (E): real video quality (720p/480p renditions, on-device)
+- At upload (app/post/new.tsx): after the untouched original starts uploading, lib/video-renditions.ts makeRenditions() runs ffmpeg in parallel and builds 720p + 480p (`scale=-2:min(ih,H)`, libx264 veryfast crf 24, aac 128k, +faststart). Both are uploaded beside the original and stored as posts.music.rd = {"720": path, "480": path}. The original is never re-encoded and stays «الأصلي».
+- Storage guard: renditions are only made for videos >= 8 MB (RD_MIN_BYTES) and only when the ffmpeg kit is present; any failure just publishes the original. Extra storage ≈ 0.7–1.2 MB/min (480p) + 1.5–2.5 MB/min (720p) at crf 24 → roughly 2–4 MB extra per 60s video, capped by the 8 MB floor.
+- Player: quality menu is now تلقائي / الأصلي / 720p / 480p (was «تشغيل عادي / توفير البيانات»). auto = 720p on wifi, 480p on cellular via expo-network. Choice persists in media-prefs (legacy "light" → 480). ClipPlayer reads music.rd by postId (or a renditions prop) and rebuilds the player when the source changes. Old videos without renditions show «الأصلي بس» and play the original.
+- Settings → جودة عرض الفيديو has the same four options. Tests: tsc clean, api_e2e 99/99, dm_e2e 67/67, vitest 35 passed.
+
+## 20:28 stream-e (E): effects engine v1 (stage 1 of story editor/effects)
+- NEW native dependency: @shopify/react-native-skia ^2.14.0 (MIT; peers react>=19, RN>=0.78, reanimated>=4, worklets>=0.7 all satisfied). Needs a rebuild (native). If Skia or its shader fails to load, everything falls back to the SVG color-matrix path, never a crash.
+- lib/story-effects.ts: 65 effects in 8 groups (مميز، ألوان، سينما، فنتج، ليلي، شتوي، ونس، مرح); old keys kept. components/fx-canvas.tsx: one SkSL shader (color matrix, glitch bands, RGB split, ripple, unsharp "8K", vignette, grain, scanlines, animated). components/fx-overlays.tsx: code-generated particles (snow, rain, stars, sparkle, hearts, bokeh, dust, light leak, flare) with Animated native driver. components/media-filters.tsx: FilterLayers picks Skia -> SVG matrix -> tint bands; FilterPicker redesigned (circular previews, group tabs, strength, hold-to-compare, apply/cancel). Story composer has an «تأثيرات» button that opens it.
+- Assets/licenses: nothing external is bundled. All effects are original code; Skia is MIT. (Clipabay CC0 LUT pack was researched but NOT bundled; its CC0 claim is the site's own statement.)
+- Not yet verified on a device/emulator (needs the native build). Video stories/posts get particles + tint bands (per-frame Skia on video not done).
+
+## 20:32 stream-e (E): story editor toolbar + sticker sheet (stage 2)
+- components/story-editor.tsx: circular-icon toolbar (موسيقى، ملصقات، نص، تأثيرات، ذكر، رابط + رسم، سؤال). Overlays are now draggable (drag = move, tap = bigger, long press = delete). New overlay types in stories.overlays JSON: image (avatar/GIF/sticker url) and link (tappable in the viewer via Linking). No migration (overlays is already JSON).
+- components/story-sticker-sheet.tsx: tabs ⭐ المفضلة + الأحدث (local, AsyncStorage), مشاعر (12 feeling groups), أفاتار (me + friends' profile pictures), GIF (Giphy trending + search; needs the existing giphy key), ستيكرات ونس (stickers table). Long press = favorite. lib/sticker-data.ts holds the data.
+- Overlay removal of the old tint preview in the editor: the effect now shows through FilterLayers only.
