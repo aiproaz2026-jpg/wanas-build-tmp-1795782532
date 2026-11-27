@@ -56,14 +56,8 @@ export default function LiveSettingsScreen() {
       if (!uid) throw new Error("الجلسة انتهت — سجّل دخولك تاني");
       const room = await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record });
       await supabase.from("majlis_rooms").update({ is_live: true }).eq("id", room.id);
-      // إشعار لمتابعيني (أول ٣٠٠) إن البث بدأ — الغرف العامة بس
-      if (visibility === "public") {
-        try {
-          const { data: fl } = await supabase.from("follows").select("follower_id").eq("followed_id", uid).limit(300);
-          const rows = (fl ?? []).map((f: { follower_id: string }) => ({ recipient_id: f.follower_id, actor_id: uid, kind: "live", payload: { council_id: room.id, title: title.trim().slice(0, 80) } }));
-          if (rows.length) await supabase.from("notifications").insert(rows);
-        } catch { /* الإشعار اختياري */ }
-      }
+      // إشعار لمتابعيني (أول ٣٠٠) إن البث بدأ — بدالة على السيرفر (الإدراج المباشر كان بيترفض)
+      if (visibility === "public") { try { await supabase.rpc("notify_room_followers", { p_room: room.id, p_kind: "live" }); } catch { /* الإشعار اختياري */ } }
       startActiveCall({ kind: "council", room: String(room.id), name: title.trim(), video: cameraOn });
       router.replace(`/council/${room.id}`);
     } catch (e) {
