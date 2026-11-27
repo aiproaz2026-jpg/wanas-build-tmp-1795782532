@@ -103,7 +103,8 @@ chk("verified non-owner cannot pick primary red",Bu.rpc("set_my_badge_tone",{"p_
 chk("verified non-owner can pick soft mint",Bu.rpc("set_my_badge_tone",{"p_tone":"mint"}))
 
 # --- Stream C: views + insights ---
-vp=chk("A video post",A.post("posts",{"author_id":a_id,"body":"v","media_type":"video","media_url":f"{a_id}/v.mp4","music":{"dl":"friends"}}))[0]["id"]
+sql(f"delete from public.blocks where blocker_id='{a_id}' and blocked_id='{b_id}'")
+vp=chk("A video post",A.post("posts",{"author_id":a_id,"body":"v","media_type":"video","media_url":f"{a_id}/v.mp4","audience":"public","music":{"dl":"friends"}}))[0]["id"]
 chk("B records view",Bu.rpc("record_post_view",{"p_post":vp}),lambda s,b:s in (200,204))
 chk("B records view twice",Bu.rpc("record_post_view",{"p_post":vp}),lambda s,b:s in (200,204))
 chk("owner insights views=1 reach=1 (30min throttle)",A.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s==200 and b["views"]==1 and b["reach"]==1)
