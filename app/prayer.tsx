@@ -303,6 +303,11 @@ export default function PrayerScreen() {
               return `${h12}:${m.toString().padStart(2, "0")}:${sec} ${suffix}`;
             })()}
           </Text>
+          {upcoming && (() => {
+            const ms = Math.max(0, upcoming.at.getTime() - now.getTime());
+            const hh = Math.floor(ms / 3600000), mm = Math.floor((ms % 3600000) / 60000), ss = Math.floor((ms % 60000) / 1000);
+            return <Text style={styles.clockLabel}>{`${upcoming.label} بعد ${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`}</Text>;
+          })()}
         </View>
         <View style={styles.hijriCard}>
           <Text style={styles.hijriLabel}>التاريخ الهجري</Text>
