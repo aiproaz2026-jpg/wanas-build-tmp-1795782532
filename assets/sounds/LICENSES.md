@@ -12,7 +12,7 @@ Source clips are the Mixkit preview files, listed by Mixkit item ID (https://mix
 | ui/react-adaamo.wav (clap) | 480 Clapping fast, 2167 Short slap or clap |
 | ui/react-sakhsakhni.wav (laugh) | 431 Kid giggle laugh, 2885 Funny Giggling |
 | ui/react-abkani.wav (sob) | 474 Lost kid sobbing |
-| ui/react-athar.wav (soft chime) | 3109 Relaxing bell chime |
+| ui/react-athar.wav (touched: choir harp) | 657 Choir harp bless, 2628 Relaxing harp sweep |
 | ui/react-ahbbto.wav (heartbeat) | 490 Human single heart beat (x2) |
 | ui/react-mobhir.wav (sparkle) | 3062 Magic wand sparkle |
 | ui/react-wansatni.wav (cozy cup) | 2835 Stirring cutlery in ceramic plate, 1799 Bowl placed on table |
