@@ -1,52 +1,62 @@
 {
  "de": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "en": {
-  "done": 2488,
-  "total": 2488,
+  "done": 2495,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "fr": {
-  "done": 2488,
-  "total": 2488,
+  "done": 2495,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "hi": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "id": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "it": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "nl": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "pt": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "ru": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
   "droppedPlaceholder": 0
  },
  "tr": {
   "done": 250,
-  "total": 2488,
+  "total": 2495,
+  "droppedPlaceholder": 0
+ },
+ "ur": {
+  "done": 2494,
+  "total": 2495,
+  "droppedPlaceholder": 1
+ },
+ "zh": {
+  "done": 2495,
+  "total": 2495,
   "droppedPlaceholder": 0
  }
 }

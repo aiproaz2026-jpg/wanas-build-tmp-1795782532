@@ -19,7 +19,7 @@ import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
 import { playReactionSound } from "@/lib/reactions";
-import { translateText } from "@/lib/translate";
+import { translateText, getAutoSuggest, getTargetLang, sameScriptAsTarget } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
 import { FilterLayers } from "@/components/media-filters";
@@ -289,6 +289,18 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
+  const [suggestTr, setSuggestTr] = useState(false);
+  useEffect(() => {
+    if (!post.body) return;
+    let on = true;
+    void (async () => {
+      if (!(await getAutoSuggest())) return;
+      const target = await getTargetLang();
+      if (on) setSuggestTr(!sameScriptAsTarget(post.body ?? "", target));
+    })();
+    return () => { on = false; };
+  }, [post.body]);
+
   async function toggleTranslate() {
     if (!post.body) return;
     if (translated) {
@@ -474,7 +486,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             ) : (
               <>
                 <Ionicons name="language-outline" size={14} color={colors.goldText} />
-                <Text style={styles.translateText}>{translated ? "الأصل" : "ترجمة"}</Text>
+                <Text style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة ✨" : "ترجمة"}</Text>
               </>
             )}
           </Pressable>

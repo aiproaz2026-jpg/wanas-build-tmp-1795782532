@@ -4,7 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // ترجمة ونس: Gemini (طبقة مجانية) مع كاش في جدول ai_cache وتحويل تلقائي بين المفاتيح.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const NAMES: Record<string, string> = { ar: "Arabic", en: "English", fr: "French", es: "Spanish", de: "German", tr: "Turkish", ur: "Urdu", hi: "Hindi", ru: "Russian", id: "Indonesian" };
+const NAMES: Record<string, string> = {"ar": "Arabic", "en": "English", "fr": "French", "es": "Spanish", "de": "German", "tr": "Turkish", "ur": "Urdu", "hi": "Hindi", "ru": "Russian", "id": "Indonesian", "pt": "Portuguese", "it": "Italian", "nl": "Dutch", "fa": "Persian", "zh": "Chinese (Simplified)", "ja": "Japanese", "ko": "Korean", "pl": "Polish", "ckb": "Central Kurdish (Sorani)", "am": "Amharic", "he": "Hebrew", "bn": "Bengali", "vi": "Vietnamese", "th": "Thai", "ms": "Malay", "sw": "Swahili", "uk": "Ukrainian", "ro": "Romanian", "el": "Greek", "cs": "Czech", "hu": "Hungarian", "sv": "Swedish", "no": "Norwegian", "da": "Danish", "fi": "Finnish", "bg": "Bulgarian", "sr": "Serbian", "hr": "Croatian", "sk": "Slovak", "ta": "Tamil", "te": "Telugu", "mr": "Marathi", "gu": "Gujarati", "kn": "Kannada", "ml": "Malayalam", "pa": "Punjabi", "ne": "Nepali", "si": "Sinhala", "my": "Burmese", "km": "Khmer", "fil": "Filipino", "af": "Afrikaans", "so": "Somali", "ha": "Hausa", "yo": "Yoruba", "zu": "Zulu", "az": "Azerbaijani", "ka": "Georgian", "hy": "Armenian", "kk": "Kazakh", "uz": "Uzbek", "ps": "Pashto", "sd": "Sindhi", "fusha": "Modern Standard Arabic (Fusha)", "masri": "Egyptian colloquial Arabic (Masri)", "khaligi": "Gulf colloquial Arabic (Khaligi)", "shami": "Levantine colloquial Arabic (Shami)"};
 const MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
   .filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
 
@@ -58,22 +58,18 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return J({ ok: false, error: "سجّل دخولك الأول" }, 401);
-  const { text, target } = await req.json().catch(() => ({}));
+  const { text, target, source } = await req.json().catch(() => ({}));
   const to = NAMES[target as string];
   if (!text || typeof text !== "string" || !to) return J({ ok: false, error: "bad request" }, 400);
   const clean = text.slice(0, 3000);
 
-  // الكاش: نفس النص + نفس اللغة = من غير ما نلمس حصة Gemini.
+  // خصوصية: مفيش كاش ولا تخزين لنص الترجمة على السيرفر (قرار المالك). الكاش المحلي على الجهاز بس.
   const admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
     ? createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!) : null;
-  const ckey = await sha(`${target}\n${clean}`);
-  if (admin) {
-    const { data: hit } = await admin.from("ai_cache").select("value").eq("key", ckey).maybeSingle();
-    if (hit?.value) return J({ ok: true, text: hit.value, cached: true });
-  }
+  const from = typeof source === "string" && NAMES[source] ? NAMES[source] : "";
   if (!GEMINI_KEYS.length) return J({ ok: false, error: "no key" }, 503);
 
-  const prompt = `Translate the following text to ${to}. Keep @mentions, hashtags, links and emojis unchanged. If it is already in ${to}, return it unchanged. Return ONLY the translation.\n\n${clean}`;
+  const prompt = `Translate the following text${from ? ` from ${from}` : ""} to ${to}. Keep @mentions, hashtags, links and emojis unchanged. If it is already in ${to}, return it unchanged. Return ONLY the translation.\n\n${clean}`;
   if (admin) { // حد يومي لكل مستخدم للترجمة غير المخزنة
     const { data: n } = await admin.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "translate" });
     if (typeof n === "number" && n > Number(Deno.env.get("AI_TRANSLATE_DAILY_CAP") ?? 300)) return J({ ok: false, error: "وصلت للحد اليومي للترجمة", code: "daily_cap" }, 429);
@@ -83,6 +79,5 @@ Deno.serve(async (req) => {
     generationConfig: { temperature: 0.1, maxOutputTokens: 1500 },
   }, 8000);
   if (!res.ok) return J({ ok: false, error: res.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, busy: res.busy }, res.busy ? 503 : 502);
-  if (admin) await admin.from("ai_cache").upsert({ key: ckey, kind: "translate", value: res.text }).then(() => {}, () => {});
   return J({ ok: true, text: res.text });
 });

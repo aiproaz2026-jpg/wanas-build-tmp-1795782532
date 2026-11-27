@@ -34,7 +34,10 @@ txt = f"صباح الخير يا صحبي {random.randint(1,10**6)}"
 s1, b1 = req("POST", B + "/functions/v1/translate", {"text": txt, "target": "en"}, H)
 chk("translate ok", s1 == 200 and b1.get("ok") and b1.get("text"), f"{s1} {b1}")
 s2, b2 = req("POST", B + "/functions/v1/translate", {"text": txt, "target": "en"}, H)
-chk("translate second call served from cache", s2 == 200 and b2.get("cached") is True and b2.get("text") == b1.get("text"), f"{s2} {b2}")
+chk("translate stores nothing server-side (no cached flag)", b2.get("cached") is None and not sql("select 1 from public.ai_cache where kind='translate' and created_at > now() - interval '5 minutes'"), f"{s2} {b2}")
+for tg in ("masri", "ckb", "am", "fil"):
+    sx, bx = req("POST", B + "/functions/v1/translate", {"text": "hello friend", "target": tg, "source": "en"}, H)
+    chk(f"translate target {tg} accepted (200 or friendly busy)", sx in (200, 503) and (bx.get("ok") or bx.get("busy")), f"{sx} {bx}")
 s3, b3 = req("POST", B + "/functions/v1/translate", {"text": "x", "target": "zz"}, H)
 chk("translate bad target = 400", s3 == 400, f"{s3}")
 s4, b4 = req("POST", B + "/functions/v1/ai-chat", {"messages": [{"role": "user", "content": "قولي جملة ترحيب قصيرة"}]}, H)
