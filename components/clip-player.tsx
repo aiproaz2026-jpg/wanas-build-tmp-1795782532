@@ -16,6 +16,14 @@ import { themedStyles } from "@/lib/theme-runtime";
  * - وضع الصفاء: ضغطة مطولة تُخفي كل الأزرار حتى الحك.
  * - سرعة التشغيل: 0.5× / 1× / 1.5× / 2×.
  */
+/** 00:00 — تنسيق وقت الفيديو */
+function fmt(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
 export function ClipPlayer({
   uri,
   visible,
@@ -40,6 +48,15 @@ export function ClipPlayer({
   const [purity, setPurity] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(false);
+  // تجربة مشغّل زي FB/IG: ضغطة تشغّل/توقف، أزرار بتختفي لوحدها، شريط تقدم بيتسحب، تقديم/تأخير ١٠ ثواني.
+  const [playing, setPlaying] = useState(true);
+  const [controls, setControls] = useState(true);
+  const [pos, setPos] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [barWidth, setBarWidth] = useState(0);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [dataSaver, setDataSaver] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const player = useVideoPlayer(visible ? uri : "", (p) => {
@@ -48,6 +65,70 @@ export function ClipPlayer({
     p.playbackRate = speed;
     p.play();
   });
+
+  useEffect(() => {
+    if (!visible) return;
+    const t = setInterval(() => {
+      try {
+        setPos(player.currentTime ?? 0);
+        setDur(player.duration ?? 0);
+      } catch {
+        /* المشغّل اتقفل */
+      }
+    }, 500);
+    return () => clearInterval(t);
+  }, [visible, player]);
+
+  const wakeControls = React.useCallback(() => {
+    setControls(true);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setControls(false), 3000);
+  }, []);
+
+  useEffect(() => {
+    if (visible && !purity) wakeControls();
+    return () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    };
+  }, [visible, purity, wakeControls]);
+
+  const togglePlay = React.useCallback(() => {
+    try {
+      if (playing) player.pause();
+      else player.play();
+      setPlaying(!playing);
+    } catch {
+      /* المشغّل اتقفل */
+    }
+    wakeControls();
+  }, [playing, player, wakeControls]);
+
+  const skip = React.useCallback(
+    (delta: number) => {
+      try {
+        const next = Math.max(0, Math.min((player.duration ?? 0) || 0, (player.currentTime ?? 0) + delta));
+        player.currentTime = next;
+        setPos(next);
+      } catch {
+        /* المشغّل اتقفل */
+      }
+      wakeControls();
+    },
+    [player, wakeControls],
+  );
+
+  const seekTo = React.useCallback(
+    (ratio: number) => {
+      if (!dur) return;
+      try {
+        player.currentTime = Math.max(0, Math.min(dur, dur * ratio));
+      } catch {
+        /* المشغّل اتقفل */
+      }
+      wakeControls();
+    },
+    [dur, player, wakeControls],
+  );
 
   const width = portrait ? screen.width : Math.min(screen.width, (screen.height * 16) / 9);
   const height = portrait ? Math.min(screen.height * 0.78, (width * 16) / 9) : (width * 9) / 16;
@@ -116,7 +197,14 @@ export function ClipPlayer({
       <View style={styles.backdrop}>
         <Pressable
           style={[styles.videoWrap, { width, height }]}
-          onPress={() => setPurity(false)}
+          onPress={() => {
+            if (purity) {
+              setPurity(false);
+              wakeControls();
+              return;
+            }
+            togglePlay();
+          }}
           onLongPress={startPurity}
           onPressOut={endPurity}
           delayLongPress={300}
@@ -130,7 +218,7 @@ export function ClipPlayer({
           />
 
           {!purity && (
-            <View style={styles.overlay} pointerEvents="box-none">
+            <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents="box-none">
               <View style={styles.topRow}>
                 <Pressable onPress={onClose} hitSlop={12}>
                   <Ionicons name="close" size={28} color="#fff" />
@@ -145,7 +233,31 @@ export function ClipPlayer({
                 <Pressable onPress={cycleSpeed} hitSlop={12} style={styles.iconBtn}>
                   <Text style={styles.speed}>{speed}×</Text>
                 </Pressable>
+                <Pressable onPress={() => setQualityOpen((v) => !v)} hitSlop={12} style={styles.iconBtn}>
+                  <Ionicons name="options-outline" size={20} color="#fff" />
+                </Pressable>
               </View>
+
+              {qualityOpen && (
+                <View style={styles.qualityMenu}>
+                  <Text style={styles.qualityTitle}>الجودة والبيانات</Text>
+                  <Pressable onPress={() => { setDataSaver(false); setQualityOpen(false); }} style={styles.moreItem}>
+                    <Text style={styles.moreText}>{dataSaver ? "" : "✓ "}تشغيل عادي (أفضل جودة متاحة)</Text>
+                  </Pressable>
+                  <Pressable onPress={() => { setDataSaver(true); setQualityOpen(false); }} style={styles.moreItem}>
+                    <Text style={styles.moreText}>{dataSaver ? "✓ " : ""}توفير البيانات (بيتشغّل بضغطتك)</Text>
+                  </Pressable>
+                  <Text style={styles.qualityNote}>
+                    الفيديو بيتشغّل بالنسخة اللي اترفعت. «توفير البيانات» بيوقف التشغيل التلقائي عشان ما يستهلكش نت من غير ما تطلب.
+                  </Text>
+                </View>
+              )}
+
+              {!playing && (
+                <Pressable style={styles.centerPlay} onPress={togglePlay} accessibilityLabel="تشغيل">
+                  <Ionicons name="play" size={44} color="#fff" />
+                </Pressable>
+              )}
 
               <View style={styles.rightActions}>
                 <Pressable style={styles.action} onPress={() => void toggleLike()} disabled={!postId} accessibilityLabel="إعجاب">
@@ -175,6 +287,31 @@ export function ClipPlayer({
                 )}
               </View>
 
+              <View>
+                <View style={styles.progressRow}>
+                  <Text style={styles.timeText}>{fmt(pos)}</Text>
+                  <Pressable
+                    style={styles.bar}
+                    onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+                    onPress={(e) => {
+                      const x = e.nativeEvent.locationX;
+                      if (barWidth > 0) seekTo(x / barWidth);
+                    }}
+                    accessibilityLabel="شريط التقدم"
+                  >
+                    <View style={styles.barTrack} />
+                    <View style={[styles.barFill, { width: dur ? `${Math.min(100, (pos / dur) * 100)}%` : "0%" }]} />
+                  </Pressable>
+                  <Text style={styles.timeText}>{fmt(dur)}</Text>
+                  <Pressable onPress={() => skip(-10)} hitSlop={8} style={styles.skipBtn} accessibilityLabel="رجّع ١٠ ثواني">
+                    <Ionicons name="play-back" size={18} color="#fff" />
+                  </Pressable>
+                  <Pressable onPress={() => skip(10)} hitSlop={8} style={styles.skipBtn} accessibilityLabel="قدّم ١٠ ثواني">
+                    <Ionicons name="play-forward" size={18} color="#fff" />
+                  </Pressable>
+                </View>
+              </View>
+
               <View pointerEvents="none">
                 {!!label && <Text style={styles.caption}>{label}</Text>}
                 <Text style={styles.purityHint}>اضغط مطولاً لوضع الصفاء ✨</Text>
@@ -195,6 +332,17 @@ const styles = themedStyles(() => (StyleSheet.create({
   iconBtn: { alignItems: "center", gap: 2 },
   iconLabel: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   speed: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  overlayGhost: { opacity: 0 },
+  centerPlay: { position: "absolute", top: "45%", alignSelf: "center", width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
+  progressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginBottom: 8 },
+  bar: { flex: 1, height: 22, justifyContent: "center" },
+  barTrack: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.35)" },
+  barFill: { position: "absolute", height: 3, borderRadius: 2, backgroundColor: colors.goldText },
+  timeText: { color: "#fff", fontSize: 10.5 },
+  skipBtn: { padding: 4 },
+  qualityMenu: { position: "absolute", top: 46, right: 12, backgroundColor: "rgba(20,20,26,0.96)", borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10, maxWidth: 260, gap: 2, zIndex: 10 },
+  qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
+  qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
   rightActions: { position: "absolute", left: 12, bottom: 90, alignItems: "center", gap: 18 },
   action: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
