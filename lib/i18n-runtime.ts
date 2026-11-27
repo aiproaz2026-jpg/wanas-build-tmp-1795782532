@@ -8,8 +8,25 @@ import { CATALOG } from "./i18n-catalog/dicts";
 
 const AR = /[؀-ۿ]/;
 let current = "ar";
+// حزم اللغات المحمّلة وقت التشغيل (من Supabase Storage) بتغطي على المضمّنة، والإنجليزي احتياطي لكل نص.
 type Pat = { re: RegExp; to: string };
 const patCache: Record<string, Pat[]> = {};
+const PACKS: Record<string, Record<string, string>> = {};
+const MERGED: Record<string, Record<string, string>> = {};
+const merged = (lang: string) => (MERGED[lang] ??= { ...(CATALOG[lang] ?? {}), ...(PACKS[lang] ?? {}) });
+const sig = (x: string) => [...x.matchAll(/\{\d+\}|%[sd]|\p{Extended_Pictographic}/gu)].map((m) => m[0]).sort().join("|");
+/** يطبّق حزمة {عربي: ترجمة}. أي إدخال بيفقد {0} أو %s أو إيموجي بيتتجاهل. بيرجّع عدد الإدخالات المقبولة. */
+export function applyPack(lang: string, pack: unknown): number {
+  if (!pack || typeof pack !== "object") return 0;
+  const ok: Record<string, string> = {};
+  for (const [k, v] of Object.entries(pack as Record<string, unknown>)) {
+    if (typeof v === "string" && v.trim() && AR.test(k) && sig(k) === sig(v)) ok[k] = v;
+  }
+  PACKS[lang] = ok;
+  delete MERGED[lang];
+  delete patCache[lang];
+  return Object.keys(ok).length;
+}
 
 export function setRuntimeLang(l: string) { current = l; }
 export function getRuntimeLang() { return current; }
@@ -17,7 +34,7 @@ export function getRuntimeLang() { return current; }
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function patterns(lang: string): Pat[] {
   if (patCache[lang]) return patCache[lang];
-  const d = CATALOG[lang] ?? {};
+  const d = merged(lang);
   const list: Pat[] = [];
   for (const [k, v] of Object.entries(d)) {
     if (!/\{\d+\}/.test(k)) continue;
@@ -30,8 +47,8 @@ function patterns(lang: string): Pat[] {
 }
 
 function lookup(lang: string, s: string): string | undefined {
-  const d = CATALOG[lang];
-  if (d && d[s] !== undefined) return d[s];
+  const d = merged(lang);
+  if (d[s] !== undefined) return d[s];
   for (const p of patterns(lang)) {
     const m = p.re.exec(s);
     if (m) {

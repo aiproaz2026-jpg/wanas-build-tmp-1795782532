@@ -25,12 +25,12 @@
   "droppedPlaceholder": 0
  },
  "hi": {
-  "done": 250,
+  "done": 2493,
   "total": 2495,
-  "droppedPlaceholder": 0
+  "droppedPlaceholder": 2
  },
  "id": {
-  "done": 250,
+  "done": 2495,
   "total": 2495,
   "droppedPlaceholder": 0
  },
@@ -51,6 +51,11 @@
  },
  "nl": {
   "done": 250,
+  "total": 2495,
+  "droppedPlaceholder": 0
+ },
+ "pl": {
+  "done": 2495,
   "total": 2495,
   "droppedPlaceholder": 0
  },

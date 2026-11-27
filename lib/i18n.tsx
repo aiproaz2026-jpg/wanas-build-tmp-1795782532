@@ -1,4 +1,5 @@
 import { setRuntimeLang, installRuntimeI18n } from "./i18n-runtime";
+import { applyCachedPack, refreshPack } from "./i18n-packs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert, I18nManager, Platform } from "react-native";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -339,6 +340,18 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const [packRev, setPackRev] = useState(0);
+  useEffect(() => {
+    let on = true;
+    void (async () => {
+      // الحزمة المخزنة أولًا، وبعدها تحديث من الشبكة في الخلفية. فشل الشبكة مش بيأثر على الواجهة.
+      const have = await applyCachedPack(lang);
+      if (!on) return;
+      if (have) setPackRev((n) => n + 1);
+      if (await refreshPack(lang, have).catch(() => false)) if (on) setPackRev((n) => n + 1);
+    })();
+    return () => { on = false; };
+  }, [lang]);
   setRuntimeLang(lang);
   installRuntimeI18n();
 
@@ -354,7 +367,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   );
 
   return <LangContext.Provider value={value}>
-      <React.Fragment key={lang}>{children}</React.Fragment>
+      <React.Fragment key={`${lang}:${packRev}`}>{children}</React.Fragment>
     </LangContext.Provider>;
 }
 
