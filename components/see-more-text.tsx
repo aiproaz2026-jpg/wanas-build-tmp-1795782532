@@ -30,7 +30,7 @@ export function SeeMoreText({
         onTextLayout={(e) => {
           if (expanded) return;
           const n = e.nativeEvent.lines?.length ?? 0;
-          if (n > 0) setOverflow(n > lines);
+          if (n > lines) setOverflow(true);
         }}
         onLongPress={() => void copyText(text)}
         suppressHighlighting
