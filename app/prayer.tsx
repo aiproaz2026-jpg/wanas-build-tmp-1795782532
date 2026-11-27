@@ -314,7 +314,7 @@ export default function PrayerScreen() {
 
         {quiet.active && (
           <View style={styles.quietBanner}>
-            <IText style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</IText>
+            <Text style={styles.quietTitle}>ونس في هدوء دلوقتي</Text>
             <Text style={styles.quietSub}>
               هدوء صلاة {PRAYERS.find((p) => p.key === quiet.key)?.label} — ينتهي{" "}
               {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country, settings.timezone)) : ""}
@@ -331,7 +331,7 @@ export default function PrayerScreen() {
               const active = upcoming?.key === p.key;
               return (
                 <View key={p.key} style={[styles.timeRow, active && styles.timeRowActive]}>
-                  <PrayerIcon name={p.icon} size={20} />
+                  <PrayerIcon name={p.icon} size={26} />
                   <Text style={[styles.timeName, active && { color: colors.goldText }]}>{p.label}</Text>
                   {active && <Text style={styles.nextTag}>الجاية</Text>}
                   <Text style={[styles.timeValue, active && { color: colors.goldText }]}>
@@ -479,7 +479,7 @@ export default function PrayerScreen() {
 const styles = themedStyles(() => (StyleSheet.create({
   body: { padding: 16, paddingBottom: 40, gap: 10 },
   hero: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border },
-  heroEmoji: { fontSize: 30 },
+  heroEmoji: { fontSize: 38 },
   heroTitle: { color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   heroSub: { color: colors.muted, fontSize: 12.5, textAlign: "right", lineHeight: 19, marginTop: 4 },
   hijriCard: { backgroundColor: "#F2C85B1A", borderRadius: 18, padding: 14, borderWidth: 1, borderColor: "#F2C85B55" },

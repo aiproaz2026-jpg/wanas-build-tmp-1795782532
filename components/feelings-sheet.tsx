@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AppIcon } from "@/components/app-icon";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -86,7 +85,7 @@ export function FeelingsSheet({ visible, onClose, onSelect }: { visible: boolean
 
   const row = (f: Feeling) => (
     <Pressable key={f.label} style={styles.row} onPress={() => pick(f)} accessibilityRole="button" accessibilityLabel={f.label}>
-      <AppIcon name={feelingIcon(f.emoji)} size={30} />
+      
       <Text style={styles.label}>{f.label}</Text>
     </Pressable>
   );

@@ -44,7 +44,7 @@ export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: bo
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.back} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
-          <IText style={styles.title}>اكتبلي كابشن ✨</IText>
+          <Text style={styles.title}>اكتبلي كابشن</Text>
           <TextInput style={styles.input} value={topic} onChangeText={setTopic} placeholder={seed ? "هنستخدم كلام المنشور، أو اكتب فكرة تانية" : "المنشور عن إيه؟"} placeholderTextColor={colors.muted} multiline textAlign="right" />
           <View style={styles.tones}>
             {TONES.map((x) => (

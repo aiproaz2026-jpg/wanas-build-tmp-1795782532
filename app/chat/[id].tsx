@@ -776,9 +776,9 @@ export default function ChatScreen() {
 
   function receipts(m: DM) {
     if (m.sender_id !== me) return null;
-    if (m.media_type === "audio" && m.played_at) return <IText style={styles.receipt}>🎧 اتسمعت</IText>;
-    if (m.read_at) return <IText style={styles.receipt}>✓✓ اتفتحت</IText>;
-    if (m.delivered_at) return <IText style={styles.receipt}>✓ وصلت</IText>;
+    if (m.media_type === "audio" && m.played_at) return <Text style={styles.receipt}>اتسمعت</Text>;
+    if (m.read_at) return <Text style={styles.receipt}>اتفتحت</Text>;
+    if (m.delivered_at) return <Text style={styles.receipt}>وصلت</Text>;
     return <AppIcon name="clock" size={12} />;
   }
 
@@ -814,13 +814,13 @@ export default function ChatScreen() {
         >
           {m.pinned && <IText style={styles.pinMark}>📌</IText>}
           {locked && (
-            <IText style={styles.timeKey}>🗝 بتتفتح {fmtDate(m.unlock_at)}</IText>
+            <Text style={styles.timeKey}>بتتفتح {fmtDate(m.unlock_at)}</Text>
           )}
           {hiddenOnce ? (
-            <IText style={styles.onceText}>📷 لمرة واحدة — اتفتحت خلاص</IText>
+            <Text style={styles.onceText}>لمرة واحدة — اتفتحت خلاص</Text>
           ) : m.viewed_once && !m.viewed_at && !mine ? (
             <Pressable onPress={() => viewOnce(m)}>
-              <IText style={styles.onceText}>📷 اضغط لتشوف (لمرة واحدة)</IText>
+              <Text style={styles.onceText}>اضغط لتشوف (لمرة واحدة)</Text>
             </Pressable>
           ) : (
             <>
@@ -863,10 +863,10 @@ export default function ChatScreen() {
                   const coordinates = m.body?.match(/(-?\d+(?:\.\d+)?)[,، ]+(-?\d+(?:\.\d+)?)/);
                   if (coordinates) void Linking.openURL(`https://maps.google.com/?q=${coordinates[1]},${coordinates[2]}`);
                 }}>
-                  <IText style={styles.body}>📍 افتح الموقع المرسل</IText>
+                  <Text style={styles.body}>افتح الموقع المرسل</Text>
                 </Pressable>
               )}
-              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><IText style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>📞 رنّ تاني</IText></Pressable>}
+              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
               {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</IText>}
               {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
               {!!m.body && m.body.trim().length > 1 && (
@@ -1120,10 +1120,10 @@ export default function ChatScreen() {
             ))}</View>}
             <View style={styles.actionRow}>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><IText style={styles.actionText}>🌐 ترجمة</IText></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>ترجمة</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
               {!!selectedMessage?.media_type?.startsWith("image") && !selectedMessage.viewed_once && (
-                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><IText style={styles.actionText}>🏷 اختم الصورة</IText></Pressable>
+                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><Text style={styles.actionText}>اختم الصورة</Text></Pressable>
               )}
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>

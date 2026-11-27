@@ -23,7 +23,7 @@ export function OnThisDayCard() {
     <Pressable style={styles.card} onPress={() => router.push("/on-this-day" as never)} accessibilityLabel="في مثل هذا اليوم">
       <Ionicons name="time-outline" size={22} color={colors.goldText} />
       <View style={{ flex: 1 }}>
-        <IText style={styles.t}>في مثل هذا اليوم 💛</IText>
+        <Text style={styles.t}>في مثل هذا اليوم</Text>
         <Text style={styles.s}>عندك {n} {n === 1 ? "ذكرى" : "ذكريات"} من السنين اللي فاتت</Text>
       </View>
       <Ionicons name="chevron-back" size={16} color={colors.muted} />

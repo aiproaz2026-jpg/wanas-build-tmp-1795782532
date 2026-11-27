@@ -84,7 +84,7 @@ export function WellbeingGuard({ children }: { children: React.ReactNode }) {
         <View style={styles.backdrop}>
           <View style={styles.card}>
             <Ionicons name="leaf" size={28} color={colors.goldText} />
-            <IText style={styles.title}>ارتاح شوية 🌿</IText>
+            <Text style={styles.title}>ارتاح شوية</Text>
             <Text style={styles.message}>{prompt}</Text>
             <Pressable style={styles.primary} onPress={() => setPrompt(null)}>
               <Text style={styles.primaryText}>هاخد بريك</Text>

@@ -30,9 +30,11 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
   }, [visible, pop, reduceMotion]);
 
   const PAD = 8;
-  const barWidth = Math.min(width - 16, 9 * 40 + PAD * 2);
+  // ترتيب العرض من الشمال لليمين زي التصميم المعتمد (الإعجاب أقصى اليمين)
+  const ORDER: ReactionType[] = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أثر فيّ", "ونسّتني", "مبهر", "ورود", "أحببته"];
+  const barWidth = Math.min(width - 16, 9 * 44 + PAD * 2);
   const itemW = (barWidth - PAD * 2) / 9;
-  const barHeight = 52;
+  const barHeight = 60;
   const left = anchor ? Math.max(8, Math.min(width - barWidth - 8, anchor.x + anchor.width / 2 - barWidth / 2)) : (width - barWidth) / 2;
   const top = anchor ? Math.max(70, anchor.y - barHeight - 16) : height / 2 - barHeight / 2;
   const hoverRef = useRef<ReactionType | null>(null);
@@ -42,10 +44,10 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
   function typeAt(pageX: number): ReactionType | null {
     const g = geo.current;
     // الشريط RTL: أول تفاعل على اليمين
-    const fromRight = (g.left + barWidth - g.PAD - pageX) / g.itemW;
-    const idx = Math.floor(fromRight);
-    if (idx < 0 || idx >= reactions.length || fromRight < -0.3) return null;
-    return reactions[idx].type;
+    const fromLeft = (pageX - g.left - g.PAD) / g.itemW;
+    const idx = Math.floor(fromLeft);
+    if (idx < 0 || idx >= ORDER.length || fromLeft < -0.3) return null;
+    return ORDER[idx];
   }
   function setH(t: ReactionType | null) {
     if (hoverRef.current !== t) {
@@ -93,11 +95,12 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
             { width: barWidth, height: barHeight, left, top, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] },
           ]}
         >
-          {reactions.map((r) => {
+          {ORDER.map((t, i) => {
+            const r = reactions.find((x) => x.type === t)!;
             const on = hover === r.type;
             return (
-              <View key={r.type} style={[styles.item, { width: itemW }]} pointerEvents="none">
-                <View style={on ? styles.iconOn : undefined}><ReactionIcon type={r.type} size={on ? 44 : 28} idle={on} /></View>
+              <View key={r.type} style={[styles.item, { width: itemW, position: "absolute", left: PAD + i * itemW, top: 0, height: barHeight }]} pointerEvents="none">
+                <View style={on ? styles.iconOn : undefined}><ReactionIcon type={r.type} size={on ? 48 : 34} idle={on} /></View>
                 {current === r.type && <View style={[styles.dot, { backgroundColor: r.color }]} />}
               </View>
             );
@@ -126,7 +129,7 @@ const styles = themedStyles(() =>
       shadowOffset: { width: 0, height: 6 },
       elevation: 14,
     },
-    item: { height: 52, alignItems: "center", justifyContent: "center" },
+    item: { height: 60, alignItems: "center", justifyContent: "center" },
     emoji: { fontSize: 26 },
     iconOn: { transform: [{ translateY: -16 }] },
     dot: { position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3 },

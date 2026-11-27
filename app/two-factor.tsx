@@ -80,7 +80,7 @@ export default function TwoFactorScreen() {
           </View>
         ) : (
           <View style={styles.card}>
-            <IText style={styles.h}>{factorId ? "✅ التحقق بخطوتين مفعّل" : "حماية إضافية لحسابك"}</IText>
+            <Text style={styles.h}>{factorId ? "التحقق بخطوتين مفعّل" : "حماية إضافية لحسابك"}</Text>
             <Text style={styles.sub}>{factorId ? "بنطلب كود من تطبيق المصادقة عند تسجيل الدخول." : "فعّله عشان محدش يدخل حسابك حتى لو عرف كلمة السر."}</Text>
             <Pressable style={[styles.btn, busy && { opacity: 0.5 }]} disabled={busy} onPress={factorId ? disable : start}>
               <Text style={styles.btnTx}>{factorId ? "إيقاف التحقق بخطوتين" : "تفعيل"}</Text>

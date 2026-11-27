@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, ActivityIndicator, StyleSheet } from "react-native";
 import { useRouter, useSegments } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSession } from "@/hooks/use-session";
 import { registerForPushNotifications } from "@/lib/push";
 import { colors } from "@/constants/wanas";
@@ -42,6 +43,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       router.replace({ pathname: "/verify-email", params: { email: session?.user.email ?? "" } });
     } else if (needsTabs) router.replace("/(tabs)");
   }, [loading, needsLogin, needsVerification, needsTabs, router, session?.user.email]);
+
+  // أول دخول: خطوة قبول قواعد المجتمع (مرة واحدة).
+  useEffect(() => {
+    if (!session || !emailVerified || !onAuthenticatedTabs) return;
+    void (async () => {
+      try {
+        if (!(await AsyncStorage.getItem("wanas.rules.accepted.v1")) && !session.user.user_metadata?.rules_accepted_at) router.push("/community-rules?first=1");
+      } catch { /* اختياري */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, emailVerified, onAuthenticatedTabs]);
 
   useEffect(() => {
     if (!userId || !emailVerified || !onAuthenticatedTabs || tokenAttemptDone === userId) return;
