@@ -6,6 +6,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import { useVideoPlayer, VideoView } from "expo-video";
+import * as Clipboard from "expo-clipboard";
+import { Share } from "react-native";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { StickerPicker } from "@/components/sticker-picker";
@@ -31,6 +33,7 @@ type Comment = {
   video_url: string | null;
   gif_url: string | null;
   created_at: string;
+  edited_at?: string | null;
   profiles?: { username: string; display_name: string | null; is_verified: boolean | null } | null;
   stickerSrc?: string | null;
 };
@@ -68,6 +71,7 @@ export default function PostDetailScreen() {
   const [me, setMe] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [editing, setEditing] = useState<Comment | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +105,7 @@ export default function PostDetailScreen() {
 
       const { data: c, error: ce } = await supabase
         .from("comments")
-        .select("id, post_id, parent_id, author_id, body, audio_path, sticker_url, image_url, video_url, gif_url, created_at, profiles!comments_author_id_fkey(username, display_name, is_verified)")
+        .select("id, post_id, parent_id, author_id, body, audio_path, sticker_url, image_url, video_url, gif_url, created_at, edited_at, pinned_at, profiles!comments_author_id_fkey(username, display_name, is_verified)")
         .eq("post_id", id)
         .order("created_at", { ascending: true })
         .limit(300);
@@ -203,6 +207,23 @@ export default function PostDetailScreen() {
 
   async function send() {
     const body = draft.trim();
+    if (editing) {
+      if (!body || sending) return;
+      setSending(true);
+      try {
+        const editedAt = new Date().toISOString();
+        const { error: err } = await supabase.from("comments").update({ body, edited_at: editedAt }).eq("id", editing.id);
+        if (err) throw err;
+        setComments((prev) => prev.map((x) => (x.id === editing.id ? { ...x, body, edited_at: editedAt } : x)));
+        setEditing(null);
+        setDraft("");
+      } catch (e) {
+        Alert.alert("التعديل مش تم", e instanceof Error ? e.message : "جرّب تاني");
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     if ((!body && !pickedMedia) || sending) return;
     if (pickedMedia) {
       setSending(true);
@@ -277,6 +298,39 @@ export default function PostDetailScreen() {
     }
   }
 
+  function manage(c: Comment) {
+    const mineC = c.author_id === me;
+    const isOwner = !!post && post.author_id === me;
+    const canEdit = mineC && !!c.body && !c.audio_path && !c.image_url && !c.video_url && !c.gif_url && !c.sticker_url;
+    const items: { text: string; style?: "destructive" | "cancel"; onPress?: () => void }[] = [];
+    if (c.body) items.push({ text: "نسخ النص", onPress: () => void Clipboard.setStringAsync(c.body ?? "") });
+    items.push({ text: "مشاركة رابط التعليق", onPress: () => void Share.share({ message: `wanas://post/${id}?comment=${c.id}` }) });
+    if (canEdit) items.push({ text: "تعديل", onPress: () => { setReplyTo(null); setEditing(c); setDraft(c.body ?? ""); } });
+    if (isOwner && !c.parent_id) {
+      items.push({
+        text: pinnedId === c.id ? "إلغاء التثبيت" : "تثبيت التعليق",
+        onPress: async () => {
+          const { error: err } = await supabase.rpc("pin_comment", { p_comment: c.id, p_pin: pinnedId !== c.id });
+          if (err) return Alert.alert("مش تم", err.message);
+          setComments((prev) => prev.map((x) => ({ ...x, pinned_at: x.id === c.id && pinnedId !== c.id ? new Date().toISOString() : null }) as Comment));
+        },
+      });
+    }
+    if (!mineC) {
+      items.push({ text: "إخفاء التعليق عندي", onPress: () => setHidden((h) => ({ ...h, [c.id]: true })) });
+      items.push({
+        text: "إبلاغ",
+        onPress: async () => {
+          const { error: err } = await supabase.from("content_reports").insert({ reporter_id: me, reported_user_id: c.author_id, comment_id: c.id, post_id: id, reason: "other", kind: "comment", status: "open" });
+          Alert.alert(err ? "مش تم" : "وصل بلاغك", err ? err.message : "هنراجع التعليق.");
+        },
+      });
+    }
+    if (mineC || isOwner) items.push({ text: "حذف", style: "destructive", onPress: () => remove(c) });
+    items.push({ text: "إلغاء", style: "cancel" });
+    Alert.alert("التعليق", undefined, items);
+  }
+
   function remove(c: Comment) {
     Alert.alert("حذف التعليق", "متأكد؟", [
       { text: "إلغاء", style: "cancel" },
@@ -299,7 +353,50 @@ export default function PostDetailScreen() {
     void areFriends(me, post.author_id).then(setFriendOk).catch(() => setFriendOk(false));
   }, [friendsOnly, me, post]);
   const locked = post?.allow_comments === false || (friendsOnly && !friendOk);
-  const roots = comments.filter((c) => !c.parent_id);
+  const [likes, setLikes] = useState<Record<string, { n: number; mine: boolean }>>({});
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [sort, setSort] = useState<"new" | "top">("new");
+  const loadLikes = useCallback(async () => {
+    const ids = comments.map((c) => c.id);
+    if (!ids.length) return;
+    const { data } = await supabase.from("comment_reactions").select("comment_id, user_id").in("comment_id", ids);
+    const next: Record<string, { n: number; mine: boolean }> = {};
+    for (const r of (data ?? []) as { comment_id: string; user_id: string }[]) {
+      const cur = next[r.comment_id] ?? { n: 0, mine: false };
+      cur.n += 1;
+      if (r.user_id === me) cur.mine = true;
+      next[r.comment_id] = cur;
+    }
+    setLikes(next);
+  }, [comments, me]);
+  useEffect(() => {
+    void loadLikes();
+  }, [loadLikes]);
+  async function toggleLike(c: Comment) {
+    if (!me) return;
+    const cur = likes[c.id] ?? { n: 0, mine: false };
+    setLikes((m) => ({ ...m, [c.id]: { n: Math.max(0, cur.n + (cur.mine ? -1 : 1)), mine: !cur.mine } }));
+    const { error: err } = cur.mine
+      ? await supabase.from("comment_reactions").delete().eq("comment_id", c.id).eq("user_id", me)
+      : await supabase.from("comment_reactions").insert({ comment_id: c.id, user_id: me, type: "like" });
+    if (err) {
+      setLikes((m) => ({ ...m, [c.id]: cur }));
+      Alert.alert("مش تم", err.message);
+    }
+  }
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  useEffect(() => {
+    const p = comments.find((c) => (c as { pinned_at?: string | null }).pinned_at);
+    setPinnedId(p?.id ?? null);
+  }, [comments]);
+  const roots = comments
+    .filter((c) => !c.parent_id && !hidden[c.id])
+    .sort((a, b) => {
+      if (a.id === pinnedId) return -1;
+      if (b.id === pinnedId) return 1;
+      if (sort === "top") return (likes[b.id]?.n ?? 0) - (likes[a.id]?.n ?? 0) || +new Date(b.created_at) - +new Date(a.created_at);
+      return +new Date(b.created_at) - +new Date(a.created_at);
+    });
   const repliesOf = (parentId: string) => comments.filter((c) => c.parent_id === parentId);
 
   return (
@@ -343,7 +440,16 @@ export default function PostDetailScreen() {
             </Text>
           )}
 
-          <Text style={styles.section}>التعليقات ({comments.length})</Text>
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={styles.section}>التعليقات ({comments.length})</Text>
+            <View style={{ flexDirection: "row-reverse", gap: 6 }}>
+              {([["new", "الأحدث"], ["top", "الأكثر إعجابًا"]] as const).map(([k, label]) => (
+                <Pressable key={k} onPress={() => setSort(k)} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: sort === k ? colors.gold : colors.surface3 }}>
+                  <Text style={{ color: sort === k ? colors.ink : colors.text, fontSize: 11 }}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
           {locked && <Text style={styles.locked}>صاحب المنشور قفل التعليقات.</Text>}
           {comments.length === 0 && !loading && <Text style={styles.empty}>مفيش تعليقات — كن أول واحد.</Text>}
 
@@ -372,7 +478,10 @@ export default function PostDetailScreen() {
                 highlight={highlightId === c.id}
                 mine={me}
                 onReply={() => setReplyTo(c)}
-                onLongPress={() => c.author_id === me && remove(c)}
+                onLongPress={() => manage(c)}
+                liked={likes[c.id]}
+                pinned={pinnedId === c.id}
+                onLike={() => void toggleLike(c)}
                 onAuthor={() => router.push({ pathname: "/user/[id]", params: { id: c.author_id } })}
               />
               {repliesOf(c.id).map((r) => (
@@ -382,7 +491,9 @@ export default function PostDetailScreen() {
                     highlight={highlightId === r.id}
                     mine={me}
                     onReply={() => setReplyTo(c)}
-                    onLongPress={() => r.author_id === me && remove(r)}
+                    onLongPress={() => manage(r)}
+                    liked={likes[r.id]}
+                    onLike={() => void toggleLike(r)}
                     onAuthor={() => router.push({ pathname: "/user/[id]", params: { id: r.author_id } })}
                   />
                 </View>
@@ -393,6 +504,14 @@ export default function PostDetailScreen() {
 
         {!locked && (
           <View style={styles.composerWrap}>
+            {!!editing && (
+              <View style={styles.replyBar}>
+                <Text style={styles.replyText} numberOfLines={1}>بتعدّل تعليقك</Text>
+                <Pressable onPress={() => { setEditing(null); setDraft(""); }} hitSlop={8}>
+                  <Ionicons name="close" size={16} color={colors.muted} />
+                </Pressable>
+              </View>
+            )}
             {!!replyTo && (
               <View style={styles.replyBar}>
                 <Text style={styles.replyText} numberOfLines={1}>
@@ -407,7 +526,7 @@ export default function PostDetailScreen() {
               <View style={styles.mentionBox}>
                 {mentions.map((u) => (
                   <Pressable key={u.id} style={styles.mentionRow} onPress={() => insertMention(u)}>
-                    <Avatar initial={(u.display_name ?? u.username)[0]} color={colors.surface3} size={24} />
+                    <Avatar initial={(u.display_name ?? u.username)[0]} color={colors.surface3} size={24} userId={u.id} />
                     <Text style={styles.mentionName}>{u.display_name ?? u.username}</Text>
                     <Text style={styles.mentionHandle}>@{u.username}</Text>
                   </Pressable>
@@ -517,7 +636,13 @@ function CommentRow({
   onLongPress,
   onAuthor,
   highlight,
+  liked,
+  pinned,
+  onLike,
 }: {
+  liked?: { n: number; mine: boolean };
+  pinned?: boolean;
+  onLike?: () => void;
   highlight?: boolean;
   c: Comment;
   mine: string | null;
@@ -530,7 +655,7 @@ function CommentRow({
   return (
     <Pressable style={[styles.comment, highlight && { borderColor: colors.goldText, backgroundColor: colors.goldSoft }]} onLongPress={onLongPress}>
       <Pressable onPress={onAuthor} hitSlop={6}>
-        <Avatar initial={(c.profiles?.display_name ?? c.profiles?.username ?? "و")[0]} color={colors.surface3} size={34} />
+        <Avatar initial={(c.profiles?.display_name ?? c.profiles?.username ?? "و")[0]} color={colors.surface3} size={34} userId={c.author_id} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <View style={styles.nameRow}>
@@ -538,7 +663,7 @@ function CommentRow({
             {c.profiles?.display_name ?? c.profiles?.username ?? "مستخدم"}
           </Text>
           {c.profiles?.is_verified && <VerificationBadge tone="yellow" small />}
-          <Text style={styles.time}>{new Date(c.created_at).toLocaleString("ar-EG-u-nu-latn")}</Text>
+          <Text style={styles.time}>{new Date(c.created_at).toLocaleString("ar-EG-u-nu-latn")}{c.edited_at ? " · تم التعديل" : ""}</Text>
         </View>
         {!!c.body && <MentionText text={c.body} />}
         {!!c.stickerSrc && <Image source={{ uri: c.stickerSrc }} style={styles.sticker} resizeMode="contain" />}
@@ -550,9 +675,21 @@ function CommentRow({
             <VoiceNote path={c.audio_path} label="تعليق صوتي" />
           </View>
         )}
-        <Pressable onPress={onReply} hitSlop={6} style={{ marginTop: 4 }}>
-          <Text style={styles.replyAction}>رد</Text>
-        </Pressable>
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 16, marginTop: 4 }}>
+          <Pressable onPress={onReply} hitSlop={6}>
+            <Text style={styles.replyAction}>رد</Text>
+          </Pressable>
+          <Pressable onPress={onLike} hitSlop={8} style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }} accessibilityLabel="إعجاب بالتعليق">
+            <Ionicons name={liked?.mine ? "heart" : "heart-outline"} size={15} color={liked?.mine ? colors.red : colors.muted} />
+            {!!liked?.n && <Text style={{ color: colors.muted, fontSize: 11 }}>{liked.n}</Text>}
+          </Pressable>
+          {pinned && (
+            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 3 }}>
+              <Ionicons name="pin" size={12} color={colors.goldText} />
+              <Text style={{ color: colors.goldText, fontSize: 10 }}>مثبّت</Text>
+            </View>
+          )}
+        </View>
       </View>
     </Pressable>
   );

@@ -1,3 +1,4 @@
+import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { areFriends } from "@/lib/social";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal, Switch } from "react-native";
@@ -491,7 +492,7 @@ export default function CouncilRoom() {
   /** نسخ فعلي للرابط + رسالة «تم نسخ الرابط ✔» — من غير Alert ولا رابط خارجي. */
   async function copyLink() {
     if (!roomId) return;
-    const url = ExpoLinking.createURL(`/council/${roomId}`);
+    const url = wanasWebLink(`/council/${roomId}`);
     await Clipboard.setStringAsync(url);
     setToast("تم نسخ الرابط ✔");
     setTimeout(() => setToast(null), 2000);
@@ -519,7 +520,7 @@ export default function CouncilRoom() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
       {audioOpen && (
         <View style={styles.audioOverlay}>
-          <JitsiRoom kind="council" id={roomId} displayName={room?.title ?? "مجلس ونس"} onClose={() => setAudioOpen(false)} />
+          <JitsiRoom kind="council" id={roomId} recorded={!!room?.is_recorded} displayName={room?.title ?? "مجلس ونس"} onClose={() => setAudioOpen(false)} />
         </View>
       )}
       {/* Header — الشريط العلوي يبدأ تحت insets.top (Safe Area) وكل زر 48dp على الأقل */}
@@ -567,7 +568,7 @@ export default function CouncilRoom() {
           {stage.map((m) => (
             <Pressable key={m.user_id} style={styles.speakerWrap} onPress={() => manageMember(m)} disabled={!(isHost || isMod) || m.role === "host"}>
               <View style={styles.speakerRing}>
-                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={72} />
+                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={72} userId={m.user_id} />
               </View>
               <Text style={styles.speakerRole} numberOfLines={1}>{names[m.user_id] ?? (m.role === "host" ? "المضيف" : "متحدث")}{m.role === "host" ? " 👑" : m.role === "moderator" ? " 🛡" : ""}</Text>
               {m.role !== "host" && (
@@ -583,7 +584,7 @@ export default function CouncilRoom() {
         <View style={styles.audience}>
           {audience.slice(0, 24).map((m) => (
             <Pressable key={m.user_id} onPress={() => manageMember(m)} disabled={!(isHost || isMod)}>
-              <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} />
+              <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} userId={m.user_id} />
             </Pressable>
           ))}
           {audience.length === 0 && <Text style={styles.empty}>لسه محدش دخل المدرّج</Text>}

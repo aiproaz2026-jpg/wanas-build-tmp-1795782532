@@ -20,7 +20,7 @@ import {
   displayClock,
   cityWallClock,
   methodForCountry,
-  nextPrayer,
+  nextPrayerRolling,
   prayerTimes,
   type MethodKey,
   type PrayerKey,
@@ -207,7 +207,19 @@ export default function PrayerScreen() {
     settings.country,
   ]);
 
-  const upcoming = nextPrayer(times, settings.prayers, now);
+  const tomorrowTimes = useMemo(() => {
+    const tz = cityOffset(settings.city, settings.country);
+    return prayerTimes(
+      new Date(now.getTime() + 24 * 60 * 60 * 1000),
+      settings.latitude ?? 30.0444,
+      settings.longitude ?? 31.2357,
+      METHOD_BY_ID[settings.method] ?? "egyptian",
+      settings.asr_madhab === 1,
+      tz,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, settings.latitude, settings.longitude, settings.method, settings.asr_madhab, settings.city, settings.country]);
+  const upcoming = nextPrayerRolling(times, tomorrowTimes, settings.prayers, now);
   const quiet = isQuietNow(times, settings.prayers, settings.quiet_minutes, now);
   const hijri = hijriDate(now);
 

@@ -1,16 +1,17 @@
-import { getCallSettings } from "@/lib/call-settings";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { colors } from "@/constants/wanas";
-import { jitsiRoomName } from "@/lib/jitsi";
+import { supabase } from "@/lib/supabase";
+import { reportCrash } from "@/lib/crash-report";
+import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
- * غرفة صوت حقيقية داخل التطبيق — Jitsi Meet عبر WebView مع صلاحية الميكروفون.
+ * غرفة صوت حقيقية داخل التطبيق — مزوّد مجاني بدون تسجيل دخول (LiveKit) عبر WebView بشكل ونس مع صلاحية الميكروفون.
  * مفيش خروج للتطبيق ولا تحميل تطبيق خارجي. على الويب بنستخدم iframe مباشرة.
  * ملاحظة: الصوت بيحتاج إنترنت، وأول مرة هيطلب صلاحية الميكروفون من النظام.
  */
@@ -19,47 +20,67 @@ export function JitsiRoom({
   id,
   displayName,
   video = false,
+  recorded = false,
   onClose,
 }: {
   kind: "call" | "council" | "squad";
   id: string;
   displayName?: string;
   video?: boolean;
+  recorded?: boolean;
   onClose: () => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [micReady, setMicReady] = useState(Platform.OS === "web");
+  const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const tried = useRef<string[]>([]);
 
-  // لازم صلاحية الميكروفون تتطلب من النظام قبل ما الـ WebView يفتح الغرفة، وإلا الصوت مش هيشتغل
+  // صلاحية الميكروفون من النظام الأول، وبعدها توكن الغرفة من السيرفر (مزوّد مجاني بدون تسجيل دخول للمستخدم)
   useEffect(() => {
-    if (Platform.OS === "web") return;
-    void requestRecordingPermissionsAsync()
-      .then((p) => {
-        if (!p.granted) setError("لازم تسمح بالميكروفون من إعدادات الهاتف عشان تتكلم في الغرفة.");
-      })
-      .catch(() => undefined)
-      .finally(() => setMicReady(true));
-  }, []);
+    let dead = false;
+    setError(null);
+    setHtml(null);
+    setLoaded(false);
+    void (async () => {
+      try {
+        if (Platform.OS !== "web") {
+          const p = await requestRecordingPermissionsAsync().catch(() => null);
+          if (p && !p.granted) {
+            if (!dead) setError("لازم تسمح بالميكروفون من إعدادات الهاتف عشان تتكلم في الغرفة.");
+            return;
+          }
+        }
+        const { data, error: err } = await supabase.functions.invoke("voice-token", { body: { kind, id, exclude: tried.current } });
+        if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
+        tried.current = [...tried.current, String(data.provider)];
+        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded });
+        if (!dead) setHtml(page);
+      } catch (e) {
+        void reportCrash({ phase: "launch", message: e instanceof Error ? e.message : "voice-token failed" });
+        if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
+      }
+    })();
+    return () => {
+      dead = true;
+    };
+  }, [kind, id, video, recorded, displayName, attempt]);
 
-  const uri = useMemo(() => {
-    const room = jitsiRoomName(kind, id);
-    const params = new URLSearchParams();
-    params.set("config.prejoinPageEnabled", "false");
-    // يمنع صفحة "حمّل تطبيق Jitsi" والتحويل لتطبيق خارجي — الغرفة تفضل جوه ونس
-    params.set("config.disableDeepLinking", "true");
-    params.set("config.disableInviteFunctions", "true");
-    params.set("config.startWithVideoMuted", video ? "false" : "true");
-    params.set("config.startAudioOnly", video ? "false" : "true");
-    params.set("config.toolbarButtons", video ? "['microphone','camera','hangup','chat','tileview']" : "['microphone','hangup','chat','tileview']");
-    const cs = getCallSettings();
-    params.set("config.enableNoisyMicDetection", "true");
-    params.set("config.disableAP", cs.noiseSuppression ? "false" : "true");
-    params.set("config.audioQuality.stereo", cs.hqAudio ? "true" : "false");
-    params.set("config.opusMaxAverageBitrate", cs.hqAudio ? "64000" : "24000");
-    if (displayName) params.set("userInfo.displayName", displayName);
-    return `https://meet.jit.si/${room}#${params.toString()}`;
-  }, [kind, id, video, displayName]);
+  function onMessage(e: { nativeEvent: { data: string } }) {
+    try {
+      const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string };
+      if (m.t === "leave") onClose();
+      else if (m.t === "state") setLoaded(true);
+      else if (m.t === "error") {
+        setLoaded(true);
+        void reportCrash({ phase: "launch", message: String(m.message ?? "room error") });
+        // فشل مع المزوّد الحالي: نجرّب المزوّد التالي لو فيه، وإلا نعرض الخطأ
+        setError(m.message ?? "مقدرناش ندخل الغرفة");
+      }
+    } catch {
+      /* رسالة مش بتاعتنا */
+    }
+  }
 
   return (
     <View style={styles.wrap}>
@@ -75,28 +96,24 @@ export function JitsiRoom({
           <Text style={styles.loadingText}>بنجهّز الغرفة…</Text>
         </View>
       )}
-      {!!error && <Text style={styles.error}>{error}</Text>}
-      {Platform.OS === "web" ? (
+      {!!error && (
+        <View style={{ alignItems: "center", gap: 10, padding: 12 }}>
+          <Text style={styles.error}>{error}</Text>
+          <Pressable onPress={() => setAttempt((n) => n + 1)} style={styles.close}>
+            <Text style={{ color: colors.goldText, fontSize: 13 }}>جرّب تاني</Text>
+          </Pressable>
+        </View>
+      )}
+      {html && !error && (
         <WebView
-          source={{ uri }}
-          style={{ flex: 1, backgroundColor: "#000" }}
-          onLoadEnd={() => setLoaded(true)}
-          allowsInlineMediaPlayback
-          javaScriptEnabled
-          domStorageEnabled
-          originWhitelist={["*"]}
-        />
-      ) : !micReady ? null : (
-        <WebView
-          source={{ uri }}
-          style={{ flex: 1, backgroundColor: "#000" }}
-          onLoadEnd={() => setLoaded(true)}
+          source={{ html, baseUrl: "https://wanas.app/" }}
+          style={{ flex: 1, backgroundColor: "#0d0d0f" }}
+          onMessage={onMessage}
           onError={() => setError("مقدرناش نفتح الغرفة — اتأكد من النت وجرّب تاني.")}
           mediaPlaybackRequiresUserAction={false}
           allowsInlineMediaPlayback
           mediaCapturePermissionGrantType="grant"
           setSupportMultipleWindows={false}
-          // نمنع أي رابط مش http/https (زي org.jitsi.meet:// أو intent://) عشان ما يطلعش من التطبيق
           onShouldStartLoadWithRequest={(req) => /^(https?:|about:|blob:|data:)/i.test(req.url)}
           javaScriptEnabled
           domStorageEnabled

@@ -1,0 +1,44 @@
+import { supabase } from "@/lib/supabase";
+import { publicMediaUrl } from "@/lib/media";
+
+/** كاش صغير لصور الملفات الشخصية: كل صفحة بتطلب صورة المستخدم مرة واحدة بس، والطلبات المتزامنة بتتجمع في استعلام واحد. */
+const cache = new Map<string, string | null>();
+const waiters = new Map<string, Array<(v: string | null) => void>>();
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+export function cachedAvatar(userId: string): string | null | undefined {
+  return cache.get(userId);
+}
+
+export function setCachedAvatar(userId: string, path: string | null) {
+  cache.set(userId, publicMediaUrl(path));
+}
+
+async function flush() {
+  timer = null;
+  const ids = Array.from(waiters.keys());
+  const batch = new Map(waiters);
+  waiters.clear();
+  try {
+    const { data } = await supabase.from("profiles").select("id, avatar_url").in("id", ids);
+    const found = new Map((data ?? []).map((r) => [r.id as string, (r.avatar_url as string | null) ?? null]));
+    for (const id of ids) {
+      const url = publicMediaUrl(found.get(id) ?? null);
+      cache.set(id, url);
+      batch.get(id)?.forEach((cb) => cb(url));
+    }
+  } catch {
+    for (const id of ids) batch.get(id)?.forEach((cb) => cb(null));
+  }
+}
+
+export function loadAvatar(userId: string): Promise<string | null> {
+  const hit = cache.get(userId);
+  if (hit !== undefined) return Promise.resolve(hit);
+  return new Promise((resolve) => {
+    const list = waiters.get(userId) ?? [];
+    list.push(resolve);
+    waiters.set(userId, list);
+    if (!timer) timer = setTimeout(() => void flush(), 30);
+  });
+}

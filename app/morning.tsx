@@ -184,7 +184,7 @@ export default function MorningScreen() {
                 return (
                   <View key={a.id} style={styles.answerCard}>
                     <View style={styles.answerTop}>
-                      <Avatar initial={(a.profiles?.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={34} />
+                      <Avatar initial={(a.profiles?.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={34} userId={a.user_id} />
                       <View style={{ flex: 1 }}>
                         <Text style={styles.answerName}>{a.profiles?.display_name ?? a.profiles?.username ?? "صاحبك"}</Text>
                         <Text style={styles.answerDate}>

@@ -296,7 +296,7 @@ export default function MessagesScreen() {
     const meta = localState?.conversations[item.peer_id] ?? {};
     return (
       <Pressable style={styles.row} onPress={() => void openConversation(item)} onLongPress={() => conversationActions(item)} delayLongPress={350}>
-        <Avatar initial={item.display_name[0]} color={colors.surface3} />
+        <Avatar initial={item.display_name[0]} color={colors.surface3} userId={item.peer_id} />
         <View style={styles.rowText}>
           <View style={styles.nameLine}>
             <Text style={[styles.name, item.unread && styles.unread]} numberOfLines={1}>{item.display_name}</Text>

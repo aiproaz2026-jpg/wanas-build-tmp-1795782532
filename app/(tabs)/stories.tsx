@@ -1,3 +1,4 @@
+import { StoryEngage } from "@/components/story-engage";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Modal, Image } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -11,6 +12,9 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { StoryOverlayView, filterOverlay } from "@/components/story-overlay-view";
 import { MusicChip } from "@/components/music-chip";
+import { FilterLayers, filterByKey } from "@/components/media-filters";
+import { PostMedia } from "@/components/post-media";
+import { publicMediaUrl } from "@/lib/media";
 
 type Story = {
   id: string;
@@ -113,9 +117,9 @@ export default function StoriesScreen() {
               <View style={[styles.storyRing, s.user_id === me && styles.storyRingMine]}>
                 <View style={styles.storyInner}>
                   {s.media_type === "image" ? (
-                    <Image source={{ uri: s.media_url }} style={styles.thumb} />
+                    <Image source={{ uri: publicMediaUrl(s.media_url) ?? undefined }} style={styles.thumb} />
                   ) : (
-                    <Ionicons name="play" size={22} color={colors.goldText} />
+                    <Ionicons name={s.media_type === "audio" ? "mic" : "play"} size={22} color={colors.goldText} />
                   )}
                 </View>
               </View>
@@ -138,16 +142,18 @@ export default function StoriesScreen() {
           {!!open && (
             <View style={styles.viewer}>
               {open.media_type === "image" ? (
-                <Image source={{ uri: open.media_url }} style={styles.viewerMedia} resizeMode="contain" />
+                <Image source={{ uri: publicMediaUrl(open.media_url) ?? undefined }} style={styles.viewerMedia} resizeMode="contain" />
               ) : (
                 <View style={styles.viewerFallback}>
-                  <Ionicons name="videocam" size={40} color={colors.goldText} />
-                  <Text style={styles.viewerHint}>قصة فيديو — بتتفتح من الرابط الأصلي</Text>
+                  {open.media_type === "audio" && <Ionicons name="mic" size={40} color={colors.goldText} />}
+                  <PostMedia path={open.media_url} type={open.media_type} />
                 </View>
               )}
-              {!!open.music?.filter && (
+              {!!open.music?.filter && (filterByKey(open.music.filter) ? (
+                <FilterLayers filter={open.music.filter} strength={(open.music as { strength?: number }).strength} />
+              ) : (
                 <View pointerEvents="none" style={[styles.filterLayer, { backgroundColor: filterOverlay(open.music.filter) }]} />
-              )}
+              ))}
               <StoryOverlayView overlays={open.overlays} />
               {!!open.music?.preview && (
                 <View style={styles.viewerMusic}>
@@ -155,6 +161,7 @@ export default function StoriesScreen() {
                 </View>
               )}
               {!!open.caption && <Text style={styles.viewerCaption}>{open.caption}</Text>}
+              <StoryEngage me={me} story={{ kind: "home", id: open.id, ownerId: open.user_id, mediaUrl: open.media_url, mediaType: open.media_type, caption: open.caption }} />
               <Text style={styles.viewerMeta}>
                 {open.profiles?.display_name ?? open.profiles?.username ?? "ونس"} ·{" "}
                 {new Date(open.created_at).toLocaleString("ar-EG-u-nu-latn")}
@@ -171,11 +178,11 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: { flexDirection: "row-reverse", gap: 14, paddingVertical: 4 },
     addStory: { alignItems: "center", gap: 8, width: 70 },
-    addCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.border },
+    addCircle: { width: 62, height: 70, borderTopLeftRadius: 32, borderBottomRightRadius: 32, borderTopRightRadius: 10, borderBottomLeftRadius: 10, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.border },
     storyItem: { alignItems: "center", gap: 8, width: 70 },
-    storyRing: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    storyRing: { width: 62, height: 70, borderTopLeftRadius: 32, borderBottomRightRadius: 32, borderTopRightRadius: 10, borderBottomLeftRadius: 10, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
     storyRingMine: { borderColor: colors.muted },
-    storyInner: { width: 54, height: 54, borderRadius: 27, overflow: "hidden", backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" },
+    storyInner: { width: 54, height: 62, borderTopLeftRadius: 28, borderBottomRightRadius: 28, borderTopRightRadius: 7, borderBottomLeftRadius: 7, overflow: "hidden", backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" },
     thumb: { width: "100%", height: "100%" },
     storyLabel: { color: colors.text, fontSize: 11, textAlign: "center", fontFamily: "Cairo_600SemiBold", fontWeight: "600" },
     empty: { color: colors.muted, textAlign: "center", marginTop: 40, fontSize: 13 },

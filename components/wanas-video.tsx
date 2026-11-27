@@ -1,0 +1,162 @@
+import React, { useEffect, useRef, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { Pressable } from "@/components/sound-pressable";
+import { Ionicons } from "@expo/vector-icons";
+import { useVideoPlayer, VideoView } from "expo-video";
+import { setAudioModeAsync } from "expo-audio";
+import * as SecureStore from "expo-secure-store";
+import { colors } from "@/constants/wanas";
+import { ClipPlayer } from "@/components/clip-player";
+
+const SPEEDS = [0.5, 1, 1.5, 2];
+const MUTE_KEY = "wanas_video_muted_v1";
+
+function fmt(s: number) {
+  const t = Math.max(0, Math.floor(s || 0));
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+/**
+ * مشغّل ونس — واحد لكل الأماكن (الأخبار، الفيديو، الملف). الصوت شغّال افتراضيًا (بيفتكر اختيارك)،
+ * تشغيل/إيقاف بلمسة، شريط تقدّم بالوقت، سرعة، تكرار، إعادة، وملء الشاشة.
+ */
+export function WanasVideo({
+  url,
+  postId,
+  label,
+  onMore,
+  autoPlay = false,
+}: {
+  url: string;
+  postId?: string;
+  label?: string;
+  onMore?: () => void;
+  autoPlay?: boolean;
+}) {
+  const player = useVideoPlayer(url, (p) => {
+    p.loop = false;
+    p.muted = false;
+    p.volume = 1;
+  });
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [loop, setLoop] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [pos, setPos] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [ended, setEnded] = useState(false);
+  const [full, setFull] = useState(false);
+  const [barW, setBarW] = useState(1);
+  const barRef = useRef<View>(null);
+
+  useEffect(() => {
+    void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
+    void SecureStore.getItemAsync(MUTE_KEY).then((v) => {
+      if (v === "1") {
+        setMuted(true);
+        try { player.muted = true; } catch { /* خلص */ }
+      }
+    }).catch(() => undefined);
+    if (autoPlay) try { player.play(); } catch { /* خلص */ }
+  }, [player, autoPlay]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      try {
+        setPlaying(player.playing);
+        setPos(player.currentTime ?? 0);
+        const d = player.duration ?? 0;
+        setDur(d);
+        setEnded(d > 0 && (player.currentTime ?? 0) >= d - 0.25 && !player.playing && !loop);
+      } catch { /* المشغّل اتقفل */ }
+    }, 250);
+    return () => clearInterval(t);
+  }, [player, loop]);
+
+  function toggle() {
+    try {
+      if (ended) { player.currentTime = 0; player.play(); return; }
+      if (player.playing) player.pause(); else player.play();
+    } catch { /* خلص */ }
+  }
+  function toggleMute() {
+    const next = !muted;
+    setMuted(next);
+    try { player.muted = next; } catch { /* خلص */ }
+    void SecureStore.setItemAsync(MUTE_KEY, next ? "1" : "0").catch(() => undefined);
+  }
+  function cycleSpeed() {
+    const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    setSpeed(next);
+    try { player.playbackRate = next; } catch { /* خلص */ }
+  }
+  function toggleLoop() {
+    const next = !loop;
+    setLoop(next);
+    try { player.loop = next; } catch { /* خلص */ }
+  }
+  function seek(x: number) {
+    if (!dur) return;
+    try { player.currentTime = Math.max(0, Math.min(dur, (x / barW) * dur)); } catch { /* خلص */ }
+  }
+  const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
+
+  return (
+    <View style={styles.box}>
+      <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
+        {!playing && (
+          <View style={styles.center}>
+            <Ionicons name={ended ? "refresh" : "play"} size={28} color="#fff" />
+          </View>
+        )}
+      </Pressable>
+      <View style={styles.topRow}>
+        {!!onMore && (
+          <Pressable onPress={onMore} hitSlop={8} style={styles.round} accessibilityLabel="خيارات الفيديو">
+            <Ionicons name="ellipsis-horizontal" size={17} color="#fff" />
+          </Pressable>
+        )}
+        <Pressable onPress={toggleLoop} hitSlop={8} style={[styles.round, loop && { backgroundColor: colors.gold }]} accessibilityLabel="كرّر الفيديو">
+          <Ionicons name="repeat" size={17} color={loop ? colors.ink : "#fff"} />
+        </Pressable>
+        <Pressable onPress={cycleSpeed} hitSlop={8} style={styles.round} accessibilityLabel="سرعة التشغيل">
+          <Text style={styles.speed}>{speed}×</Text>
+        </Pressable>
+        <Pressable onPress={toggleMute} hitSlop={8} style={styles.round} accessibilityLabel={muted ? "شغّل الصوت" : "اكتم الصوت"}>
+          <Ionicons name={muted ? "volume-mute" : "volume-high"} size={17} color="#fff" />
+        </Pressable>
+        <Pressable onPress={() => { try { player.pause(); } catch { /* خلص */ } setFull(true); }} hitSlop={8} style={styles.round} accessibilityLabel="ملء الشاشة">
+          <Ionicons name="expand" size={16} color="#fff" />
+        </Pressable>
+      </View>
+      <View style={styles.bottom}>
+        <Text style={styles.time}>{fmt(pos)} / {fmt(dur)}</Text>
+        <Pressable
+          ref={barRef}
+          onLayout={(e) => setBarW(e.nativeEvent.layout.width || 1)}
+          onPress={(e) => seek(e.nativeEvent.locationX)}
+          hitSlop={{ top: 12, bottom: 12 }}
+          style={styles.bar}
+          accessibilityLabel="شريط التقدّم"
+        >
+          <View style={[styles.fill, { width: `${pct}%` }]} />
+        </Pressable>
+      </View>
+      {full && <ClipPlayer uri={url} visible postId={postId} label={label} onClose={() => setFull(false)} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" },
+  video: { width: "100%", height: "100%" },
+  center: { position: "absolute", alignSelf: "center", top: "42%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  topRow: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row", gap: 8, justifyContent: "flex-start" },
+  round: { minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
+  speed: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  bottom: { position: "absolute", left: 10, right: 10, bottom: 8, gap: 6 },
+  time: { color: "#fff", fontSize: 11, textShadowColor: "#000", textShadowRadius: 4 },
+  bar: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
+  fill: { height: 4, backgroundColor: colors.gold },
+});

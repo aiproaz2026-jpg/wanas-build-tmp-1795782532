@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
+import { WanasVideo } from "@/components/wanas-video";
 import { publicMediaUrl } from "@/lib/media";
 
 export type PostMediaProps = {
@@ -23,12 +24,9 @@ export type PostMediaProps = {
 /** مشغّل الفيديو داخل الكارت — بيتحمّل أول ما المستخدم يدوس عليه. */
 function VideoAttachment({ url, cover }: { url: string; cover?: string | null }) {
   const [started, setStarted] = React.useState(!cover);
-  const player = useVideoPlayer(url, (p) => {
-    p.loop = false;
-  });
   if (!started && cover) {
     return (
-      <Pressable style={styles.videoBox} onPress={() => { setStarted(true); player.play(); }} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو">
+      <Pressable style={styles.videoBox} onPress={() => { setStarted(true); }} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو">
         <Image source={{ uri: cover }} style={styles.video} resizeMode="cover" />
         <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="play" size={26} color="#fff" />
@@ -36,11 +34,7 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
       </Pressable>
     );
   }
-  return (
-    <View style={styles.videoBox}>
-      <VideoView player={player} style={styles.video} contentFit="contain" nativeControls />
-    </View>
-  );
+  return <WanasVideo url={url} autoPlay={!!cover} />;
 }
 
 /** مشغّل الصوت (منشور صوتي / تسجيل مباشر). */
@@ -180,14 +174,14 @@ export function ImageViewer({
 }
 
 const styles = StyleSheet.create({
-  image: { width: "100%", height: 220, borderRadius: 16, marginTop: 8, backgroundColor: "#111" },
+  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 0, backgroundColor: "#111" },
   viewerBackdrop: { flex: 1, backgroundColor: "#000" },
   viewerBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 10 },
   viewerScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   viewerImage: { width: 360, height: 520 },
   viewerComments: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, margin: 16, backgroundColor: colors.gold, borderRadius: 16, paddingVertical: 12 },
   viewerCommentsText: { color: colors.ink, fontSize: 13.5, fontWeight: "800" },
-  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 16, overflow: "hidden", marginTop: 8, backgroundColor: "#000" },
+  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", marginTop: 0, backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   audioBox: {
     flexDirection: "row-reverse",

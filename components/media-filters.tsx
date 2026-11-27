@@ -1,5 +1,5 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -45,17 +45,25 @@ export function filterByKey(key?: string | null): MediaFilter | undefined {
   return MEDIA_FILTERS.find((f) => f.key === key);
 }
 
-/** طبقة الفلتر — حطها جوه View ليه position relative وحجم الميديا. */
+function mix(a: string, b: string, t: number): string {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+/** طبقة الفلتر — تدرّج ناعم (٨ شرائح) فوق الميديا بالظبط، ولو مفيش فلتر مختار مفيش أي طبقة. حطها جوه View ليه حجم الميديا. */
 export function FilterLayers({ filter, strength = 2 }: { filter?: string | null; strength?: number | null }) {
   const f = filterByKey(filter);
-  if (!f || f.key === "none") return null;
-  const alpha = (STRENGTHS.find((s) => s.key === strength) ?? STRENGTHS[1]).alpha;
+  if (!f || f.key === "none" || !f.top) return null;
+  const alpha = (STRENGTHS.find((s) => s.key === strength) ?? STRENGTHS[1]).alpha * 0.75;
   const dark = f.key === "mono" || f.key === "noir" || f.key === "night";
   const a = dark ? alpha * 1.1 : alpha;
+  const bands = Array.from({ length: 8 }, (_, i) => withAlpha(mix(f.top, f.bottom || f.top, i / 7), a));
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={{ flex: 1, backgroundColor: withAlpha(f.top, a) }} />
-      <View style={{ flex: 1, backgroundColor: withAlpha(f.bottom, a) }} />
+      {bands.map((c, i) => (
+        <View key={i} style={{ flex: 1, backgroundColor: c }} />
+      ))}
     </View>
   );
 }
@@ -66,7 +74,9 @@ export function FilterPicker({
   strength,
   onChange,
   onStrength,
+  uri,
 }: {
+  uri?: string | null;
   value: string | null;
   strength: FilterStrength;
   onChange: (key: string | null) => void;
@@ -75,12 +85,14 @@ export function FilterPicker({
   const current = value ?? "none";
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>فلاتر حية</Text>
+      <Text style={styles.title}>الفلاتر — معاينة حية على صورتك</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {MEDIA_FILTERS.map((f) => (
           <Pressable key={f.key} onPress={() => onChange(f.key === "none" ? null : f.key)} style={styles.item} accessibilityRole="button" accessibilityLabel={`فلتر ${f.label}`}>
             <View style={[styles.swatch, current === f.key && styles.swatchOn]}>
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: f.swatch === "transparent" ? colors.surface3 : f.swatch, opacity: 0.85 }]} />
+              {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface3 }]} />}
+              {!uri && f.swatch !== "transparent" && <View style={[StyleSheet.absoluteFill, { backgroundColor: f.swatch, opacity: 0.85 }]} />}
+              {!!uri && f.key !== "none" && <FilterLayers filter={f.key} strength={3} />}
             </View>
             <Text style={[styles.label, current === f.key && { color: colors.goldText }]}>{f.label}</Text>
           </Pressable>

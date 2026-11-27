@@ -1,3 +1,4 @@
+import { reportCrash } from "@/lib/crash-report";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, DeviceEventEmitter, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -5,7 +6,8 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BrandMark } from "@/components/wanas-ui";
+import { BrandMark, Avatar } from "@/components/wanas-ui";
+import { publicMediaUrl } from "@/lib/media";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -100,7 +102,9 @@ export default function HomeScreen() {
         setUnread(count ?? 0);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الموجز");
+      const detail = e instanceof Error ? e.message : (e as { message?: string } | null)?.message;
+      void reportCrash({ phase: "js-error", message: `feed-load-failed: ${detail ?? "unknown"}` });
+      setError(detail ? `تعذّر تحميل الموجز (${detail})` : "تعذّر تحميل الموجز");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -181,9 +185,9 @@ export default function HomeScreen() {
               <View style={[styles.storyRing, item.user_id === me && styles.storyRingMine]}>
                 <View style={styles.storyInner}>
                   {item.media_type === "image" ? (
-                    <Image source={{ uri: item.media_url }} style={styles.thumb} />
+                    <Image source={{ uri: publicMediaUrl(item.media_url) ?? undefined }} style={styles.thumb} />
                   ) : (
-                    <Ionicons name="play" size={20} color={colors.goldText} />
+                    <Avatar initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} color={colors.surface3} size={50} userId={item.user_id} />
                   )}
                 </View>
               </View>
@@ -197,7 +201,7 @@ export default function HomeScreen() {
       {/* قالب النشر — الضغط عليه أو على أيقونة الصورة بيفتح المنشئ (بند 15) */}
       <Pressable style={styles.composerBar} onPress={() => router.push("/post/new")}>
         <View style={styles.composerAvatar}>
-          <Ionicons name="person" size={16} color={colors.muted} />
+          {me ? <Avatar initial="أ" color={colors.surface3} size={36} userId={me} /> : <Ionicons name="person" size={16} color={colors.muted} />}
         </View>
         <Text style={styles.composerHint}>{t("home.composerHint")}</Text>
         <Pressable style={styles.composerIcon} onPress={() => router.push("/post/new?media=image")} hitSlop={6} accessibilityLabel="إضافة صورة">
@@ -278,7 +282,7 @@ export default function HomeScreen() {
                     <Pressable key={u.id} style={styles.subItem} onPress={() => router.push(`/user/${u.id}`)}>
                       <View style={styles.subRing}>
                         {u.avatar_url ? (
-                          <Image source={{ uri: u.avatar_url }} style={styles.subAvatar} />
+                          <Image source={{ uri: publicMediaUrl(u.avatar_url) ?? undefined }} style={styles.subAvatar} />
                         ) : (
                           <View style={[styles.subAvatar, { alignItems: "center", justifyContent: "center" }]}>
                             <Ionicons name="person" size={20} color={colors.muted} />
@@ -343,10 +347,10 @@ const styles = themedStyles(() =>
     storiesMore: { color: colors.muted, fontSize: 11.5 },
     storiesRow: { gap: 12, paddingVertical: 2 },
     storyItem: { alignItems: "center", gap: 6, width: 68 },
-    addCircle: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-    storyRing: { width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    addCircle: { width: 58, height: 66, borderTopLeftRadius: 30, borderBottomRightRadius: 30, borderTopRightRadius: 9, borderBottomLeftRadius: 9, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    storyRing: { width: 58, height: 66, borderTopLeftRadius: 30, borderBottomRightRadius: 30, borderTopRightRadius: 9, borderBottomLeftRadius: 9, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
     storyRingMine: { borderColor: colors.muted },
-    storyInner: { width: 50, height: 50, borderRadius: 25, overflow: "hidden", backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" },
+    storyInner: { width: 50, height: 58, borderTopLeftRadius: 26, borderBottomRightRadius: 26, borderTopRightRadius: 6, borderBottomLeftRadius: 6, overflow: "hidden", backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" },
     thumb: { width: "100%", height: "100%" },
     storyLabel: { color: colors.text, fontSize: 10.5, textAlign: "center" },
     composerBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 10, marginTop: 12 },

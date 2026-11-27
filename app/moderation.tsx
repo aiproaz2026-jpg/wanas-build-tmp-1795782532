@@ -9,8 +9,10 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { VerificationBadge, BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 
-type Queue = "reports" | "councils" | "audit";
+type Queue = "reports" | "councils" | "verify" | "audit";
+type VReq = { id: string; user_id: string; reason: string | null; link_url: string | null; created_at: string };
 
 type Report = {
   id: string;
@@ -98,6 +100,8 @@ export default function ModerationScreen() {
   const [reports, setReports] = useState<Report[]>([]);
   const [councils, setCouncils] = useState<CouncilReport[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [vreqs, setVreqs] = useState<VReq[]>([]);
+  const [vTone, setVTone] = useState<Record<string, string>>({});
   const [contents, setContents] = useState<Record<string, Content>>({});
   const [names, setNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -150,6 +154,16 @@ export default function ModerationScreen() {
       setReports(list);
       setCouncils((maj.data ?? []) as CouncilReport[]);
       setAudit((aud.data ?? []) as AuditRow[]);
+      {
+        const { data: vr } = await supabase.from("verification_requests").select("id, user_id, reason, link_url, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50);
+        const vl = (vr ?? []) as VReq[];
+        setVreqs(vl);
+        const ids = vl.map((v) => v.user_id);
+        if (ids.length) {
+          const { data: pr } = await supabase.from("profiles").select("id, display_name, username").in("id", ids);
+          setNames((prev) => ({ ...prev, ...Object.fromEntries(((pr ?? []) as { id: string; display_name: string | null; username: string | null }[]).map((x) => [x.id, x.display_name || x.username || "—"])) }));
+        }
+      }
 
       const postIds = Array.from(new Set(list.map((r) => r.post_id).filter(Boolean))) as string[];
       const commentIds = Array.from(new Set(list.map((r) => r.comment_id).filter(Boolean))) as string[];
@@ -468,6 +482,7 @@ export default function ModerationScreen() {
                 [
                   ["reports", `بلاغات (${openReports.length})`],
                   ["councils", `مجالس (${councils.length})`],
+                  ["verify", `توثيق (${vreqs.length})`],
                   ["audit", `السجل (${audit.length})`],
                 ] as [Queue, string][]
               ).map(([key, label]) => (
@@ -480,6 +495,58 @@ export default function ModerationScreen() {
                 </Pressable>
               ))}
             </View>
+
+            {queue === "verify" && (
+              <>
+                {vreqs.length === 0 && <Text style={styles.empty}>مفيش طلبات توثيق مفتوحة.</Text>}
+                {vreqs.map((v) => {
+                  const tone = vTone[v.id] ?? "yellow";
+                  return (
+                    <View key={v.id} style={styles.card}>
+                      <View style={styles.cardHeader}>
+                        <VerificationBadge tone={tone} size={20} />
+                        <Text style={styles.cardTitle}>{names[v.user_id] ?? "—"} · {BADGE_LABELS[tone as keyof typeof BADGE_LABELS] ?? ""}</Text>
+                      </View>
+                      <Text style={styles.body}>{v.reason ?? "—"}</Text>
+                      {!!v.link_url && <Text style={styles.cardMeta}>{v.link_url}</Text>}
+                      <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 }}>
+                        {BADGE_TONES.map((t) => (
+                          <Pressable key={t} onPress={() => setVTone((m) => ({ ...m, [v.id]: t }))} style={{ opacity: tone === t ? 1 : 0.45 }}>
+                            <VerificationBadge tone={t} size={28} />
+                          </Pressable>
+                        ))}
+                      </View>
+                      <View style={styles.actions}>
+                        <Pressable
+                          style={styles.actionBtn}
+                          disabled={busy === v.id}
+                          onPress={async () => {
+                            setBusy(v.id);
+                            const { error: e } = await supabase.rpc("review_verification", { p_request: v.id, p_approve: false, p_tone: tone });
+                            setBusy(null);
+                            if (e) Alert.alert("فشل", e.message); else void load();
+                          }}
+                        >
+                          <Text style={styles.actionText}>رفض</Text>
+                        </Pressable>
+                        <Pressable
+                          style={styles.actionBtn}
+                          disabled={busy === v.id}
+                          onPress={async () => {
+                            setBusy(v.id);
+                            const { error: e } = await supabase.rpc("review_verification", { p_request: v.id, p_approve: true, p_tone: tone });
+                            setBusy(null);
+                            if (e) Alert.alert("فشل", e.message); else void load();
+                          }}
+                        >
+                          <Text style={styles.actionText}>وثّق بالشارة دي</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })}
+              </>
+            )}
 
             {queue === "reports" && (
               <>

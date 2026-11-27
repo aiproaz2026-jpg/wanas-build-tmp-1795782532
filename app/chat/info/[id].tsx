@@ -225,7 +225,7 @@ export default function ChatInfoScreen() {
         {!!error && <Text style={styles.error}>{error}</Text>}
 
         <View style={styles.profileCard}>
-          <Avatar initial={(peer?.display_name ?? name ?? "؟")[0]} color={colors.surface3} size={80} />
+          <Avatar initial={(peer?.display_name ?? name ?? "؟")[0]} color={colors.surface3} size={80} userId={peerId} />
           <View style={{ flex: 1 }}>
             <View style={styles.nameRow}>
               <Text style={styles.name}>{peer?.display_name ?? name ?? "—"}</Text>

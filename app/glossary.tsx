@@ -52,7 +52,7 @@ export default function GlossaryScreen() {
   return (
     <ScreenShell>
       <View style={styles.topBar}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)/guide"))} hitSlop={12}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/guide"))} hitSlop={12}>
           <Ionicons name="arrow-forward" size={24} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>قاموس ونس</Text>

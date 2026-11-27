@@ -1,3 +1,4 @@
+import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -12,10 +13,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { colors, reactions, type ReactionType } from "@/constants/wanas";
+import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
 import { playReactionSound } from "@/lib/reactions";
-import { translateText, targetLangLabel } from "@/lib/translate";
+import { translateText } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
 import { FilterLayers } from "@/components/media-filters";
@@ -103,15 +105,14 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   }, []);
 
   /** مشاركة المنشور برا ونس (قائمة المشاركة بتاعة النظام). */
-  async function sharePost() {
-    const link = ExpoLinking.createURL(`/post/${post.id}`);
-    const snippet = post.body ? `${post.body.slice(0, 120)}${post.body.length > 120 ? "…" : ""}\n` : "";
-    try {
-      await shareWanas({ message: `${snippet}${link}` });
-    } catch {
-      /* المستخدم قفل القائمة */
-    }
-  }
+  const [shareOpen, setShareOpen] = useState(false);
+  function sharePost() { setShareOpen(true); }
+  const [orig, setOrig] = useState<FeedPost | null>(null);
+  const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
+  useEffect(() => {
+    if (!sharedId) return;
+    void supabase.from("posts").select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
+  }, [sharedId]);
 
   /** تصدير بطاقة النص كصورة PNG ومشاركتها/حفظها. */
   async function exportCard() {
@@ -265,6 +266,17 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
+  async function quickSave() {
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      const { error } = await supabase.from("saves").upsert({ user_id: u.user?.id, post_id: post.id });
+      if (error) throw error;
+      Alert.alert("اتحفظ", "المنشور بقى في المحفوظات بتاعتك.");
+    } catch (e) {
+      Alert.alert("الحفظ فشل", e instanceof Error ? e.message : "جرّب تاني");
+    }
+  }
+
   async function toggleTranslate() {
     if (!post.body) return;
     if (translated) {
@@ -287,7 +299,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   return (
     <View style={styles.card}>
       <Pressable style={styles.header} onPress={() => (onPressAuthor ? onPressAuthor() : router.push({ pathname: "/user/[id]", params: { id: post.author_id } }))}>
-        <Avatar initial={(author?.display_name ?? author?.username ?? "و")[0]} color={colors.surface3} size={42} />
+        <Avatar initial={(author?.display_name ?? author?.username ?? "و")[0]} color={colors.surface3} size={42} userId={post.author_id} />
         <View style={{ flex: 1 }}>
           <View style={styles.nameRow}>
             <Text style={styles.authorName}>{author?.display_name ?? author?.username ?? "مستخدم ونس"}</Text>
@@ -305,9 +317,23 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <Text style={styles.body}>{post.body}</Text>}
         </Pressable>
       )}
-      {!!translated && <Text style={styles.translated}>🌐 {translated}</Text>}
+      {!!translated && (
+        <View style={styles.translatedBox}>
+          <Ionicons name="language-outline" size={14} color={colors.goldText} />
+          <Text style={styles.translated}>{translated}</Text>
+        </View>
+      )}
+      {!!sharedId && (
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: sharedId } })} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 10, gap: 6 }}>
+          {orig ? (<>
+            <Text style={{ color: colors.text, fontWeight: "800", textAlign: "right" }}>{orig.profiles?.display_name || orig.profiles?.username || "ونس"}</Text>
+            {!!orig.body && <Text style={{ color: colors.text, textAlign: "right" }}>{orig.body}</Text>}
+            {!!orig.media_url && <PostMedia path={orig.media_url} type={orig.media_type} />}
+          </>) : <Text style={{ color: colors.muted, textAlign: "right" }}>المنشور الأصلي مش متاح</Text>}
+        </Pressable>
+      )}
       {!!post.media_url && (
-        <View>
+        <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
           path={post.media_url}
           type={post.media_type}
@@ -392,35 +418,53 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           delayLongPress={280}
           hitSlop={8}
           style={styles.actionBtn}
+          accessibilityRole="button"
+          accessibilityLabel={mineMeta ? `تفاعلك: ${mineMeta.type}` : "تفاعل"}
           accessibilityHint="اضغط مطولًا لاختيار تفاعل"
         >
-          <Text style={[styles.action, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>
-            {mineMeta ? `${mineMeta.emoji} ${mineMeta.type}` : "🫶 تفاعل"}
-          </Text>
+          {mineMeta ? (
+            <Text style={styles.actionEmoji}>{mineMeta.emoji}</Text>
+          ) : (
+            <Ionicons name="heart-outline" size={22} color={colors.muted} />
+          )}
+          {total > 0 && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} hitSlop={8}>
-          <Text style={styles.action}>💬 {post.comments_count ?? 0}</Text>
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات">
+          <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
+          {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
-        {!!post.body && (
-          <Pressable onPress={toggleTranslate} hitSlop={8}>
-            <Text style={styles.action}>{translating ? "بينقّل…" : translated ? "الأصل" : `🌐 ${targetLangLabel()}`}</Text>
-          </Pressable>
-        )}
-        <Pressable onPress={sharePost} hitSlop={8} accessibilityLabel="مشاركة المنشور">
-          <Text style={styles.action}>↗ شارك</Text>
+        <Pressable onPress={sharePost} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
+          <Ionicons name="paper-plane-outline" size={21} color={colors.muted} />
         </Pressable>
         {hasCard && (
-          <Pressable onPress={exportCard} hitSlop={8} accessibilityLabel="تصدير البطاقة كصورة">
-            <Text style={styles.action}>🖼 صورة</Text>
+          <Pressable onPress={exportCard} hitSlop={8} style={styles.actionBtn} accessibilityLabel="تصدير البطاقة كصورة">
+            <Ionicons name="image-outline" size={21} color={colors.muted} />
           </Pressable>
         )}
         {!!post.media_url && !(post.music?.dl === "me" && meId !== post.author_id) && (
-        <Pressable onPress={downloadMedia} disabled={downloading} hitSlop={8} accessibilityLabel="تنزيل ميديا المنشور">
-          {downloading ? <ActivityIndicator size="small" color={colors.goldText} /> : <Text style={styles.action}>⬇ تنزيل</Text>}
-        </Pressable>
+          <Pressable onPress={downloadMedia} disabled={downloading} hitSlop={8} style={styles.actionBtn} accessibilityLabel="تنزيل ميديا المنشور">
+            {downloading ? <ActivityIndicator size="small" color={colors.goldText} /> : <Ionicons name="download-outline" size={21} color={colors.muted} />}
+          </Pressable>
         )}
+        <View style={{ flex: 1 }} />
+        {!!post.body && (
+          <Pressable onPress={toggleTranslate} hitSlop={8} style={styles.translateChip} accessibilityLabel="ترجمة المنشور">
+            {translating ? (
+              <ActivityIndicator size="small" color={colors.goldText} />
+            ) : (
+              <>
+                <Ionicons name="language-outline" size={14} color={colors.goldText} />
+                <Text style={styles.translateText}>{translated ? "الأصل" : "ترجمة"}</Text>
+              </>
+            )}
+          </Pressable>
+        )}
+        <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
+          <Ionicons name="bookmark-outline" size={21} color={colors.muted} />
+        </Pressable>
       </View>
 
+      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} target={{ kind: "post", id: post.id, authorName: author?.display_name || author?.username, body: post.body, mediaUrl: post.media_url, mediaType: post.media_type }} />
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
@@ -428,25 +472,29 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />
-      <Text style={styles.total}>{total} تفاعل</Text>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { backgroundColor: colors.surface, borderRadius: 24, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.border },
+    card: { backgroundColor: colors.surface, borderRadius: 24, padding: 14, gap: 12, borderWidth: 1, borderColor: colors.border, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
     nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
     authorName: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     time: { color: colors.muted, fontSize: 10, textAlign: "right" },
     body: { color: colors.text, fontSize: 16, textAlign: "right", lineHeight: 23 },
-    translated: { color: colors.goldText, fontSize: 13.5, textAlign: "right", lineHeight: 21 },
+    translated: { flex: 1, color: colors.goldText, fontSize: 13.5, textAlign: "right", lineHeight: 21 },
     media: { color: colors.muted, fontSize: 11, textAlign: "right" },
     chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
     chip: { color: colors.text, backgroundColor: colors.surface3, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, fontSize: 11 },
-    actions: { flexDirection: "row-reverse", gap: 14, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10, flexWrap: "wrap" },
-    actionBtn: { minWidth: 60 },
+    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 18, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10 },
+    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 32 },
+    actionEmoji: { fontSize: 21 },
+    actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
+    translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },
+    translateText: { color: colors.goldText, fontSize: 11 },
+    translatedBox: { flexDirection: "row-reverse", gap: 6, alignItems: "flex-start", backgroundColor: colors.surface3, borderRadius: 14, padding: 10 },
     action: { color: colors.muted, fontSize: 12 },
     whoBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },
     whoSheet: { maxHeight: "50%", backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },

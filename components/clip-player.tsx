@@ -1,3 +1,4 @@
+import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import React, { useRef, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Modal, Dimensions, Alert } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -8,6 +9,9 @@ import { useRouter } from "expo-router";
 import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { VideoOptions } from "@/components/video-options";
+import { ShareSheet } from "@/components/share-sheet";
+import { setAudioModeAsync } from "expo-audio";
 
 import { themedStyles } from "@/lib/theme-runtime";
 /**
@@ -56,6 +60,10 @@ export function ClipPlayer({
   const [barWidth, setBarWidth] = useState(0);
   const [qualityOpen, setQualityOpen] = useState(false);
   const [dataSaver, setDataSaver] = useState(false);
+  const [loopOn, setLoopOn] = useState(true);
+  const [sleepMin, setSleepMin] = useState(0);
+  const [optsOpen, setOptsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -138,6 +146,13 @@ export function ClipPlayer({
 
   // السرعة والكتم لازم يتطبقوا على المشغّل نفسه مش على الـ state بس
   useEffect(() => { try { player.playbackRate = speed; } catch { /* المشغّل اتقفل */ } }, [speed, player]);
+  useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined); }, []);
+  useEffect(() => { try { player.loop = loopOn; } catch { /* المشغّل اتقفل */ } }, [loopOn, player]);
+  useEffect(() => {
+    if (!sleepMin) return;
+    const t = setTimeout(() => { try { player.pause(); setPlaying(false); } catch { /* خلص */ } }, sleepMin * 60000);
+    return () => clearTimeout(t);
+  }, [sleepMin, player]);
   useEffect(() => { try { player.muted = muted; } catch { /* المشغّل اتقفل */ } }, [muted, player]);
 
   async function toggleLike() {
@@ -176,8 +191,7 @@ export function ClipPlayer({
     router.push({ pathname: "/post/[id]", params: { id: postId } });
   }
   function sharePost() {
-    if (!postId) return;
-    void shareWanas({ message: `شوف المقطع ده على ونس: ${ExpoLinking.createURL(`/post/${postId}`)}` });
+    if (postId) setShareOpen(true);
   }
 
   useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
@@ -233,7 +247,7 @@ export function ClipPlayer({
                 <Pressable onPress={cycleSpeed} hitSlop={12} style={styles.iconBtn}>
                   <Text style={styles.speed}>{speed}×</Text>
                 </Pressable>
-                <Pressable onPress={() => setQualityOpen((v) => !v)} hitSlop={12} style={styles.iconBtn}>
+                <Pressable onPress={() => setOptsOpen(true)} hitSlop={12} style={styles.iconBtn}>
                   <Ionicons name="options-outline" size={20} color="#fff" />
                 </Pressable>
               </View>
@@ -270,23 +284,18 @@ export function ClipPlayer({
                   <Ionicons name="arrow-redo" size={24} color="#fff" />
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
-                  <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={colors.goldText} />
+                  <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
                 </Pressable>
-                <Pressable style={styles.action} onPress={() => setMoreOpen((v) => !v)} accessibilityLabel="المزيد">
+                <Pressable style={styles.action} onPress={() => setOptsOpen(true)} accessibilityLabel="خيارات الفيديو">
                   <Ionicons name="ellipsis-horizontal" size={24} color="#fff" />
                 </Pressable>
-                {moreOpen && (
-                  <View style={styles.moreMenu}>
-                    <Pressable onPress={() => { setInterest("yes"); setMoreOpen(false); }} style={styles.moreItem}>
-                      <Text style={styles.moreText}>{interest === "yes" ? "✓ " : ""}يهمني</Text>
-                    </Pressable>
-                    <Pressable onPress={() => { setInterest("no"); setMoreOpen(false); onClose(); }} style={styles.moreItem}>
-                      <Text style={styles.moreText}>مش يهمني</Text>
-                    </Pressable>
-                  </View>
-                )}
               </View>
 
+              <View style={styles.bottomBox}>
+              <View pointerEvents="none">
+                {!!label && <Text style={styles.caption}>{label}</Text>}
+                
+              </View>
               <View>
                 <View style={styles.progressRow}>
                   <Text style={styles.timeText}>{fmt(pos)}</Text>
@@ -312,14 +321,13 @@ export function ClipPlayer({
                 </View>
               </View>
 
-              <View pointerEvents="none">
-                {!!label && <Text style={styles.caption}>{label}</Text>}
-                <Text style={styles.purityHint}>اضغط مطولاً لوضع الصفاء ✨</Text>
               </View>
             </View>
           )}
         </Pressable>
       </View>
+      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), onNotInterested: onClose, onClose }} />
+      <ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
     </Modal>
   );
 }
@@ -343,8 +351,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   qualityMenu: { position: "absolute", top: 46, right: 12, backgroundColor: "rgba(20,20,26,0.96)", borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10, maxWidth: 260, gap: 2, zIndex: 10 },
   qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
   qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
-  rightActions: { position: "absolute", left: 12, bottom: 90, alignItems: "center", gap: 18 },
-  action: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
+  bottomBox: { position: "absolute", left: 14, right: 14, bottom: 18 },
+  rightActions: { position: "absolute", left: 12, bottom: 130, alignItems: "center", gap: 18 },
+  action: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(0,0,0,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
   moreText: { color: "#fff", fontSize: 13, textAlign: "right" },

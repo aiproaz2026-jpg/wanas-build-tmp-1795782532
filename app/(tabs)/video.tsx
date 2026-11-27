@@ -4,7 +4,7 @@ import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { WanasVideo } from "@/components/wanas-video";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +13,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
 import { MusicChip } from "@/components/music-chip";
+import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
 
 /**
@@ -40,10 +41,6 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
   useThemeContext();
   const [url, setUrl] = useState<string | null>(post.media_url?.startsWith("http") ? post.media_url : null);
   const [failed, setFailed] = useState(false);
-  const player = useVideoPlayer(url, (p) => {
-    p.loop = true;
-    p.muted = true;
-  });
 
   useEffect(() => {
     // الرابط العام بيتحسب مرة واحدة بعد التركيب (بدون setState متزامن جوه الـ effect)
@@ -60,7 +57,7 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
       <View style={styles.playerBox}>
         {url && !failed ? (
           <>
-            <VideoView player={player} style={styles.player} nativeControls contentFit="contain" />
+            <WanasVideo url={url} postId={post.id} onMore={() => onOpen?.(url)} />
             <Pressable onPress={() => onOpen?.(url)} hitSlop={8} style={styles.fullBtn} accessibilityLabel="فتح في مشغّل اللقطات">
               <Ionicons name="expand-outline" size={18} color="#fff" />
             </Pressable>
@@ -98,10 +95,9 @@ export default function VideoScreen() {
   // بند 21: قصص تبويب الفيديو للعامة فقط (allow_in_video_tab = true ولسه ماخلصتش)
   const loadStories = useCallback(async () => {
     const { data } = await supabase
-      .from("stories")
-      .select("id, media_url, media_type, user_id, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
-      .eq("allow_in_video_tab", true)
-      .eq("audience", "public")
+      .from("public_stories")
+      .select("id, media_url, user_id, profiles!public_stories_user_id_fkey(username, display_name, avatar_url)")
+      .is("deleted_at", null)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(20);
@@ -114,7 +110,7 @@ export default function VideoScreen() {
       setError(null);
       const { data, error: err } = await supabase
         .from("posts")
-        .select("id, body, media_url, media_type, music, created_at, likes_count, profiles!posts_author_id_fkey(username, display_name, avatar_url)")
+        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -139,9 +135,9 @@ export default function VideoScreen() {
     <ScreenShell>
       <View style={styles.header}>
         <Text style={styles.title}>{t("video.title")}</Text>
-        <Pressable onPress={() => router.push("/(tabs)/stories")} style={styles.storiesBtn}>
+        <Pressable onPress={() => router.push("/public-stories")} style={styles.storiesBtn}>
           <Ionicons name="albums-outline" size={18} color={colors.goldText} />
-          <Text style={styles.storiesText}>{t("video.stories")}</Text>
+          <Text style={styles.storiesText}>حكايات العامة</Text>
         </Pressable>
         <Pressable onPress={() => router.push("/post/new")} style={styles.uploadBtn}>
           <Ionicons name="videocam-outline" size={18} color={colors.ink} />
@@ -150,12 +146,12 @@ export default function VideoScreen() {
       </View>
       {!!stories.length && (
         <View style={styles.storyRail}>
-          <Text style={styles.railTitle}>{t("video.publicStories")}</Text>
+          <Text style={styles.railTitle}>حكايات العامة</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 14, flexDirection: "row-reverse" }}>
             {stories.map((st) => {
               const uri = publicMediaUrl(st.media_url);
               return (
-                <Pressable key={st.id} onPress={() => router.push("/(tabs)/stories")} style={styles.storyItem}>
+                <Pressable key={st.id} onPress={() => router.push("/public-stories")} style={styles.storyItem}>
                   <View style={styles.storyRing}>
                     {uri ? (
                       <Image source={{ uri }} style={styles.storyThumb} resizeMode="cover" />
@@ -196,7 +192,7 @@ export default function VideoScreen() {
             </View>
           ) : null
         }
-        renderItem={({ item }) => <VideoCard post={item} onOpen={(uri) => setClip({ uri, id: item.id, label: item.body })} />}
+        renderItem={({ item }) => <PostCard post={item as unknown as FeedPost} />}
       />
       {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)} />}
     </ScreenShell>
