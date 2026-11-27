@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { JitsiRoom } from "@/components/jitsi-room";
 import { colors } from "@/constants/wanas";
 import { endActiveCall, setCallMinimized, useActiveCall } from "@/lib/active-call";
+import { supabase } from "@/lib/supabase";
 
 /**
  * مضيف المكالمة العالمي: الغرفة (WebView) بتفضل متركّبة طول المكالمة، فلما تصغّرها
@@ -16,6 +17,31 @@ export function CallHost() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [seconds, setSeconds] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const [peerRecording, setPeerRecording] = useState(false);
+  const channelRef = React.useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  // مؤشر «بيتم التسجيل»: إعلان حقيقي في غرفة المكالمة — الطرفين بيشوفوه، ومفيش تسجيل خفي.
+  useEffect(() => {
+    if (!call?.room) return;
+    const ch = supabase.channel(`wanas-call-room-${call.room}`);
+    channelRef.current = ch;
+    ch.on("broadcast", { event: "recording" }, ({ payload }) => {
+      setPeerRecording(!!(payload as { on?: boolean })?.on);
+    }).subscribe();
+    return () => {
+      channelRef.current = null;
+      setRecording(false);
+      setPeerRecording(false);
+      void supabase.removeChannel(ch);
+    };
+  }, [call?.room]);
+
+  const toggleRecording = React.useCallback(() => {
+    const next = !recording;
+    setRecording(next);
+    void channelRef.current?.send({ type: "broadcast", event: "recording", payload: { on: next } });
+  }, [recording]);
 
   useEffect(() => {
     if (!call) return setSeconds(0);
@@ -36,6 +62,22 @@ export function CallHost() {
       <View style={{ flex: 1, opacity: call.video || !call.minimized ? 1 : 0 }}>
         <JitsiRoom kind={call.kind ?? "call"} id={call.room} displayName={call.name} video={call.video} onClose={endActiveCall} />
       </View>
+      {(recording || peerRecording) && (
+        <View style={[styles.recBanner, { top: insets.top + (call.minimized ? 4 : 56) }]} pointerEvents="none">
+          <View style={styles.recDot} />
+          <Text style={styles.recText}>{recording ? "انت بتسجّل المكالمة" : "الطرف التاني بيسجّل"}</Text>
+        </View>
+      )}
+      {!call.minimized && (
+        <Pressable
+          onPress={toggleRecording}
+          style={[styles.recBtn, { top: insets.top + 8 }, recording && styles.recBtnOn]}
+          accessibilityLabel={recording ? "وقّف إعلان التسجيل" : "اعلن إنك بتسجّل المكالمة"}
+        >
+          <Ionicons name={recording ? "radio-button-on" : "radio-button-off"} size={18} color="#fff" />
+          <Text style={styles.minText}>{recording ? "بيتم التسجيل" : "سجّل"}</Text>
+        </Pressable>
+      )}
       {call.minimized ? (
         <Pressable style={styles.miniOverlay} onPress={() => setCallMinimized(false)} accessibilityLabel="رجّع المكالمة بحجم كامل">
           <Text style={styles.miniName} numberOfLines={1}>{call.name}</Text>
@@ -66,4 +108,9 @@ const styles = StyleSheet.create({
   hang: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#ED5565", alignItems: "center", justifyContent: "center" },
   minBtn: { position: "absolute", left: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.6)" },
   minText: { color: "#fff", fontSize: 12 },
+  recBtn: { position: "absolute", right: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: "rgba(0,0,0,0.6)" },
+  recBtnOn: { backgroundColor: "#B3261E" },
+  recBanner: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: "rgba(179,38,30,0.92)", zIndex: 5 },
+  recDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#fff" },
+  recText: { color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
 });
