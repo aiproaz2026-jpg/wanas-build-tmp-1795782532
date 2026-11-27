@@ -21,7 +21,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const applyScheme = useCallback((scheme: ColorScheme) => {
     setActiveWanasScheme(scheme);
     nativewindColorScheme.set(scheme);
-    Appearance.setColorScheme?.(scheme);
+    // على أندرويد Appearance.setColorScheme بيغيّر وضع الواجهة، وتغيير الوضع
+    // بيعيد إنشاء الـActivity (التطبيق يطلع تاني). فبنناديها بس لو الوضع مختلف فعلاً.
+    try {
+      if (Appearance.getColorScheme() !== scheme) Appearance.setColorScheme?.(scheme);
+    } catch {
+      /* الثيم يفضل شغال للجلسة الحالية */
+    }
     if (typeof document !== "undefined") {
       const root = document.documentElement;
       root.dataset.theme = scheme;
