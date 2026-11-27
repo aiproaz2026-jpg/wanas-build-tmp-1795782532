@@ -3089,5 +3089,16 @@
 "الاختيار {0}": "Optie {0}",
 "الحسابات المحظورة ({0})": "Geblokkeerde accounts ({0})",
 "المكتمين ({0})": "Gedempte accounts ({0})",
-"بلاغاتي ({0})": "Mijn meldingen ({0})"
+"بلاغاتي ({0})": "Mijn meldingen ({0})",
+"اتنسخ": "Gekopieerd",
+"اخفيه من ملفي (يفضل في الموجز)": "Verberg op mijn profiel (blijft in de feed)",
+"بنرفع {0} ملفات": "{0} bestanden worden geüpload",
+"بنرفع الملف": "Bestand wordt geüpload",
+"عنوان المنشور (غيّر صورة الغلاف)": "Titel van het bericht (omslagfoto wijzigen)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Titel van het bericht (profielfoto wijzigen)",
+"نص المنشور اتنسخ.": "Berichttekst gekopieerd.",
+"أهم القصص الأول": "Topverhalen eerst",
+"أهم الونسات فوق": "Topchats bovenaan",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Vrienden die meer verhalen plaatsen verschijnen als eerste bij de nieuwe.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Chats met nieuwe berichten verschijnen eerst (na de vastgezette)."
 }

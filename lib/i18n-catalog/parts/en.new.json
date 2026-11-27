@@ -1437,5 +1437,16 @@
 "Option {0}",
 "Blocked accounts ({0})",
 "Muted accounts ({0})",
-"My reports ({0})"
+"My reports ({0})",
+"Copied",
+"Hide it from my profile (stays in the feed)",
+"Uploading {0} files",
+"Uploading the file",
+"Post title (changing cover photo)",
+"Post title (changing profile photo)",
+"Post text copied.",
+"Top stories first",
+"Top chats on top",
+"Friends who post more stories show up first among the new ones.",
+"Chats with new messages show up first (after pinned ones)."
 ]

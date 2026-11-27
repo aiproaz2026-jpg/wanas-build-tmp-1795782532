@@ -3339,5 +3339,16 @@
 "الاختيار {0}": "Alternativ {0}",
 "الحسابات المحظورة ({0})": "Blokkerte kontoer ({0})",
 "المكتمين ({0})": "Dempede kontoer ({0})",
-"بلاغاتي ({0})": "Mine rapporter ({0})"
+"بلاغاتي ({0})": "Mine rapporter ({0})",
+"اتنسخ": "Kopiert",
+"اخفيه من ملفي (يفضل في الموجز)": "Skjul fra profilen min (blir i feeden)",
+"بنرفع {0} ملفات": "Laster opp {0} filer",
+"بنرفع الملف": "Laster opp filen",
+"عنوان المنشور (غيّر صورة الغلاف)": "Tittel på innlegget (bytter forsidebilde)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Tittel på innlegget (bytter profilbilde)",
+"نص المنشور اتنسخ.": "Innleggsteksten er kopiert.",
+"أهم القصص الأول": "Viktigste stories først",
+"أهم الونسات فوق": "Viktigste chatter øverst",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Venner som legger ut flere stories vises først blant de nye.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Chatter med nye meldinger vises først (etter de festede)."
 }
