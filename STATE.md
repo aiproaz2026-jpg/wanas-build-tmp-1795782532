@@ -53,3 +53,5 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - (18:15 تبسيط) التشغيل التلقائي: مفتاح تشغيل/إيقاف واضح في الأعلى + تحته خيار 'واي فاي فقط' (الافتراضي: واي فاي فقط مفعّل).
 - (18:15) توفير بيانات في الإعدادات: لما يكون شغّال: لا تشغيل تلقائي، وتحميل أخف افتراضيًا (صور مصغّرة/بدون preload) مع 'حمّل الأصلي' بلمسة؛ لا ضغط للمرفوع أبدًا؛ يتربط بإعدادات الجودة (أصلي افتراضي).
 - قاعدة (18:17): أي خطوة تتعطّل (Gmail/هاتف/مزوّد): تتأجّل وتتسجّل هنا، والشغل يكمل على الباقي؛ بلاغ سطر واحد للأب؛ ممنوع الانتظار على المستخدم.
+## 18:22 stream split: workers B/C/D on branches stream-b/c/d (docs/WORKER_BRIEF.md). Stream A (me): first-100 DONE, subscription screen DONE (app/subscription.tsx, owner approves inside it). Merge + single build + sweep are mine. Local branch main = stream A (remote main has old unrelated history, not overwritten).
+Parked: none.
