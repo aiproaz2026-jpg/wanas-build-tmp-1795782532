@@ -9,6 +9,7 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import { signInWithGoogle } from "@/lib/oauth";
 import { colors } from "@/constants/wanas";
 import { BrandMark } from "@/components/wanas-ui";
+import { AppIcon } from "@/components/app-icon";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -104,17 +105,17 @@ export default function AuthScreen() {
         </Text>
 
         {mode === "signup" && (
-          <TextInput
+          <View><TextInput
             value={username}
             onChangeText={setUsername}
             placeholder="اسم المستخدم (حروف إنجليزي وأرقام)"
             placeholderTextColor={colors.muted}
             autoCapitalize="none"
-            style={styles.input}
+            style={[styles.input, { paddingRight: 52 }]}
             editable={!busy}
-          />
+          /><View pointerEvents="none" style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}><AppIcon name="user" size={24} /></View></View>
         )}
-        <TextInput
+        <View><TextInput
           value={email}
           onChangeText={setEmail}
           placeholder="البريد الإلكتروني"
@@ -123,10 +124,10 @@ export default function AuthScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           textContentType="emailAddress"
-          style={styles.input}
+          style={[styles.input, { paddingRight: 52 }]}
           editable={!busy}
-        />
-        <TextInput
+        /><View pointerEvents="none" style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}><AppIcon name="envelope" size={24} /></View></View>
+        <View><TextInput
           value={password}
           onChangeText={setPassword}
           placeholder="كلمة المرور"
@@ -134,9 +135,9 @@ export default function AuthScreen() {
           secureTextEntry
           autoCapitalize="none"
           textContentType={mode === "signup" ? "newPassword" : "password"}
-          style={styles.input}
+          style={[styles.input, { paddingRight: 52 }]}
           editable={!busy}
-        />
+        /><View pointerEvents="none" style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}><AppIcon name="key" size={24} /></View></View>
 
         {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
 

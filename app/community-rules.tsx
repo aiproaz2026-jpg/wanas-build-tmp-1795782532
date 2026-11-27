@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -80,7 +81,7 @@ export default function CommunityRules() {
             </View>
           </View>
         ))}
-        <Text style={s.sec}>إزاي بنطبّق القواعد</Text>
+        <SectionTitle icon="shield" title="إزاي بنطبّق القواعد" />
         {HOW.map((h) => (
           <View key={h.t} style={s.card}>
             <View style={{ flex: 1 }}>

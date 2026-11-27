@@ -1,3 +1,4 @@
+import { SectionTitle, HeroTile } from "@/components/premium-ui";
 import React, { useCallback, useEffect, useState } from "react";
 import { IText, AppIcon } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, Switch, ActivityIndicator, Alert } from "react-native";
@@ -83,7 +84,7 @@ export default function WellbeingScreen() {
       <Header title="حدود صحية" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <AppIcon name="health" size={72} />
+          <HeroTile icon="health" size={56} />
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>خد بالك من نفسك</Text>
             <Text style={styles.heroSub}>
@@ -115,7 +116,7 @@ export default function WellbeingScreen() {
           <ActivityIndicator color={colors.goldText} style={{ marginTop: 20 }} />
         ) : (
           <>
-            <Text style={styles.sectionTitle}>الحد اليومي</Text>
+            <SectionTitle icon="clock" title="الحد اليومي" />
             <View style={styles.card}>
               <View style={styles.chipRow}>
                 {LIMITS.map((m) => (
@@ -132,7 +133,7 @@ export default function WellbeingScreen() {
               </View>
             </View>
 
-            <Text style={styles.sectionTitle}>«ارتاح شوية» بعد</Text>
+            <SectionTitle icon="tea" title="«ارتاح شوية» بعد" />
             <View style={styles.card}>
               <Text style={styles.hint}>هنبعتلك تذكير لطيف بعد ما تقضي المدة دي متواصلة:</Text>
               <View style={styles.chipRow}>
@@ -148,7 +149,7 @@ export default function WellbeingScreen() {
               </View>
             </View>
 
-            <Text style={styles.sectionTitle}>ساعات هادئة</Text>
+            <SectionTitle icon="moon" title="ساعات هادئة" />
             <View style={styles.card}>
               <Text style={styles.hint}>مفيش إشعارات في الوقت ده — الرسائل تستناك الصبح:</Text>
               <View style={styles.chipRow}>
@@ -173,7 +174,7 @@ export default function WellbeingScreen() {
               </View>
             </View>
 
-            <Text style={styles.sectionTitle}>نبرة التذكير</Text>
+            <SectionTitle icon="bell" title="نبرة التذكير" />
             <View style={styles.card}>
               <Pressable
                 onPress={() => persist({ reminder_tone: "gentle" })}

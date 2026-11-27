@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { IText, AppIcon } from "@/components/app-icon";
+import { HeroTile, EmptyState } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Image } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -226,7 +227,7 @@ export default function CapsuleScreen() {
       <Header title="كبسولة الذكرى" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <AppIcon name="capsule" size={72} />
+          <HeroTile icon="capsule" size={56} />
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>كبسولة ذكرى ترجع لك بعد سنة</Text>
             <Text style={styles.heroSub}>
@@ -242,14 +243,14 @@ export default function CapsuleScreen() {
             { key: "friends" as Tab, label: "كبسولات فتحت" },
           ].map((t) => (
             <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, tab === t.key && styles.tabActive]}>
-              <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6 }}><AppIcon name={t.key === "mine" ? "capsule" : "gift"} size={18} /><Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text></View>
             </Pressable>
           ))}
         </View>
 
         {tab === "mine" && !composing && (
           <Pressable style={styles.newBtn} onPress={() => setComposing(true)}>
-            <Ionicons name="add-circle" size={20} color={colors.ink} />
+            <AppIcon name="sparkle" size={20} />
             <Text style={styles.newBtnText}>اعمل كبسولة جديدة</Text>
           </Pressable>
         )}
@@ -280,11 +281,11 @@ export default function CapsuleScreen() {
 
             <View style={styles.row}>
               <Pressable style={styles.attachBtn} onPress={async () => setMedia(await pickImage())}>
-                <Ionicons name="image-outline" size={16} color={colors.text} />
+                <AppIcon name="image" size={18} />
                 <Text style={styles.attachText}>صورة</Text>
               </Pressable>
               <Pressable style={styles.attachBtn} onPress={async () => setMedia(await pickVideo())}>
-                <Ionicons name="videocam-outline" size={16} color={colors.text} />
+                <AppIcon name="videocam" size={18} />
                 <Text style={styles.attachText}>فيديو</Text>
               </Pressable>
               {media && (
@@ -346,12 +347,12 @@ export default function CapsuleScreen() {
           <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} />
         ) : tab === "mine" ? (
           mine.length === 0 ? (
-            <Text style={styles.empty}>لسه مفيش كبسولات. ابدأ بواحدة دلوقتي — هتفرق معاك بعد سنة.</Text>
+            <EmptyState icon="capsule" text="لسه مفيش كبسولات. ابدأ بواحدة دلوقتي — هتفرق معاك بعد سنة." />
           ) : (
             mine.map((c) => renderCapsule(c, true))
           )
         ) : friends.length === 0 ? (
-          <Text style={styles.empty}>لسه محدش من أصحابك فتح كبسولة. لما تفتح هتلاقيها هنا.</Text>
+          <EmptyState icon="gift" text="لسه محدش من أصحابك فتح كبسولة. لما تفتح هتلاقيها هنا." />
         ) : (
           friends.map((c) => renderCapsule(c, false))
         )}
@@ -362,12 +363,12 @@ export default function CapsuleScreen() {
 
 const styles = themedStyles(() => (StyleSheet.create({
   body: { padding: 16, paddingBottom: 40, gap: 12 },
-  hero: { flexDirection: "row-reverse", gap: 12, backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border },
+  hero: { flexDirection: "row-reverse", gap: 12, backgroundColor: colors.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: colors.border, alignItems: "center" },
   heroEmoji: { fontSize: 30 },
   heroTitle: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   heroSub: { color: colors.muted, fontSize: 12.5, textAlign: "right", lineHeight: 19, marginTop: 4 },
   tabs: { flexDirection: "row-reverse", gap: 8 },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 12, backgroundColor: colors.surface, alignItems: "center", borderWidth: 1, borderColor: colors.border },
+  tab: { flex: 1, paddingVertical: 11, borderRadius: 16, backgroundColor: colors.surface, alignItems: "center", borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.gold, borderColor: colors.goldText },
   tabText: { color: colors.text, fontSize: 12.5 },
   tabTextActive: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
