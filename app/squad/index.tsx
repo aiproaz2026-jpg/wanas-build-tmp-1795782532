@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { IText } from "@/components/app-icon";
+import { SectionTitle, EmptyState, HeroTile } from "@/components/premium-ui";
+import { IText, AppIcon } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -121,7 +122,7 @@ export default function SquadsScreen() {
       <Header title="الشّلة" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <IText style={styles.heroEmoji}>👥</IText>
+          <HeroTile icon="users" size={56} />
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>الشّلة — دايرتك الصغيرة</Text>
             <Text style={styles.heroSub}>
@@ -154,11 +155,11 @@ export default function SquadsScreen() {
         {mode === "none" && (
           <View style={styles.actions}>
             <Pressable style={styles.actionBtn} onPress={() => setMode("create")}>
-              <Ionicons name="add-circle" size={20} color={colors.ink} />
+              <AppIcon name="sparkle" size={20} />
               <Text style={styles.actionText}>أنشئ شلّة</Text>
             </Pressable>
             <Pressable style={[styles.actionBtn, styles.actionGhost]} onPress={() => setMode("join")}>
-              <Ionicons name="enter-outline" size={18} color={colors.text} />
+              <AppIcon name="door" size={20} />
               <Text style={[styles.actionText, { color: colors.text }]}>انضم بكود</Text>
             </Pressable>
           </View>
@@ -236,11 +237,11 @@ export default function SquadsScreen() {
           </View>
         )}
 
-        <Text style={styles.sectionTitle}>شللي</Text>
+        <SectionTitle icon="users" title="شللي" />
         {loading ? (
           <ActivityIndicator color={colors.goldText} style={{ marginTop: 20 }} />
         ) : squads.length === 0 ? (
-          <Text style={styles.empty}>لسه مش في شلّة. اعمل واحدة وابعت الكود لأصحابك القريبين.</Text>
+          <EmptyState icon="users" text="لسه مش في شلّة. اعمل واحدة وابعت الكود لأصحابك القريبين." />
         ) : (
           squads.map((s) => (
             <Pressable
@@ -262,7 +263,7 @@ export default function SquadsScreen() {
             </Pressable>
           ))
         )}
-        {userId ? null : <Text style={styles.empty}>سجّل دخولك عشان تستخدم الشّلة.</Text>}
+        {userId ? null : <EmptyState icon="lock" text="سجّل دخولك عشان تستخدم الشّلة." />}
       </ScrollView>
     </ScreenShell>
   );
@@ -270,7 +271,7 @@ export default function SquadsScreen() {
 
 const styles = themedStyles(() => (StyleSheet.create({
   body: { padding: 16, paddingBottom: 40, gap: 12 },
-  hero: { flexDirection: "row-reverse", gap: 12, backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border },
+  hero: { flexDirection: "row-reverse", gap: 12, backgroundColor: colors.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: colors.border, alignItems: "center" },
   heroEmoji: { fontSize: 30 },
   heroTitle: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   heroSub: { color: colors.muted, fontSize: 12.5, textAlign: "right", lineHeight: 19, marginTop: 4 },
