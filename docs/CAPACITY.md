@@ -32,4 +32,4 @@ Each extra free LiveKit Cloud project adds its own free minutes. Add them as Sup
 - `LIVEKIT_URL_2`, `LIVEKIT_API_KEY_2`, `LIVEKIT_API_SECRET_2`
 - then the same three names with `_3` up to `_8`
 
-The first project keeps the unsuffixed names. Secrets live only in Supabase, never in the repo. `voice-token` reads every configured set and assigns each room to one project by a hash of the room name, so everyone in a room joins the same project. Unset sets are skipped.
+The first project keeps the unsuffixed names. Secrets live only in Supabase, never in the repo. A patch for `voice-token` (docs/voice-token-multiproject.patch, not deployed from this branch) reads every configured set and assigns each room to one project by a hash of the room name, so everyone in a room joins the same project. Unset sets are skipped.
