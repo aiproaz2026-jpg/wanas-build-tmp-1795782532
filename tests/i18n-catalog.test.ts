@@ -21,7 +21,7 @@ describe("i18n catalog", () => {
   it("placeholders, emoji and numbers survive in every language", () => {
     for (const [l, d] of Object.entries(CATALOG)) for (const [a, v] of Object.entries(d)) expect(sig(v), `${l}: ${a}`).toBe(sig(a));
   });
-  it.skip("every Arabic literal in the source is in the catalog (no untranslated screen strings)", () => {
+  it("every Arabic literal in the source is in the catalog (no untranslated screen strings)", () => {
     const out = "/tmp/i18n-src-check.json";
     execFileSync("node", ["scripts/extract-ui-strings.mjs"], { env: { ...process.env, I18N_DRY: out } });
     const src: string[] = JSON.parse(fs.readFileSync(out, "utf8"));

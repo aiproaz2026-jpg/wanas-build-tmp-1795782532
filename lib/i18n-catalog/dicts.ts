@@ -1,6 +1,7 @@
 // مولَّد بـscripts/build-i18n-dicts.mjs — لا تعدّله يدويًا
 export const CATALOG: Record<string, Record<string, string>> = {
   "am": require("./dict/am.json"),
+  "az": require("./dict/az.json"),
   "bg": require("./dict/bg.json"),
   "bn": require("./dict/bn.json"),
   "cs": require("./dict/cs.json"),
@@ -16,10 +17,12 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "ha": require("./dict/ha.json"),
   "he": require("./dict/he.json"),
   "hi": require("./dict/hi.json"),
+  "hr": require("./dict/hr.json"),
   "hu": require("./dict/hu.json"),
   "id": require("./dict/id.json"),
   "it": require("./dict/it.json"),
   "ja": require("./dict/ja.json"),
+  "ka": require("./dict/ka.json"),
   "kn": require("./dict/kn.json"),
   "ko": require("./dict/ko.json"),
   "ml": require("./dict/ml.json"),
@@ -32,6 +35,7 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "pt": require("./dict/pt.json"),
   "ro": require("./dict/ro.json"),
   "ru": require("./dict/ru.json"),
+  "sr": require("./dict/sr.json"),
   "sv": require("./dict/sv.json"),
   "sw": require("./dict/sw.json"),
   "ta": require("./dict/ta.json"),
