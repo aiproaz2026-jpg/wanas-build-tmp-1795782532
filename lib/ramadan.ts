@@ -37,8 +37,8 @@ export function ramadanInfo(date: Date, dayOffset: -1 | 0 | 1 = 0): RamadanInfo 
 export function ramadanGreeting(info: RamadanInfo, name?: string | null): string {
   const who = name ? ` يا ${name}` : "";
   if (!info.active) return "";
-  if (info.daysLeft === 0) return `آخر يوم في رمضان${who}، تقبّل الله منا ومنكم 🌙`;
-  return `رمضان كريم${who} 🌙 النهارده اليوم ${info.day} من رمضان`;
+  if (info.daysLeft === 0) return `آخر يوم في رمضان${who}، تقبّل الله منا ومنكم`;
+  return `رمضان كريم${who} النهارده اليوم ${info.day} من رمضان`;
 }
 
 export type RamadanTimes = { suhoor: Date; iftar: Date; suhoorRemind: Date; iftarRemind: Date };
@@ -77,8 +77,8 @@ export async function scheduleRamadanReminders(
     if (!ramadanInfo(day, cfg.dayOffset).active) continue;
     const t = ramadanTimes(day, lat, lng, country, method, hanafi, cfg);
     const items: Array<[Date, string, string]> = [
-      [t.suhoorRemind, "وقت السحور 🌙", `الفجر بعد ${cfg.suhoorMin} دقيقة، قوم تسحّر.`],
-      [t.iftarRemind, "قرّب الإفطار 🌙", `المغرب بعد ${cfg.iftarMin} دقايق، تقبّل الله صيامك.`],
+      [t.suhoorRemind, "وقت السحور", `الفجر بعد ${cfg.suhoorMin} دقيقة، قوم تسحّر.`],
+      [t.iftarRemind, "قرّب الإفطار", `المغرب بعد ${cfg.iftarMin} دقايق، تقبّل الله صيامك.`],
     ];
     for (const [at, title, body] of items) {
       if (at.getTime() <= now.getTime() + 30000) continue;
