@@ -225,6 +225,7 @@ export default function GuideScreen() {
             <Text style={styles.subLabel}>الأمان والبلاغات</Text>
             <MenuItem icon="shield-outline" label="مركز الأمان والبلاغات" onPress={() => router.push("/safety")} />
             <MenuItem icon="briefcase-outline" label="لوحة الإشراف" onPress={() => router.push("/moderation")} />
+            <MenuItem icon="book-outline" label="قاموس ونس" onPress={() => router.push("/glossary")} />
             <MenuItem icon="flag-outline" label="بلّغ عن مشكلة" onPress={() => router.push("/support?mode=bug")} />
             <MenuItem icon="mail-outline" label="تواصل معنا" onPress={() => router.push("/support?mode=contact")} />
           </View>
