@@ -13,6 +13,7 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "es": require("./dict/es.json"),
   "fa": require("./dict/fa.json"),
   "fi": require("./dict/fi.json"),
+  "fil": require("./dict/fil.json"),
   "fr": require("./dict/fr.json"),
   "gu": require("./dict/gu.json"),
   "ha": require("./dict/ha.json"),
