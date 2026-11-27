@@ -43,18 +43,30 @@ function detectLang(text: string): string {
 
 const cache = new Map<string, string>();
 
-/** المسار الأول: خدمة الترجمة الآمنة على الخادم (جودة أعلى وتفهم العامية). */
+/** المسار الأول: ترجمة مجانية بكشف اللغة تلقائيًا (من أي لغة لأي لغة). */
+async function viaGtx(text: string, to: string): Promise<string | null> {
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${to}&dt=t&q=${encodeURIComponent(text.slice(0, 1800))}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const json = (await res.json()) as [Array<[string]>, unknown, string];
+    const out = (json[0] ?? []).map((x) => x[0]).join("").trim();
+    const src = json[2];
+    if (src === to) return text;
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
+/** المسار التاني: Gemini على سيرفر ونس (بيفهم العامية) — الطبقة المجانية ممكن تكون مشغولة. */
 async function viaServer(text: string, to: string): Promise<string | null> {
   try {
-    const res = await fetch("/api/dialect/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, target: to, source: "auto" }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { ok?: boolean; text?: string };
-    const out = json.text?.trim();
-    return json.ok && out ? out : null;
+    const { supabase } = await import("@/lib/supabase");
+    const { data, error } = await supabase.functions.invoke("translate", { body: { text, target: to } });
+    if (error) return null;
+    const out = (data as { ok?: boolean; text?: string })?.text?.trim();
+    return out || null;
   } catch {
     return null;
   }
@@ -80,11 +92,10 @@ export async function translateText(text: string, to?: string): Promise<string |
   if (!clean) return null;
   const target = to || (await getTargetLang());
   const source = detectLang(clean);
-  if (source === target) return clean;
   const key = `${source}|${target}|${clean}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const out = (await viaServer(clean, target)) ?? (await viaFreeApi(clean, source, target));
+  const out = (await viaGtx(clean, target)) ?? (await viaServer(clean, target)) ?? (await viaFreeApi(clean, source, target));
   if (out) cache.set(key, out);
   return out;
 }
