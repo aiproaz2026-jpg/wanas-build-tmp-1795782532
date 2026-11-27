@@ -12,6 +12,7 @@ import { pickImage, publicMediaUrl } from "@/lib/media";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { setUploadStatus, useUploadStatus } from "@/lib/upload-status";
 import { uploadWithProgress } from "@/lib/upload";
+import { setCachedAvatar } from "@/lib/avatar-cache";
 import { getProfile, updateProfile, myEarnings, friendsCount, type PublicProfile, TONES, TONE_LABELS } from "@/lib/social";
 import { BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -109,6 +110,7 @@ export default function ProfileTab() {
     try {
       const path = await uploadWithProgress(uid, picked);
       await updateProfile(uid, kind === "avatar" ? { avatar_url: path } : { cover_url: path });
+      if (kind === "avatar") setCachedAvatar(uid, path);
       await load();
     } catch (e) {
       Alert.alert("مقدرناش نرفع الصورة", e instanceof Error ? e.message : "جرّب تاني");

@@ -6,7 +6,8 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BrandMark } from "@/components/wanas-ui";
+import { BrandMark, Avatar } from "@/components/wanas-ui";
+import { publicMediaUrl } from "@/lib/media";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -184,9 +185,9 @@ export default function HomeScreen() {
               <View style={[styles.storyRing, item.user_id === me && styles.storyRingMine]}>
                 <View style={styles.storyInner}>
                   {item.media_type === "image" ? (
-                    <Image source={{ uri: item.media_url }} style={styles.thumb} />
+                    <Image source={{ uri: publicMediaUrl(item.media_url) ?? undefined }} style={styles.thumb} />
                   ) : (
-                    <Ionicons name="play" size={20} color={colors.goldText} />
+                    <Avatar initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} color={colors.surface3} size={50} userId={item.user_id} />
                   )}
                 </View>
               </View>
@@ -200,7 +201,7 @@ export default function HomeScreen() {
       {/* قالب النشر — الضغط عليه أو على أيقونة الصورة بيفتح المنشئ (بند 15) */}
       <Pressable style={styles.composerBar} onPress={() => router.push("/post/new")}>
         <View style={styles.composerAvatar}>
-          <Ionicons name="person" size={16} color={colors.muted} />
+          {me ? <Avatar initial="أ" color={colors.surface3} size={36} userId={me} /> : <Ionicons name="person" size={16} color={colors.muted} />}
         </View>
         <Text style={styles.composerHint}>{t("home.composerHint")}</Text>
         <Pressable style={styles.composerIcon} onPress={() => router.push("/post/new?media=image")} hitSlop={6} accessibilityLabel="إضافة صورة">
@@ -281,7 +282,7 @@ export default function HomeScreen() {
                     <Pressable key={u.id} style={styles.subItem} onPress={() => router.push(`/user/${u.id}`)}>
                       <View style={styles.subRing}>
                         {u.avatar_url ? (
-                          <Image source={{ uri: u.avatar_url }} style={styles.subAvatar} />
+                          <Image source={{ uri: publicMediaUrl(u.avatar_url) ?? undefined }} style={styles.subAvatar} />
                         ) : (
                           <View style={[styles.subAvatar, { alignItems: "center", justifyContent: "center" }]}>
                             <Ionicons name="person" size={20} color={colors.muted} />
