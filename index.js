@@ -30,6 +30,71 @@ try {
 
 // تشخيص: بنحمّل كل موديول لوحده عشان نعرف أنهي واحد بيرمي خطأ وقت التحميل
 const __probe = [
+  ["app/(tabs)/_layout", () => require("./app/(tabs)/_layout")],
+  ["app/(tabs)/councils", () => require("./app/(tabs)/councils")],
+  ["app/(tabs)/index", () => require("./app/(tabs)/index")],
+  ["app/(tabs)/messages", () => require("./app/(tabs)/messages")],
+  ["app/(tabs)/profile", () => require("./app/(tabs)/profile")],
+  ["app/(tabs)/settings", () => require("./app/(tabs)/settings")],
+  ["app/(tabs)/stories", () => require("./app/(tabs)/stories")],
+  ["app/(tabs)/video", () => require("./app/(tabs)/video")],
+  ["app/_layout", () => require("./app/_layout")],
+  ["app/account", () => require("./app/account")],
+  ["app/ai-chat", () => require("./app/ai-chat")],
+  ["app/auth-callback", () => require("./app/auth-callback")],
+  ["app/auth", () => require("./app/auth")],
+  ["app/call-settings", () => require("./app/call-settings")],
+  ["app/call/[id]", () => require("./app/call/[id]")],
+  ["app/capsule", () => require("./app/capsule")],
+  ["app/chat/[id]", () => require("./app/chat/[id]")],
+  ["app/chat/info/[id]", () => require("./app/chat/info/[id]")],
+  ["app/council/[id]", () => require("./app/council/[id]")],
+  ["app/creator", () => require("./app/creator")],
+  ["app/dev/theme-lab", () => require("./app/dev/theme-lab")],
+  ["app/dialect", () => require("./app/dialect")],
+  ["app/discover", () => require("./app/discover")],
+  ["app/earnings", () => require("./app/earnings")],
+  ["app/forgot-password", () => require("./app/forgot-password")],
+  ["app/friends", () => require("./app/friends")],
+  ["app/glossary", () => require("./app/glossary")],
+  ["app/guide", () => require("./app/guide")],
+  ["app/help", () => require("./app/help")],
+  ["app/ideas", () => require("./app/ideas")],
+  ["app/legal", () => require("./app/legal")],
+  ["app/live/new", () => require("./app/live/new")],
+  ["app/login-code", () => require("./app/login-code")],
+  ["app/medals", () => require("./app/medals")],
+  ["app/memories", () => require("./app/memories")],
+  ["app/moderation", () => require("./app/moderation")],
+  ["app/morning", () => require("./app/morning")],
+  ["app/my-card", () => require("./app/my-card")],
+  ["app/notifications", () => require("./app/notifications")],
+  ["app/oauth/callback", () => require("./app/oauth/callback")],
+  ["app/page/[id]", () => require("./app/page/[id]")],
+  ["app/page/new", () => require("./app/page/new")],
+  ["app/people-list", () => require("./app/people-list")],
+  ["app/post/[id]", () => require("./app/post/[id]")],
+  ["app/post/new", () => require("./app/post/new")],
+  ["app/prayer", () => require("./app/prayer")],
+  ["app/profile-extras", () => require("./app/profile-extras")],
+  ["app/quiet-mode", () => require("./app/quiet-mode")],
+  ["app/safety", () => require("./app/safety")],
+  ["app/saved", () => require("./app/saved")],
+  ["app/sounds", () => require("./app/sounds")],
+  ["app/squad/[id]", () => require("./app/squad/[id]")],
+  ["app/squad/index", () => require("./app/squad/index")],
+  ["app/stamps", () => require("./app/stamps")],
+  ["app/stickers", () => require("./app/stickers")],
+  ["app/story/new", () => require("./app/story/new")],
+  ["app/support", () => require("./app/support")],
+  ["app/thank-card", () => require("./app/thank-card")],
+  ["app/two-factor", () => require("./app/two-factor")],
+  ["app/user/[id]", () => require("./app/user/[id]")],
+  ["app/verification", () => require("./app/verification")],
+  ["app/verify-email", () => require("./app/verify-email")],
+  ["app/visitors", () => require("./app/visitors")],
+  ["app/wellbeing", () => require("./app/wellbeing")],
+  ["app/whatsnew", () => require("./app/whatsnew")],
   ["lib/_core/api", () => require("./lib/_core/api")],
   ["lib/_core/auth", () => require("./lib/_core/auth")],
   ["lib/_core/manus-runtime", () => require("./lib/_core/manus-runtime")],
@@ -139,9 +204,11 @@ for (const [name, load] of __probe) {
   try {
     load();
   } catch (e) {
+    console.log("WANAS_PROBE_FAIL " + name + ": " + (e && e.message ? String(e.message).slice(0, 400) : String(e)));
     __fails.push(name + ": " + (e && e.message ? String(e.message).slice(0, 300) : String(e)));
   }
 }
+console.log("WANAS_PROBE_DONE failed=" + __fails.length + " of " + __probe.length);
 if (crash) {
   void crash.reportCrash({ phase: "launch", message: "probe: " + __fails.length + " failed of " + __probe.length, stack: __fails.join("\n") });
 }
