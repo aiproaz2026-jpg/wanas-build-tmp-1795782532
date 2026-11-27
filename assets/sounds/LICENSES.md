@@ -136,4 +136,4 @@ Other sounds in `ui/` not listed here (back, close, done, error, like, menu, not
 record-start, record-stop, refresh, toggle, ring, and the older root-level files) are still the earlier in-house synthesized ones.
 
 ## snd2 set (supplied by the owner, 2026-11-28)
-tap, nav, send, share, publish, success and the 9 react-* sounds come from the owner-supplied "snd2" files (react-athar uses the "alt-harp-choir" file), converted from ogg to 44.1 kHz mono wav. The remaining UI sounds (back, close, done, error, like, menu, notify, open, receive, record-start/stop, refresh, toggle) are unchanged because no snd2 replacement was supplied.
+tap, nav, send, share, publish, success and the 9 react-* sounds come from the owner-supplied "snd2" files (react-athar uses the "alt-harp-choir" file), converted from ogg to 44.1 kHz mono wav. The other UI sounds reuse the closest snd2 file (back/close/toggle/menu/refresh/error/like/record-start/record-stop = tap; open/notify = nav; receive = send; done = success). The earlier synthesized/library set is no longer used.
