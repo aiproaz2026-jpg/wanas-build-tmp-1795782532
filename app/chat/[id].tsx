@@ -88,6 +88,18 @@ export default function ChatScreen() {
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [transcripts, setTranscripts] = useState<Record<string, string>>({});
+  async function transcribeMessage(id: string, path: string) {
+    setTranscripts((c) => ({ ...c, [id]: "..." }));
+    const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
+    const text = (data as { text?: string } | null)?.text;
+    if (error || !text) {
+      setTranscripts((c) => { const n = { ...c }; delete n[id]; return n; });
+      setToast("التفريغ مش متاح دلوقتي، جرّب بعدين");
+      return;
+    }
+    setTranscripts((c) => ({ ...c, [id]: text }));
+  }
   const [bagOpen, setBagOpen] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const [mentionList, setMentionList] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
@@ -791,6 +803,11 @@ export default function ChatScreen() {
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
                 void supabase.from("direct_messages").update({ played_at: at }).eq("id", m.id).then(() => undefined, () => undefined);
               }} />}
+              {m.media_type === "audio" && !!m.media_url && (transcripts[m.id] ? (
+                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بفرّغ الصوت…" : transcripts[m.id]}</Text>
+              ) : (
+                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
+              ))}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>
                   <Ionicons name="document-text-outline" size={22} color={colors.goldText} />
