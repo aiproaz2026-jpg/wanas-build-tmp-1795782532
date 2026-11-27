@@ -1434,5 +1434,8 @@
 "You've reached here, these are posts you've already seen",
 "+ Another option",
 "Add a poll",
-"Option {0}"
+"Option {0}",
+"Blocked accounts ({0})",
+"Muted accounts ({0})",
+"My reports ({0})"
 ]

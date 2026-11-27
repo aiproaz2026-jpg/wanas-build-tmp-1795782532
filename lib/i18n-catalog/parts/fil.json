@@ -3336,5 +3336,8 @@
 "وصلت لحد هنا، دي منشورات شفتها قبل كده": "Dito ka na nakarating, ito ang mga post na nakita mo na",
 "+ اختيار تاني": "+ Isa pang opsyon",
 "أضف استطلاع رأي": "Magdagdag ng poll",
-"الاختيار {0}": "Opsyon {0}"
+"الاختيار {0}": "Opsyon {0}",
+"الحسابات المحظورة ({0})": "Mga naka-block na account ({0})",
+"المكتمين ({0})": "Mga naka-mute na account ({0})",
+"بلاغاتي ({0})": "Aking mga report ({0})"
 }
