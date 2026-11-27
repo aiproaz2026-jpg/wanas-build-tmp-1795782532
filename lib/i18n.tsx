@@ -30,7 +30,11 @@ export function applyDirection(lang: string): boolean {
   }
 }
 
-export const UI_LANGS: { code: UiLang; label: string; native: string }[] = [
+// المنتقي بيعرض بس اللغات اللي ترجمتها الطبيعية كاملة (≥97% من الكتالوج حسب stats.json). ar/en/fr كاملين دايمًا.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const CATALOG_STATS: Record<string, { done: number; total: number }> = require("./i18n-catalog/stats.json");
+const isComplete = (code: string) => { const s = CATALOG_STATS[code]; return code === "ar" || (!!s && s.done / s.total >= 0.97); };
+const ALL_UI_LANGS: { code: UiLang; label: string; native: string }[] = [
   { code: "ar", label: "العربي", native: "العربية" },
   { code: "en", label: "الإنجليزي", native: "English" },
   { code: "fr", label: "الفرنسي", native: "Français" },
@@ -38,6 +42,7 @@ export const UI_LANGS: { code: UiLang; label: string; native: string }[] = [
   ...(EXTRA_LANGS.map((l) => ({ code: l.code as UiLang, label: l.label, native: l.native }))),
   ...WORLD_LANGS.map((l) => ({ code: l.code, label: l.label, native: l.native })),
 ];
+export const UI_LANGS = ALL_UI_LANGS.filter((l) => isComplete(l.code));
 
 type Dict = Record<string, string>;
 

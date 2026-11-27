@@ -7,18 +7,18 @@ import { applyCachedPack, refreshPack } from "../lib/i18n-packs";
 
 describe("downloadable language packs", () => {
   it("pack overrides bundled and unknown languages work; English still the fallback", () => {
-    setRuntimeLang("sw");
-    expect(tr("النهارده")).toBe("Today"); // sw has no bundled catalog: English fallback
-    expect(applyPack("sw", { "النهارده": "Leo" })).toBe(1);
+    setRuntimeLang("xx");
+    expect(tr("النهارده")).toBe("Today"); // xx has no bundled catalog: English fallback
+    expect(applyPack("xx", { "النهارده": "Leo" })).toBe(1);
     expect(tr("النهارده")).toBe("Leo");
     expect(tr("الونسة والمشاركة")).toBe("Chat and sharing"); // not in pack: English
     setRuntimeLang("ar");
   });
   it("rejects entries that lose placeholders or emoji, and junk input", () => {
-    expect(applyPack("sw", { "بلاغات ({0})": "Ripoti", "رمضان 🌙": "Ramadhani" })).toBe(0);
-    expect(applyPack("sw", null)).toBe(0);
-    expect(applyPack("sw", { "بلاغات ({0})": "Ripoti ({0})" })).toBe(1);
-    setRuntimeLang("sw");
+    expect(applyPack("xx", { "بلاغات ({0})": "Ripoti", "رمضان 🌙": "Ramadhani" })).toBe(0);
+    expect(applyPack("xx", null)).toBe(0);
+    expect(applyPack("xx", { "بلاغات ({0})": "Ripoti ({0})" })).toBe(1);
+    setRuntimeLang("xx");
     expect(tr("بلاغات (4)")).toBe("Ripoti (4)");
     setRuntimeLang("ar");
   });
