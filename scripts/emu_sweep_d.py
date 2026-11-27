@@ -157,6 +157,21 @@ check("voice recorder entry reacts", ["تسجيل", "إيقاف", "بيسجل", 
 back()
 check("sound library screen", ["صوت", "الأصوات"], lambda: go("sounds"), "s-sound-library")
 
+# --- القصص: المشاهد + شاشة الإنشاء (محرر/تأثيرات/ملصقات) ---
+check("story composer opens", ["قصة", "ستوري", "نص", "تأثير", "ملصق"], lambda: go("story/new", 8), "s-story-new")
+def story_effects():
+    go("story/new", 8)
+    tap("تأثيرات") or tap("تأثير") or tap("✨")
+    time.sleep(2)
+check("story effects picker", ["تأثير", "تأثيرات", "أبيض وأسود", "فلتر"], story_effects, "s-story-effects")
+def story_stickers():
+    go("story/new", 8)
+    tap("ملصقات") or tap("ملصق") or tap("استيكر")
+    time.sleep(2)
+check("story stickers sheet", ["ملصق", "GIF", "جيف", "مشاعر", "أفاتار"], story_stickers, "s-story-stickers")
+check("story viewer (stories tab)", ["قصة", "قصتي", "القصص", "ستوري"], lambda: go("stories", 8), "s-story-viewer")
+check("public story composer", ["فيديو", "قصة", "تعليق"], lambda: go("public-story/new", 8), "s-public-story-new")
+
 # --- رابط المشاركة على الويب ---
 import urllib.request
 def http(u):

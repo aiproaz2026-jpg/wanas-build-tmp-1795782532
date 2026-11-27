@@ -37,6 +37,19 @@ if big:
     rq=urllib.request.Request(loc,headers={"Range":"bytes=100-199"})
     x=urllib.request.urlopen(rq,timeout=30);chk("range request works (seek)",x.status==206 and x.read()==data[100:200],str(x.status))
     x=urllib.request.urlopen(loc,timeout=60);chk("full download identical",x.read()==data)
+    import time
+    for label,mime,nm,mb in [("60MB audio","audio/mpeg","big.mp3",60),("80MB video","video/mp4","big.mp4",80),("290MB audio","audio/mpeg","huge.mp3",290)]:
+        d=os.urandom(mb*1024*1024);t0=time.time()
+        s,r=call(a_tok,{"action":"put","size":len(d),"mime":mime,"name":nm});pp=r["providers"][0] if s==200 else None
+        chk(label+" put url",s==200,f"{s} {str(r)[:150]}")
+        if not pp: continue
+        s2,_=req("PUT",pp["url"],None,pp["headers"],raw=d);t1=time.time()
+        chk(f"{label} upload ({len(d)//1048576}MB in {t1-t0:.1f}s)",200<=s2<300,f"{s2} {str(_)[:200]}")
+        s,h,b=get(FN+"?r="+pp["ref"]);loc=h.get("Location","")
+        x=urllib.request.urlopen(urllib.request.Request(loc,headers={"Range":f"bytes={len(d)-1000}-{len(d)-1}"}),timeout=60)
+        chk(label+" tail range 206 matches",x.status==206 and x.read()==d[-1000:],str(x.status))
+        t2=time.time();x=urllib.request.urlopen(loc,timeout=300);ok=(x.read()==d)
+        chk(f"{label} full download identical ({time.time()-t2:.1f}s)",ok)
     s,r=call(a_tok,{"action":"put","size":3_000_000_000,"mime":"audio/mpeg","name":"huge.mp3"});chk("over 2GB rejected",s==400)
 else:
     s,r=call(a_tok,{"action":"put","size":1000000,"mime":"audio/mpeg","name":"t.mp3"});chk("put without B2 config is a clean 503",s==503,f"{s} {r}")
