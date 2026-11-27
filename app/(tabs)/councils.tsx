@@ -32,6 +32,16 @@ export default function CouncilsScreen() {
   useThemeContext();
   const router = useRouter();
   const [rooms, setRooms] = useState<CouncilRoom[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const ids = rooms.map((r) => r.id);
+    if (!ids.length) return;
+    void supabase.from("majlis_members").select("room_id").in("room_id", ids).is("left_at", null).then(({ data }) => {
+      const m: Record<string, number> = {};
+      for (const r of (data ?? []) as { room_id: string }[]) m[r.room_id] = (m[r.room_id] ?? 0) + 1;
+      setCounts(m);
+    });
+  }, [rooms]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +189,7 @@ export default function CouncilsScreen() {
                 <Pressable style={styles.hero} onPress={() => router.push({ pathname: "/council/[id]", params: { id: hero.id, name: hero.title } })}>
                   <GradientFill colors={["#7B47E0", "#4B2A8C", "#2A1763"]} angle={150} />
                   <View style={styles.heroGlow} />
-                  <View style={styles.heroLive}><View style={styles.liveDot} /><Text style={styles.heroLiveTx}>مباشر الآن</Text></View>
+                  <View style={styles.heroLive}><View style={styles.liveDot} /><Text style={styles.heroLiveTx}>مباشر · {counts[hero.id] ?? 0} مستمع</Text></View>
                   <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
                   <View style={styles.heroBtn}><Text style={styles.heroBtnTx}>انضم</Text></View>
                 </Pressable>
