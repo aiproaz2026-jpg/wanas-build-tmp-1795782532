@@ -214,16 +214,14 @@ export default function NewStoryScreen() {
             setOverlays={setOverlays}
             onMention={(u) => setMentioned((prev) => [...prev, u])}
             musicTitle={music?.title ?? null}
+            filter={filter}
+            onMusic={() => setMusicOpen(true)}
+            onEffects={() => setFxOpen(true)}
           />
           {!!media && !media.mime.startsWith("audio") && (
             fxOpen ? (
               <FilterPicker uri={media.mime.startsWith("image") ? media.uri : null} value={filter} strength={strength} onChange={setFilter} onStrength={setStrength} onClose={() => setFxOpen(false)} />
-            ) : (
-              <Pressable style={styles.mediaBtn} onPress={() => setFxOpen(true)} accessibilityLabel="تأثيرات">
-                <Ionicons name="color-wand-outline" size={20} color={colors.goldText} />
-                <Text style={styles.mediaBtnText}>{filter ? "تأثيرات (مفعّل)" : "تأثيرات"}</Text>
-              </Pressable>
-            )
+            ) : null
           )}
           <View style={styles.mediaRow}>
             <Pressable style={styles.mediaBtn} onPress={chooseImage}>
