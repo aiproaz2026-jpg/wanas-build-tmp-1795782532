@@ -10,13 +10,16 @@ export type VoiceRoomOptions = {
   title: string;
   video: boolean;
   recorded: boolean;
+  /** host | moderator | speaker | listener (من السيرفر) */
+  role?: string;
+  sounds?: boolean;
 };
 
 export const LIVEKIT_CLIENT_SRC = "https://cdn.jsdelivr.net/npm/livekit-client@2.9.9/dist/livekit-client.umd.min.js";
 export const LIVEKIT_CLIENT_FALLBACK = "https://unpkg.com/livekit-client@2.9.9/dist/livekit-client.umd.min.js";
 
 export function buildVoiceRoomHtml(o: VoiceRoomOptions): string {
-  const cfg = JSON.stringify({ url: o.url, token: o.token, name: o.name, video: o.video }).replace(/</g, "\\u003c");
+  const cfg = JSON.stringify({ url: o.url, token: o.token, name: o.name, video: o.video, role: o.role ?? "speaker", sounds: o.sounds !== false }).replace(/</g, "\\u003c");
   const title = o.title.replace(/[<>&]/g, "");
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
@@ -40,10 +43,18 @@ button{border:0;border-radius:28px;padding:0 20px;height:54px;font-size:15px;fon
 button.on{background:var(--gold);color:var(--ink)}
 button.off{background:#3a1212;color:#ff8a8a}
 button.leave{background:#c0392b}
+button:disabled{opacity:.45}
+.role{font-size:10px;color:var(--gold)}
+.p.adm .av{cursor:pointer}
+#sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center;z-index:9}
+#sheet>div{background:#1b1b1f;width:100%;border-radius:18px 18px 0 0;padding:14px;display:flex;flex-direction:column;gap:8px}
+#sheet button{justify-content:center;height:46px;font-size:14px}
+#sheet h4{margin:0 0 4px;text-align:center;font-size:14px}
 </style></head><body>
 <div id="rec"><i></i><span>المجلس بيتسجل</span></div>
 <div id="status">بنجهّز الغرفة…</div>
 <div id="grid"></div>
+<div id="sheet"><div><h4 id="sh"></h4><button id="a-mute">🔇 اكتم المايك</button><button id="a-pro">🎤 رفع للمسرح</button><button id="a-dem">⬇️ إنزال للمدرّج</button><button id="a-kick" class="leave">🚪 طرد من المجلس</button><button id="a-x">إلغاء</button></div></div>
 <div id="bar">
 <button id="mic" class="on">🎙️ <span>المايك شغّال</span></button>
 <button id="hand">✋ <span>ارفع إيدك</span></button>
@@ -55,40 +66,54 @@ function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMe
 function load(src,cb,fail){var s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=fail;document.head.appendChild(s)}
 load(${JSON.stringify(LIVEKIT_CLIENT_SRC)},start,function(){load(${JSON.stringify(LIVEKIT_CLIENT_FALLBACK)},start,function(){fail('مقدرناش نحمّل مكتبة الصوت — اتأكد من النت')})});
 function fail(msg){document.getElementById('status').textContent=msg;post({t:'error',message:msg})}
-var room,hands={},muted=false,handUp=false;
+var room,hands={},muted=false,handUp=false,myRole=CFG.role,sheetId=null;
+var isStaff=function(){return myRole==='host'||myRole==='moderator'};
+var canTalk=function(){return myRole!=='listener'};
+var AC=null;
+function beep(seq){if(!CFG.sounds)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var t=AC.currentTime;seq.forEach(function(n,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=n;g.gain.setValueAtTime(0,t+i*.09);g.gain.linearRampToValueAtTime(.12,t+i*.09+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.2);o.connect(g);g.connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.22)})}catch(e){}}
+var SND={join:[440,587],leave:[587,440],on:[523,659],off:[440,370],hand:[659,784,988],up:[392,523,659,784],down:[659,523,392],err:[300,260]};
+function pm(p){try{return JSON.parse(p.metadata||'{}')}catch(e){return{}}}
+function roleOf(p){return p===room.localParticipant?myRole:(pm(p).role||'speaker')}
+function admin(action,id){post({t:'admin',action:action,target:id})}
 function start(){
   var L=window.LivekitClient;
   room=new L.Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  room.on(L.RoomEvent.ParticipantConnected,render).on(L.RoomEvent.ParticipantDisconnected,function(p){delete hands[p.identity];render()})
-   .on(L.RoomEvent.ActiveSpeakersChanged,render).on(L.RoomEvent.TrackMuted,render).on(L.RoomEvent.TrackUnmuted,render)
+  room.on(L.RoomEvent.ParticipantConnected,function(){beep(SND.join);render()}).on(L.RoomEvent.ParticipantDisconnected,function(p){delete hands[p.identity];beep(SND.leave);render()})
+   .on(L.RoomEvent.ParticipantMetadataChanged,render)
+   .on(L.RoomEvent.ParticipantPermissionsChanged,function(prev,p){if(p===room.localParticipant){var can=!!(p.permissions&&p.permissions.canPublish);myRole=can?(myRole==='listener'?'speaker':myRole):'listener';if(can){beep(SND.up);document.getElementById('status').textContent='اتنقلت للمسرح — تقدر تتكلم دلوقتي'}else{beep(SND.down);muted=true;setMic();document.getElementById('status').textContent='رجعت للمدرّج — سامع بس'}setTimeout(function(){document.getElementById('status').textContent=''},3000);render()}})
+   .on(L.RoomEvent.ActiveSpeakersChanged,render).on(L.RoomEvent.TrackMuted,function(pub,p){if(p===room.localParticipant){muted=true;setMic();beep(SND.off)}render()}).on(L.RoomEvent.TrackUnmuted,render)
    .on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';document.body.appendChild(el)}render()})
    .on(L.RoomEvent.TrackUnsubscribed,function(t){t.detach().forEach(function(e){e.remove()});render()})
    .on(L.RoomEvent.LocalTrackPublished,render)
-   .on(L.RoomEvent.DataReceived,function(buf,p){try{var m=JSON.parse(new TextDecoder().decode(buf));if(m.t==='hand'&&p){hands[p.identity]=!!m.up;render()}}catch(e){}})
+   .on(L.RoomEvent.DataReceived,function(buf,p){try{var m=JSON.parse(new TextDecoder().decode(buf));if(m.t==='hand'&&p){hands[p.identity]=!!m.up;if(m.up)beep(SND.hand);render()}}catch(e){}})
    .on(L.RoomEvent.Disconnected,function(){document.getElementById('status').textContent='انقطع الاتصال';post({t:'state',connected:false})});
   room.connect(CFG.url,CFG.token).then(function(){
     document.getElementById('status').textContent='';
     post({t:'state',connected:true,count:room.remoteParticipants.size+1});
-    return room.localParticipant.setMicrophoneEnabled(true).catch(function(e){muted=true;setMic();document.getElementById('status').textContent='المايك مش متاح — اسمح بالميكروفون من الإعدادات'});
+    return (canTalk()?room.localParticipant.setMicrophoneEnabled(true):Promise.resolve().then(function(){muted=true;setMic()})).catch(function(e){muted=true;setMic();document.getElementById('status').textContent='المايك مش متاح — اسمح بالميكروفون من الإعدادات'});
   }).then(function(){if(CFG.video)room.localParticipant.setCameraEnabled(true).catch(function(){});render()}).catch(function(e){fail('مقدرناش ندخل الغرفة: '+(e&&e.message||e))});
 }
-function setMic(){var b=document.getElementById('mic');b.className=muted?'off':'on';b.querySelector('span').textContent=muted?'المايك مقفول':'المايك شغّال';b.firstChild.textContent=muted?'🔇 ':'🎙️ '}
-document.getElementById('mic').onclick=function(){if(!room)return;muted=!muted;room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});setMic()};
-document.getElementById('hand').onclick=function(){if(!room)return;handUp=!handUp;hands[room.localParticipant.identity]=handUp;this.className=handUp?'on':'';this.querySelector('span').textContent=handUp?'نزّل إيدك':'ارفع إيدك';room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'hand',up:handUp})),{reliable:true});render()};
+function setMic(){var b=document.getElementById('mic');b.disabled=!canTalk();b.className=muted?'off':'on';b.querySelector('span').textContent=!canTalk()?'مستمع':muted?'المايك مقفول':'المايك شغّال';b.firstChild.textContent=muted?'🔇 ':'🎙️ '}
+document.getElementById('mic').onclick=function(){if(!room||!canTalk())return;muted=!muted;beep(muted?SND.off:SND.on);room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});setMic()};
+document.getElementById('hand').onclick=function(){if(!room)return;handUp=!handUp;if(handUp)beep(SND.hand);hands[room.localParticipant.identity]=handUp;this.className=handUp?'on':'';this.querySelector('span').textContent=handUp?'نزّل إيدك':'ارفع إيدك';room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'hand',up:handUp})),{reliable:true});render()};
 document.getElementById('leave').onclick=function(){try{room&&room.disconnect()}catch(e){}post({t:'leave'})};
+function closeSheet(){document.getElementById('sheet').style.display='none';sheetId=null}
+document.getElementById('a-x').onclick=closeSheet;
+['mute','pro','dem','kick'].forEach(function(k){document.getElementById('a-'+k).onclick=function(){var id=sheetId;closeSheet();if(id)admin({mute:'mute',pro:'promote',dem:'demote',kick:'kick'}[k],id)}});
+window.__wanas={admin:function(){}};
 function render(){
   if(!room)return;var g=document.getElementById('grid');var all=[room.localParticipant].concat(Array.from(room.remoteParticipants.values()));
   var sp={};room.activeSpeakers.forEach(function(p){sp[p.identity]=1});
   g.innerHTML='';
   all.forEach(function(p){
-    var d=document.createElement('div');d.className='p'+(sp[p.identity]?' sp':'');
+    var d=document.createElement('div');var rl=roleOf(p);var tapAdmin=isStaff()&&p!==room.localParticipant&&rl!=='host'&&!(myRole==='moderator'&&rl==='moderator');d.className='p'+(sp[p.identity]?' sp':'')+(tapAdmin?' adm':'');if(tapAdmin)d.onclick=function(){sheetId=p.identity;document.getElementById('sh').textContent=(p.name||p.identity);document.getElementById('a-pro').style.display=rl==='listener'?'':'none';document.getElementById('a-dem').style.display=rl==='listener'?'none':'';document.getElementById('sheet').style.display='flex'};
     var nm=(p.name||p.identity||'؟');var av=document.createElement('div');av.className='av';av.textContent=nm.trim().charAt(0)||'؟';d.appendChild(av);
-    var t=document.createElement('div');t.className='nm';t.textContent=(p===room.localParticipant?'أنت · ':'')+nm;d.appendChild(t);
-    if(!p.isMicrophoneEnabled){var m=document.createElement('div');m.className='mu';m.textContent='🔇';d.appendChild(m)}
+    var t=document.createElement('div');t.className='nm';t.textContent=(p===room.localParticipant?'أنت · ':'')+nm;d.appendChild(t);var rr=document.createElement('div');rr.className='role';rr.textContent={host:'المضيف',moderator:'مشرف',speaker:'متحدث',listener:'مستمع'}[rl]||'';d.appendChild(rr);
+    if(rl!=='listener'&&!p.isMicrophoneEnabled){var m=document.createElement('div');m.className='mu';m.textContent='🔇';d.appendChild(m)}
     if(hands[p.identity]){var h=document.createElement('div');h.className='hand';h.textContent='✋';d.appendChild(h)}
     g.appendChild(d);
   });
-  post({t:'state',connected:true,count:all.length});
+  setMic();post({t:'state',connected:true,count:all.length,role:myRole});
 }
 </script></body></html>`;
 }

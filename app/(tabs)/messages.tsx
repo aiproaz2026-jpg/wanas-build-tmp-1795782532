@@ -24,10 +24,11 @@ type Conversation = {
   last_at: string | null;
   unread: boolean;
 };
-type Section = "inbox" | "active" | "archive" | "locked" | "settings";
+type Section = "inbox" | "active" | "archive" | "locked" | "requests" | "settings";
 type BlockedUser = { id: string; username: string; display_name: string | null };
 
 const SECTION_TABS: { key: Exclude<Section, "inbox">; label: string; icon: React.ComponentProps<typeof Ionicons>["name"] }[] = [
+  { key: "requests", label: "طلبات الونسة", icon: "mail-unread-outline" },
   { key: "locked", label: "القفل", icon: "lock-closed-outline" },
   { key: "active", label: "النشطون", icon: "radio-outline" },
   { key: "archive", label: "الأرشيف", icon: "archive-outline" },
@@ -43,6 +44,8 @@ export default function MessagesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [held, setHeld] = useState<{ peer_id: string; status: string }[]>([]);
+  const [whoCan, setWhoCan] = useState<"everyone" | "friends" | "nobody">("everyone");
   const [userId, setUserId] = useState<string | null>(null);
   const [localState, setLocalState] = useState<MessageLocalState | null>(null);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
@@ -60,6 +63,9 @@ export default function MessagesScreen() {
       setUserId(uid);
       const state = await loadMessageState(uid);
       setLocalState(state);
+
+      const { data: heldRows } = await supabase.rpc("held_message_peers");
+      setHeld(((heldRows ?? []) as { peer_id: string; status: string }[]));
 
       const { data, error: dmError } = await supabase
         .from("direct_messages")
@@ -150,6 +156,9 @@ export default function MessagesScreen() {
     return conversations
       .filter((conversation) => {
         if (blocked.some((item) => item.id === conversation.peer_id)) return false;
+        const heldRow = held.find((h) => h.peer_id === conversation.peer_id);
+        if (section === "requests") return heldRow?.status === "pending";
+        if (heldRow) return false; // رسائل محجوزة: مش بتظهر في القوائم العادية
         if (section === "archive") return !!meta[conversation.peer_id]?.archived;
         if (section === "locked") return !!meta[conversation.peer_id]?.locked;
         if (section === "active") return onlineIds.includes(conversation.peer_id);
@@ -158,7 +167,15 @@ export default function MessagesScreen() {
       })
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
-  }, [blocked, conversations, localState?.conversations, onlineIds, search, section]);
+  }, [blocked, conversations, held, localState?.conversations, onlineIds, search, section]);
+  const requestCount = held.filter((h) => h.status === "pending").length;
+
+  async function answerRequest(peerId: string, accept: boolean) {
+    const { error: err } = await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: accept });
+    if (err) { setToast(err.message); return; }
+    setToast(accept ? "اتقبلت الونسة وانتقلت للمحادثات" : "اتحذف الطلب");
+    await load();
+  }
 
   async function saveConversation(peerId: string, patch: { pinned?: boolean; archived?: boolean; locked?: boolean; muted?: boolean }) {
     if (!userId) return;
@@ -289,6 +306,22 @@ export default function MessagesScreen() {
     }
   }
 
+  function renderRequest({ item }: { item: Conversation }) {
+    return (
+      <View style={{ backgroundColor: colors.surface2, borderRadius: 14, padding: 12, gap: 8 }}>
+        <Pressable onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.peer_id, name: item.display_name } })}>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700", textAlign: "right" }}>{item.display_name} <Text style={{ color: colors.muted, fontSize: 12 }}>@{item.username}</Text></Text>
+          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "right" }} numberOfLines={2}>{item.last_body ?? "طلب ونسة"}</Text>
+        </Pressable>
+        <View style={{ flexDirection: "row-reverse", gap: 8 }}>
+          <Pressable onPress={() => void answerRequest(item.peer_id, true)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#1a1a1a", fontWeight: "700" }}>قبول</Text></Pressable>
+          <Pressable onPress={() => void answerRequest(item.peer_id, false)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.text, fontWeight: "700" }}>رفض</Text></Pressable>
+          <Pressable onPress={() => void blockPerson(item)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.red, fontWeight: "700" }}>حظر</Text></Pressable>
+        </View>
+      </View>
+    );
+  }
+
   function renderConversation({ item }: { item: Conversation }) {
     const meta = localState?.conversations[item.peer_id] ?? {};
     return (
@@ -309,6 +342,18 @@ export default function MessagesScreen() {
     );
   }
 
+  useEffect(() => {
+    void supabase.rpc("get_message_settings").then(({ data }) => {
+      const w = (data as { who_can_message?: string } | null)?.who_can_message;
+      if (w === "friends" || w === "nobody" || w === "everyone") setWhoCan(w);
+    });
+  }, []);
+  async function saveWhoCan(v: "everyone" | "friends" | "nobody") {
+    const prev = whoCan;
+    setWhoCan(v);
+    const { error: err } = await supabase.rpc("set_message_settings", { p_who: v });
+    if (err) { setWhoCan(prev); Alert.alert("تعذّر الحفظ", err.message); }
+  }
   const global = localState?.global;
   const actionMeta = actionConversation ? localState?.conversations[actionConversation.peer_id] ?? {} : {};
   const menuActions = actionConversation ? [
@@ -330,7 +375,7 @@ export default function MessagesScreen() {
         {SECTION_TABS.map((tab) => (
           <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => setSection((current) => current === tab.key ? "inbox" : tab.key)}>
             <Ionicons name={tab.icon} size={17} color={section === tab.key ? colors.ink : colors.muted} />
-            <Text style={[styles.tabText, section === tab.key && styles.tabTextActive]}>{tab.label}</Text>
+            <Text style={[styles.tabText, section === tab.key && styles.tabTextActive]}>{tab.label}{tab.key === "requests" && requestCount > 0 ? ` (${requestCount})` : ""}</Text>
           </Pressable>
         ))}
       </View>
@@ -345,6 +390,17 @@ export default function MessagesScreen() {
               <GlobalSwitch label="إخفاء حالة النشاط" hint="لكل المحادثات على الجهاز ده" value={global?.hideActivity ?? false} onChange={(v) => void saveGlobal("hideActivity", v)} />
               <GlobalSwitch label="إخفاء الكتابة" hint="لكل المحادثات على الجهاز ده" value={global?.hideTyping ?? false} onChange={(v) => void saveGlobal("hideTyping", v)} />
               <GlobalSwitch label="إشعار القراءة" hint="لو اتقفل، الطرف الآخر هيشوف تم التسليم فقط" value={global?.readReceipts ?? true} onChange={(v) => void saveGlobal("readReceipts", v)} />
+              <View style={{ gap: 8, backgroundColor: colors.surface2, borderRadius: 14, padding: 12 }}>
+                <Text style={{ color: colors.text, fontSize: 14, fontWeight: "700", textAlign: "right" }}>مين يقدر يراسلني</Text>
+                <Text style={{ color: colors.muted, fontSize: 12, textAlign: "right" }}>بيتطبّق من السيرفر: اللي مش مسموح له مش هيقدر يبعتلك. اللي كلمته إنت أولًا يقدر يرد عليك.</Text>
+                <View style={{ flexDirection: "row-reverse", gap: 8 }}>
+                  {([["everyone", "الجميع"], ["friends", "الأصدقاء بس"], ["nobody", "محدش"]] as const).map(([k, l]) => (
+                    <Pressable key={k} onPress={() => void saveWhoCan(k)} style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: whoCan === k ? colors.gold : colors.surface3 }}>
+                      <Text style={{ color: whoCan === k ? "#1a1a1a" : colors.text, fontSize: 13, fontWeight: "700" }}>{l}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
               <Text style={styles.sectionTitle}>عام</Text>
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
@@ -368,7 +424,7 @@ export default function MessagesScreen() {
         />
       ) : (
         <>
-          {(section === "inbox" || section === "active" || section === "archive" || section === "locked") && (
+          {(section === "inbox" || section === "active" || section === "archive" || section === "locked" || section === "requests") && (
             <TextInput style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
           )}
           {loading ? <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} /> : error ? <Text style={styles.error}>{error}</Text> : (
@@ -385,7 +441,7 @@ export default function MessagesScreen() {
                   {section === "locked" && <Text style={styles.emptySub}>المحادثات المقفولة بتتفتح ببصمة أو رمز قفل الجهاز.</Text>}
                 </View>
               )}
-              renderItem={renderConversation}
+              renderItem={section === "requests" ? renderRequest : renderConversation}
             />
           )}
         </>

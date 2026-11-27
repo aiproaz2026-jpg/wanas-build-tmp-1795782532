@@ -1,0 +1,69 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// تفريغ الرسائل الصوتية لنص (Gemini، طبقة مجانية) + كاش دائم عشان نفس الفويس ما يتفرّغش مرتين.
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info" };
+const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+const MIME: Record<string, string> = { m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", webm: "audio/webm", "3gp": "audio/3gpp" };
+
+function b64(buf: Uint8Array) {
+  let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const auth = req.headers.get("Authorization") ?? "";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const { data: u } = await sb.auth.getUser();
+  if (!u?.user) return J({ ok: false, error: "سجّل دخولك الأول" }, 401);
+  const { path, bucket } = await req.json().catch(() => ({}));
+  if (typeof path !== "string" || !path || path.includes("..")) return J({ ok: false, error: "طلب غير صحيح" }, 400);
+  let bk = "chat-media";
+  let objPath = path;
+  if (path.startsWith("dm-media/")) { bk = "dm-media"; objPath = path.slice("dm-media/".length); } else if (bucket === "dm-media") bk = "dm-media";
+  if (bk === "dm-media") objPath = objPath;
+  const objPath0 = path.startsWith("dm-media/") ? path.slice(9) : path;
+  // لازم الفويس يكون بتاعك أو في محادثة/قصة/منشور تقدر تشوفه (RLS بيحدد).
+  let allowed = objPath0.split("/")[0] === u.user.id;
+  for (const [t, col] of [["direct_messages", "media_url"], ["group_messages", "media_url"], ["stories", "media_url"], ["posts", "media_url"]] as const) {
+    if (allowed) break;
+    const { data: row } = await sb.from(t).select("id").eq(col, path).limit(1);
+    if (row && row.length) allowed = true;
+  }
+  if (!allowed) return J({ ok: false, error: "مش من حقك تفرّغ الفويس ده" }, 403);
+  // التحميل بصلاحيات المستخدم نفسه: لو مش من حقه يسمع الفويس، التفريغ مش هيشتغل.
+  const dl = await sb.storage.from(bk).download(objPath);
+  if (dl.error || !dl.data) return J({ ok: false, error: "مقدرناش نوصل للفويس ده" }, 403);
+  const bytes = new Uint8Array(await dl.data.arrayBuffer());
+  if (bytes.length > 12 * 1024 * 1024) return J({ ok: false, error: "الفويس كبير على التفريغ" }, 413);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map((x) => x.toString(16).padStart(2, "0")).join("");
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const ck = `transcribe:${hash}`;
+  const { data: cached } = await admin.from("ai_cache").select("value").eq("key", ck).maybeSingle();
+  if (cached?.value) return J({ ok: true, text: cached.value, cached: true });
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return J({ ok: false, error: "التفريغ مش متاح دلوقتي" }, 503);
+  const ext = (path.split(".").pop() ?? "m4a").toLowerCase();
+  const mime = (dl.data.type && dl.data.type.startsWith("audio/") ? dl.data.type : MIME[ext]) ?? "audio/mp4";
+  const prompt = "Transcribe this voice message exactly as spoken, in the language spoken (Egyptian Arabic stays Egyptian Arabic, written in Arabic script). Return ONLY the transcript text, no commentary. If there is no speech, return an empty string.";
+  const errs: string[] = [];
+  for (const m of MODELS) {
+    let r: Response;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64(bytes) } }] }], generationConfig: { temperature: 0, maxOutputTokens: 2000, thinkingConfig: { thinkingBudget: 0 } } }),
+        signal: AbortSignal.timeout(25000),
+      });
+    } catch (e) { errs.push(m + ":" + String(e).slice(0, 60)); continue; }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { errs.push(m + ":" + r.status + " " + (d?.error?.message ?? "").slice(0, 80)); continue; }
+    const out = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+    await admin.from("ai_cache").upsert({ key: ck, kind: "transcribe", value: out || "(بدون كلام)" });
+    return J({ ok: true, text: out || "(بدون كلام)" });
+  }
+  return J({ ok: false, error: "التفريغ فشل دلوقتي — جرّب بعد شوية", detail: errs }, 502);
+});

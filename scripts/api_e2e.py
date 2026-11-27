@@ -15,19 +15,18 @@ def req(method,url,body=None,headers=None,raw=None):
         try: return e.code,json.loads(t)
         except: return e.code,t
 def sql(q): return req("POST","https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/database/query",{"query":q},{"Authorization":"Bearer "+PAT})[1]
+_SK=[None]
 def _service_key():
-    ks=req("GET","https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/api-keys?reveal=true",None,{"Authorization":"Bearer "+PAT})[1]
-    return next(k["api_key"] for k in ks if k.get("name")=="service_role")
+    if _SK[0] is None:
+        s,r=req("GET","https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/api-keys?reveal=true",None,{"Authorization":"Bearer "+PAT})
+        _SK[0]=next(k["api_key"] for k in r if k.get("name")=="service_role" or k.get("id")=="service_role")
+    return _SK[0]
 def newuser(tag):
+    # admin create (email already confirmed) so test runs don't hit the signup email rate limit
     e=f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
-    uname=f"{tag}{random.randint(100,999)}"
-    s,r=req("POST",B+"/auth/v1/signup",{"email":e,"password":"Wanas!Qa2026","data":{"username":uname}},{"apikey":ANON})
-    if s==429 or "id" not in (r or {}) and "user" not in (r or {}):
-        # حد إرسال الإيميلات: ننشئ المستخدم من الـadmin API (من غير إيميل تأكيد)
-        sk=_service_key()
-        s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":"Wanas!Qa2026","email_confirm":True,"user_metadata":{"username":uname}},{"apikey":sk,"authorization":"Bearer "+sk})
-    uid=r["id"] if "id" in r else r["user"]["id"]
-    sql(f"update auth.users set email_confirmed_at=now() where id='{uid}'")
+    k=_service_key()
+    s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":"Wanas!Qa2026","email_confirm":True,"user_metadata":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":k,"authorization":"Bearer "+k})
+    uid=r["id"]
     s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":"Wanas!Qa2026"},{"apikey":ANON})
     return uid,r["access_token"]
 class U:
@@ -46,7 +45,7 @@ chk("profile update",A.patch("profiles",f"id=eq.{a_id}",{"bio":"hi","display_nam
 now=datetime.datetime.utcnow()
 for n,m,d in [("image upload","image/jpeg",b"\xff\xd8"+os.urandom(30000)),("video upload","video/mp4",os.urandom(4_000_000)),("audio upload","audio/mp4",os.urandom(30000)),("pdf upload","application/pdf",b"%PDF-1.4\n"+os.urandom(2000))]:
     chk(n,A.upload("f."+m.split('/')[1],m,d))
-p=chk("post text",A.post("posts",{"author_id":a_id,"body":"hello world"}))[0]["id"]
+p=chk("post text",A.post("posts",{"author_id":a_id,"body":"hello world","audience":"public"}))[0]["id"]
 chk("post with audio",A.post("posts",{"author_id":a_id,"body":"x","media_type":"audio","media_url":f"{a_id}/x.m4a","music":{"title":"t"}}))
 chk("post with pdf",A.post("posts",{"author_id":a_id,"body":"x","media_type":"file","media_url":f"{a_id}/x.pdf"}))
 chk("story image",A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":(now+datetime.timedelta(hours=24)).isoformat()+"Z"}))
@@ -134,6 +133,16 @@ chk("turn off on_this_day",A.rpc("set_on_this_day",{"p_enabled":False}),lambda s
 chk("on_this_day empty when off",A.rpc("on_this_day",{"p_limit":20}),lambda s,b:s==200 and len(b)==0)
 chk("weekly recap",A.rpc("weekly_recap",{}),lambda s,b:s==200 and b["enabled"] and b["posts"]>=1)
 chk("weekly recap off",(A.rpc("set_weekly_recap",{"p_enabled":False}),A.rpc("weekly_recap",{}))[1],lambda s,b:s==200 and b["enabled"] is False)
+# stream B: council role escalation guard
+_r=A.post("majlis_rooms",{"host_id":a_id,"title":"e2e-roles","status":"live","is_live":True})[1][0]["id"]
+A.post("majlis_members",{"room_id":_r,"user_id":a_id,"role":"host"})
+Bu.post("majlis_members",{"room_id":_r,"user_id":b_id,"role":"speaker"})
+chk("member insert cannot self-assign speaker",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b and b[0]["role"]=="listener")
+Bu.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"host"})
+chk("member cannot self-promote to host",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b[0]["role"]=="listener")
+chk("host promotes member to speaker",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"speaker"}),lambda s,b:s==200 and len(b)==1)
+chk("host kicks member (left_at)",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"left_at":now.isoformat()+"Z"}),lambda s,b:s==200 and len(b)==1)
+sql(f"delete from public.majlis_rooms where id='{_r}'")
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)
 

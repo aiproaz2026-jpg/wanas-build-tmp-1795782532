@@ -29,7 +29,7 @@ import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
 import { Avatar } from "@/components/wanas-ui";
 import { AttachmentBag, type BagPayload } from "@/components/attachment-bag";
-import { uploadMedia } from "@/lib/media";
+import { uploadDmMedia, parseMediaRef } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -43,6 +43,8 @@ import { VoiceNote } from "@/components/voice-note";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
+import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
+import { reportCrash } from "@/lib/crash-report";
 type DM = {
   id: string;
   sender_id: string;
@@ -69,6 +71,8 @@ function wallClockMs() {
 
 const REACTION_MAP = Object.fromEntries(reactions.map((r) => [r.type, r]));
 
+let mentionSeq = 0;
+
 export default function ChatScreen() {
   const { colorScheme } = useThemeContext();
   const { id: peerId, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -84,6 +88,18 @@ export default function ChatScreen() {
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [transcripts, setTranscripts] = useState<Record<string, string>>({});
+  async function transcribeMessage(id: string, path: string) {
+    setTranscripts((c) => ({ ...c, [id]: "..." }));
+    const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
+    const text = (data as { text?: string } | null)?.text;
+    if (error || !text) {
+      setTranscripts((c) => { const n = { ...c }; delete n[id]; return n; });
+      setToast("التفريغ مش متاح دلوقتي، جرّب بعدين");
+      return;
+    }
+    setTranscripts((c) => ({ ...c, [id]: text }));
+  }
   const [bagOpen, setBagOpen] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const [mentionList, setMentionList] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
@@ -103,6 +119,7 @@ export default function ChatScreen() {
   const [forwardSearch, setForwardSearch] = useState("");
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [reqState, setReqState] = useState<"none" | "waiting" | "incoming">("none");
   const [recording, setRecording] = useState(false);
   const [cancelRecording, setCancelRecording] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -184,14 +201,17 @@ export default function ChatScreen() {
     setLoading(false);
 
     // إيصالات القراءة اختيارية حسب إعداد المستخدم.
-    const unread = localState?.global.readReceipts === false
-      ? []
-      : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
+    const chatMeta = localState?.conversations[peerId ?? ""];
+    const { data: heldRows } = await supabase.rpc("held_message_peers");
+    const isHeld = ((heldRows ?? []) as { peer_id: string }[]).some((h) => h.peer_id === peerId);
+    const noReceipts = localState?.global.readReceipts === false || chatMeta?.readReceipts === false || chatMeta?.restricted || isHeld;
+    const unread = noReceipts ? [] : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
     if (unread.length) {
-      await supabase
+      const { error: readErr } = await supabase
         .from("direct_messages")
         .update({ read_at: new Date().toISOString(), delivered_at: new Date().toISOString() })
         .in("id", unread.map((m) => m.id));
+      if (readErr) void reportCrash({ phase: "launch", message: `read receipt: ${readErr.message}` });
     }
   }, [accessChecked, localState, me, peerId]);
 
@@ -363,7 +383,7 @@ export default function ChatScreen() {
       }
       if (!me) return;
       setSending(true);
-      const mediaUrl = await uploadMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
+      const mediaUrl = await uploadDmMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
       const { error } = await supabase.from("direct_messages").insert({
         sender_id: me,
         recipient_id: peerId,
@@ -420,7 +440,7 @@ export default function ChatScreen() {
     setSending(false);
     if (error) {
       setDraft(body);
-      setToast(`الرسالة ما اتبعتتش: ${error.message}`);
+      setToast(friendlyDmError(error.message));
     } else {
       playUiSound("send");
       setReplyTo(null);
@@ -440,7 +460,7 @@ export default function ChatScreen() {
       reply_to: replyTo?.id ?? null,
     });
     setSending(false);
-    if (error) setToast(`الـGIF مش اتبعت: ${error.message}`);
+    if (error) setToast(friendlyDmError(error.message, "الـGIF مش اتبعت"));
     else {
       setReplyTo(null);
       void load();
@@ -459,6 +479,21 @@ export default function ChatScreen() {
       });
     }
   }
+  async function loadReqState() {
+    if (!peerId || !me) return;
+    const { data: heldRows } = await supabase.rpc("held_message_peers");
+    if (((heldRows ?? []) as { peer_id: string; status: string }[]).some((h) => h.peer_id === peerId && h.status === "pending")) { setReqState("incoming"); return; }
+    const { data: st } = await supabase.rpc("message_request_status", { p_peer: peerId });
+    setReqState(st === "pending" ? "waiting" : "none");
+  }
+  async function answerReq(accept: boolean) {
+    const { error: err } = await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: accept });
+    if (err) { setToast(err.message); return; }
+    setReqState("none");
+    if (!accept) router.back();
+  }
+  useEffect(() => { void loadReqState(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peerId, me, messages.length]);
   async function togglePin(m: DM) {
     const { error } = await supabase
       .from("direct_messages")
@@ -509,9 +544,9 @@ export default function ChatScreen() {
       return;
     }
     if (m.media_url && !/^https?:\/\//i.test(m.media_url)) {
-      const path = m.media_url.startsWith("chat-media/") ? m.media_url.slice("chat-media/".length) : m.media_url;
-      if (path.startsWith(`${me}/`)) {
-        const { error: storageError } = await supabase.storage.from("chat-media").remove([path]);
+      const ref = parseMediaRef(m.media_url);
+      if (ref.path.startsWith(`${me}/`)) {
+        const { error: storageError } = await supabase.storage.from(ref.bucket).remove([ref.path]);
         if (storageError) setToast("اتحذفت الرسالة للجميع، لكن الملف نفسه محتاج تنظيف من التخزين");
       }
     }
@@ -551,7 +586,8 @@ export default function ChatScreen() {
   async function copyMessage(m: DM) {
     await Clipboard.setStringAsync(m.body ?? "");
     setSelectedMessage(null);
-    setToast("اتنسخت الرسالة");
+    setToast("اتنسخ النص ✓");
+    playUiSound("done");
   }
 
   function showMoreActions(m: DM) {
@@ -583,7 +619,7 @@ export default function ChatScreen() {
       let mediaUrl: string | null = null;
 
       if (payload.media) {
-        mediaUrl = await uploadMedia(me, payload.media);
+        mediaUrl = await uploadDmMedia(me, payload.media);
         const mime = payload.media.mime.toLowerCase();
         mediaType = mime.startsWith("image") ? mime : mime.startsWith("video") ? "video" : mime.startsWith("audio") ? "audio" : payload.kind;
         if (!body) body = payload.media.mime.startsWith("image") ? "صورة" : "مرفق";
@@ -651,8 +687,8 @@ export default function ChatScreen() {
           if (active) setMediaUrls((prev) => ({ ...prev, [m.id]: m.media_url! }));
           continue;
         }
-        const path = m.media_url.startsWith("chat-media/") ? m.media_url.slice("chat-media/".length) : m.media_url;
-        const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(path, 1800);
+        const ref = parseMediaRef(m.media_url);
+        const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, 1800);
         if (error) {
           setToast(`تعذّر فتح المرفق: ${error.message}`);
           continue;
@@ -730,7 +766,7 @@ export default function ChatScreen() {
         </Pressable>
         <Pressable
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
-          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); setSelectedMessage(m); }}
+          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص ✓"); playUiSound("tap"); } setSelectedMessage(m); }}
           delayLongPress={350}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark]}
         >
@@ -767,6 +803,11 @@ export default function ChatScreen() {
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
                 void supabase.from("direct_messages").update({ played_at: at }).eq("id", m.id).then(() => undefined, () => undefined);
               }} />}
+              {m.media_type === "audio" && !!m.media_url && (transcripts[m.id] ? (
+                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بفرّغ الصوت…" : transcripts[m.id]}</Text>
+              ) : (
+                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
+              ))}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>
                   <Ionicons name="document-text-outline" size={22} color={colors.goldText} />
@@ -781,7 +822,7 @@ export default function ChatScreen() {
                   <Text style={styles.body}>📍 افتح الموقع المرسل</Text>
                 </Pressable>
               )}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
               {!!translated[m.id] && <Text style={styles.translated}>🌐 {translated[m.id]}</Text>}
               {!!m.body && m.body.trim().length > 1 && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
@@ -853,6 +894,20 @@ export default function ChatScreen() {
       </View>
 
       {/* Pinned message strip */}
+      {reqState === "waiting" && (
+        <View style={{ backgroundColor: colors.surface2, padding: 10 }}>
+          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>⏳ في انتظار القبول — رسائلك هتظهر عنده في «طلبات الونسة» لحد ما يقبل.</Text>
+        </View>
+      )}
+      {reqState === "incoming" && (
+        <View style={{ backgroundColor: colors.surface2, padding: 10, gap: 8 }}>
+          <Text style={{ color: colors.text, fontSize: 13, textAlign: "center" }}>الشخص ده مش في أصدقائك. تقبل الونسة معاه؟</Text>
+          <View style={{ flexDirection: "row-reverse", gap: 8 }}>
+            <Pressable style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(true)}><Text style={{ color: "#1a1a1a", fontWeight: "700" }}>قبول</Text></Pressable>
+            <Pressable style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(false)}><Text style={{ color: colors.text, fontWeight: "700" }}>رفض</Text></Pressable>
+          </View>
+        </View>
+      )}
       {pinned.length > 0 && (
         <View style={styles.pinnedStrip}>
           <Text style={styles.pinnedText}>📌 {pinned[0].body}</Text>
@@ -942,8 +997,10 @@ export default function ChatScreen() {
               setMentionList([]);
               return;
             }
+            const seq = ++mentionSeq;
             setTimeout(async () => {
-              const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.${m[1]}%,display_name.ilike.${m[1]}%`).limit(5);
+              const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.${escapeLike(m[1])}%,display_name.ilike.${escapeLike(m[1])}%`).limit(5);
+              if (seq !== mentionSeq) return;
               setMentionList((data ?? []) as { id: string; username: string; display_name: string | null }[]);
             }, 250);
           }}
@@ -1018,7 +1075,7 @@ export default function ChatScreen() {
             <View style={styles.actionRow}>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>
           </Pressable>

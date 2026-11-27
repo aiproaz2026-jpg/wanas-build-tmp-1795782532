@@ -128,16 +128,29 @@ export async function compressImage(m: PickedMedia): Promise<PickedMedia> {
  * Uploads to the private chat-media bucket inside the user's own folder and
  * returns the storage path (never a public URL — the bucket is private).
  */
-export async function uploadMedia(userId: string, media: PickedMedia): Promise<string> {
+export async function uploadMedia(userId: string, media: PickedMedia, bucket?: string): Promise<string> {
   // مسار واحد موثوق للرفع (نفس المنشورات): بيستخدم رابط Supabase الصحيح وبيدعم الصور والفيديو والصوت على الموبايل.
   const { uploadWithProgress } = await import("@/lib/upload");
   const prepared = await compressImage(media);
-  return uploadWithProgress(userId, prepared);
+  return uploadWithProgress(userId, prepared, undefined, bucket);
+}
+
+/** DM/ونسة media: private bucket; the stored reference is "dm-media/<path>". */
+export async function uploadDmMedia(userId: string, media: PickedMedia): Promise<string> {
+  return `dm-media/${await uploadMedia(userId, media, "dm-media")}`;
+}
+
+/** Splits a stored media reference into bucket + path (legacy refs live in chat-media). */
+export function parseMediaRef(raw: string): { bucket: string; path: string } {
+  if (raw.startsWith("dm-media/")) return { bucket: "dm-media", path: raw.slice("dm-media/".length) };
+  if (raw.startsWith("chat-media/")) return { bucket: "chat-media", path: raw.slice("chat-media/".length) };
+  return { bucket: "chat-media", path: raw };
 }
 
 /** Creates a short-lived signed URL to display/download a private object. */
 export async function signedMediaUrl(path: string, seconds = 3600): Promise<string | null> {
-  const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(path, seconds);
+  const ref = parseMediaRef(path);
+  const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, seconds);
   if (error) return null;
   return data.signedUrl;
 }

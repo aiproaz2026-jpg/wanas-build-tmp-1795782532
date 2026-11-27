@@ -1,4 +1,4 @@
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -133,6 +133,15 @@ export function isUiSoundQuiet() {
   return quiet;
 }
 
+let modeAt = 0;
+/** UI sounds respect the device silent switch (iOS): video players may flip the mode, so reset it. */
+export function silentModeAudio() {
+  const now = Date.now();
+  if (now - modeAt < 4000) return;
+  modeAt = now;
+  void setAudioModeAsync({ playsInSilentMode: false, shouldPlayInBackground: false }).catch(() => undefined);
+}
+
 function player(name: UiSoundName) {
   let p = players.get(name);
   if (!p) {
@@ -157,6 +166,7 @@ export function playUiSound(name: UiSoundName, options?: { force?: boolean; volu
   lastAt.set(name, now);
   lastAnyAt = now;
 
+  silentModeAudio();
   try {
     const p = player(name);
     p.volume = options?.volume ?? VOLUME[name];
