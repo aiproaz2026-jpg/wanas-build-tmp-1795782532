@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Alternativ {0}",
 "الحسابات المحظورة ({0})": "Blockerade konton ({0})",
 "المكتمين ({0})": "Tystade konton ({0})",
-"بلاغاتي ({0})": "Mina rapporter ({0})"
+"بلاغاتي ({0})": "Mina rapporter ({0})",
+"اتنسخ": "Kopierat",
+"اخفيه من ملفي (يفضل في الموجز)": "Dölj från min profil (finns kvar i flödet)",
+"بنرفع {0} ملفات": "Laddar upp {0} filer",
+"بنرفع الملف": "Laddar upp filen",
+"عنوان المنشور (غيّر صورة الغلاف)": "Inläggets titel (byter omslagsbild)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Inläggets titel (byter profilbild)",
+"نص المنشور اتنسخ.": "Inläggstexten är kopierad."
 }

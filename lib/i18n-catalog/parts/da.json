@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Valgmulighed {0}",
 "الحسابات المحظورة ({0})": "Blokerede konti ({0})",
 "المكتمين ({0})": "Dæmpede konti ({0})",
-"بلاغاتي ({0})": "Mine anmeldelser ({0})"
+"بلاغاتي ({0})": "Mine anmeldelser ({0})",
+"اتنسخ": "Kopieret",
+"اخفيه من ملفي (يفضل في الموجز)": "Skjul fra min profil (bliver i feedet)",
+"بنرفع {0} ملفات": "Uploader {0} filer",
+"بنرفع الملف": "Uploader filen",
+"عنوان المنشور (غيّر صورة الغلاف)": "Opslagets titel (skifter coverbillede)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Opslagets titel (skifter profilbillede)",
+"نص المنشور اتنسخ.": "Opslagets tekst er kopieret."
 }

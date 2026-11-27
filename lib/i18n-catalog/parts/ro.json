@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Opțiunea {0}",
 "الحسابات المحظورة ({0})": "Conturi blocate ({0})",
 "المكتمين ({0})": "Conturi dezactivate sonor ({0})",
-"بلاغاتي ({0})": "Raportările mele ({0})"
+"بلاغاتي ({0})": "Raportările mele ({0})",
+"اتنسخ": "Copiat",
+"اخفيه من ملفي (يفضل في الموجز)": "Ascunde din profilul meu (rămâne în flux)",
+"بنرفع {0} ملفات": "Se încarcă {0} fișiere",
+"بنرفع الملف": "Se încarcă fișierul",
+"عنوان المنشور (غيّر صورة الغلاف)": "Titlul postării (schimbare poză de copertă)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Titlul postării (schimbare poză de profil)",
+"نص المنشور اتنسخ.": "Textul postării a fost copiat."
 }

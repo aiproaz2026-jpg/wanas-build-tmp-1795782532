@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Opcija {0}",
 "الحسابات المحظورة ({0})": "Blokirani nalozi ({0})",
 "المكتمين ({0})": "Utišani nalozi ({0})",
-"بلاغاتي ({0})": "Moje prijave ({0})"
+"بلاغاتي ({0})": "Moje prijave ({0})",
+"اتنسخ": "Kopirano",
+"اخفيه من ملفي (يفضل في الموجز)": "Sakrij sa mog profila (ostaje u feedu)",
+"بنرفع {0} ملفات": "Otpremanje {0} datoteka",
+"بنرفع الملف": "Otpremanje datoteke",
+"عنوان المنشور (غيّر صورة الغلاف)": "Naslov objave (promena naslovne fotografije)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Naslov objave (promena profilne fotografije)",
+"نص المنشور اتنسخ.": "Tekst objave je kopiran."
 }

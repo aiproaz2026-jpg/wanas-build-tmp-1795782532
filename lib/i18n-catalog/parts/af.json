@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Opsie {0}",
 "الحسابات المحظورة ({0})": "Geblokkeerde rekeninge ({0})",
 "المكتمين ({0})": "Gedempte rekeninge ({0})",
-"بلاغاتي ({0})": "My verslae ({0})"
+"بلاغاتي ({0})": "My verslae ({0})",
+"اتنسخ": "Gekopieer",
+"اخفيه من ملفي (يفضل في الموجز)": "Versteek van my profiel (bly in die stroom)",
+"بنرفع {0} ملفات": "Laai {0} lêers op",
+"بنرفع الملف": "Laai die lêer op",
+"عنوان المنشور (غيّر صورة الغلاف)": "Plasingtitel (verander voorbladfoto)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Plasingtitel (verander profielfoto)",
+"نص المنشور اتنسخ.": "Plasingteks is gekopieer."
 }

@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Zaɓi {0}",
 "الحسابات المحظورة ({0})": "Asusun da aka toshe ({0})",
 "المكتمين ({0})": "Asusun da aka yi shiru ({0})",
-"بلاغاتي ({0})": "Rahotannina ({0})"
+"بلاغاتي ({0})": "Rahotannina ({0})",
+"اتنسخ": "An kwafa",
+"اخفيه من ملفي (يفضل في الموجز)": "Ɓoye daga bayanina (zai ci gaba da kasancewa a cikin feed)",
+"بنرفع {0} ملفات": "Ana loda fayiloli {0}",
+"بنرفع الملف": "Ana loda fayil ɗin",
+"عنوان المنشور (غيّر صورة الغلاف)": "Taken rubutu (canza hoton bango)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Taken rubutu (canza hoton bayani)",
+"نص المنشور اتنسخ.": "An kwafi rubutun."
 }

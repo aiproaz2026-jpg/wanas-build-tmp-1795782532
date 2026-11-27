@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Opción {0}",
 "الحسابات المحظورة ({0})": "Cuentas bloqueadas ({0})",
 "المكتمين ({0})": "Cuentas silenciadas ({0})",
-"بلاغاتي ({0})": "Mis denuncias ({0})"
+"بلاغاتي ({0})": "Mis denuncias ({0})",
+"اتنسخ": "Copiado",
+"اخفيه من ملفي (يفضل في الموجز)": "Ocultar de mi perfil (se queda en el feed)",
+"بنرفع {0} ملفات": "Subiendo {0} archivos",
+"بنرفع الملف": "Subiendo el archivo",
+"عنوان المنشور (غيّر صورة الغلاف)": "Título de la publicación (cambio de foto de portada)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Título de la publicación (cambio de foto de perfil)",
+"نص المنشور اتنسخ.": "Texto de la publicación copiado."
 }

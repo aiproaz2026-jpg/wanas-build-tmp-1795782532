@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Pilihan {0}",
 "الحسابات المحظورة ({0})": "Akun diblokir ({0})",
 "المكتمين ({0})": "Akun dibisukan ({0})",
-"بلاغاتي ({0})": "Laporan saya ({0})"
+"بلاغاتي ({0})": "Laporan saya ({0})",
+"اتنسخ": "Disalin",
+"اخفيه من ملفي (يفضل في الموجز)": "Sembunyikan dari profilku (tetap ada di beranda)",
+"بنرفع {0} ملفات": "Mengunggah {0} berkas",
+"بنرفع الملف": "Mengunggah berkas",
+"عنوان المنشور (غيّر صورة الغلاف)": "Judul postingan (mengganti foto sampul)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Judul postingan (mengganti foto profil)",
+"نص المنشور اتنسخ.": "Teks postingan disalin."
 }

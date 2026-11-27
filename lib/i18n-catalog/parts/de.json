@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Option {0}",
 "الحسابات المحظورة ({0})": "Blockierte Konten ({0})",
 "المكتمين ({0})": "Stummgeschaltete Konten ({0})",
-"بلاغاتي ({0})": "Meine Meldungen ({0})"
+"بلاغاتي ({0})": "Meine Meldungen ({0})",
+"اتنسخ": "Kopiert",
+"اخفيه من ملفي (يفضل في الموجز)": "Aus meinem Profil ausblenden (bleibt im Feed)",
+"بنرفع {0} ملفات": "{0} Dateien werden hochgeladen",
+"بنرفع الملف": "Datei wird hochgeladen",
+"عنوان المنشور (غيّر صورة الغلاف)": "Beitragstitel (Titelbild ändern)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Beitragstitel (Profilbild ändern)",
+"نص المنشور اتنسخ.": "Beitragstext kopiert."
 }

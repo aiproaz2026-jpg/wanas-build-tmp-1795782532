@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Seçim {0}",
 "الحسابات المحظورة ({0})": "Bloklanmış hesablar ({0})",
 "المكتمين ({0})": "Səssizə alınmış hesablar ({0})",
-"بلاغاتي ({0})": "Şikayətlərim ({0})"
+"بلاغاتي ({0})": "Şikayətlərim ({0})",
+"اتنسخ": "Kopyalandı",
+"اخفيه من ملفي (يفضل في الموجز)": "Profilimdən gizlət (lentdə qalır)",
+"بنرفع {0} ملفات": "{0} fayl yüklənir",
+"بنرفع الملف": "Fayl yüklənir",
+"عنوان المنشور (غيّر صورة الغلاف)": "Paylaşımın başlığı (üz qabığı şəklini dəyişir)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Paylaşımın başlığı (profil şəklini dəyişir)",
+"نص المنشور اتنسخ.": "Paylaşımın mətni kopyalandı."
 }

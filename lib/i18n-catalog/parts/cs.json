@@ -3339,5 +3339,12 @@
 "الاختيار {0}": "Možnost {0}",
 "الحسابات المحظورة ({0})": "Blokované účty ({0})",
 "المكتمين ({0})": "Ztlumené účty ({0})",
-"بلاغاتي ({0})": "Moje hlášení ({0})"
+"بلاغاتي ({0})": "Moje hlášení ({0})",
+"اتنسخ": "Zkopírováno",
+"اخفيه من ملفي (يفضل في الموجز)": "Skrýt z mého profilu (zůstane ve zdroji)",
+"بنرفع {0} ملفات": "Nahrávání {0} souborů",
+"بنرفع الملف": "Nahrávání souboru",
+"عنوان المنشور (غيّر صورة الغلاف)": "Název příspěvku (změna úvodní fotky)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Název příspěvku (změna profilové fotky)",
+"نص المنشور اتنسخ.": "Text příspěvku byl zkopírován."
 }
