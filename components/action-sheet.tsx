@@ -1,0 +1,178 @@
+import React, { useEffect, useRef } from "react";
+import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable } from "@/components/sound-pressable";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
+
+/**
+ * شيت الإجراءات الموحّد — زي فيسبوك/إنستجرام:
+ * قسم بعنوان صغير + صفوف بأيقونة وشرح اختياري، مجموعات منفصلة بخط رفيع،
+ * ارتفاع محدد بتمرير، RTL، وبيتبع الثيم (فاتح/غامق) مع إنستس أسفل الشاشة.
+ */
+export type SheetIcon = keyof typeof Ionicons.glyphMap;
+
+export type SheetItem = {
+  key: string;
+  label: string;
+  icon?: SheetIcon;
+  hint?: string;
+  danger?: boolean;
+  /** علامة صغيرة على اليمين: «مفعّل» / «مقفول» … */
+  badge?: string | null;
+  busy?: boolean;
+  /** عنصر بديل على الطرف (زي Switch) — لو موجود بيحل مكان السهم */
+  trailing?: React.ReactNode;
+  onPress: () => void;
+};
+
+export type SheetSection = {
+  key: string;
+  title?: string;
+  items: SheetItem[];
+};
+
+export function ActionSheet({
+  visible,
+  onClose,
+  title,
+  subtitle,
+  sections,
+  extra,
+  footer,
+  maxHeight = "78%",
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string | null;
+  sections: SheetSection[];
+  /** محتوى مخصص بين العنوان والأقسام (شرائح سرعة/جودة …) */
+  extra?: React.ReactNode;
+  footer?: React.ReactNode;
+  maxHeight?: `${number}%` | number;
+}) {
+  const insets = useSafeAreaInsets();
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? 190 : 140,
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [visible, anim]);
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [28, 0] });
+  const shown = sections.filter((s) => s.items.length > 0);
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="إغلاق القائمة">
+        <Animated.View style={{ transform: [{ translateY }], opacity: anim, width: "100%" }}>
+          <Pressable style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10) }]} onPress={() => undefined}>
+            <View style={styles.grab} />
+            <View style={styles.head}>
+              <Text style={styles.title} numberOfLines={1}>{title}</Text>
+              <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn} accessibilityLabel="إغلاق">
+                <Ionicons name="close" size={19} color={colors.text} />
+              </Pressable>
+            </View>
+            {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+            {!!extra && <View style={{ marginBottom: 6 }}>{extra}</View>}
+            <ScrollView
+              style={{ maxHeight: typeof maxHeight === "string" ? undefined : maxHeight }}
+              contentContainerStyle={styles.scroll}
+              showsVerticalScrollIndicator={false}
+            >
+              {shown.map((section, si) => (
+                <View key={section.key} style={[styles.section, si > 0 && styles.sectionGap]}>
+                  {!!section.title && <Text style={styles.sectionTitle}>{section.title}</Text>}
+                  {section.items.map((item, ii) => (
+                    <View key={item.key}>
+                      {ii > 0 && <View style={styles.sep} />}
+                      <Row item={item} onClose={onClose} />
+                    </View>
+                  ))}
+                </View>
+              ))}
+              {!!footer && <View style={{ marginTop: 10 }}>{footer}</View>}
+            </ScrollView>
+          </Pressable>
+        </Animated.View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
+  const tint = item.danger ? colors.red : colors.goldText;
+  const bg = item.danger ? "rgba(237,85,101,0.14)" : colors.surface2;
+  return (
+    <Pressable
+      style={styles.row}
+      disabled={item.busy}
+      onPress={() => {
+        onClose();
+        // نخلي الشيت يقفل الأول عشان الانتقال يبان نضيف
+        setTimeout(item.onPress, 120);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={item.label}
+      accessibilityHint={item.hint}
+    >
+      {!!item.icon && (
+        <View style={[styles.iconBox, { backgroundColor: bg }]}>
+          <Ionicons name={item.icon} size={18} color={tint} />
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.label, item.danger && { color: colors.red }]} numberOfLines={1}>{item.label}</Text>
+        {!!item.hint && <Text style={styles.hint} numberOfLines={2}>{item.hint}</Text>}
+      </View>
+      {!!item.badge && <Text style={styles.badge}>{item.badge}</Text>}
+      {item.busy ? (
+        <Ionicons name="hourglass-outline" size={15} color={colors.muted} />
+      ) : item.trailing ? (
+        item.trailing
+      ) : (
+        <Ionicons name="chevron-back" size={15} color={colors.muted} />
+      )}
+    </Pressable>
+  );
+}
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.58)", justifyContent: "flex-end" },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: 26,
+      borderTopRightRadius: 26,
+      paddingTop: 8,
+      paddingHorizontal: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      shadowColor: "#000",
+      shadowOpacity: 0.35,
+      shadowRadius: 22,
+      shadowOffset: { width: 0, height: -6 },
+      elevation: 18,
+    },
+    grab: { alignSelf: "center", width: 42, height: 4, borderRadius: 2, backgroundColor: colors.surface3, marginBottom: 6 },
+    head: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 2 },
+    title: { color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
+    closeBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+    subtitle: { color: colors.muted, fontSize: 12, textAlign: "right", fontFamily: "Cairo_600SemiBold", marginTop: 2, paddingHorizontal: 2 },
+    scroll: { paddingTop: 6, paddingBottom: 4 },
+    section: { backgroundColor: colors.background, borderRadius: 18, paddingHorizontal: 6, paddingVertical: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    sectionGap: { marginTop: 10 },
+    sectionTitle: { color: colors.goldText, fontSize: 11.5, fontFamily: "Cairo_700Bold", textAlign: "right", paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2, letterSpacing: 0.2 },
+    sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginHorizontal: 10, opacity: 0.7 },
+    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 8, minHeight: 52 },
+    iconBox: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+    label: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
+    hint: { color: colors.muted, fontSize: 11.5, textAlign: "right", marginTop: 1, fontFamily: "Cairo_400Regular" },
+    badge: { color: colors.goldText, fontSize: 11, fontFamily: "Cairo_700Bold", backgroundColor: colors.surface3, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  })
+);

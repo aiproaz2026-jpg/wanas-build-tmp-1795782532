@@ -53,3 +53,11 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - (18:15 تبسيط) التشغيل التلقائي: مفتاح تشغيل/إيقاف واضح في الأعلى + تحته خيار 'واي فاي فقط' (الافتراضي: واي فاي فقط مفعّل).
 - (18:15) توفير بيانات في الإعدادات: لما يكون شغّال: لا تشغيل تلقائي، وتحميل أخف افتراضيًا (صور مصغّرة/بدون preload) مع 'حمّل الأصلي' بلمسة؛ لا ضغط للمرفوع أبدًا؛ يتربط بإعدادات الجودة (أصلي افتراضي).
 - قاعدة (18:17): أي خطوة تتعطّل (Gmail/هاتف/مزوّد): تتأجّل وتتسجّل هنا، والشغل يكمل على الباقي؛ بلاغ سطر واحد للأب؛ ممنوع الانتظار على المستخدم.
+
+## 20:37 stream-e (E): share sheet v2 · post/video "..." menus · remix
+- ShareSheet (components/share-sheet.tsx): tiles (صفحتي · قصتي · ابعت لصاحب · انسخ الرابط · خيارات تانية) + search + multi-select friends/squads + batch send (direct_messages/group_messages + shares row) + preview + real link row.
+- ActionSheet (components/action-sheet.tsx): unified bottom sheet (sections, icon boxes, hints, badges, switch trailing, RTL, safe-area, dark/light). post-actions.tsx and video-options.tsx rebuilt on it: copy link, share, save, download, card export, remix, hide-from-profile, download privacy, watermark switch, insights, archive/delete, report/block/unfollow.
+- Remix (migration 20261127001700_remix.sql applied live): remix_settings (allow/auto_approve), remix_requests (pending/approved/declined), RPCs remix_status/request_remix/respond_remix/remix_settings_get/set; per-video override via patch_post_music {rmx:'allow'|'deny'}. Notifications: remix_request/remix_auto/remix_approved/remix_declined + approve/decline buttons in app/notifications.tsx. Settings screen app/remix.tsx (+ entry in guide).
+- Remix composition: lib/remix.ts composeRemix -> on-device ffmpeg vstack 1080x1920 (top original, bottom yours), amix audio, crf18 (graph verified locally: 1080x1920, audio, correct duration). post/new.tsx: remixOf param -> banner, compose before upload, music {remix_of, remix_credit}. Fallback = embed (post card shows "ريميكس مع @owner" linking the original).
+- Links: lib/links.ts now points at Supabase edge function share (deployed v1, verify_jwt=false) instead of the dead github.io placeholder. NOTE: gateway forces text/plain on GET, so HTML hosting is being re-done (in progress).
+- Tests: tsc clean, api_e2e 99/99 (18 new remix checks), dm_e2e 67/67, vitest 35 passed.
