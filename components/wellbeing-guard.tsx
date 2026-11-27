@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, Modal } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,7 +12,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 const TICK_MS = 60_000;
 
 const GENTLE = [
-  "ونس كان معاك شوية… تحب تاخد بريك وتشرب حاجة؟ 💧",
+  "ونس كان معاك شوية… تحب تاخد بريك وتشرب حاجة؟",
   "خد نفس عميق، وارجع لنا بعد خمس دقايق — ونس هيفضل مستنيك.",
   "عينك تعبت؟ بص بعيد عن الشاشة ٢٠ ثانية، وريّح إيدك.",
 ];
@@ -83,7 +84,7 @@ export function WellbeingGuard({ children }: { children: React.ReactNode }) {
         <View style={styles.backdrop}>
           <View style={styles.card}>
             <Ionicons name="leaf" size={28} color={colors.goldText} />
-            <Text style={styles.title}>ارتاح شوية 🌿</Text>
+            <IText style={styles.title}>ارتاح شوية 🌿</IText>
             <Text style={styles.message}>{prompt}</Text>
             <Pressable style={styles.primary} onPress={() => setPrompt(null)}>
               <Text style={styles.primaryText}>هاخد بريك</Text>

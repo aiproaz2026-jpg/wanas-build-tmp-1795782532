@@ -1,8 +1,10 @@
 import { DeviceEventEmitter } from "react-native";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "@/lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Platform, StyleSheet, View, Text } from "react-native";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { HapticTab } from "@/components/haptic-tab";
 import { colors } from "@/constants/wanas";
@@ -22,7 +24,7 @@ function TabIcon({ focused, name, activeName, label }: { focused: boolean; name:
   return (
     <View style={[styles.pill, focused && styles.pillActive]}>
       <Ionicons name={focused ? activeName : name} size={26} color={focused ? colors.yellow : colors.muted} />
-      <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1}>
+      <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {label}
       </Text>
     </View>
@@ -61,6 +63,17 @@ export default function TabLayout() {
   const { colorScheme } = useThemeContext();
   const { t } = useLang();
   const tabRoute = useMemo(() => tabRouteOptions(t), [t]);
+  const router = useRouter();
+  // أول دخول: خطوة قبول قواعد المجتمع (مرة واحدة).
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
+        if (!(await AsyncStorage.getItem("wanas.rules.accepted.v1")) && !data.session.user.user_metadata?.rules_accepted_at) router.push("/community-rules?first=1");
+      } catch { /* اختياري */ }
+    })();
+  }, [router]);
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
   const tabBarHeight = 68 + bottomPadding;
@@ -92,7 +105,7 @@ export default function TabLayout() {
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
-  pill: { alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, minWidth: 56 },
+  pill: { alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 4, paddingVertical: 5, borderRadius: 16, minWidth: 56, maxWidth: "100%" },
   pillActive: { backgroundColor: colors.goldSoft },
   label: { fontSize: 10, color: colors.muted, fontFamily: "Cairo_600SemiBold" },
   labelActive: { color: colors.goldText },

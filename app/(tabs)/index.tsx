@@ -1,3 +1,5 @@
+import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { IText } from "@/components/app-icon";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
 import { QuietMoon } from "@/components/quiet-moon";
@@ -42,6 +44,7 @@ export default function HomeScreen() {
   const [fabOpen, setFabOpen] = useState(false);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
+  const [seenIds, setSeenIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +109,10 @@ export default function HomeScreen() {
       }
       setPosts(list);
       setStories((storyRows.data ?? []) as unknown as Story[]);
+      if (uid && storyRows.data?.length) {
+        const { data: sv } = await supabase.from("story_views").select("story_id").eq("viewer_id", uid).in("story_id", (storyRows.data as { id: string }[]).map((r) => r.id));
+        setSeenIds(new Set((sv ?? []).map((r: { story_id: string }) => r.story_id)));
+      }
       if (uid) {
         const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", uid).is("read_at", null);
         setUnread(count ?? 0);
@@ -179,33 +186,23 @@ export default function HomeScreen() {
           horizontal
           inverted
           showsHorizontalScrollIndicator={false}
-          data={stories}
-          keyExtractor={(s) => s.id}
+          data={groupStories(stories, seenIds, me)}
+          keyExtractor={(g) => g.head.id}
           contentContainerStyle={styles.storiesRow}
           ListHeaderComponent={
             <Pressable style={styles.storyItem} onPress={() => router.push("/story/new")}>
-              <View style={styles.addCircle}>
-                <Ionicons name="add" size={26} color={colors.ink} />
-              </View>
+              <StoryTrunk id="add" size={62} plus />
               <Text numberOfLines={1} style={styles.storyLabel}>{t("home.yourStory")}</Text>
             </Pressable>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item: g }) => { const item = g.head; return (
             <Pressable style={styles.storyItem} onPress={() => router.push("/(tabs)/stories")}>
-              <View style={[styles.storyRing, item.user_id === me && styles.storyRingMine]}>
-                <View style={styles.storyInner}>
-                  {item.media_type === "image" ? (
-                    <Image source={{ uri: publicMediaUrl(item.media_url) ?? undefined }} style={styles.thumb} />
-                  ) : (
-                    <Avatar initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} color={colors.surface3} size={50} userId={item.user_id} />
-                  )}
-                </View>
-              </View>
+              <StoryTrunk id={item.id} size={62} count={g.count} seenCount={g.seenCount} uri={item.media_type === "image" ? publicMediaUrl(item.media_url) : null} icon={item.media_type === "audio" ? "mic" : item.media_type === "image" ? undefined : "play"} initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {item.user_id === me ? "قصتك" : item.profiles?.display_name ?? item.profiles?.username ?? "ونس"}
               </Text>
             </Pressable>
-          )}
+          ); }}
         />
       </View>
       {/* قالب النشر — الضغط عليه أو على أيقونة الصورة بيفتح المنشئ (بند 15) */}
@@ -247,7 +244,7 @@ export default function HomeScreen() {
           <Ionicons name="search" size={26} color={colors.text} />
         </Pressable>
         <Pressable onPress={() => router.push("/stamps")} hitSlop={6} style={styles.headerAction}>
-          <Text style={{ fontSize: 22 }}>🏷</Text>
+          <IText style={{ fontSize: 22 }}>🏷</IText>
         </Pressable>
         <Pressable onPress={() => router.push("/notifications")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="notifications-outline" size={26} color={colors.text} />
@@ -357,7 +354,7 @@ const styles = themedStyles(() =>
     storiesTitle: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     storiesMore: { color: colors.muted, fontSize: 11.5 },
     storiesRow: { gap: 12, paddingVertical: 2 },
-    storyItem: { alignItems: "center", gap: 6, width: 68 },
+    storyItem: { alignItems: "center", gap: 6, width: 72 },
     addCircle: { width: 58, height: 66, borderTopLeftRadius: 30, borderBottomRightRadius: 30, borderTopRightRadius: 9, borderBottomLeftRadius: 9, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     storyRing: { width: 58, height: 66, borderTopLeftRadius: 30, borderBottomRightRadius: 30, borderTopRightRadius: 9, borderBottomLeftRadius: 9, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
     storyRingMine: { borderColor: colors.muted },

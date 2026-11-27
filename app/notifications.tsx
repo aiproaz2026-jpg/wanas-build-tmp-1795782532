@@ -1,4 +1,5 @@
 import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
+import { IText } from "@/components/app-icon";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, TextInput, Modal } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -653,7 +654,7 @@ export default function NotificationsScreen() {
         {n.kind === "friend_request" && fs !== "declined" && (
           <View style={styles.actions}>
             {fs === "accepted" ? (
-              <Text style={styles.okText}>أصبحتم أصدقاء ✓</Text>
+              <IText style={styles.okText}>أصبحتم أصدقاء ✓</IText>
             ) : (
               <>
                 <Pressable style={styles.primaryBtn} disabled={busy === n.id} onPress={() => respondFriend(n, true)} accessibilityLabel="قبول طلب الصداقة">
@@ -675,7 +676,7 @@ export default function NotificationsScreen() {
         {n.kind === "remix_request" && (
           <View style={styles.actions}>
             {remixState[n.id] ? (
-              <Text style={styles.okText}>{remixState[n.id] === "approved" ? "وافقت على الريميكس ✓" : "رفضت الطلب"}</Text>
+              <IText style={styles.okText}>{remixState[n.id] === "approved" ? "وافقت على الريميكس ✓" : "رفضت الطلب"}</IText>
             ) : (
               <>
                 <Pressable style={styles.primaryBtn} disabled={busy === n.id} onPress={() => respondRemixNote(n, true)} accessibilityLabel="موافقة على الريميكس">

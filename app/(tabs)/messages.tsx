@@ -99,7 +99,7 @@ export default function MessagesScreen() {
         if (profileError) throw profileError;
         const list: Conversation[] = (profiles ?? []).map((profile) => {
           const last = byPeer.get(profile.id);
-          const mediaLabel = last?.type?.startsWith("image") ? "📷 صورة" : last?.type?.startsWith("video") ? "🎥 فيديو" : last?.type === "audio" ? "🎙 رسالة صوتية" : last?.type === "file" ? "📎 ملف" : "";
+          const mediaLabel = last?.type?.startsWith("image") ? "صورة" : last?.type?.startsWith("video") ? "فيديو" : last?.type === "audio" ? "رسالة صوتية" : last?.type === "file" ? "ملف" : "";
           return {
             peer_id: profile.id,
             username: profile.username,

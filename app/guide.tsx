@@ -34,8 +34,6 @@ export default function GuideScreen() {
   const [medals, setMedals] = useState<string[]>([]);
   const [counts, setCounts] = useState<Counts>({ friends: 0, saved: 0, memories: 0, pages: 0 });
   const [loading, setLoading] = useState(true);
-  const [settingsOpen, setSettingsOpen] = useState(true);
-  const [showMore, setShowMore] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -85,10 +83,39 @@ export default function GuideScreen() {
   }
 
   const name = profile?.display_name || profile?.username || "—";
+  const go = (r: string) => () => router.push(r as never);
+
+  const tiles: { icon: IconName; label: string; badge?: string; route: string }[] = [
+    { icon: "people-outline", label: "الأصدقاء", badge: counts.friends ? String(counts.friends) : undefined, route: "/friends" },
+    { icon: "bookmark-outline", label: "المحفوظات", badge: counts.saved ? String(counts.saved) : undefined, route: "/saved" },
+    { icon: "time-outline", label: "ذكريات ونس", badge: counts.memories ? String(counts.memories) : undefined, route: "/memories" },
+    { icon: "mic-outline", label: "المجالس", route: "/(tabs)/councils" },
+    { icon: "albums-outline", label: "القصص", route: "/(tabs)/stories" },
+    { icon: "people-circle-outline", label: "الشّلة", route: "/squad" },
+    { icon: "ribbon-outline", label: "الأوسمة", badge: medals.length ? String(medals.length) : undefined, route: "/medals" },
+    { icon: "pricetags-outline", label: "الأختام", route: "/stamps" },
+    { icon: "compass-outline", label: "اكتشف", route: "/discover" },
+    { icon: "stats-chart-outline", label: "لوحة المنشئ", route: "/creator" },
+    { icon: "happy-outline", label: "الستيكرات", route: "/stickers" },
+    { icon: "cloud-download-outline", label: "تنزيل محتواي", route: "/account" },
+  ];
+  const themeChips: { key: "system" | "light" | "dark"; label: string }[] = [
+    { key: "system", label: "حسب الجهاز" },
+    { key: "light", label: t("settings.light") },
+    { key: "dark", label: t("settings.dark") },
+  ];
+  const extras: { icon: IconName; label: string; sub: string; route: string }[] = [
+    { icon: "moon-outline", label: "هدوء الصلاة", sub: "مواقيت اليوم والتقويم الهجري", route: "/prayer" },
+    { icon: "moon-outline", label: "رمضان", sub: "تذكير السحور والإفطار", route: "/ramadan" },
+    { icon: "gift-outline", label: "كبسولة الذكرى", sub: "رسالة لنفسك بعد سنة", route: "/capsule" },
+    { icon: "heart-outline", label: "بطاقة شكر", sub: "شكر صوتي قصير لصاحب منشور", route: "/thank-card" },
+    { icon: "leaf-outline", label: "حدود صحية", sub: "«ارتاح شوية» بلطف", route: "/wellbeing" },
+    { icon: "sunny-outline", label: "ونسة الصباح", sub: "سؤال يومي ترد عليه بصوتك", route: "/morning" },
+  ];
 
   return (
     <ScreenShell>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }}>
         <View style={styles.topBar}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={12}>
             <Ionicons name="close" size={26} color={colors.text} />
@@ -98,13 +125,8 @@ export default function GuideScreen() {
 
         {loading && <ActivityIndicator color={colors.goldText} />}
 
-        {/* كارت الحساب */}
-        <Pressable style={styles.accountCard} onPress={() => router.push("/(tabs)/profile")}>
-          {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
-          ) : (
-            <Avatar initial={name[0]} color={colors.surface3} size={58} />
-          )}
+        <Pressable style={styles.accountCard} onPress={go("/(tabs)/profile")}>
+          {avatarUrl ? <Image source={{ uri: avatarUrl }} style={styles.avatarImg} /> : <Avatar initial={name[0]} color={colors.surface3} size={58} />}
           <View style={{ flex: 1 }}>
             <View style={styles.nameRow}>
               <Text style={styles.accountName}>{name}</Text>
@@ -115,154 +137,100 @@ export default function GuideScreen() {
           <Ionicons name="chevron-back" size={18} color={colors.muted} />
         </Pressable>
 
-        <Pressable style={styles.createPage} onPress={() => router.push("/page/new")}>
-          <Ionicons name="add-circle-outline" size={20} color={colors.ink} />
-          <Text style={styles.createPageText}>أنشئ صفحة على ونس</Text>
-        </Pressable>
-        {pages.map((pg) => (
-          <Pressable key={pg.id} style={styles.row} onPress={() => router.push(`/page/${pg.id}`)}>
-            <Ionicons name="flag-outline" size={18} color={colors.goldText} />
-            <Text style={styles.rowLabel}>صفحة: {pg.name}</Text>
-            <Text style={styles.rowValue}>@{pg.handle}</Text>
-          </Pressable>
-        ))}
-
-        {/* مفاتيحك */}
-        <Text style={styles.sectionLabel}>مفاتيحك</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.keysRow}>
-          <KeyItem label="ركنك" icon="person" onPress={() => router.push("/(tabs)/profile")} />
-          <KeyItem label="مجالس" icon="mic" onPress={() => router.push("/(tabs)/councils")} />
-          <KeyItem label="قصص" icon="albums" onPress={() => router.push("/(tabs)/stories")} />
-          <KeyItem label="الشّلة" icon="people" onPress={() => router.push("/squad")} />
-          <KeyItem label="الأختام" icon="pricetags" onPress={() => router.push("/stamps")} />
-          <KeyItem label="اكتشف" icon="compass" onPress={() => router.push("/discover")} />
-        </ScrollView>
-
-        {/* الأقسام الأساسية */}
-        <MenuItem icon="people-outline" label={`الأصدقاء (${counts.friends})`} onPress={() => router.push("/friends")} />
-        <MenuItem icon="stats-chart-outline" label="لوحة معلومات المنشئ" onPress={() => router.push("/creator")} />
-        <MenuItem icon="bookmark-outline" label={`المحفوظات (${counts.saved})`} onPress={() => router.push("/saved")} />
-        <MenuItem icon="time-outline" label={`ذكريات ونس (${counts.memories})`} onPress={() => router.push("/memories")} />
-        <MenuItem
-          icon="ribbon-outline"
-          label={medals.length ? `أوسمة ونس (${medals.length})` : "أوسمة ونس — لسه ماكسبتش وسام هذا الأسبوع"}
-          onPress={() => router.push("/medals")}
-        />
-
-        {!showMore ? (
-          <Pressable onPress={() => setShowMore(true)} style={styles.moreBtn}>
-            <Text style={styles.moreText}>عرض المزيد</Text>
-            <Ionicons name="chevron-down" size={16} color={colors.muted} />
-          </Pressable>
-        ) : (
-          <>
-            <MenuItem icon="sparkles-outline" label="اكتشف مع AI" onPress={() => router.push("/discover")} />
-            <MenuItem icon="cloud-download-outline" label="تنزيل محتواي" onPress={() => router.push("/account")} />
-            <MenuItem icon="chatbubble-ellipses-outline" label="الستيكرات والأوسمة" onPress={() => router.push("/stickers")} />
-            <Pressable onPress={() => setShowMore(false)} style={styles.moreBtn}>
-              <Text style={styles.moreText}>أقل</Text>
-              <Ionicons name="chevron-up" size={16} color={colors.muted} />
+        <Text style={styles.sectionLabel}>أقسام ونس</Text>
+        <View style={styles.grid}>
+          {tiles.map((x) => (
+            <Pressable key={x.route + x.label} style={styles.tile} onPress={go(x.route)} accessibilityLabel={x.label}>
+              <View style={styles.tileIcon}>
+                <Ionicons name={x.icon} size={22} color={colors.goldText} />
+                {!!x.badge && <View style={styles.tileBadge}><Text style={styles.tileBadgeText}>{x.badge}</Text></View>}
+              </View>
+              <Text numberOfLines={1} style={styles.tileLabel}>{x.label}</Text>
             </Pressable>
-          </>
-        )}
+          ))}
+        </View>
 
-        {/* الإعدادات والخصوصية */}
-        <Pressable style={styles.settingsHeader} onPress={() => setSettingsOpen((v) => !v)}>
-          <Ionicons name="settings-outline" size={20} color={colors.text} />
-          <Text style={styles.settingsTitle}>الإعدادات والخصوصية</Text>
-          <Ionicons name={settingsOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
-        </Pressable>
-        {settingsOpen && (
-          <View style={styles.settingsBody}>
-            <View style={styles.row}>
+        <Text style={styles.sectionLabel}>صفحاتي</Text>
+        <Group>
+          <Row icon="add-circle-outline" label="أنشئ صفحة على ونس" onPress={go("/page/new")} gold />
+          {pages.map((pg) => (
+            <Row key={pg.id} icon="flag-outline" label={`صفحة: ${pg.name}`} value={`@${pg.handle}`} onPress={go(`/page/${pg.id}`)} />
+          ))}
+        </Group>
+
+        <Text style={styles.sectionLabel}>المظهر واللغة</Text>
+        <Group>
+          <View style={styles.block}>
+            <View style={styles.blockHead}>
               <Ionicons name={colorScheme === "dark" ? "moon-outline" : "sunny-outline"} size={20} color={colors.goldText} />
               <Text style={styles.rowLabel}>{t("settings.appearance")}</Text>
-              <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setThemeMode("system")}
-                  style={[styles.themeChip, mode === "system" && styles.themeChipActive]}
-                >
-                  <Text style={[styles.themeChipText, mode === "system" && { color: colors.ink }]}>حسب الجهاز</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setThemeMode("light")}
-                  style={[styles.themeChip, mode === "light" && styles.themeChipActive]}
-                >
-                  <Text style={[styles.themeChipText, mode === "light" && { color: colors.ink }]}>{t("settings.light")}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setThemeMode("dark")}
-                  style={[styles.themeChip, mode === "dark" && styles.themeChipActive]}
-                >
-                  <Text style={[styles.themeChipText, mode === "dark" && { color: colors.ink }]}>{t("settings.dark")}</Text>
-                </Pressable>
-              </View>
             </View>
-            <View style={styles.langBlock}>
-              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
-                <Ionicons name="language-outline" size={19} color={colors.goldText} />
-                <Text style={styles.rowLabel}>{t("settings.language")}</Text>
-              </View>
-              <Text style={styles.langHint}>{t("settings.languageHint")}</Text>
-              <Pressable accessibilityRole="button" onPress={() => router.push("/language")} style={styles.themeChip}>
-                <Text style={styles.themeChipText}>{(UI_LANGS.find((x) => x.code === lang) ?? UI_LANGS[0]).native} ›</Text>
-              </Pressable>
+            <View style={styles.chipsRow}>
+              {themeChips.map((c) => (
+                <Pressable key={c.key} accessibilityRole="button" onPress={() => setThemeMode(c.key)} style={[styles.themeChip, mode === c.key && styles.themeChipActive]}>
+                  <Text style={[styles.themeChipText, mode === c.key && { color: colors.ink }]}>{c.label}</Text>
+                </Pressable>
+              ))}
             </View>
-            <MenuItem icon="person-outline" label="الملف الشخصي" onPress={() => router.push("/(tabs)/profile")} />
-            <MenuItem icon="people-outline" label="الأصدقاء" onPress={() => router.push("/friends")} />
-            <MenuItem icon="shield-checkmark-outline" label="التوثيق" onPress={() => router.push("/verification")} />
-            <MenuItem icon="lock-closed-outline" label="الخصوصية والأمان" onPress={() => router.push("/account")} />
-            <MenuItem icon="call-outline" label="إعدادات المكالمات" onPress={() => router.push("/call-settings")} />
-            <MenuItem icon="volume-high-outline" label="الأصوات والاهتزاز" onPress={() => router.push("/sounds")} />
-            <MenuItem icon="moon-outline" label="الوضع الهادئ" onPress={() => router.push("/quiet-mode")} />
-            <MenuItem icon="document-text-outline" label="الشروط والخصوصية" onPress={() => router.push("/legal")} />
-            <MenuItem icon="git-compare-outline" label="الريميكس والموافقات" onPress={() => router.push("/remix")} />
-            <MenuItem icon="arrow-up-circle-outline" label="جديد ونس — تحديث البرنامج" onPress={() => router.push("/whatsnew")} />
-            <Text style={styles.subLabel}>الأمان والبلاغات</Text>
-            <MenuItem icon="shield-outline" label="مركز الأمان والبلاغات" onPress={() => router.push("/safety")} />
-            <MenuItem icon="briefcase-outline" label="لوحة الإشراف" onPress={() => router.push("/moderation")} />
-            <MenuItem icon="book-outline" label="قاموس ونس" onPress={() => router.push("/glossary")} />
-            <MenuItem icon="flag-outline" label="بلّغ عن مشكلة" onPress={() => router.push("/support?mode=bug")} />
-            <MenuItem icon="mail-outline" label="تواصل معنا" onPress={() => router.push("/support?mode=contact")} />
           </View>
-        )}
-
-        {/* اللغات والترجمة */}
-        <Text style={styles.sectionLabel}>اللغات والترجمة</Text>
-        <MenuItem icon="language-outline" label="اللغات والترجمة · فصحى ↔ عامية" onPress={() => router.push("/dialect")} />
-
-        {/* المميزات الإضافية (كانت في الكبسولات) */}
-        <Text style={styles.sectionLabel}>المميزات الإضافية</Text>
-        {[
-          { icon: "🌙", label: "هدوء الصلاة", sub: "مواقيت اليوم والتقويم الهجري", route: "/prayer" },
-          { icon: "🌙", label: "رمضان", sub: "تذكير السحور والإفطار", route: "/ramadan" },
-          { icon: "🔕", label: "الوضع الهادئ", sub: "جدول الليل وإيقاف الإشعارات", route: "/quiet-mode" },
-          { icon: "🎁", label: "كبسولة الذكرى", sub: "رسالة لنفسك بعد سنة", route: "/capsule" },
-          { icon: "👥", label: "الشّلة", sub: "دائرة صغيرة بونسة ومجلس", route: "/squad" },
-          { icon: "💌", label: "بطاقة شكر", sub: "شكر صوتي قصير لصاحب منشور", route: "/thank-card" },
-          { icon: "🌿", label: "حدود صحية", sub: "«ارتاح شوية» بلطف", route: "/wellbeing" },
-          { icon: "☀️", label: "ونسة الصباح", sub: "سؤال يومي ترد عليه بصوتك", route: "/morning" },
-          { icon: "🎬", label: "اللقطات", sub: "مشغّل الفيديو بالمقاسين", route: "/(tabs)/video" },
-        ].map((item) => (
-          <Pressable key={item.route} style={styles.extraRow} onPress={() => router.push(item.route as never)}>
-            <Text style={styles.extraIcon}>{item.icon}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.extraLabel}>{item.label}</Text>
-              <Text style={styles.extraSub}>{item.sub}</Text>
+          <View style={styles.block}>
+            <View style={styles.blockHead}>
+              <Ionicons name="language-outline" size={20} color={colors.goldText} />
+              <Text style={styles.rowLabel}>{t("settings.language")}</Text>
             </View>
-            <Ionicons name="chevron-back" size={16} color={colors.muted} />
-          </Pressable>
-        ))}
+            <Text style={styles.langHint}>{t("settings.languageHint")}</Text>
+            <View style={styles.chipsRow}>
+              {UI_LANGS.map((l) => (
+                <Pressable key={l.code} accessibilityRole="button" onPress={() => void setLang(l.code)} style={[styles.themeChip, lang === l.code && styles.themeChipActive]}>
+                  <Text style={[styles.themeChipText, lang === l.code && { color: colors.ink }]}>{l.native}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <Row icon="language-outline" label="فصحى ↔ عامية (اللغات والترجمة)" onPress={go("/dialect")} />
+        </Group>
 
-        {/* مركز المساعدة في الآخر */}
-        <Text style={styles.sectionLabel}>مركز المساعدة</Text>
-        <MenuItem icon="help-circle-outline" label="مركز المساعدة والأسئلة الشائعة" onPress={() => router.push("/help")} />
+        <Text style={styles.sectionLabel}>الحساب والخصوصية</Text>
+        <Group>
+          <Row icon="lock-closed-outline" label="الخصوصية والأمان" onPress={go("/account")} />
+          <Row icon="shield-checkmark-outline" label="التوثيق" onPress={go("/verification")} />
+          <Row icon="key-outline" label="التحقق بخطوتين" onPress={go("/two-factor")} />
+          <Row icon="ban-outline" label="المحظورون والمكتومون" onPress={go("/safety")} />
+        </Group>
+
+        <Text style={styles.sectionLabel}>الإشعارات والأصوات</Text>
+        <Group>
+          <Row icon="notifications-outline" label="الإشعارات" onPress={go("/notifications")} />
+          <Row icon="volume-high-outline" label="الأصوات والاهتزاز" onPress={go("/sounds")} />
+          <Row icon="moon-outline" label="الوضع الهادئ" onPress={go("/quiet-mode")} />
+          <Row icon="call-outline" label="إعدادات المكالمات" onPress={go("/call-settings")} />
+        </Group>
+
+        <Text style={styles.sectionLabel}>الوسائط والبيانات</Text>
+        <Group>
+          <Row icon="play-circle-outline" label="التشغيل والجودة وتوفير البيانات" onPress={go("/settings-media")} />
+          <Row icon="cloud-download-outline" label="تنزيل بياناتي ومحتواي" onPress={go("/account")} />
+        </Group>
+
+        <Text style={styles.sectionLabel}>مميزات إضافية</Text>
+        <Group>
+          {extras.map((x) => <Row key={x.route} icon={x.icon} label={x.label} sub={x.sub} onPress={go(x.route)} />)}
+        </Group>
+
+        <Text style={styles.sectionLabel}>المساعدة وعن ونس</Text>
+        <Group>
+          <Row icon="help-circle-outline" label="مركز المساعدة والأسئلة الشائعة" onPress={go("/help")} />
+          <Row icon="book-outline" label="قاموس ونس" onPress={go("/glossary")} />
+          <Row icon="shield-outline" label="مركز الأمان والبلاغات" onPress={go("/safety")} />
+          <Row icon="flag-outline" label="بلّغ عن مشكلة" onPress={go("/support?mode=bug")} />
+          <Row icon="mail-outline" label="تواصل معنا" onPress={go("/support?mode=contact")} />
+          <Row icon="document-text-outline" label="الشروط والخصوصية" onPress={go("/legal")} />
+          <Row icon="people-circle-outline" label="قواعد المجتمع" onPress={go("/community-rules")} />
+          <Row icon="arrow-up-circle-outline" label="جديد ونس: تحديث البرنامج" onPress={go("/whatsnew")} />
+          <Row icon="briefcase-outline" label="لوحة الإشراف" onPress={go("/moderation")} />
+        </Group>
 
         <Text style={styles.version}>WANAS v1.0 · مساحة آمنة للونس</Text>
-
         <Pressable style={styles.signOut} onPress={signOut}>
           <Text style={styles.signOutText}>تسجيل الخروج</Text>
         </Pressable>
@@ -271,22 +239,28 @@ export default function GuideScreen() {
   );
 }
 
-function KeyItem({ label, icon, onPress }: { label: string; icon: React.ComponentProps<typeof Ionicons>["name"]; onPress: () => void }) {
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+function Group({ children }: { children: React.ReactNode }) {
+  const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <Pressable style={styles.keyItem} onPress={onPress}>
-      <View style={styles.keyCircle}>
-        <Ionicons name={icon} size={20} color={colors.goldText} />
-      </View>
-      <Text numberOfLines={1} style={styles.keyLabel}>{label}</Text>
-    </Pressable>
+    <View style={styles.group}>
+      {items.map((c, i) => (
+        <View key={i} style={i < items.length - 1 ? styles.sep : undefined}>{c}</View>
+      ))}
+    </View>
   );
 }
 
-function MenuItem({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void }) {
+function Row({ icon, label, sub, value, onPress, gold }: { icon: IconName; label: string; sub?: string; value?: string; onPress: () => void; gold?: boolean }) {
   return (
-    <Pressable style={styles.row} onPress={onPress}>
-      <Ionicons name={icon} size={20} color={colors.text} />
-      <Text style={styles.rowLabel}>{label}</Text>
+    <Pressable style={styles.row} onPress={onPress} accessibilityLabel={label}>
+      <View style={styles.rowIcon}><Ionicons name={icon} size={19} color={colors.goldText} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.rowLabel, gold && { color: colors.goldText, fontFamily: "Cairo_700Bold" }]}>{label}</Text>
+        {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
+      </View>
+      {!!value && <Text style={styles.rowValue}>{value}</Text>}
       <Ionicons name="chevron-back" size={16} color={colors.muted} />
     </Pressable>
   );
@@ -294,9 +268,9 @@ function MenuItem({ icon, label, onPress }: { icon: React.ComponentProps<typeof 
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-  themeChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  themeChipActive: { backgroundColor: colors.gold, borderColor: colors.gold },
-  themeChipText: { color: colors.text, fontSize: 12, fontFamily: cairoFonts.semibold },
+    themeChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
+    themeChipActive: { backgroundColor: colors.gold, borderColor: colors.gold },
+    themeChipText: { color: colors.text, fontSize: 12, fontFamily: cairoFonts.semibold },
     topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
     title: { color: colors.text, fontSize: 22, fontFamily: "Cairo_900Black", fontWeight: "900" },
     accountCard: { flexDirection: "row-reverse", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: colors.border },
@@ -304,31 +278,26 @@ const styles = themedStyles(() =>
     nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
     accountName: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
     accountHandle: { color: colors.muted, fontSize: 12, textAlign: "right" },
-    createPage: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, height: 48, borderRadius: 16 },
-    createPageText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 14 },
-    sectionLabel: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 8 },
-    subLabel: { color: colors.muted, fontSize: 11, textAlign: "right", marginTop: 4 },
-    keysRow: { flexDirection: "row-reverse", gap: 14, paddingVertical: 4 },
-    keyItem: { alignItems: "center", gap: 6, width: 70 },
-    keyCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
-    keyLabel: { color: colors.muted, fontSize: 10, textAlign: "center" },
-    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.border },
-    rowLabel: { color: colors.text, fontSize: 14, flex: 1, textAlign: "right" },
+    sectionLabel: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "right", marginTop: 8, paddingHorizontal: 4 },
+    grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 },
+    tile: { width: "31.3%", backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, alignItems: "center", gap: 8, paddingVertical: 14, paddingHorizontal: 4 },
+    tileIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+    tileBadge: { position: "absolute", top: -5, left: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    tileBadgeText: { color: colors.ink, fontSize: 10.5, fontFamily: "Cairo_700Bold" },
+    tileLabel: { color: colors.text, fontSize: 12, fontFamily: "Cairo_600SemiBold", textAlign: "center" },
+    group: { backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+    sep: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 52 },
+    rowIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+    rowLabel: { color: colors.text, fontSize: 14, textAlign: "right" },
+    rowSub: { color: colors.muted, fontSize: 11, textAlign: "right", marginTop: 1 },
     rowValue: { color: colors.muted, fontSize: 11.5 },
-    moreBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10 },
-    moreText: { color: colors.muted, fontSize: 12 },
-    settingsHeader: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.border, marginTop: 8 },
-    settingsTitle: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", fontWeight: "bold", flex: 1, textAlign: "right" },
-    settingsBody: { gap: 8 },
-    version: { color: colors.muted, fontSize: 11, textAlign: "center", marginTop: 10 },
-    signOut: { borderWidth: 1, borderColor: colors.red, borderRadius: 16, height: 50, alignItems: "center", justifyContent: "center", marginTop: 4 },
-    extraRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: colors.border },
-    extraIcon: { fontSize: 20 },
-    extraLabel: { color: colors.text, fontSize: 13.5, fontFamily: "Cairo_600SemiBold", fontWeight: "600", textAlign: "right" },
-    extraSub: { color: colors.muted, fontSize: 10.5, textAlign: "right", marginTop: 2 },
+    block: { gap: 8, paddingHorizontal: 14, paddingVertical: 12 },
+    blockHead: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
+    chipsRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+    langHint: { color: colors.muted, fontSize: 11, textAlign: "right" },
+    version: { color: colors.muted, fontSize: 11, textAlign: "center", marginTop: 6 },
+    signOut: { borderWidth: 1, borderColor: colors.red, borderRadius: 16, height: 50, alignItems: "center", justifyContent: "center" },
     signOutText: { color: colors.red, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-    langBlock: { gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 0.5, borderTopColor: colors.border },
-    langHint: { color: colors.muted, fontSize: 10.5, textAlign: "right" },
-    langRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 4 },
   }),
 );

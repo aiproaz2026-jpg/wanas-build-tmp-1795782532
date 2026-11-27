@@ -1,3 +1,4 @@
+import { StoryTrunk, groupStories } from "@/components/story-trunk";
 import { StoryEngage } from "@/components/story-engage";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Modal, Image } from "react-native";
@@ -38,6 +39,7 @@ export default function StoriesScreen() {
   useThemeContext();
   const router = useRouter();
   const [stories, setStories] = useState<Story[]>([]);
+  const [seen, setSeen] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,10 @@ export default function StoriesScreen() {
         .limit(40);
       if (err) throw err;
       setStories((data ?? []) as unknown as Story[]);
+      if (auth.user?.id && data?.length) {
+        const { data: sv } = await supabase.from("story_views").select("story_id").eq("viewer_id", auth.user.id).in("story_id", (data as { id: string }[]).map((r) => r.id));
+        setSeen(new Set((sv ?? []).map((r: { story_id: string }) => r.story_id)));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر تحميل القصص");
     } finally {
@@ -77,6 +83,7 @@ export default function StoriesScreen() {
 
   async function viewStory(story: Story) {
     setOpen(story);
+    setSeen((p) => new Set(p).add(story.id));
     if (!me || story.user_id === me) return;
     // تسجيل المشاهدة — لو اتسجلت قبل كده الخادم بيمنع التكرار
     await supabase
@@ -107,27 +114,17 @@ export default function StoriesScreen() {
       >
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           <Pressable style={styles.addStory} onPress={() => router.push("/story/new")}>
-            <View style={styles.addCircle}>
-              <Ionicons name="add" size={30} color={colors.ink} />
-            </View>
+            <StoryTrunk id="add" size={66} plus />
             <Text style={styles.storyLabel}>قصتك</Text>
           </Pressable>
-          {[...mine, ...others].map((s) => (
-            <Pressable key={s.id} style={styles.storyItem} onPress={() => viewStory(s)}>
-              <View style={[styles.storyRing, s.user_id === me && styles.storyRingMine]}>
-                <View style={styles.storyInner}>
-                  {s.media_type === "image" ? (
-                    <Image source={{ uri: publicMediaUrl(s.media_url) ?? undefined }} style={styles.thumb} />
-                  ) : (
-                    <Ionicons name={s.media_type === "audio" ? "mic" : "play"} size={22} color={colors.goldText} />
-                  )}
-                </View>
-              </View>
+          {groupStories(stories, seen, me).map((g) => { const s = g.head; return (
+            <Pressable key={s.id} style={styles.storyItem} onPress={() => viewStory(g.items.find((x) => !seen.has(x.id)) ?? g.items[0])}>
+              <StoryTrunk id={s.id} size={66} count={g.count} seenCount={g.seenCount} uri={s.media_type === "image" ? publicMediaUrl(s.media_url) : null} icon={s.media_type === "audio" ? "mic" : s.media_type === "image" ? undefined : "play"} initial={(s.profiles?.display_name ?? s.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {s.user_id === me ? "قصتك" : s.profiles?.display_name ?? s.profiles?.username ?? "ونس"}
               </Text>
             </Pressable>
-          ))}
+          ); })}
         </ScrollView>
 
         {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 20 }} />}

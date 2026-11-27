@@ -280,7 +280,7 @@ export async function sendThankCard(input: {
   stampId?: string | null;
   seconds?: number;
 }) {
-  if (input.senderId === input.recipientId) throw new Error("مش هتبعت لنفسك شكر 😄");
+  if (input.senderId === input.recipientId) throw new Error("مش هتبعت لنفسك شكر");
   let audioUrl: string | null = null;
   if (input.audio) audioUrl = await uploadMedia(input.senderId, input.audio);
   const { data, error } = await supabase

@@ -1,4 +1,5 @@
 import { startVoiceSearch, stopVoiceSearch } from "@/lib/voice-search";
+import { IText } from "@/components/app-icon";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, View, Text, StyleSheet, TextInput, ScrollView, ActivityIndicator } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -246,7 +247,7 @@ export default function DiscoverScreen() {
                 style={styles.resultCard}
                 onPress={() => router.push({ pathname: "/council/[id]", params: { id: c.id, name: c.title } })}
               >
-                <Text style={styles.resultBody}>🎧 {c.title}</Text>
+                <IText style={styles.resultBody}>🎧 {c.title}</IText>
                 <Text style={styles.resultMeta}>{c.status === "live" ? "مباشر" : c.status === "scheduled" ? "مجدول" : "منتهي"}</Text>
               </Pressable>
             ))

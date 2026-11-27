@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { IText } from "@/components/app-icon";
 import { areFriends } from "@/lib/social";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal, Switch } from "react-native";
@@ -703,7 +704,7 @@ export default function CouncilRoom() {
               <Text style={styles.commentBody}>{m.body}</Text>
               <View style={styles.commentMeta}>
                 <Pressable onPress={() => applause(m)} style={styles.applauseBtn}>
-                  <Text style={styles.applauseText}>👏 {m.applause_count}</Text>
+                  <IText style={styles.applauseText}>👏 {m.applause_count}</IText>
                 </Pressable>
                 {m.pinned && <Text style={styles.pinnedTag}>مثبت</Text>}
               </View>
@@ -754,7 +755,7 @@ export default function CouncilRoom() {
           {reactOpen &&
             ["👏", "❤️", "😂", "🔥", "💯", "🌹", "🤩", "🥺", "🤝", "😍"].map((e) => (
               <Pressable key={e} onPress={() => sendReaction(e)} style={styles.reactBtn} accessibilityLabel={`تفاعل ${e}`}>
-                <Text style={{ fontSize: 20 }}>{e}</Text>
+                <IText style={{ fontSize: 20 }}>{e}</IText>
               </Pressable>
             ))}
           <Pressable
@@ -763,12 +764,12 @@ export default function CouncilRoom() {
             style={[styles.reactBtn, { backgroundColor: colors.gold }]}
             accessibilityLabel="تفاعل — ضغطة = آخر تفاعل، ضغطة مطوّلة = كل التفاعلات"
           >
-            <Text style={{ fontSize: 22 }}>{reactOpen ? "✕" : lastEmoji}</Text>
+            <IText style={{ fontSize: 22 }}>{reactOpen ? "✕" : lastEmoji}</IText>
           </Pressable>
         </View>
       )}
       {floaters.map((f) => (
-        <Text key={f.id} style={[styles.floater, { left: `${10 + f.x}%` }]} pointerEvents="none">{f.emoji}</Text>
+        <IText key={f.id} style={[styles.floater, { left: `${10 + f.x}%` }]} pointerEvents="none">{f.emoji}</IText>
       ))}
       <Modal visible={!!myMember?.invited_to_speak && !inviteDismissed && room?.status !== "ended"} transparent animationType="fade" onRequestClose={() => setInviteDismissed(true)}>
         <View style={styles.backdrop}>

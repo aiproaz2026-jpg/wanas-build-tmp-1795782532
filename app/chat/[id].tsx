@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { IText, AppIcon } from "@/components/app-icon";
 import { ScreenGuard } from "@/components/screen-guard";
 import { PanResponder } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -600,7 +601,7 @@ export default function ChatScreen() {
   async function copyMessage(m: DM) {
     await Clipboard.setStringAsync(m.body ?? "");
     setSelectedMessage(null);
-    setToast("اتنسخ النص ✓");
+    setToast("اتنسخ النص");
     playUiSound("done");
   }
 
@@ -692,7 +693,7 @@ export default function ChatScreen() {
       const path = await uploadMedia(me, { uri, name: `stamp-${Date.now()}.jpg`, mime: "image/jpeg", kind: "stamp" as never });
       const { error } = await supabase.from("stamps").insert({ owner_id: me, name: "ختم من ونستك", image_url: path, pack: "mine", is_public: false });
       if (error) throw error;
-      setToast("اتحفظ في «أختامي» ✓ (غيّر الاسم من صفحة الأختام)");
+      setToast("اتحفظ في «أختامي» (غيّر الاسم من صفحة الأختام)");
     } catch {
       setToast("تعذّر عمل الختم");
     }
@@ -761,7 +762,7 @@ export default function ChatScreen() {
         a.download = `wanas-${m.id}.jpg`;
         a.click();
         URL.revokeObjectURL(objUrl);
-        setToast("اتزنّل ✅");
+        setToast("اتزنّل");
       } else {
         setToast("التزنيل متاح من المتصفح");
       }
@@ -775,10 +776,10 @@ export default function ChatScreen() {
 
   function receipts(m: DM) {
     if (m.sender_id !== me) return null;
-    if (m.media_type === "audio" && m.played_at) return <Text style={styles.receipt}>🎧 اتسمعت</Text>;
-    if (m.read_at) return <Text style={styles.receipt}>✓✓ اتفتحت</Text>;
-    if (m.delivered_at) return <Text style={styles.receipt}>✓ وصلت</Text>;
-    return <Text style={styles.receipt}>⏳</Text>;
+    if (m.media_type === "audio" && m.played_at) return <IText style={styles.receipt}>🎧 اتسمعت</IText>;
+    if (m.read_at) return <IText style={styles.receipt}>✓✓ اتفتحت</IText>;
+    if (m.delivered_at) return <IText style={styles.receipt}>✓ وصلت</IText>;
+    return <AppIcon name="clock" size={12} />;
   }
 
   function renderMessage(m: DM) {
@@ -807,19 +808,19 @@ export default function ChatScreen() {
         </Pressable>
         <Pressable
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
-          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص ✓"); playUiSound("tap"); } setSelectedMessage(m); }}
+          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص"); playUiSound("tap"); } setSelectedMessage(m); }}
           delayLongPress={350}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark]}
         >
-          {m.pinned && <Text style={styles.pinMark}>📌</Text>}
+          {m.pinned && <IText style={styles.pinMark}>📌</IText>}
           {locked && (
-            <Text style={styles.timeKey}>🗝 بتتفتح {fmtDate(m.unlock_at)}</Text>
+            <IText style={styles.timeKey}>🗝 بتتفتح {fmtDate(m.unlock_at)}</IText>
           )}
           {hiddenOnce ? (
-            <Text style={styles.onceText}>📷 لمرة واحدة — اتفتحت خلاص</Text>
+            <IText style={styles.onceText}>📷 لمرة واحدة — اتفتحت خلاص</IText>
           ) : m.viewed_once && !m.viewed_at && !mine ? (
             <Pressable onPress={() => viewOnce(m)}>
-              <Text style={styles.onceText}>📷 اضغط لتشوف (لمرة واحدة)</Text>
+              <IText style={styles.onceText}>📷 اضغط لتشوف (لمرة واحدة)</IText>
             </Pressable>
           ) : (
             <>
@@ -862,12 +863,12 @@ export default function ChatScreen() {
                   const coordinates = m.body?.match(/(-?\d+(?:\.\d+)?)[,، ]+(-?\d+(?:\.\d+)?)/);
                   if (coordinates) void Linking.openURL(`https://maps.google.com/?q=${coordinates[1]},${coordinates[2]}`);
                 }}>
-                  <Text style={styles.body}>📍 افتح الموقع المرسل</Text>
+                  <IText style={styles.body}>📍 افتح الموقع المرسل</IText>
                 </Pressable>
               )}
-              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>📞 رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
-              {!!translated[m.id] && <Text style={styles.translated}>🌐 {translated[m.id]}</Text>}
+              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><IText style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>📞 رنّ تاني</IText></Pressable>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</IText>}
+              {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
               {!!m.body && m.body.trim().length > 1 && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
                   <Text style={styles.translateText}>
@@ -884,7 +885,7 @@ export default function ChatScreen() {
             </>
           )}
           {m.reply_to && <Text style={styles.replyTag}>↩ رد على رسالة</Text>}
-          {m.reaction && <Text style={styles.reactionChip}>{stamp?.emoji ?? m.reaction}</Text>}
+          {m.reaction && <IText style={styles.reactionChip}>{stamp?.emoji ?? m.reaction}</IText>}
           {m.disappear_after && <Text style={styles.expiryTag}>⏱ رسالة مؤقتة</Text>}
           <View style={styles.metaRow}>
             <Text style={styles.time}>{fmtTime(m.created_at)}</Text>
@@ -955,7 +956,7 @@ export default function ChatScreen() {
       )}
       {pinned.length > 0 && (
         <View style={styles.pinnedStrip}>
-          <Text style={styles.pinnedText}>📌 {pinned[0].body}</Text>
+          <IText style={styles.pinnedText}>📌 {pinned[0].body}</IText>
           <Pressable onPress={() => togglePin(pinned[0])}>
             <Text style={styles.pinnedUnpin}>فك التثبيت</Text>
           </Pressable>
@@ -984,7 +985,7 @@ export default function ChatScreen() {
               onPress={() => react(messages.find((m) => m.id === pickerFor)!, r.type)}
               style={styles.reactionBtn}
             >
-              <Text style={{ fontSize: 26 }}>{r.emoji}</Text>
+              <IText style={{ fontSize: 26 }}>{r.emoji}</IText>
             </Pressable>
           ))}
         </View>
@@ -1019,7 +1020,7 @@ export default function ChatScreen() {
       )}
       <View style={styles.composer}>
         <Pressable style={styles.bagBtn} onPress={() => setBagOpen(true)}>
-          <Text style={{ fontSize: 20 }}>🎒</Text>
+          <IText style={{ fontSize: 20 }}>🎒</IText>
         </Pressable>
         <Pressable style={styles.bagBtn} onPress={() => setGifOpen(true)} accessibilityLabel="GIF">
           <Text style={styles.gifLabel}>GIF</Text>
@@ -1105,7 +1106,7 @@ export default function ChatScreen() {
             <View style={styles.actionReactions}>
               {(["❤️", "😂", "😮", "😢", "😡"] as const).map((emoji) => (
                 <Pressable key={emoji} style={styles.actionReaction} onPress={() => selectedMessage && void react(selectedMessage, emoji)}>
-                  <Text style={{ fontSize: 25 }}>{emoji}</Text>
+                  <IText style={{ fontSize: 25 }}>{emoji}</IText>
                 </Pressable>
               ))}
               <Pressable style={styles.moreReaction} onPress={() => setShowMoreReactions((value) => !value)}>
@@ -1114,15 +1115,15 @@ export default function ChatScreen() {
             </View>
             {showMoreReactions && <View style={styles.extraReactions}>{reactions.map((reaction) => (
               <Pressable key={reaction.type} style={styles.actionReaction} onPress={() => selectedMessage && void react(selectedMessage, reaction.type)}>
-                <Text style={{ fontSize: 23 }}>{reaction.emoji}</Text>
+                <IText style={{ fontSize: 23 }}>{reaction.emoji}</IText>
               </Pressable>
             ))}</View>}
             <View style={styles.actionRow}>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
+              <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><IText style={styles.actionText}>🌐 ترجمة</IText></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
               {!!selectedMessage?.media_type?.startsWith("image") && !selectedMessage.viewed_once && (
-                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><Text style={styles.actionText}>🏷 اختم الصورة</Text></Pressable>
+                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><IText style={styles.actionText}>🏷 اختم الصورة</IText></Pressable>
               )}
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>

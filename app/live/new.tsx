@@ -1,3 +1,5 @@
+import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { formatLocal } from "@/lib/timezones";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { startActiveCall } from "@/lib/active-call";
 import React, { useState } from "react";
@@ -32,10 +34,13 @@ export default function LiveSettingsScreen() {
   const [camPerm, requestCam] = useCameraPermissions();
   const [record, setRecord] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sched, setSched] = useState<ScheduleValue>(defaultSchedule());
+  const schedIso = sched.enabled && sched.utc ? sched.utc.toISOString() : null;
 
   function start() {
     if (busy || count !== null) return;
     if (!title.trim()) return Alert.alert("اكتب عنوان", "العنوان بيظهر للمتابعين.");
+    if (schedIso) { void doStart(); return; }
     if (cameraOn && !camPerm?.granted) { void requestCam(); return; }
     let n = 3;
     setCount(n);
@@ -54,6 +59,13 @@ export default function LiveSettingsScreen() {
       const { data: auth } = await supabase.auth.getUser();
       const uid = auth.user?.id;
       if (!uid) throw new Error("الجلسة انتهت — سجّل دخولك تاني");
+      if (schedIso) {
+        if (new Date(schedIso).getTime() < Date.now() + 60000) throw new Error("اختار وقت في المستقبل");
+        await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record, scheduledAt: schedIso });
+        Alert.alert("البث اتجدول", `هيبدأ ${formatLocal(schedIso)} بتوقيتك.`);
+        router.back();
+        return;
+      }
       const room = await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record });
       await supabase.from("majlis_rooms").update({ is_live: true }).eq("id", room.id);
       // إشعار لمتابعيني (أول ٣٠٠) إن البث بدأ — بدالة على السيرفر (الإدراج المباشر كان بيترفض)
@@ -86,7 +98,8 @@ export default function LiveSettingsScreen() {
             </Pressable>
           ))}
         </View>
-        {cameraOn && camPerm?.granted ? (
+        <SchedulePicker value={sched} onChange={setSched} />
+        {cameraOn && camPerm?.granted && !schedIso ? (
           <View style={styles.preview}>
             <CameraView style={StyleSheet.absoluteFill} facing={front ? "front" : "back"} />
             <Pressable style={styles.flip} onPress={() => setFront((f) => !f)} accessibilityLabel="قلب الكاميرا">
@@ -104,7 +117,7 @@ export default function LiveSettingsScreen() {
           <Text style={styles.rowText}>تسجيل البث</Text>
         </View>
         <Pressable style={[styles.go, busy && { opacity: 0.6 }]} onPress={start} disabled={busy}>
-          {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.goText}>ابدأ البث الآن</Text>}
+          {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.goText}>{schedIso ? "جدوِل البث" : "ابدأ البث الآن"}</Text>}
         </Pressable>
         <Text style={styles.hint}>البث بيشتغل جوه ونس. هيتطلب إذن الكاميرا والميكروفون مرة واحدة، وفيه عدّ تنازلي 3-2-1 قبل ما يبدأ.</Text>
       </ScrollView>

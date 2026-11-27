@@ -31,7 +31,8 @@ export type UiSoundName =
   | "open"
   | "close"
   | "menu"
-  | "done";
+  | "done"
+  | "publish";
 
 const SOURCES: Record<UiSoundName, number> = {
   tap: require("../assets/sounds/ui/tap.wav"),
@@ -52,6 +53,7 @@ const SOURCES: Record<UiSoundName, number> = {
   close: require("../assets/sounds/ui/close.wav"),
   menu: require("../assets/sounds/ui/menu.wav"),
   done: require("../assets/sounds/ui/done.wav"),
+  publish: require("../assets/sounds/ui/publish.wav"),
 };
 
 /** مستوى كل صوت: التكة اليومية هادية جدًا، والأفعال المهمة أعلى شوية. */
@@ -74,6 +76,7 @@ const VOLUME: Record<UiSoundName, number> = {
   close: 0.32,
   menu: 0.35,
   done: 0.4,
+  publish: 0.5,
 };
 
 const STORAGE_KEY = "wanas:ui-sounds";

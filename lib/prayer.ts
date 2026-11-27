@@ -139,7 +139,7 @@ const TZ_BY_COUNTRY: Record<string, string> = {
 };
 /** فرق التوقيت الفعلي (بالساعات) لمدينة معيّنة في لحظة معيّنة، مع التوقيت الصيفي. */
 export function cityTzOffset(country: string, date: Date = new Date()): number {
-  const zone = TZ_BY_COUNTRY[country];
+  const zone = country.includes("/") ? country : TZ_BY_COUNTRY[country]; // منطقة IANA مباشرة من البحث العالمي
   if (zone) {
     try {
       const parts = new Intl.DateTimeFormat("en-US", {

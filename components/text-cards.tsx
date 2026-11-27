@@ -1,4 +1,5 @@
 import React from "react";
+import { IText } from "@/components/app-icon";
 import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
@@ -45,7 +46,7 @@ export function CardStylePicker({ value, onChange, onOpenTemplates }: { value: s
       <Text style={styles.title}>بطاقة ملونة للنص</Text>
       <HStrip>
         {[
-          ...(onOpenTemplates ? [<Pressable key="tpl" onPress={onOpenTemplates} style={[styles.sw, { backgroundColor: colors.gold }]} accessibilityLabel="قوالب كتابة"><Text style={[styles.swText, { color: colors.ink }]}>قوالب ✨</Text></Pressable>] : []),
+          ...(onOpenTemplates ? [<Pressable key="tpl" onPress={onOpenTemplates} style={[styles.sw, { backgroundColor: colors.gold }]} accessibilityLabel="قوالب كتابة"><IText style={[styles.swText, { color: colors.ink }]}>قوالب ✨</IText></Pressable>] : []),
           <Pressable key="none" onPress={() => onChange(null)} style={[styles.sw, !value && styles.swOn, { backgroundColor: colors.surface3 }]}>
             <Text style={styles.swText}>بدون</Text>
           </Pressable>,
