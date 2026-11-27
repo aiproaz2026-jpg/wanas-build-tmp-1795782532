@@ -4,7 +4,7 @@ export const EMOJI_ICON: Record<string, string> = {
   "👏": "clap", "✋": "hand", "🎬": "clapper", "🏷": "tag", "📷": "camera", "📸": "camera", "📞": "phone", "📍": "pin", "👤": "user", "🎒": "bag", "💬": "chat",
   "🔇": "mute", "🔊": "speaker", "⭐": "star", "🌿": "leaf", "☀️": "sun", "☀": "sun", "🌞": "sun", "👥": "users", "🔗": "link", "📌": "pushpin", "🌐": "globe", "🌍": "globe",
   "🛡": "shield", "🛡️": "shield", "🫂": "hug", "💧": "drop", "🎥": "videocam", "📖": "book", "🔒": "lock", "👑": "crown", "🔥": "fire", "🤝": "handshake",
-  "🏛": "mosque", "🏠": "users", "🕌": "mosque", "🎉": "party", "☕": "tea", "🍵": "tea", "🖼": "image", "📄": "doc", "📎": "clip", "📊": "chart", "🗝": "key",
+  "🏛": "mosque", "🏠": "users", "🕌": "mosque", "🎉": "party", "☕": "tea", "🍵": "tea", "🖼": "camera", "📄": "doc", "📎": "clip", "📊": "chart", "🗝": "key",
   "🕰": "clock", "🕒": "clock", "💯": "hundred", "🌹": "rose", "🪶": "feather", "🪑": "seat", "🪧": "sign", "🥇": "gold_medal", "🥈": "silver_medal", "🥉": "bronze_medal",
   "🎓": "cap", "⚽": "ball", "✂️": "scissors", "💼": "briefcase", "📅": "calendar", "🐞": "bug", "✉": "envelope", "🎵": "music", "⚙": "gear", "🔖": "tag",
   "👋": "wave", "🌸": "flower", "💐": "flower", "🏆": "trophy", "⚡": "lightning", "🎈": "balloon", "🍀": "lucky", "🤲": "hands", "🫶": "heart", "🚪": "door", "🔴": "record",

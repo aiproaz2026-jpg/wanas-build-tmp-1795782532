@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { copyText } from "@/lib/copy-text";
 import { PollBox } from "@/components/poll-box";
 import { HiddenNotice, isHiddenBody } from "@/components/hidden-notice";
 import { IText } from "@/components/app-icon";
@@ -338,7 +339,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       </Pressable>
 
       {!!post.body && (
-        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })}>
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} onLongPress={() => { if (!isHiddenBody(post.body)) void copyText(post.body).then((ok) => { if (ok) Alert.alert("اتنسخ", "نص المنشور اتنسخ."); }); }}>
           {isHiddenBody(post.body) ? <HiddenNotice /> : post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <SeeMoreText text={post.body} style={styles.body} />}
         </Pressable>
       )}

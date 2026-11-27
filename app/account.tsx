@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { IText } from "@/components/app-icon";
 import { DrawnIcon } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -207,9 +208,9 @@ export default function AccountScreen() {
               maxLength={20}
             />
           </View>
-          <Text style={{ fontSize: 11.5, textAlign: "right", color: handleState === "ok" ? colors.goldText : handleState === "idle" ? colors.muted : handleState === "checking" ? colors.muted : colors.red }}>
+          <IText style={{ fontSize: 11.5, textAlign: "right", color: handleState === "ok" ? colors.goldText : handleState === "idle" ? colors.muted : handleState === "checking" ? colors.muted : colors.red }}>
             {handleState === "checking" ? "بنشوف لو متاح…" : handleState === "ok" ? "متاح ✓" : handleState === "taken" ? "محجوز — جرّب واحد تاني" : handleState === "reserved" ? "الاسم ده محجوز من ونس" : handleState === "format" ? "3-20 حرف إنجليزي وأرقام و _ و . (من غير مسافات)" : "تقدر تغيّره مرة كل 14 يوم."}
-          </Text>
+          </IText>
           <Text style={styles.fieldLabel}>الاسم الظاهر</Text>
           <TextInput
             value={shownName}
