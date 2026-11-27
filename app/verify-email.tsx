@@ -38,7 +38,6 @@ export default function VerifyEmailScreen() {
     setMessageTone(tone);
   }
 
-  const verifyRef = React.useRef<((c?: string) => Promise<void>) | null>(null);
   async function verify(override?: string) {
     if (!email) {
       say("ارجع لشاشة الدخول واكتب البريد اللي سجلت بيه.", "error");
@@ -81,7 +80,6 @@ export default function VerifyEmailScreen() {
     }
   }
 
-  verifyRef.current = verify;
   async function resend() {
     if (cooldown > 0) return;
     if (!email) {
@@ -123,7 +121,7 @@ export default function VerifyEmailScreen() {
         </View>
         <TextInput
           value={code}
-          onChangeText={(value) => { const c = value.replace(/\D/g, "").slice(0, 6); setCode(c); if (c.length === 6 && !busy) setTimeout(() => void verifyRef.current?.(c), 0); }}
+          onChangeText={(value) => { const c = value.replace(/\D/g, "").slice(0, 6); setCode(c); if (c.length === 6 && !busy) setTimeout(() => void verify(c), 0); }}
           placeholder="كود التأكيد — 6 أرقام"
           placeholderTextColor={colors.muted}
           keyboardType="number-pad"

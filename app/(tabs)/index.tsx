@@ -44,16 +44,6 @@ export default function HomeScreen() {
   const [me, setMe] = useState<string | null>(null);
   const firstLoad = useRef(true);
   const listRef = useRef<FlatList<unknown>>(null);
-  useEffect(() => {
-    const sub = DeviceEventEmitter.addListener("wanas:tab-reselect", (n: string) => {
-      if (n !== "index") return;
-      listRef.current?.scrollToOffset({ offset: 0, animated: true });
-      setRefreshing(true);
-      void load();
-    });
-    return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const [subs, setSubs] = useState<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>([]);
 
   const load = useCallback(async () => {
@@ -125,6 +115,16 @@ export default function HomeScreen() {
   }, [load]);
 
   // أول ما ترجع من النشر، المنشور الجديد لازم يظهر أول حاجة
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener("wanas:tab-reselect", (n: string) => {
+      if (n !== "index") return;
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
+      setRefreshing(true);
+      void load();
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useFocusEffect(
     useCallback(() => {
       if (!firstLoad.current) void load();
