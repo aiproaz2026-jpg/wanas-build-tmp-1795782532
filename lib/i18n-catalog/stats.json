@@ -5,27 +5,27 @@
   "droppedPlaceholder": 0
  },
  "az": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "bg": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "bn": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "cs": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "da": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -35,7 +35,7 @@
   "droppedPlaceholder": 0
  },
  "el": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -55,7 +55,7 @@
   "droppedPlaceholder": 3
  },
  "fi": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -75,7 +75,7 @@
   "droppedPlaceholder": 0
  },
  "he": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -85,12 +85,12 @@
   "droppedPlaceholder": 2
  },
  "hr": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "hu": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -115,7 +115,7 @@
   "droppedPlaceholder": 0
  },
  "ka": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -155,7 +155,7 @@
   "droppedPlaceholder": 0
  },
  "no": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -180,11 +180,16 @@
   "droppedPlaceholder": 0
  },
  "ro": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "ru": {
+  "done": 3112,
+  "total": 3112,
+  "droppedPlaceholder": 0
+ },
+ "sd": {
   "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
@@ -195,12 +200,12 @@
   "droppedPlaceholder": 0
  },
  "sr": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
  "sv": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -220,7 +225,7 @@
   "droppedPlaceholder": 0
  },
  "th": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -230,7 +235,7 @@
   "droppedPlaceholder": 0
  },
  "uk": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
@@ -245,7 +250,7 @@
   "droppedPlaceholder": 0
  },
  "vi": {
-  "done": 3079,
+  "done": 3112,
   "total": 3112,
   "droppedPlaceholder": 0
  },
