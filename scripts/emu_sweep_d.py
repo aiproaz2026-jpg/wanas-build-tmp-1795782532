@@ -115,6 +115,21 @@ check("subscription screen", ["اشتراك ونس", "طلب الاشتراك"],
 check("verification screen (owner/user)", ["التوثيق", "شارات"], lambda: go("verification"), "d-verification")
 check("notifications opens", ["الإشعارات", "تنبيه", "إشعار"], lambda: go("notifications"), "d-notifications")
 check("profile + cover area", ["الملف", "منشورات", "متابع"], lambda: go("profile"), "d-profile")
+
+# --- رابط المشاركة على الويب ---
+import urllib.request
+def http(u):
+    try:
+        r = urllib.request.urlopen(u, timeout=20); return r.status, r.read().decode("utf8", "ignore")
+    except Exception as e: return 0, str(e)
+st, body = http("https://aiproaz2026-jpg.github.io/?p=/post/00000000-0000-0000-0000-000000000000")
+rec("share link page renders (200)", st == 200 and len(body) > 200, f"status {st}")
+st2, body2 = http("https://aiproaz2026-jpg.github.io/.well-known/assetlinks.json")
+rec("assetlinks.json served", st2 == 200 and "FA:C6:17:45" in body2.upper(), f"status {st2}")
+sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "https://aiproaz2026-jpg.github.io/?p=/post/00000000-0000-0000-0000-000000000000"); time.sleep(8)
+shot("d-link-open")
+focus = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
+rec("https link opens app or browser (no crash)", alive() or "chrome" in focus.lower() or "browser" in focus.lower())
 log = sh("logcat", "-d").stdout.decode("utf8", "ignore")
 fatal = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or "OutOfMemory" in l][:10]
 open(f"{OUT}/logcat_d.txt", "w").write(log)
