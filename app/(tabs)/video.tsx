@@ -1,4 +1,5 @@
 import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
+import { AppIcon } from "@/components/app-icon";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -213,7 +214,7 @@ export default function VideoScreen() {
         ListEmptyComponent={
           !loading && !error ? (
             <View style={styles.emptyBox}>
-              <Ionicons name="videocam-off-outline" size={40} color={colors.muted} />
+              <AppIcon name="clapper" size={44} />
               <Text style={styles.empty}>مفيش فيديوهات لسه — ارفع أول فيديو وخلّي الناس تتفرج.</Text>
             </View>
           ) : null

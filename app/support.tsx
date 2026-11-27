@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AppIcon } from "@/components/app-icon";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -63,7 +64,7 @@ export default function SupportScreen() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           {sent ? (
             <View style={styles.doneBox}>
-              <Ionicons name="checkmark-circle" size={46} color={colors.green} />
+              <AppIcon name="check" size={50} />
               <Text style={styles.doneTitle}>وصلتنا رسالتك</Text>
               <Text style={styles.doneSub}>فريق ونس هيراجعها ويرد عليك في أقرب وقت.</Text>
               <Pressable style={styles.primary} onPress={() => router.back()}>

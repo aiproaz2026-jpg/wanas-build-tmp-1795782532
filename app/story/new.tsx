@@ -1,4 +1,5 @@
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { AppIcon } from "@/components/app-icon";
 import { formatLocal } from "@/lib/timezones";
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, Image, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
@@ -217,7 +218,7 @@ export default function NewStoryScreen() {
               </View>
             ) : (
               <View style={styles.previewEmpty}>
-                <Ionicons name="images-outline" size={40} color={colors.muted} />
+                <AppIcon name="image" size={44} />
                 <Text style={styles.previewText}>اختار صورة أو مقطع</Text>
               </View>
             )}

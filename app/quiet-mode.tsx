@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { AppIcon } from "@/components/app-icon";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -112,7 +113,7 @@ export default function QuietModeScreen() {
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 50 }}>
           <View style={styles.hero}>
-            <Ionicons name="moon" size={34} color={colors.goldText} />
+            <AppIcon name="moon" size={42} />
             <Text style={styles.heroTitle}>هدوء من غير ما تسيب ونس</Text>
             <Text style={styles.heroSub}>التنبيهات بتقف، والتصفح بيكمل عادي. اللي ييجي في الفترة بيتجمعلك.</Text>
           </View>
@@ -147,7 +148,7 @@ export default function QuietModeScreen() {
             )}
           </View>
           <View style={styles.row}>
-            <Ionicons name="albums-outline" size={20} color={colors.text} />
+            <AppIcon name="bell" size={22} />
             <Text style={styles.rowLabel}>إشعارات آخر 24 ساعة (هتظهر مجمّعة)</Text>
             <Text style={styles.count}>{grouped}</Text>
           </View>
