@@ -113,7 +113,7 @@ function render(){
     if(hands[p.identity]){var h=document.createElement('div');h.className='hand';h.textContent='✋';d.appendChild(h)}
     g.appendChild(d);
   });
-  setMic();post({t:'state',connected:true,count:all.length,role:myRole});
+  setMic();post({t:'presence',speaking:Object.keys(sp),muted:all.filter(function(p){return roleOf(p)!=='listener'&&!p.isMicrophoneEnabled}).map(function(p){return p.identity})});post({t:'state',connected:true,count:all.length,role:myRole});
 }
 </script></body></html>`;
 }

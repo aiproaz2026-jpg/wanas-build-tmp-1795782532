@@ -73,20 +73,14 @@ export async function createCouncil(input: {
 
 /** Joins a public council as a listener. */
 export async function joinCouncil(roomId: string, userId: string): Promise<void> {
-  const { error } = await supabase
-    .from("majlis_members")
-    .upsert({ room_id: roomId, user_id: userId, role: "listener", left_at: null }, {
-      onConflict: "room_id,user_id",
-    });
+  void userId;
+  const { error } = await supabase.rpc("join_room", { p_room: roomId });
   if (error) throw new Error(error.message);
 }
 
 export async function leaveCouncil(roomId: string, userId: string): Promise<void> {
-  const { error } = await supabase
-    .from("majlis_members")
-    .update({ left_at: new Date().toISOString() })
-    .eq("room_id", roomId)
-    .eq("user_id", userId);
+  void userId;
+  const { error } = await supabase.rpc("leave_room", { p_room: roomId });
   if (error) throw new Error(error.message);
 }
 
@@ -106,22 +100,8 @@ export async function respondToHand(
   userId: string,
   approve: boolean
 ): Promise<void> {
-  const status = approve ? "approved" : "declined";
-  const { error } = await supabase
-    .from("majlis_speaking_requests")
-    .update({ status, responded_at: new Date().toISOString() })
-    .eq("room_id", roomId)
-    .eq("user_id", userId);
+  const { error } = await supabase.rpc(approve ? "approve_hand" : "decline_hand", { p_room: roomId, p_target: userId });
   if (error) throw new Error(error.message);
-
-  if (approve) {
-    const { error: memberError } = await supabase
-      .from("majlis_members")
-      .update({ role: "speaker" })
-      .eq("room_id", roomId)
-      .eq("user_id", userId);
-    if (memberError) throw new Error(memberError.message);
-  }
 }
 
 /**
