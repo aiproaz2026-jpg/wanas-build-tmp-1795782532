@@ -68,15 +68,25 @@ export default function VerificationScreen() {
 
   const PRIMARY = ["red", "orange", "green", "blue", "yellow", "purple"];
   const [isOwner, setIsOwner] = useState(false);
+  const [founding, setFounding] = useState<{ seq: number; claimed_at: string | null } | null>(null);
   useEffect(() => {
     void (async () => {
       const uid = (await supabase.auth.getUser()).data.user?.id;
       if (!uid) return;
-      const { data } = await supabase.rpc("is_owner_admin", { p_uid: uid });
+      const { data } = await supabase.rpc("has_paid_tier", { p_uid: uid });
       setIsOwner(data === true);
+      const f = await supabase.from("founding_members").select("seq,claimed_at").eq("user_id", uid).maybeSingle();
+      if (f.data) setFounding(f.data as { seq: number; claimed_at: string | null });
     })();
   }, []);
   async function pickTone(t: string) {
+    if (!profile?.is_verified && founding && !founding.claimed_at && !PRIMARY.includes(t)) {
+      const { error: e2 } = await supabase.rpc("claim_founding_badge", { p_tone: t });
+      if (e2) { setError(e2.message); return; }
+      setFounding({ ...founding, claimed_at: new Date().toISOString() });
+      if (profile) setProfile({ ...profile, is_verified: true, verification_tone: t });
+      return;
+    }
     if (!profile?.is_verified) return;
     if (PRIMARY.includes(t) && !isOwner) { setError("الألوان الأساسية الستة لصاحب التطبيق والفئة المدفوعة بس. اختار لون من الباقي."); return; }
     const { error: err } = await supabase.rpc("set_my_badge_tone", { p_tone: t });
@@ -149,6 +159,12 @@ export default function VerificationScreen() {
             ))}
           </View>
 
+          {founding && !founding.claimed_at && !profile?.is_verified && (
+            <View style={styles.card}>
+              <Text style={styles.groupTitle}>إنت من أول 100 مستخدم · رقمك #{founding.seq}</Text>
+              <Text style={styles.label}>اختار لون من الألوان تحت (غير الأساسية الستة) وشارتك تتفعّل فورًا.</Text>
+            </View>
+          )}
           <Text style={styles.section}>ألوان الشارات</Text>
           <Text style={styles.label}>
             {profile?.is_verified ? "اضغط على لون عشان تغيّر لون شارتك." : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
@@ -160,7 +176,7 @@ export default function VerificationScreen() {
                 {tones.map((t) => (
                   <Pressable
                     key={t}
-                    disabled={!profile?.is_verified || (PRIMARY.includes(t) && !isOwner)}
+                    disabled={(!profile?.is_verified && !(founding && !founding.claimed_at)) || (PRIMARY.includes(t) && !isOwner)}
                     onPress={() => void pickTone(t)}
                     style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: PRIMARY.includes(t) && !isOwner ? 0.35 : profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
                   >

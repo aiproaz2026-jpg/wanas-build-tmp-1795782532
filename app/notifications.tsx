@@ -34,6 +34,7 @@ const UNDO_MS = 5000;
 const GREEN = "#4ADE80";
 
 const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
+  founding_verify: { text: "تقدر توثّق حسابك: إنت من أول 100 مستخدم", icon: "shield-checkmark-outline" },
   reaction: { text: "تفاعل مع منشورك", icon: "heart-outline" },
   comment: { text: "علّق على منشورك", icon: "chatbubble-outline" },
   reply: { text: "رد على تعليقك", icon: "return-down-back-outline" },
@@ -108,6 +109,7 @@ function relTime(iso: string): string {
 function bodyText(n: Notification): string {
   const base = KIND_LABEL[n.kind]?.text ?? n.kind;
   const t = typeof n.payload?.text === "string" ? (n.payload.text as string) : "";
+  if (n.kind === "founding_verify") return t || base;
   if (n.kind === "live" && typeof n.payload?.title === "string") return `${base}: «${n.payload.title}»`;
   return n.kind === "comment" || n.kind === "reply" || n.kind === "mention" ? (t ? `${base}: «${t}»` : base) : base;
 }
@@ -452,6 +454,9 @@ export default function NotificationsScreen() {
           if (cid) router.push(`/council/${cid}` as never);
           else if (n.actor_id) router.push(`/user/${n.actor_id}` as never);
         }
+        break;
+      case "founding_verify":
+        router.push("/verification" as never);
         break;
       case "story":
         if (n.actor_id) router.push(`/user/${n.actor_id}` as never);
