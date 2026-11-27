@@ -33,10 +33,14 @@ type PublicStory = {
 /** تصنيفات الفيديو: فلترة بالكلمات المفتاحية في وصف الفيديو (مفيش عمود تصنيف في قاعدة البيانات). */
 const CATS: { key: string; label: string; kw?: string[] }[] = [
   { key: "all", label: "الكل" },
+  { key: "religion", label: "ديني", kw: ["ديني", "قرآن", "قران", "دعاء", "أذكار", "اذكار", "إسلام", "اسلام", "صلاة", "خطبة", "تلاوة", "🤲", "🕌"] },
   { key: "fun", label: "مضحك", kw: ["مضحك", "كوميدي", "ضحك", "هزار", "نكتة", "😂", "🤣"] },
   { key: "cook", label: "طبخ", kw: ["طبخ", "وصفة", "أكل", "اكل", "مطبخ", "حلويات", "🍳", "🍲"] },
   { key: "culture", label: "ثقافة", kw: ["ثقافة", "كتاب", "تاريخ", "معلومة", "علم", "شعر", "قراءة", "📚"] },
   { key: "sport", label: "رياضة", kw: ["رياضة", "كورة", "كرة", "تمرين", "جيم", "هدف", "⚽"] },
+  { key: "arts", label: "فنون", kw: ["فن", "فنون", "موسيقى", "غنا", "أغنية", "اغنية", "تمثيل", "مسرح", "🎭", "🎵"] },
+  { key: "draw", label: "رسم", kw: ["رسم", "رسمة", "لوحة", "سكتش", "تلوين", "🎨", "✏️"] },
+  { key: "other", label: "أخرى" },
 ];
 type VideoPost = {
   id: string;
@@ -152,8 +156,11 @@ export default function VideoScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const kws = CATS.find((c) => c.key === cat)?.kw;
-  const shown = kws ? posts.filter((p) => kws.some((k) => (p.body ?? "").includes(k))) : posts;
+  const catOf = (p: VideoPost): string | null => ((p.music as unknown as { cat?: string } | null)?.cat) ?? null;
+  const matches = (p: VideoPost, kws?: string[]) => !!kws && kws.some((k) => (p.body ?? "").includes(k));
+  // القسم الحقيقي (music.cat من شاشة النشر) الأول، والفيديوهات القديمة بالكلمات المفتاحية
+  const keyOf = (p: VideoPost): string => catOf(p) ?? CATS.find((c) => c.kw && matches(p, c.kw))?.key ?? "other";
+  const shown = cat === "all" ? posts : posts.filter((p) => keyOf(p) === cat);
 
   return (
     <ScreenShell>

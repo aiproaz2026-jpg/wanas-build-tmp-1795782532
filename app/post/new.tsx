@@ -44,6 +44,10 @@ const MAX_AUDIO_SECONDS = 300;
 
 type Stage = "idle" | "uploading" | "saving" | "done";
 
+const VIDEO_CATS = [
+  { key: "religion", label: "ديني" }, { key: "fun", label: "مضحك" }, { key: "cook", label: "طبخ" }, { key: "culture", label: "ثقافة" },
+  { key: "sport", label: "رياضة" }, { key: "arts", label: "فنون" }, { key: "draw", label: "رسم" }, { key: "other", label: "أخرى" },
+];
 function mediaKind(mime: string): string {
   if (mime.startsWith("video")) return "video";
   if (mime.startsWith("audio")) return "audio";
@@ -89,6 +93,7 @@ export default function NewPostScreen() {
   const [allowComments, setAllowComments] = useState(true);
   const [commentsFriendsOnly, setCommentsFriendsOnly] = useState(false);
   const [aiMade, setAiMade] = useState(false);
+  const [vcat, setVcat] = useState<string | null>(null);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [specificIds, setSpecificIds] = useState<string[]>([]);
   const [expiry, setExpiry] = useState<Expiry>("none");
@@ -216,7 +221,7 @@ export default function NewPostScreen() {
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly || (media && mediaKind(media.mime) === "video" && vcat) ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(media && mediaKind(media.mime) === "video" && vcat ? { cat: vcat } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
         })
         .select("id")
@@ -463,6 +468,18 @@ export default function NewPostScreen() {
           )}
           {!!error && <Text style={styles.error}>{error}</Text>}
 
+          {!!media && mediaKind(media.mime) === "video" && (
+            <>
+              <Text style={styles.groupLabel}>قسم الفيديو</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", gap: 8 }}>
+                {VIDEO_CATS.map((c) => (
+                  <Pressable key={c.key} onPress={() => setVcat(c.key)} style={[styles.catPick, vcat === c.key && styles.catPickOn]} accessibilityLabel={c.label}>
+                    <Text style={[styles.catPickText, vcat === c.key && { color: colors.ink }]}>{c.label}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </>
+          )}
           <Text style={styles.groupLabel}>أضف للمنشور</Text>
           <View style={styles.tools}>
             <Tool icon="image-outline" label="صورة" onPress={() => attach("image")} disabled={busy} />
@@ -605,6 +622,9 @@ const styles = themedStyles(() =>
     progressFill: { height: "100%", backgroundColor: colors.gold, borderRadius: 4 },
     error: { color: colors.red, fontSize: 12.5, textAlign: "right" },
     tools: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap" },
+    catPick: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
+    catPickOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+    catPickText: { color: colors.text, fontSize: 12.5, fontFamily: "Cairo_600SemiBold" },
     groupLabel: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "right", marginTop: 6 },
     tool: { width: "22.8%", minHeight: 74, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 4, paddingVertical: 10, borderWidth: 1, borderColor: colors.border },
     toolText: { color: colors.text, fontSize: 11, textAlign: "center", lineHeight: 15 },
