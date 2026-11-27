@@ -111,6 +111,7 @@ export default function ProfileTab() {
   const [pending, setPending] = useState<{ kind: "avatar" | "cover"; picked: Awaited<ReturnType<typeof pickImage>>; original: Awaited<ReturnType<typeof pickImage>> } | null>(null);
   const [cropping, setCropping] = useState<{ kind: "avatar" | "cover"; picked: NonNullable<Awaited<ReturnType<typeof pickImage>>> } | null>(null);
   const [asPost, setAsPost] = useState(true);
+  const [hideOnProfile, setHideOnProfile] = useState(false);
   const [caption, setCaption] = useState("");
   const [savingImg, setSavingImg] = useState(false);
 
@@ -137,7 +138,7 @@ export default function ProfileTab() {
         const audience = aud === "friends" || aud === "me" || aud === "public" ? aud : "public";
         const text = caption.trim() || (kind === "avatar" ? "غيّر صورته الشخصية" : "غيّر صورة الغلاف");
         const { error: pe } = await supabase.from("posts").insert({
-          author_id: uid, body: text, media_url: original ? await uploadWithProgress(uid, original) : path, media_type: "image", audience, music: { profile_change: kind } as never,
+          author_id: uid, body: text, media_url: original ? await uploadWithProgress(uid, original) : path, media_type: "image", audience, music: { profile_change: kind, ...(hideOnProfile ? { hidden_profile: true } : {}) } as never,
         });
         if (pe) Alert.alert("الصورة اتغيّرت", "بس مقدرناش ننشرها كمنشور: " + pe.message);
       }
@@ -170,7 +171,7 @@ export default function ProfileTab() {
           const c = cropping;
           setCropping(null);
           if (!c) return;
-          setCaption(""); setAsPost(true);
+          setCaption(""); setAsPost(true); setHideOnProfile(false);
           setPending({ kind: c.kind, picked: cropped, original: c.picked });
         }}
       />
@@ -193,6 +194,12 @@ export default function ProfileTab() {
                 style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 10, color: colors.text, textAlign: "right", fontFamily: "Cairo_400Regular" }}
                 maxLength={300}
               />
+            )}
+            {asPost && (
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={{ color: colors.text, fontFamily: "Cairo_600SemiBold" }}>اخفيه من صفحتي الشخصية</Text>
+                <Switch value={hideOnProfile} onValueChange={setHideOnProfile} />
+              </View>
             )}
             <View style={{ flexDirection: "row-reverse", gap: 10 }}>
               <Pressable onPress={() => void confirmChange()} disabled={savingImg} style={{ flex: 1, backgroundColor: colors.gold, borderRadius: 12, paddingVertical: 11, alignItems: "center" }}>
