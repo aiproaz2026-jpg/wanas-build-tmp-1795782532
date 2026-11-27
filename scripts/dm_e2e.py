@@ -64,6 +64,21 @@ try:
     chk("A uploads chat image",A.upload("p.jpg","image/jpeg",b"\xff\xd8"+os.urandom(2000)))
     chk("A sends image msg",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"{a_id}/p.jpg","viewed_once":True}))
     chk("A deletes own message hard",A.patch("direct_messages",f"id=eq.{m}",{"deleted_at":"2026-01-02T00:00:00Z"}),lambda s,b:True)
+    # locked account
+    post=A.post("posts",{"author_id":a_id,"body":"locked-test"})[1][0]["id"]
+    A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
+    chk("before lock: C sees post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
+    chk("A locks account",A.rpc("set_account_locked",{"p_locked":True}))
+    chk("locked: C (stranger) cannot see post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:b==[])
+    chk("locked: C cannot see stories",C.get("stories",f"select=id&user_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("locked: profile_is_hidden true for C",C.rpc("profile_is_hidden",{"p_owner":a_id}),lambda s,b:b is True)
+    chk("locked: owner still sees own post",A.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
+    chk("locked: C can still see profile card",C.get("profiles",f"select=id,username,display_name,avatar_url&id=eq.{a_id}"),lambda s,b:len(b)==1)
+    C.post("follows",{"follower_id":c_id,"followed_id":a_id}); A.post("follows",{"follower_id":a_id,"followed_id":c_id})
+    chk("locked: mutual follow C sees post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
+    A.rpc("set_account_locked",{"p_locked":False})
+    chk("A unlocks",A.get("profiles",f"select=account_locked&id=eq.{a_id}"),lambda s,b:b[0]["account_locked"] is False)
+    sql(f"delete from public.posts where id='{post}'; delete from public.stories where user_id='{a_id}'; delete from public.follows where follower_id in ('{a_id}','{c_id}')")
     chk("report conversation",A.post("content_reports",{"reporter_id":a_id,"target_type":"conversation","target_id":b_id,"reason":"spam"}),lambda s,b:True)
 finally:
     for u in (a_id,b_id,c_id):
