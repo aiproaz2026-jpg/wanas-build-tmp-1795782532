@@ -30,6 +30,9 @@ body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-syste
 #rec i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;animation:p 1.2s infinite}
 @keyframes p{50%{opacity:.25}}
 #status{text-align:center;color:var(--muted);font-size:13px;padding:10px}
+#stage{display:none;background:#000;position:relative;flex:0 0 46vh;max-height:46vh}
+#stage video{position:static;width:100%;height:100%;border-radius:0;object-fit:contain;background:#000}
+#stage span{position:absolute;bottom:8px;inset-inline-start:10px;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:12px;font-size:12px}
 #grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px;align-content:start}
 .p{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
 .av{width:72px;height:72px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:30px;border:3px solid transparent;transition:border-color .15s}
@@ -53,6 +56,7 @@ button:disabled{opacity:.45}
 </style></head><body>
 <div id="rec"><i></i><span>المجلس بيتسجل</span></div>
 <div id="status">بنجهّز الغرفة…</div>
+<div id="stage"></div>
 <div id="grid"></div>
 <div id="sheet"><div><h4 id="sh"></h4><button id="a-mute">🔇 اكتم المايك</button><button id="a-pro">🎤 رفع للمسرح</button><button id="a-dem">⬇️ إنزال للمدرّج</button><button id="a-kick" class="leave">🚪 طرد من المجلس</button><button id="a-x">إلغاء</button></div></div>
 <div id="bar">
@@ -83,7 +87,7 @@ function start(){
    .on(L.RoomEvent.ParticipantPermissionsChanged,function(prev,p){if(p===room.localParticipant){var can=!!(p.permissions&&p.permissions.canPublish);myRole=can?(myRole==='listener'?'speaker':myRole):'listener';if(can){beep(SND.up);document.getElementById('status').textContent='اتنقلت للمسرح — تقدر تتكلم دلوقتي'}else{beep(SND.down);muted=true;setMic();document.getElementById('status').textContent='رجعت للمدرّج — سامع بس'}setTimeout(function(){document.getElementById('status').textContent=''},3000);render()}})
    .on(L.RoomEvent.ActiveSpeakersChanged,render).on(L.RoomEvent.TrackMuted,function(pub,p){if(p===room.localParticipant){muted=true;setMic();beep(SND.off)}render()}).on(L.RoomEvent.TrackUnmuted,render)
    .on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';document.body.appendChild(el)}render()})
-   .on(L.RoomEvent.TrackUnsubscribed,function(t){t.detach().forEach(function(e){e.remove()});render()})
+   .on(L.RoomEvent.TrackUnsubscribed,function(t){if(t.kind==='audio')t.detach().forEach(function(e){e.remove()});else stageSid=null;render()})
    .on(L.RoomEvent.LocalTrackPublished,render)
    .on(L.RoomEvent.DataReceived,function(buf,p){try{var m=JSON.parse(new TextDecoder().decode(buf));if(m.t==='hand'&&p){hands[p.identity]=!!m.up;if(m.up)beep(SND.hand);render()}}catch(e){}})
    .on(L.RoomEvent.Disconnected,function(){document.getElementById('status').textContent='انقطع الاتصال';post({t:'state',connected:false})});
@@ -101,10 +105,18 @@ function closeSheet(){document.getElementById('sheet').style.display='none';shee
 document.getElementById('a-x').onclick=closeSheet;
 ['mute','pro','dem','kick'].forEach(function(k){document.getElementById('a-'+k).onclick=function(){var id=sheetId;closeSheet();if(id)admin({mute:'mute',pro:'promote',dem:'demote',kick:'kick'}[k],id)}});
 window.__wanas={admin:function(){}};
+var stageSid=null;
+function renderStage(all){
+  var L=window.LivekitClient,st=document.getElementById('stage'),best=null;
+  all.forEach(function(p){var pub=p.getTrackPublication&&p.getTrackPublication(L.Track.Source.Camera);if(pub&&pub.track&&!pub.isMuted&&(!best||roleOf(p)==='host'))best={p:p,t:pub.track,sid:pub.trackSid||p.identity}});
+  if(!best){st.style.display='none';st.innerHTML='';stageSid=null;return}
+  st.style.display='block';
+  if(stageSid!==best.sid){st.innerHTML='';var el=best.t.attach();el.setAttribute('playsinline','');el.muted=best.p===room.localParticipant;st.appendChild(el);var l=document.createElement('span');l.textContent='🔴 '+(best.p.name||best.p.identity||'');st.appendChild(l);stageSid=best.sid}
+}
 function render(){
   if(!room)return;var g=document.getElementById('grid');var all=[room.localParticipant].concat(Array.from(room.remoteParticipants.values()));
   var sp={};room.activeSpeakers.forEach(function(p){sp[p.identity]=1});
-  g.innerHTML='';
+  g.innerHTML='';renderStage(all);
   all.forEach(function(p){
     var d=document.createElement('div');var rl=roleOf(p);var tapAdmin=isStaff()&&p!==room.localParticipant&&rl!=='host'&&!(myRole==='moderator'&&rl==='moderator');d.className='p'+(sp[p.identity]?' sp':'')+(tapAdmin?' adm':'');if(tapAdmin)d.onclick=function(){sheetId=p.identity;document.getElementById('sh').textContent=(p.name||p.identity);document.getElementById('a-pro').style.display=rl==='listener'?'':'none';document.getElementById('a-dem').style.display=rl==='listener'?'none':'';document.getElementById('sheet').style.display='flex'};
     var nm=(p.name||p.identity||'؟');var av=document.createElement('div');av.className='av';av.textContent=nm.trim().charAt(0)||'؟';d.appendChild(av);
