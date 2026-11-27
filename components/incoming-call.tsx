@@ -1,3 +1,4 @@
+import { loadMessageState, RINGTONES } from "@/lib/chat-preferences";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, StyleSheet, Text, Vibration, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -46,16 +47,30 @@ export function IncomingCallListener() {
   // نغمة الرنين + اهتزاز طول ما المكالمة الواردة ظاهرة
   useEffect(() => {
     if (!call) return;
-    if (!getCallSettings().quietRing) try {
-      const p = createAudioPlayer(require("../assets/sounds/ring.wav"));
-      p.loop = true;
-      p.volume = 1;
-      p.play();
-      player.current = p;
-    } catch { /* النغمة اختيارية */ }
+    let cancelled = false;
+    if (!getCallSettings().quietRing) void (async () => {
+      let src: number = require("../assets/sounds/ring.wav");
+      try {
+        if (me) {
+          const st = await loadMessageState(me);
+          const key = st.conversations[call.from]?.ringtone;
+          const found = RINGTONES.find((r) => r.key === key);
+          if (found) src = found.src;
+        }
+      } catch { /* نغمة افتراضية */ }
+      if (cancelled) return;
+      try {
+        const p = createAudioPlayer(src);
+        p.loop = true;
+        p.volume = 1;
+        p.play();
+        player.current = p;
+      } catch { /* النغمة اختيارية */ }
+    })();
     Vibration.vibrate([0, 600, 700], true);
     const stop = setTimeout(() => setCall(null), 45000); // مكالمة فايتة بعد ٤٥ ثانية
     return () => {
+      cancelled = true;
       clearTimeout(stop);
       Vibration.cancel();
       try { player.current?.remove(); } catch { /* اتقفل */ }

@@ -1,4 +1,5 @@
 import { areFriends } from "@/lib/social";
+import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -6,7 +7,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import { useVideoPlayer, VideoView } from "expo-video";
-import * as Clipboard from "expo-clipboard";
+import { SeeMoreText } from "@/components/see-more-text";
+import { copyText } from "@/lib/copy-text";
 import { Share } from "react-native";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { PostCard, type FeedPost } from "@/components/post-card";
@@ -46,6 +48,7 @@ function VideoComment({ url }: { url: string }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
   });
+  useVideoGuard(player as never);
   return (
     <View style={styles.commentVideoBox}>
       <VideoView player={player} style={styles.commentVideo} contentFit="cover" nativeControls />
@@ -303,7 +306,7 @@ export default function PostDetailScreen() {
     const isOwner = !!post && post.author_id === me;
     const canEdit = mineC && !!c.body && !c.audio_path && !c.image_url && !c.video_url && !c.gif_url && !c.sticker_url;
     const items: { text: string; style?: "destructive" | "cancel"; onPress?: () => void }[] = [];
-    if (c.body) items.push({ text: "نسخ النص", onPress: () => void Clipboard.setStringAsync(c.body ?? "") });
+    if (c.body) items.push({ text: "نسخ النص", onPress: () => void copyText(c.body) });
     items.push({ text: "مشاركة رابط التعليق", onPress: () => void Share.share({ message: `wanas://post/${id}?comment=${c.id}` }) });
     if (canEdit) items.push({ text: "تعديل", onPress: () => { setReplyTo(null); setEditing(c); setDraft(c.body ?? ""); } });
     if (isOwner && !c.parent_id) {
@@ -700,7 +703,7 @@ function MentionText({ text }: { text: string }) {
   const router = useRouter();
   const parts = text.split(/(@[A-Za-z0-9_]{3,30})/g);
   return (
-    <Text style={styles.body}>
+    <SeeMoreText text={text} style={styles.body}>
       {parts.map((part, i) =>
         /^@[A-Za-z0-9_]{3,30}$/.test(part) ? (
           <Text
@@ -717,7 +720,7 @@ function MentionText({ text }: { text: string }) {
           <Text key={`t-${i}`}>{part}</Text>
         ),
       )}
-    </Text>
+    </SeeMoreText>
   );
 }
 

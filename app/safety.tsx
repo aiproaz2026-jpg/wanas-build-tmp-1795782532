@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,6 +39,16 @@ export default function SafetyScreen() {
   useThemeContext();
   const router = useRouter();
   const [me, setMe] = useState<string | null>(null);
+  const [accountLocked, setAccountLocked] = useState(false);
+  useEffect(() => {
+    if (!me) return;
+    void supabase.from("profiles").select("account_locked").eq("id", me).maybeSingle().then(({ data }) => setAccountLocked(!!(data as { account_locked?: boolean } | null)?.account_locked));
+  }, [me]);
+  async function toggleAccountLock(v: boolean) {
+    setAccountLocked(v);
+    const { error: err } = await supabase.rpc("set_account_locked", { p_locked: v });
+    if (err) { setAccountLocked(!v); Alert.alert("تعذّر الحفظ", err.message); }
+  }
   const [reports, setReports] = useState<Report[]>([]);
   const [blocked, setBlocked] = useState<Person[]>([]);
   const [muted, setMuted] = useState<Person[]>([]);
@@ -156,6 +166,14 @@ export default function SafetyScreen() {
         {loading && <ActivityIndicator color={colors.goldText} />}
         {!!error && <Text style={styles.error}>{error}</Text>}
 
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Ionicons name="lock-closed-outline" size={16} color={colors.goldText} />
+            <Text style={styles.cardTitle}>قفل الحساب</Text>
+            <Switch value={accountLocked} onValueChange={(v) => void toggleAccountLock(v)} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} />
+          </View>
+          <Text style={styles.cardMeta}>لما يتفعّل: أي حد مش صديقك ومش متابعة متبادلة بيشوف بس الصورة والاسم واليوزر مع «الحساب مقفول». المنشورات والقصص والتفاصيل ما بتظهرش له، والمنع من السيرفر.</Text>
+        </View>
         <Text style={styles.section}>بلاغاتي ({reports.length})</Text>
         {reports.length === 0 && !loading && <Text style={styles.empty}>مفيش بلاغات. لو حصلت مشكلة ابلّغ من المنشور أو المحادثة.</Text>}
         {reports.map((r) => (

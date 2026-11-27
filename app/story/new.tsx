@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, Image, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
+import { AudiencePicker, saveAudienceMembers } from "@/components/audience-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
@@ -26,6 +27,7 @@ const AUDIENCES = [
   { key: "friends_of_friends", label: "لأصدقاء الأصدقاء" },
   { key: "public", label: "للجميع" },
   { key: "except_friends", label: "للجميع ما عدا الأصدقاء" },
+  { key: "specific", label: "ناس معيّنين" },
 ] as const;
 type StoryAudience = (typeof AUDIENCES)[number]["key"];
 
@@ -41,6 +43,8 @@ export default function NewStoryScreen() {
   const [caption, setCaption] = useState("");
   const [duration, setDuration] = useState<StoryDuration>(24);
   const [audience, setAudience] = useState<StoryAudience>("friends");
+  const [specificIds, setSpecificIds] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [overlays, setOverlays] = useState<StoryOverlay[]>([]);
   const [mentioned, setMentioned] = useState<MentionUser[]>([]);
@@ -135,6 +139,7 @@ export default function NewStoryScreen() {
         ({ data: story, error } = await supabase.from("stories").insert(baseRow).select("id").single());
       }
       if (error) throw error;
+      if (story?.id && audience === "specific") await saveAudienceMembers("story_audience_members", "story_id", story.id, specificIds);
       if (story?.id) {
         // المنشن في القصة: جدول story_mentions + إشعار لكل شخص
         const unique = Array.from(new Map(mentioned.map((m) => [m.id, m])).values());
@@ -193,7 +198,7 @@ export default function NewStoryScreen() {
             ) : media ? (
               <View style={{ flex: 1 }}>
                 <Image source={{ uri: media.uri }} style={styles.previewImg} resizeMode="cover" />
-                <FilterLayers filter={filter} strength={strength} />
+                <FilterLayers filter={filter} strength={strength} uri={media.mime.startsWith("image") ? media.uri : null} />
               </View>
             ) : (
               <View style={styles.previewEmpty}>
@@ -261,7 +266,7 @@ export default function NewStoryScreen() {
             {AUDIENCES.map((a) => (
               <Pressable
                 key={a.key}
-                onPress={() => setAudience(a.key)}
+                onPress={() => { setAudience(a.key); if (a.key === "specific") setPickerOpen(true); }}
                 style={[styles.chip, audience === a.key && styles.chipActive]}
               >
                 <Text style={[styles.chipText, audience === a.key && styles.chipTextActive]}>{a.label}</Text>
@@ -273,6 +278,7 @@ export default function NewStoryScreen() {
             القصة بتختفي لوحدها بعد المدة اللي اختارتها. عدد المشاهدين بيظهر ليك انت بس.
           </Text>
         </ScrollView>
+        <AudiencePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} selected={specificIds} onChange={setSpecificIds} />
         <MusicPicker visible={musicOpen} onClose={() => setMusicOpen(false)} onPick={(t) => { setMusic(t); setMusicOpen(false); }} />
       </KeyboardAvoidingView>
     </ScreenShell>

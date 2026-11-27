@@ -3,6 +3,14 @@ import { publicMediaUrl } from "@/lib/media";
 
 /** كاش صغير لصور الملفات الشخصية: كل صفحة بتطلب صورة المستخدم مرة واحدة بس، والطلبات المتزامنة بتتجمع في استعلام واحد. */
 const cache = new Map<string, string | null>();
+const stamp = new Map<string, number>();
+const TTL = 5 * 60 * 1000;
+const listeners = new Set<(id: string, url: string | null) => void>();
+/** يبلّغ كل الصور المعروضة لما صورة مستخدم تتغيّر (من غير ما نستنى إعادة فتح الشاشة). */
+export function subscribeAvatar(cb: (id: string, url: string | null) => void): () => void {
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}
 const waiters = new Map<string, Array<(v: string | null) => void>>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -11,7 +19,15 @@ export function cachedAvatar(userId: string): string | null | undefined {
 }
 
 export function setCachedAvatar(userId: string, path: string | null) {
-  cache.set(userId, publicMediaUrl(path));
+  const url = publicMediaUrl(path);
+  cache.set(userId, url);
+  stamp.set(userId, Date.now());
+  listeners.forEach((l) => l(userId, url));
+}
+
+/** يمسح الصورة المخزنة (بعد تغيير الصورة) عشان الطلب الجاي يجيب الجديدة. */
+export function invalidateAvatar(userId?: string) {
+  if (userId) cache.delete(userId); else cache.clear();
 }
 
 async function flush() {
@@ -25,6 +41,7 @@ async function flush() {
     for (const id of ids) {
       const url = publicMediaUrl(found.get(id) ?? null);
       cache.set(id, url);
+      stamp.set(id, Date.now());
       batch.get(id)?.forEach((cb) => cb(url));
     }
   } catch {
@@ -34,7 +51,7 @@ async function flush() {
 
 export function loadAvatar(userId: string): Promise<string | null> {
   const hit = cache.get(userId);
-  if (hit !== undefined) return Promise.resolve(hit);
+  if (hit !== undefined && Date.now() - (stamp.get(userId) ?? 0) < TTL) return Promise.resolve(hit);
   return new Promise((resolve) => {
     const list = waiters.get(userId) ?? [];
     list.push(resolve);

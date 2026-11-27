@@ -27,7 +27,7 @@ type Counts = { friends: number; saved: number; memories: number; pages: number 
 export default function GuideScreen() {
   const { lang, setLang, t } = useLang();
   const router = useRouter();
-  const { colorScheme, setColorScheme } = useThemeContext();
+  const { colorScheme, mode, setThemeMode } = useThemeContext();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [pages, setPages] = useState<PageRow[]>([]);
@@ -177,20 +177,27 @@ export default function GuideScreen() {
             <View style={styles.row}>
               <Ionicons name={colorScheme === "dark" ? "moon-outline" : "sunny-outline"} size={20} color={colors.goldText} />
               <Text style={styles.rowLabel}>{t("settings.appearance")}</Text>
-              <View style={{ flexDirection: "row-reverse", gap: 6 }}>
+              <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setColorScheme("light")}
-                  style={[styles.themeChip, colorScheme === "light" && styles.themeChipActive]}
+                  onPress={() => setThemeMode("system")}
+                  style={[styles.themeChip, mode === "system" && styles.themeChipActive]}
                 >
-                  <Text style={[styles.themeChipText, colorScheme === "light" && { color: colors.ink }]}>{t("settings.light")}</Text>
+                  <Text style={[styles.themeChipText, mode === "system" && { color: colors.ink }]}>حسب الجهاز</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setColorScheme("dark")}
-                  style={[styles.themeChip, colorScheme === "dark" && styles.themeChipActive]}
+                  onPress={() => setThemeMode("light")}
+                  style={[styles.themeChip, mode === "light" && styles.themeChipActive]}
                 >
-                  <Text style={[styles.themeChipText, colorScheme === "dark" && { color: colors.ink }]}>{t("settings.dark")}</Text>
+                  <Text style={[styles.themeChipText, mode === "light" && { color: colors.ink }]}>{t("settings.light")}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setThemeMode("dark")}
+                  style={[styles.themeChip, mode === "dark" && styles.themeChipActive]}
+                >
+                  <Text style={[styles.themeChipText, mode === "dark" && { color: colors.ink }]}>{t("settings.dark")}</Text>
                 </Pressable>
               </View>
             </View>
@@ -200,18 +207,9 @@ export default function GuideScreen() {
                 <Text style={styles.rowLabel}>{t("settings.language")}</Text>
               </View>
               <Text style={styles.langHint}>{t("settings.languageHint")}</Text>
-              <View style={styles.langRow}>
-                {UI_LANGS.map((l) => (
-                  <Pressable
-                    key={l.code}
-                    accessibilityRole="button"
-                    onPress={() => void setLang(l.code)}
-                    style={[styles.themeChip, lang === l.code && styles.themeChipActive]}
-                  >
-                    <Text style={[styles.themeChipText, lang === l.code && { color: colors.ink }]}>{l.native}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <Pressable accessibilityRole="button" onPress={() => router.push("/language")} style={styles.themeChip}>
+                <Text style={styles.themeChipText}>{(UI_LANGS.find((x) => x.code === lang) ?? UI_LANGS[0]).native} ›</Text>
+              </Pressable>
             </View>
             <MenuItem icon="person-outline" label="الملف الشخصي" onPress={() => router.push("/(tabs)/profile")} />
             <MenuItem icon="people-outline" label="الأصدقاء" onPress={() => router.push("/friends")} />
@@ -221,6 +219,7 @@ export default function GuideScreen() {
             <MenuItem icon="volume-high-outline" label="الأصوات والاهتزاز" onPress={() => router.push("/sounds")} />
             <MenuItem icon="moon-outline" label="الوضع الهادئ" onPress={() => router.push("/quiet-mode")} />
             <MenuItem icon="document-text-outline" label="الشروط والخصوصية" onPress={() => router.push("/legal")} />
+            <MenuItem icon="git-compare-outline" label="الريميكس والموافقات" onPress={() => router.push("/remix")} />
             <MenuItem icon="arrow-up-circle-outline" label="جديد ونس — تحديث البرنامج" onPress={() => router.push("/whatsnew")} />
             <Text style={styles.subLabel}>الأمان والبلاغات</Text>
             <MenuItem icon="shield-outline" label="مركز الأمان والبلاغات" onPress={() => router.push("/safety")} />
@@ -239,6 +238,8 @@ export default function GuideScreen() {
         <Text style={styles.sectionLabel}>المميزات الإضافية</Text>
         {[
           { icon: "🌙", label: "هدوء الصلاة", sub: "مواقيت اليوم والتقويم الهجري", route: "/prayer" },
+          { icon: "🌙", label: "رمضان", sub: "تذكير السحور والإفطار", route: "/ramadan" },
+          { icon: "🔕", label: "الوضع الهادئ", sub: "جدول الليل وإيقاف الإشعارات", route: "/quiet-mode" },
           { icon: "🎁", label: "كبسولة الذكرى", sub: "رسالة لنفسك بعد سنة", route: "/capsule" },
           { icon: "👥", label: "الشّلة", sub: "دائرة صغيرة بونسة ومجلس", route: "/squad" },
           { icon: "💌", label: "بطاقة شكر", sub: "شكر صوتي قصير لصاحب منشور", route: "/thank-card" },

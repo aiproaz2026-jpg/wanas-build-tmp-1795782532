@@ -66,8 +66,29 @@ export default function VerificationScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const PRIMARY = ["red", "orange", "green", "blue", "yellow", "purple"];
+  const [isOwner, setIsOwner] = useState(false);
+  const [founding, setFounding] = useState<{ seq: number; claimed_at: string | null } | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) return;
+      const { data } = await supabase.rpc("has_paid_tier", { p_uid: uid });
+      setIsOwner(data === true);
+      const f = await supabase.from("founding_members").select("seq,claimed_at").eq("user_id", uid).maybeSingle();
+      if (f.data) setFounding(f.data as { seq: number; claimed_at: string | null });
+    })();
+  }, []);
   async function pickTone(t: string) {
+    if (!profile?.is_verified && founding && !founding.claimed_at && !PRIMARY.includes(t)) {
+      const { error: e2 } = await supabase.rpc("claim_founding_badge", { p_tone: t });
+      if (e2) { setError(e2.message); return; }
+      setFounding({ ...founding, claimed_at: new Date().toISOString() });
+      if (profile) setProfile({ ...profile, is_verified: true, verification_tone: t });
+      return;
+    }
     if (!profile?.is_verified) return;
+    if (PRIMARY.includes(t) && !isOwner) { setError("الألوان الأساسية الستة لصاحب التطبيق والفئة المدفوعة بس. اختار لون من الباقي."); return; }
     const { error: err } = await supabase.rpc("set_my_badge_tone", { p_tone: t });
     if (err) { setError(err.message); return; }
     setProfile({ ...profile, verification_tone: t });
@@ -138,20 +159,30 @@ export default function VerificationScreen() {
             ))}
           </View>
 
+          {founding && !founding.claimed_at && !profile?.is_verified && (
+            <View style={styles.card}>
+              <Text style={styles.groupTitle}>إنت من أول 100 مستخدم · رقمك #{founding.seq}</Text>
+              <Text style={styles.label}>اختار لون من الألوان تحت (غير الأساسية الستة) وشارتك تتفعّل فورًا.</Text>
+            </View>
+          )}
+          {!isOwner && <Pressable onPress={() => router.push("/subscription" as never)} style={styles.card}>
+            <Text style={styles.groupTitle}>اشتراك ونس · افتح الألوان الأساسية الستة</Text>
+            <Text style={styles.label}>اطلب الاشتراك وصاحب ونس بيفعّله بعد تأكيد التحويل.</Text>
+          </Pressable>}
           <Text style={styles.section}>ألوان الشارات</Text>
           <Text style={styles.label}>
             {profile?.is_verified ? "اضغط على لون عشان تغيّر لون شارتك." : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
           </Text>
           {GROUPS.map(([title, tones]) => (
             <View key={title} style={styles.card}>
-              <Text style={styles.groupTitle}>{title}</Text>
+              <Text style={styles.groupTitle}>{title}{title === "الألوان الأساسية" && !isOwner ? "  (للمالك والفئة المدفوعة)" : ""}</Text>
               <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", rowGap: 12 }}>
                 {tones.map((t) => (
                   <Pressable
                     key={t}
-                    disabled={!profile?.is_verified}
+                    disabled={(!profile?.is_verified && !(founding && !founding.claimed_at)) || (PRIMARY.includes(t) && !isOwner)}
                     onPress={() => void pickTone(t)}
-                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
+                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: PRIMARY.includes(t) && !isOwner ? 0.35 : profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
                   >
                     <VerificationBadge tone={t} size={36} />
                     <Text style={[styles.toneText, profile?.verification_tone === t && { color: colors.goldText }]}>{BADGE_LABELS[t as keyof typeof BADGE_LABELS]}</Text>

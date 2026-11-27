@@ -3,7 +3,8 @@
 import subprocess, time, re, os, sys, xml.etree.ElementTree as ET
 PKG = "space.manus.wanas.t236350328582319"
 OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
-EMAIL, PW = "wanas.qa@mailinator.com", "Wanas!Qa2026"
+import os
+EMAIL, PW = "wanas.qa@mailinator.com", os.environ.get("WANAS_QA_PASSWORD", "")
 def sh(*a, **k):
     return subprocess.run(["adb", *a], capture_output=True, **k)
 def shot(name):
@@ -43,20 +44,29 @@ sh("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(40)
 shot("00-launch"); rec("launch", alive())
-# دخول
-if find("البريد الإلكتروني") or find("أهلاً بيك تاني"):
-    n = find("البريد الإلكتروني")
-    if n:
-        x, y = center(n); sh("shell", "input", "tap", str(x), str(y)); sh("shell", "input", "text", EMAIL.replace("@", "@"))
-        n2 = find("كلمة المرور")
-        if n2:
-            x, y = center(n2); sh("shell", "input", "tap", str(x), str(y)); sh("shell", "input", "text", PW.replace("!", "\\!"))
-        sh("shell", "input", "keyevent", "111")  # اخفاء الكيبورد
-        time.sleep(1); shot("01-login-filled")
-        tap_text("دخول"); time.sleep(12); shot("02-after-login")
-        rec("login", find("أهلاً بيك تاني") is None, "")
-else:
-    rec("login", True, "already signed in")
+# دخول — بإحداثيات نسبية وفحص بكسل (الـuiautomator dump بيفشل لأن الشاشة فيها أنيميشن)
+def wm():
+    m = re.search(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode())
+    return int(m.group(1)), int(m.group(2))
+W, H = wm()
+def pix(fx, fy):
+    raw = sh("exec-out", "screencap").stdout
+    w, h = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    off = 12 + ((int(fy * h) * w) + int(fx * w)) * 4
+    return raw[off], raw[off + 1], raw[off + 2]
+def login_screen():
+    r, g, b = pix(0.5, 0.587)
+    return r > 220 and 170 < g < 225 and b < 130  # زر "دخول" الأصفر
+def tap_f(fx, fy):
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+for attempt in range(3):
+    if not login_screen():
+        break
+    tap_f(0.5, 0.435); sh("shell", "input", "text", EMAIL)
+    tap_f(0.5, 0.506); sh("shell", "input", "text", PW.replace("!", "\\!"))
+    sh("shell", "input", "keyevent", "111"); time.sleep(1); shot(f"01-login-filled-{attempt}")
+    tap_f(0.5, 0.587); time.sleep(15); shot(f"02-after-login-{attempt}")
+rec("login", not login_screen(), "logged in" if not login_screen() else "STILL ON LOGIN SCREEN")
 home = screen_text()
 rec("home-no-error", not any(b in home for b in BAD), "")
 shot("03-home")
@@ -64,7 +74,7 @@ ROUTES = ["", "video", "stories", "councils", "messages", "profile", "settings",
 for r in ROUTES:
     name = r or "root"
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"wanas:///{r}", PKG); time.sleep(7)
-    t = screen_text(); ok = alive() and not any(b in t for b in BAD)
+    t = screen_text(); ok = alive() and not login_screen() and not any(b in t for b in BAD)
     shot("r-" + name.replace("/", "_")); rec("route /" + r, ok)
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
 # فحص اللوج عن انهيارات

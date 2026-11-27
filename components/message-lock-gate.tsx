@@ -4,12 +4,15 @@ import { Pressable } from "@/components/sound-pressable";
 import * as LocalAuthentication from "expo-local-authentication";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
+import { hasPin } from "@/lib/app-pin";
+import { PinEntry } from "@/components/pin-lock";
 
 export function MessageLockGate({ children }: { children: ReactNode }) {
   const [enabled, setEnabled] = useState(false);
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pinSet, setPinSet] = useState(false);
   const busyRef = useRef(false);
   const enabledRef = useRef(false);
   const lockedRef = useRef(false);
@@ -24,6 +27,7 @@ export function MessageLockGate({ children }: { children: ReactNode }) {
       setLocked(false);
       return;
     }
+    setPinSet(await hasPin());
     const state = await loadMessageState(userId);
     enabledRef.current = state.global.appLock;
     setEnabled(state.global.appLock);
@@ -99,8 +103,9 @@ export function MessageLockGate({ children }: { children: ReactNode }) {
         <View style={styles.screen}>
           <View style={styles.logo}><Text style={styles.logoText}>W</Text><View style={styles.dot} /></View>
           <Text style={styles.title}>المحادثات مقفولة</Text>
-          <Text style={styles.subtitle}>افتحها ببصمة الإصبع أو رمز قفل الجهاز.</Text>
+          <Text style={styles.subtitle}>افتحها ببصمة الإصبع أو رمز قفل الجهاز{pinSet ? " أو رمز PIN" : ""}.</Text>
           {!!error && <Text style={styles.error}>{error}</Text>}
+          {pinSet && <PinEntry onOk={() => { lockedRef.current = false; setLocked(false); }} />}
           <Pressable disabled={busy} onPress={() => void unlock()} style={styles.button}>
             {busy ? <ActivityIndicator color="#000000" /> : <Text style={styles.buttonText}>تحقق وافتح</Text>}
           </Pressable>

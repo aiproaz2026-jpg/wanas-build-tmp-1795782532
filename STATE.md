@@ -22,3 +22,65 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - صوت تبويب الفيديو: السبب كان p.muted=true، اتبدّل بالمشغّل الموحّد
 - تعليقات (نسخ/تثبيت/إبلاغ/ترتيب): migration 1000 مطبّقة
 - غرفة الصوت: LiveKit headless شغّال، إيميوليتر معلّق
+
+## backlog v1.0.6 (لا تأخّر 1.0.5)
+- ترجمة: تم كود (lib/translate.ts: gtx أولًا ثم Gemini edge fn ثم MyMemory) — اختبار إيميوليتر + اختبار تبديل لغة الواجهة/RTL + نصوص ثابتة
+- أصوات: استبدال صوت التاب وأصوات التفاعلات (ناعمة، صوت لكل تفاعل) مع الإبقاء على صوت الريفريش كما هو؛ توليد أصلي بالـpython، احترام مفتاح الصوت وsilent mode
+- فيديو: ترجمة/كابشن تلقائي، PiP، تغيير الغلاف، إذن التحميل لكل فيديو، إحصائيات (مشاهدات/وصول/تفاعلات)
+- مواقيت الصلاة: تم التحقق (القاهرة 27/11: الفجر 4:58 الظهر 11:43 العصر 2:35 المغرب 4:55 العشاء 6:16)
+- رابط الويب لمشاركة ونس: دومين غير مسجّل (placeholder)
+- (17:44) الجلسات/غرف الصوت: إصلاح كامل (دخول، مايك، مستمعين، رفع إيد، تحكم الأدمن) + اختبار إيميوليتر بمشاركين اثنين، وصوت واجهة داخل الغرف
+- (17:44) سعة النظام: جدول حدود (Supabase DB/storage/bandwidth/realtime/edge، LiveKit، Gemini، Brevo) بالأرقام + تقليل الاستهلاك (ضغط، كاش، pagination، realtime فقط عند الحاجة، تنظيف قصص 24 ساعة) + بدائل مجانية بتحويل تلقائي — مجاني فقط، لو أي خطوة تحتاج دفع: توقف وبلّغ
+- (17:45) Gemini مساعد التطبيق: تأكيد المفتاح (حساب aiproaz2026، مفتاح واحد)، رد بالعامية المصرية، retry/cache على 429/503، بديل مجاني ثانٍ، رسائل ودية بدل الأخطاء الخام، اختبار إيميوليتر
+
+## قرارات المستخدم 17:45-17:46 (تلغي ما قبلها)
+- ممنوع حذف القصص تلقائيًا (أبرز القصص تفضل): تم إيقاف cron purge-media (jobid 3) على مشروع aiproaz2026. القصص الحالية 12، المنتهية 0، لا شيء اتمسح.
+- ممنوع ضغط الصور/الفيديو: compressImage بقت return m (الأصل). (نسخة 1.0.5 الجاري بناؤها لسه فيها ضغط الصور — الإصلاح في 1.0.6.)
+- الكاش/pagination/lazy/CDN مجاني فقط للسعة.
+- مساعد Gemini: حساب Gmail منفصل جديد + مفتاح Gemini مجاني، القديم احتياطي تلقائي. لا مزوّدين تانيين. لو جوجل طلب رقم/SMS: توقف وبلّغ.
+- اشتراكات (بدون دفع حقيقي)، اختيار جودة الصور/الفيديو (أصلي افتراضي)، مراجعة PDF الهوية بنودًا بنودًا: v1.0.6.
+- (17:47) لقطة "منشور جديد" v1.0.4 — ملاحظات للمراجعة (لا تغيير قبل شرحه): الأفاتار حرف "ع" بدل الصورة (متصلّح محليًا في 1.0.5 — تحقق)، مسافة فاضية كبيرة تحت صندوق النص قبل أزرار القوالب/الموسيقى، بطاقات القوالب (6) ثقيلة ومتكررة، شريط البطاقات الملوّنة مقطوع من الجانب والأسفل (ممكن تمرير أفقي لكن بدون مؤشر)، "5000 حرف متبقي" ضعيف التباين.
+- (17:47) المنشور الجديد (v1.0.6): زر "قوالب كتابة" يفتح قوالب تصميم حقيقية (النص كصورة: خلفيات/تدرجات/أنماط/خطوط/محاذاة، معاينة حية، نشر كبطاقة صورة)؛ البطاقات الستة تتغيّر تسميتها إلى "أفكار للمنشور"؛ شريط البطاقات الملونة يتوصّل بالقوالب؛ إصلاح القص/الفراغ/الأفاتار/التباين؛ لقطة إيميوليتر.
+- (17:48) الرسائل/الونسة: مراجعة شاملة (قائمة المحادثات، الشات: نص/صورة/صوت/فيديو، تفاعل، رد، حذف، تأكيد قراءة، كتابة، إعدادات لكل شات: كتم/حظر/إشعارات/جودة/خصوصية/من يراسلني، وإعدادات عامة للرسائل) + لقطات. تحديد أي "ونس" المقصود بالقوائم (تبويب "الونسة" في الشريط السفلي = الرسائل).
+
+## قاعدة التسليم الجديدة (17:51): لا APK للمستخدم إلا النسخة الكاملة بعد sweep كامل؛ 1.0.5 نقطة داخلية فقط.
+## شارات (17:51): الستة الأساسية (red, orange, green, blue, yellow, purple = مجموعة "الألوان الأساسية" في PDF ص7-8) للمالك/المدفوع فقط؛ أول 100 يوثّقوا مجانًا بالتسعة الباقية (افتراضي sky). migration 1300 مطبّقة، اختبار api_e2e.
+## خطة الشارات النهائية (17:53) — لسه تتنفّذ في هذا الإصدار الكامل
+- أول 100: الـtrigger يسجّل founding_members(seq) ويبعت إشعار خاص "تقدر توثّق حسابك لأنك من أول 100 مستخدم، أنت رقم #N" (في تبويب الإشعارات وفي قسم التوثيق بالملف الشخصي لصاحبه فقط). الرقم لا يظهر علنًا ولا على الملف العام.
+- التوثيق لا يتفعّل تلقائيًا: RPC claim_founding_badge(p_tone) يتحقق (عضو founding + لون من التسعة) ويفعّل فورًا.
+- الستة الأساسية: فئة مدفوعة. تصميم مجاني: شاشة "اشتراك ونس" (خطة + طلب اشتراك + طريقة دفع placeholder: تحويل يدوي)، المالك يوافق من تبويب الإدارة، الموافقة تفتح الألوان الستة للمستخدم (subscriptions table + RPC). لا معالجة دفع حقيقية ولا بطاقة.
+- (18:15) تشغيل تلقائي للفيديو من الإعدادات زي فيسبوك: (واي فاي وبيانات / واي فاي فقط / أبدًا) الافتراضي واي فاي فقط؛ كتم افتراضيًا، الفيديو الأكثر ظهورًا فقط يشتغل ويقف عند التمرير، مشغّل واحد فقط في أي وقت (بدون بناء مشغّلات كثيرة في القوائم — يحافظ على إصلاح OOM)، لمسة = صوت/مشغّل كامل؛ تحقق إيميوليتر: الملف الشخصي وتبويب الفيديو بـ50+ منشور.
+- (18:15 تبسيط) التشغيل التلقائي: مفتاح تشغيل/إيقاف واضح في الأعلى + تحته خيار 'واي فاي فقط' (الافتراضي: واي فاي فقط مفعّل).
+- (18:15) توفير بيانات في الإعدادات: لما يكون شغّال: لا تشغيل تلقائي، وتحميل أخف افتراضيًا (صور مصغّرة/بدون preload) مع 'حمّل الأصلي' بلمسة؛ لا ضغط للمرفوع أبدًا؛ يتربط بإعدادات الجودة (أصلي افتراضي).
+- قاعدة (18:17): أي خطوة تتعطّل (Gmail/هاتف/مزوّد): تتأجّل وتتسجّل هنا، والشغل يكمل على الباقي؛ بلاغ سطر واحد للأب؛ ممنوع الانتظار على المستخدم.
+## 18:22 stream split: workers B/C/D on branches stream-b/c/d (docs/WORKER_BRIEF.md). Stream A (me): first-100 DONE, subscription screen DONE (app/subscription.tsx, owner approves inside it). Merge + single build + sweep are mine. Local branch main = stream A (remote main has old unrelated history, not overwritten).
+Parked: none.
+## 19:11 parent asks (A): (1) app_releases notes at ship time, accurate; (2) refresh docs/PDF_CHECKLIST.md at freeze; (3) owner: verified red, request flow hidden, subscription card hidden for owner/paid: DONE; (4) email-code login test: Brevo SMTP configured (rate_limit_email_sent=30/h); my test hit 429 at 19:10 from earlier signups, retest after the hourly window, read code from mailinator public inbox; Google sign-in verified only by config (external_google_enabled=true), emulator check needs real Google account => parked, report; (5) extend emu_sweep to cover 4:47-5:30 complaints at freeze.
+Parked: Gemini Gmail (D), Google sign-in on emulator (needs real Google login).
+
+## Parked (stream-b)
+- Voice-message transcription: edge fn `transcribe` deployed, "تفريغ لنص" button wired, but the Gemini key has no free quota (429). Needs a key with free quota (secret GEMINI_API_KEY).
+- Server-enforced temporary mute: mute is client-local (chat-preferences muteUntil); needs the push pipeline owner to read a server table.
+- Legacy DM media and squad media still live in the public `chat-media` bucket (new DM media uses private `dm-media`).
+- No Android emulator: UI verified by tsc + e2e scripts + headless voice rooms only. Screen capture protection / PIN / hidden-chat notification text moved to stream D.
+- Profiles columns (bio/city) of locked accounts are readable via API; UI hides them.
+- Voice capacity (parked): extra free LiveKit Cloud project not created (needs a human sign-up). Code is ready: set Supabase function secrets LIVEKIT_URL_2, LIVEKIT_API_KEY_2, LIVEKIT_API_SECRET_2 (and _3.._8 for more); rooms shard by hash and clients auto-fail over. Each project adds its own free minutes.
+- Not built from the PDF audit: stamps maker extras (cutout, free crop, overlays, sound, pack sharing; only "اختم الصورة" full-stamp save exists), حضوري toggle, per-person ringtone, call PiP window, group call from the info page.
+
+## 20:37 stream-e (E): share sheet v2 · post/video "..." menus · remix
+- ShareSheet (components/share-sheet.tsx): tiles (صفحتي · قصتي · ابعت لصاحب · انسخ الرابط · خيارات تانية) + search + multi-select friends/squads + batch send (direct_messages/group_messages + shares row) + preview + real link row.
+- ActionSheet (components/action-sheet.tsx): unified bottom sheet (sections, icon boxes, hints, badges, switch trailing, RTL, safe-area, dark/light). post-actions.tsx and video-options.tsx rebuilt on it: copy link, share, save, download, card export, remix, hide-from-profile, download privacy, watermark switch, insights, archive/delete, report/block/unfollow.
+- Remix (migration 20261127001700_remix.sql applied live): remix_settings (allow/auto_approve), remix_requests (pending/approved/declined), RPCs remix_status/request_remix/respond_remix/remix_settings_get/set; per-video override via patch_post_music {rmx:'allow'|'deny'}. Notifications: remix_request/remix_auto/remix_approved/remix_declined + approve/decline buttons in app/notifications.tsx. Settings screen app/remix.tsx (+ entry in guide).
+- Remix composition: lib/remix.ts composeRemix -> on-device ffmpeg vstack 1080x1920 (top original, bottom yours), amix audio, crf18 (graph verified locally: 1080x1920, audio, correct duration). post/new.tsx: remixOf param -> banner, compose before upload, music {remix_of, remix_credit}. Fallback = embed (post card shows "ريميكس مع @owner" linking the original).
+- Links: lib/links.ts now points at Supabase edge function share (deployed v1, verify_jwt=false) instead of the dead github.io placeholder. NOTE: gateway forces text/plain on GET, so HTML hosting is being re-done (in progress).
+- Tests: tsc clean, api_e2e 99/99 (18 new remix checks), dm_e2e 67/67, vitest 35 passed.
+
+## 20:38 stream-e (E) update: web link now real
+- Supabase gateway serves every edge-function GET as text/plain (and Storage forces text/plain for .html), so HTML can't be hosted there. Moved the landing page to a NEW public repo aiproaz2026-jpg/wanas-links with GitHub Pages (free): https://aiproaz2026-jpg.github.io/wanas-links/?p=/post/<id>
+- The page reads the post from the share function (?json=1, public posts only, CORS *) and renders author + media (video/image/audio) + body, with "افتح في تطبيق ونس" (wanas://post/<id>) and a mobile auto-attempt. Verified: HTTP 200 text/html, Chrome screenshot renders correctly (RTL, dark).
+- lib/links.ts WEB_BASE = that Pages URL (trailing slash so ?p= survives the 301).
+
+## 20:41 stream-e (E): Android App Links live
+- A gave the signing cert (debug.keystore, androiddebugkey). Published .well-known/assetlinks.json (package space.manus.wanas.t236350328582319 + SHA-256) at the HOST ROOT via a new public repo aiproaz2026-jpg.github.io (user Pages site), with .nojekyll so the dot-folder is served. Verified: https://aiproaz2026-jpg.github.io/.well-known/assetlinks.json = 200 application/json.
+- WEB_BASE is now https://aiproaz2026-jpg.github.io (root, short links: /?p=/post/<id>); app.config.ts gained an https autoVerify intent filter for that host, pathPrefix "/". wanas:// still registered.
+- The earlier /wanas-links project site still works (same page) and is kept so nothing already shared breaks.

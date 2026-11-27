@@ -1,8 +1,11 @@
+import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { isPictureInPictureSupported, useVideoPlayer, VideoView } from "expo-video";
+import { supabase } from "@/lib/supabase";
+import { Alert } from "react-native";
 import { setAudioModeAsync } from "expo-audio";
 import * as SecureStore from "expo-secure-store";
 import { colors } from "@/constants/wanas";
@@ -26,20 +29,38 @@ export function WanasVideo({
   label,
   onMore,
   autoPlay = false,
+  autoMuted = false,
+  onEnd,
 }: {
   url: string;
   postId?: string;
   label?: string;
   onMore?: () => void;
   autoPlay?: boolean;
+  /** تشغيل تلقائي كتم: أول ضغطة بتفتح الصوت. */
+  autoMuted?: boolean;
+  /** لما الفيديو يخلص (للتشغيل التالي التلقائي). */
+  onEnd?: () => void;
 }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
-    p.muted = false;
+    p.muted = autoMuted;
     p.volume = 1;
   });
+  const guardBox = useRef<View>(null);
+  const [vRatio, setVRatio] = useState<number | null>(null);
+  useEffect(() => {
+    const sub = (player as unknown as { addListener: (e: string, cb: (ev: { availableVideoTracks?: { size?: { width: number; height: number } }[] }) => void) => { remove: () => void } })
+      .addListener("sourceLoad", (ev) => {
+        const sz = ev.availableVideoTracks?.[0]?.size;
+        if (sz && sz.width > 0 && sz.height > 0) setVRatio(Math.max(0.5, Math.min(1.9, sz.width / sz.height)));
+      });
+    return () => { try { sub.remove(); } catch { /* المشغّل اتحرر */ } };
+  }, [player]);
+  useVideoGuard(player as never, guardBox);
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(autoMuted);
+  const [silentAuto, setSilentAuto] = useState(autoMuted);
   const [loop, setLoop] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [pos, setPos] = useState(0);
@@ -48,32 +69,69 @@ export function WanasVideo({
   const [full, setFull] = useState(false);
   const [barW, setBarW] = useState(1);
   const barRef = useRef<View>(null);
+  const viewRef = useRef<VideoView>(null);
+  const [captions, setCaptions] = useState(false);
+  const viewed = useRef(false);
+  const endedRef = useRef(false);
+  const onEndRef = useRef(onEnd);
+  useEffect(() => { onEndRef.current = onEnd; }, [onEnd]);
+  const [wide, setWide] = useState(false);
+  const [boxW, setBoxW] = useState(1);
+  const tapRef = useRef<{ t: number; timer: ReturnType<typeof setTimeout> | null }>({ t: 0, timer: null });
+  function onTap(x: number) {
+    const now = Date.now();
+    const edge = x < boxW / 3 ? -10 : x > (2 * boxW) / 3 ? 10 : 0;
+    if (edge && now - tapRef.current.t < 300) {
+      if (tapRef.current.timer) clearTimeout(tapRef.current.timer);
+      tapRef.current.t = 0;
+      try { player.currentTime = Math.max(0, Math.min(dur || 1e9, (player.currentTime ?? 0) + edge)); } catch { /* خلص */ }
+      return;
+    }
+    tapRef.current.t = now;
+    if (tapRef.current.timer) clearTimeout(tapRef.current.timer);
+    tapRef.current.timer = setTimeout(() => { tapRef.current.t = 0; toggle(); }, edge ? 260 : 0);
+  }
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
-    void SecureStore.getItemAsync(MUTE_KEY).then((v) => {
+    if (autoMuted) { try { player.muted = true; } catch { /* خلص */ } }
+    else void SecureStore.getItemAsync(MUTE_KEY).then((v) => {
       if (v === "1") {
         setMuted(true);
         try { player.muted = true; } catch { /* خلص */ }
       }
     }).catch(() => undefined);
     if (autoPlay) try { player.play(); } catch { /* خلص */ }
-  }, [player, autoPlay]);
+  }, [player, autoPlay, autoMuted]);
 
   useEffect(() => {
     const t = setInterval(() => {
       try {
         setPlaying(player.playing);
+        if (player.playing && postId && !viewed.current) {
+          viewed.current = true;
+          void supabase.rpc("record_post_view", { p_post: postId }).then(() => undefined, () => undefined);
+        }
         setPos(player.currentTime ?? 0);
         const d = player.duration ?? 0;
         setDur(d);
-        setEnded(d > 0 && (player.currentTime ?? 0) >= d - 0.25 && !player.playing && !loop);
+        const en = d > 0 && (player.currentTime ?? 0) >= d - 0.25 && !player.playing && !loop;
+        if (en && !endedRef.current) onEndRef.current?.();
+        endedRef.current = en;
+        setEnded(en);
       } catch { /* المشغّل اتقفل */ }
     }, 250);
     return () => clearInterval(t);
   }, [player, loop]);
 
   function toggle() {
+    if (silentAuto) {
+      // ضغطة على الفيديو التلقائي = يفتح مشغّل اللقطات بالصوت (PDF القسم 24)
+      setSilentAuto(false); setMuted(false);
+      try { player.pause(); } catch { /* خلص */ }
+      setFull(true);
+      return;
+    }
     try {
       if (ended) { player.currentTime = 0; player.play(); return; }
       if (player.playing) player.pause(); else player.play();
@@ -90,6 +148,21 @@ export function WanasVideo({
     setSpeed(next);
     try { player.playbackRate = next; } catch { /* خلص */ }
   }
+  function toggleCaptions() {
+    try {
+      const tracks = player.availableSubtitleTracks ?? [];
+      if (!tracks.length) { Alert.alert("مفيش ترجمة", "الفيديو ده مفيهوش ترجمة مرفقة."); return; }
+      const next = !captions;
+      player.subtitleTrack = next ? tracks[0] : null;
+      setCaptions(next);
+    } catch { /* خلص */ }
+  }
+  async function pip() {
+    try {
+      if (!isPictureInPictureSupported()) { Alert.alert("مش مدعوم", "نافذة الفيديو العائمة مش متاحة على جهازك."); return; }
+      await viewRef.current?.startPictureInPicture();
+    } catch { Alert.alert("مش مدعوم", "نافذة الفيديو العائمة مش متاحة دلوقتي."); }
+  }
   function toggleLoop() {
     const next = !loop;
     setLoop(next);
@@ -102,9 +175,9 @@ export function WanasVideo({
   const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <View style={styles.box}>
-      <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
+    <View ref={guardBox} collapsable={false} style={[styles.box, vRatio ? { aspectRatio: vRatio, maxHeight: 560 } : null, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
+      <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture onPictureInPictureStop={() => { try { setPlaying(player.playing); } catch { /* خلص */ } }} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onTap(e.nativeEvent.locationX)} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
         {!playing && (
           <View style={styles.center}>
             <Ionicons name={ended ? "refresh" : "play"} size={28} color="#fff" />
@@ -117,6 +190,15 @@ export function WanasVideo({
             <Ionicons name="ellipsis-horizontal" size={17} color="#fff" />
           </Pressable>
         )}
+        <Pressable onPress={() => setWide((w) => !w)} hitSlop={8} style={styles.round} accessibilityLabel={wide ? "عرض طولي 9:16" : "عرض عرضي 16:9"}>
+          <Ionicons name={wide ? "phone-portrait-outline" : "tablet-landscape-outline"} size={16} color="#fff" />
+        </Pressable>
+        <Pressable onPress={toggleCaptions} hitSlop={8} style={[styles.round, captions && { backgroundColor: colors.gold }]} accessibilityLabel="الترجمة">
+          <Ionicons name="text" size={16} color={captions ? colors.ink : "#fff"} />
+        </Pressable>
+        <Pressable onPress={() => void pip()} hitSlop={8} style={styles.round} accessibilityLabel="نافذة عائمة">
+          <Ionicons name="albums-outline" size={16} color="#fff" />
+        </Pressable>
         <Pressable onPress={toggleLoop} hitSlop={8} style={[styles.round, loop && { backgroundColor: colors.gold }]} accessibilityLabel="كرّر الفيديو">
           <Ionicons name="repeat" size={17} color={loop ? colors.ink : "#fff"} />
         </Pressable>
@@ -152,7 +234,7 @@ const styles = StyleSheet.create({
   box: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   center: { position: "absolute", alignSelf: "center", top: "42%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
-  topRow: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row", gap: 8, justifyContent: "flex-start" },
+  topRow: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row-reverse", gap: 8, justifyContent: "flex-start" },
   round: { minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
   speed: { color: "#fff", fontSize: 11, fontWeight: "700" },
   bottom: { position: "absolute", left: 10, right: 10, bottom: 8, gap: 6 },

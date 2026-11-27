@@ -1,7 +1,8 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
+import { HStrip } from "@/components/h-strip";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /** قوالب الكتابة كبطاقات ملونة — الخط بيصغر/يكبر تلقائيًا (١٤–٣٤) حسب طول النص. */
@@ -38,20 +39,23 @@ export function TextCard({ text, styleKey, compact }: { text: string; styleKey: 
   );
 }
 
-export function CardStylePicker({ value, onChange }: { value: string | null; onChange: (k: string | null) => void }) {
+export function CardStylePicker({ value, onChange, onOpenTemplates }: { value: string | null; onChange: (k: string | null) => void; onOpenTemplates?: () => void }) {
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.title}>بطاقة ملونة للنص</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", gap: 10 }}>
-        <Pressable onPress={() => onChange(null)} style={[styles.sw, !value && styles.swOn, { backgroundColor: colors.surface3 }]}>
-          <Text style={styles.swText}>بدون</Text>
-        </Pressable>
-        {CARD_STYLES.map((c) => (
-          <Pressable key={c.key} onPress={() => onChange(c.key)} style={[styles.sw, value === c.key && styles.swOn, { backgroundColor: c.bg }]}>
-            <Text style={[styles.swText, { color: c.fg }]}>{c.label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <HStrip>
+        {[
+          ...(onOpenTemplates ? [<Pressable key="tpl" onPress={onOpenTemplates} style={[styles.sw, { backgroundColor: colors.gold }]} accessibilityLabel="قوالب كتابة"><Text style={[styles.swText, { color: colors.ink }]}>قوالب ✨</Text></Pressable>] : []),
+          <Pressable key="none" onPress={() => onChange(null)} style={[styles.sw, !value && styles.swOn, { backgroundColor: colors.surface3 }]}>
+            <Text style={styles.swText}>بدون</Text>
+          </Pressable>,
+          ...CARD_STYLES.map((c) => (
+            <Pressable key={c.key} onPress={() => onChange(c.key)} style={[styles.sw, value === c.key && styles.swOn, { backgroundColor: c.bg }]}>
+              <Text style={[styles.swText, { color: c.fg }]}>{c.label}</Text>
+            </Pressable>
+          )),
+        ]}
+      </HStrip>
     </View>
   );
 }

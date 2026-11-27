@@ -1,6 +1,6 @@
 import { useReducedMotion } from "@/lib/motion";
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, Modal, Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, Modal, PanResponder, Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import * as Haptics from "expo-haptics";
 import { reactions, type ReactionType, colors } from "@/constants/wanas";
@@ -28,43 +28,79 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
     }
   }, [visible, pop, reduceMotion]);
 
-  const barWidth = Math.min(width - 24, 3 * 92 + 24);
-  const barHeight = 3 * 62 + 20;
-  const left = anchor ? Math.max(12, Math.min(width - barWidth - 12, anchor.x + anchor.width / 2 - barWidth / 2)) : (width - barWidth) / 2;
-  const top = anchor ? Math.max(60, anchor.y - barHeight - 8) : height / 2 - barHeight / 2;
+  const PAD = 8;
+  const barWidth = Math.min(width - 16, 9 * 40 + PAD * 2);
+  const itemW = (barWidth - PAD * 2) / 9;
+  const barHeight = 52;
+  const left = anchor ? Math.max(8, Math.min(width - barWidth - 8, anchor.x + anchor.width / 2 - barWidth / 2)) : (width - barWidth) / 2;
+  const top = anchor ? Math.max(70, anchor.y - barHeight - 16) : height / 2 - barHeight / 2;
+  const hoverRef = useRef<ReactionType | null>(null);
+  const geo = useRef({ left, itemW, PAD });
+  geo.current = { left, itemW, PAD };
 
+  function typeAt(pageX: number): ReactionType | null {
+    const g = geo.current;
+    // الشريط RTL: أول تفاعل على اليمين
+    const fromRight = (g.left + barWidth - g.PAD - pageX) / g.itemW;
+    const idx = Math.floor(fromRight);
+    if (idx < 0 || idx >= reactions.length || fromRight < -0.3) return null;
+    return reactions[idx].type;
+  }
+  function setH(t: ReactionType | null) {
+    if (hoverRef.current !== t) {
+      hoverRef.current = t;
+      setHover(t);
+      if (t && Platform.OS !== "web") void Haptics.selectionAsync().catch(() => undefined);
+    }
+  }
   function choose(r: ReactionType) {
-    if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => undefined);
     playReactionSound(r);
     onSelect(r);
     onClose();
   }
+  // اللمس والسحب فوق الشريط: الإيموجي تحت صباعك بيكبر، وإفلات الصباع بيختاره
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e) => setH(typeAt(e.nativeEvent.pageX)),
+      onPanResponderMove: (e) => setH(typeAt(e.nativeEvent.pageX)),
+      onPanResponderRelease: (e) => {
+        const t = typeAt(e.nativeEvent.pageX);
+        hoverRef.current = null;
+        setHover(null);
+        if (t) choose(t);
+      },
+      onPanResponderTerminate: () => setH(null),
+    }),
+  ).current;
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
+        {hover && (
+          <View style={[styles.tipWrap, { left, width: barWidth, top: top - 34 }]} pointerEvents="none">
+            <Text style={styles.tipText}>{hover}</Text>
+          </View>
+        )}
         <Animated.View
+          {...pan.panHandlers}
           style={[
             styles.bar,
-            { width: barWidth, height: barHeight, left, top, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] },
+            { width: barWidth, height: barHeight, left, top, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] },
           ]}
         >
-          {reactions.map((r) => (
-            <Pressable
-              key={r.type}
-              onPress={() => choose(r.type)}
-              onPressIn={() => setHover(r.type)}
-              onPressOut={() => setHover(null)}
-              onHoverIn={() => setHover(r.type)}
-              onHoverOut={() => setHover(null)}
-              accessibilityRole="button"
-              accessibilityLabel={r.type}
-              style={[styles.item, hover === r.type && styles.itemOn, current === r.type && { backgroundColor: `${r.color}33` }]}
-            >
-              <Text style={[styles.emoji, hover === r.type && { transform: [{ scale: 1.25 }] }]}>{r.emoji}</Text>
-              <Text style={styles.name} numberOfLines={1}>{r.type}</Text>
-            </Pressable>
-          ))}
+          {reactions.map((r) => {
+            const on = hover === r.type;
+            return (
+              <View key={r.type} style={[styles.item, { width: itemW }]} pointerEvents="none">
+                <Text style={[styles.emoji, on && styles.emojiOn, !on && current === r.type && { opacity: 1 }]}>{r.emoji}</Text>
+                {current === r.type && <View style={[styles.dot, { backgroundColor: r.color }]} />}
+              </View>
+            );
+          })}
         </Animated.View>
       </Pressable>
     </Modal>
@@ -77,24 +113,23 @@ const styles = themedStyles(() =>
     bar: {
       position: "absolute",
       flexDirection: "row-reverse",
-      flexWrap: "wrap",
-      alignContent: "space-between",
-      justifyContent: "space-between",
-      padding: 10,
-      borderRadius: 24,
+      alignItems: "center",
+      paddingHorizontal: 8,
+      borderRadius: 30,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.border,
       shadowColor: "#000",
-      shadowOpacity: 0.35,
-      shadowRadius: 14,
+      shadowOpacity: 0.3,
+      shadowRadius: 16,
       shadowOffset: { width: 0, height: 6 },
-      elevation: 12,
+      elevation: 14,
     },
-    item: { width: 86, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 2 },
-    name: { color: colors.text, fontSize: 10, fontFamily: "Cairo_600SemiBold" },
-    itemOn: { backgroundColor: colors.surface2 },
-    emoji: { fontSize: 24 },
+    item: { height: 52, alignItems: "center", justifyContent: "center" },
+    emoji: { fontSize: 26 },
+    emojiOn: { fontSize: 40, transform: [{ translateY: -14 }] },
+    dot: { position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3 },
+    tipWrap: { position: "absolute", alignItems: "center" },
     tip: { position: "absolute", top: -30, alignSelf: "center", left: 0, right: 0, alignItems: "center" },
     tipText: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, fontSize: 11, overflow: "hidden", fontFamily: "Cairo_600SemiBold" },
   }),

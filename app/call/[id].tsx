@@ -90,8 +90,20 @@ export default function CallScreen() {
     void sendCallSignal(id, { type: "ring", from: me, name: myName, mode: isVideo ? "video" : "audio" });
     void logCallNotification(me, id, isVideo ? "video" : "audio");
   };
+  // رنّة فايتة: بتتسجّل في الونسة بختم خاص وزر «رنّ تاني»
+  const missedLogged = React.useRef(false);
+  const logMissed = React.useCallback(() => {
+    if (!me || !id || missedLogged.current) return;
+    missedLogged.current = true;
+    void supabase.from("direct_messages").insert({ sender_id: me, recipient_id: id, body: `📞 رنّة فايتة ${isVideo ? "(وش لوش)" : "(صوتية)"}` }).then(() => undefined, () => undefined);
+  }, [me, id, isVideo]);
+  useEffect(() => {
+    if (state !== "ringing" || opened) return;
+    const t = setTimeout(() => { void sendCallSignal(id as string, { type: "cancelled", from: me as string }); logMissed(); setState("idle"); }, 45000);
+    return () => clearTimeout(t);
+  }, [state, opened, id, me, logMissed]);
   const cancelRing = () => {
-    if (me && id && state === "ringing") void sendCallSignal(id, { type: "cancelled", from: me });
+    if (me && id && state === "ringing") { void sendCallSignal(id, { type: "cancelled", from: me }); if (!opened) logMissed(); }
     router.back();
   };
 

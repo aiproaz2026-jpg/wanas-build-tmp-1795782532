@@ -1,16 +1,23 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
-import { Ionicons } from "@expo/vector-icons";
-import * as Clipboard from "expo-clipboard";
+import * as Sharing from "expo-sharing";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
-import { saveToDevice, publicMediaUrl } from "@/lib/media";
+import { downloadPostMedia } from "@/lib/download";
+import { pickImage } from "@/lib/media";
+import { uploadWithProgress } from "@/lib/upload";
+import { copyText as copyToClipboard } from "@/lib/copy-text";
 import { wanasWebLink } from "@/lib/links";
 import { errorMessage } from "@/lib/errors";
+import { processVideo } from "@/lib/video-process";
+import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
+import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ShareSheet } from "@/components/share-sheet";
+import { useWanasMark } from "@/components/watermark-card";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useRouter } from "expo-router";
 
 export type PlayerCtl = {
   speed: number; setSpeed: (n: number) => void;
@@ -21,127 +28,280 @@ export type PlayerCtl = {
   onNotInterested: () => void;
   onClose: () => void;
 };
-type Post = { id: string; author_id: string; body: string | null; allow_comments: boolean | null; media_url: string | null; likes_count: number | null; comments_count: number | null; profiles?: { display_name: string | null; username: string | null } | null };
+type Post = { id: string; author_id: string; body: string | null; allow_comments: boolean | null; media_url: string | null; media_type: string | null; likes_count: number | null; comments_count: number | null; music: Record<string, unknown> | null; profiles?: { display_name: string | null; username: string | null } | null };
 
-/** «خيارات الفيديو» — قايمة ونس الكاملة: التشغيل، المشاركة والحفظ، وللمالك: الجمهور والتعليقات والتعديل والأرشفة والحذف والإحصائيات. */
+const REMIX_LABEL: Record<RemixStatus, string> = {
+  self: "ده فيديوك",
+  none: "ابعت طلب لصاحب الفيديو",
+  pending: "طلبك مستني موافقته",
+  approved: "موافق — اعمل ريميكس دلوقتي",
+  declined: "صاحب الفيديو رفض",
+  disabled: "صاحب الفيديو قافل الريميكس",
+  blocked: "مش متاح",
+  missing: "الفيديو مش متاح",
+  anon: "سجّل دخولك الأول",
+};
+
+/** «خيارات الفيديو» — نفس شيت المنشور الموحّد: تشغيل، مشاركة وحفظ، ريميكس، وتحكّم صاحب الفيديو. */
 export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boolean; postId?: string; ctl: PlayerCtl; onClose: () => void }) {
+  const router = useRouter();
   const [post, setPost] = useState<Post | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
-  const [views, setViews] = useState<number | null>(null);
+  const [ins, setIns] = useState<{ views: number; reach: number; reactions: number; comments: number; shares: number; saves: number } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [remix, setRemix] = useState<RemixStatus>("none");
+  const [wmOn, setWmOn] = useState(true);
+  const mark = useWanasMark(post?.profiles?.username ?? null);
 
   useEffect(() => {
     if (!visible || !postId) return;
     void (async () => {
       const uid = (await supabase.auth.getUser()).data.user?.id ?? null;
       setMe(uid);
-      const { data } = await supabase.from("posts").select("id, author_id, body, allow_comments, media_url, likes_count, comments_count, profiles!posts_author_id_fkey(display_name, username)").eq("id", postId).maybeSingle();
-      setPost((data as unknown as Post) ?? null);
+      const { data } = await supabase
+        .from("posts")
+        .select("id, author_id, body, allow_comments, media_url, media_type, likes_count, comments_count, music, profiles!posts_author_id_fkey(display_name, username)")
+        .eq("id", postId)
+        .maybeSingle();
+      const p = (data as unknown as Post) ?? null;
+      setPost(p);
+      setWmOn(((p?.music ?? {}) as { wm?: number }).wm !== 0);
+      if (p && p.author_id === uid) {
+        const { data: i } = await supabase.rpc("get_post_insights", { p_post: postId });
+        if (i) setIns(i as typeof ins);
+      } else if (uid) {
+        const st = await remixStatus(postId);
+        setRemix(st.status);
+      }
       if (uid) {
         const { data: s } = await supabase.from("saves").select("post_id").eq("user_id", uid).eq("post_id", postId).maybeSingle();
         setSaved(!!s);
       }
-      const { count } = await supabase.from("post_reactions").select("post_id", { count: "exact", head: true }).eq("post_id", postId);
-      setViews(count ?? 0);
     })();
   }, [visible, postId]);
 
   const mine = !!post && me === post.author_id;
   const link = postId ? wanasWebLink(`/post/${postId}`) : "";
+  const handle = post?.profiles?.username ?? null;
 
   async function toggleSave() {
     if (!me || !postId) return;
+    setBusy("save");
     const { error } = saved ? await supabase.from("saves").delete().eq("user_id", me).eq("post_id", postId) : await supabase.from("saves").upsert({ user_id: me, post_id: postId });
-    if (error) Alert.alert("الحفظ فشل", errorMessage(error)); else { setSaved(!saved); Alert.alert(saved ? "اتشالت من المحفوظات" : "اتحفظ", saved ? "" : "الفيديو في محفوظاتك."); }
+    setBusy(null);
+    if (error) Alert.alert("الحفظ فشل", errorMessage(error));
+    else {
+      setSaved(!saved);
+      Alert.alert(saved ? "اتشالت من المحفوظات" : "اتحفظ", saved ? "" : "الفيديو في محفوظاتك.");
+    }
   }
-  async function copyLink() { await Clipboard.setStringAsync(link); Alert.alert("اتنسخ", "رابط الفيديو في الحافظة."); }
-  async function copyText() { await Clipboard.setStringAsync(post?.body ?? ""); Alert.alert("اتنسخ", "نص الفيديو في الحافظة."); }
+
   async function download() {
-    try { const u = publicMediaUrl(post?.media_url); if (!u) throw new Error("مفيش ملف"); await saveToDevice(u, `wanas-${postId}.mp4`); Alert.alert("اتحمّل", "الفيديو اتحفظ على جهازك."); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }
+    if (!postId || !post?.media_url) {
+      Alert.alert("مفيش ملف", "الفيديو مش متاح للتنزيل.");
+      return;
+    }
+    setBusy("download");
+    try {
+      const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`);
+      if (!r.ok || !r.uri) throw new Error(r.message ?? "التنزيل مش متاح");
+      let finalUri = r.uri;
+      // علامة ونس + بطاقة نهاية لصاحب الفيديو (افتراضيًا مفتوحة، والملاك يقدروا يقفلوها)
+      if (!mine && wmOn) {
+        const [badge, end] = [await mark.makeBadge(), await mark.makeEndCard()];
+        const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: end });
+        if (processed) finalUri = processed;
+      }
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(finalUri, { mimeType: "video/mp4" });
+      else Alert.alert("اتنزّل", "الفيديو اتحفظ على الجهاز.");
+    } catch (e) {
+      Alert.alert("التحميل فشل", errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
   }
+
+  async function changeCover() {
+    if (!postId || !me) return;
+    const img = await pickImage();
+    if (!img) return;
+    setBusy("cover");
+    try {
+      const path = await uploadWithProgress(me, img, () => undefined);
+      const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { vc: path } });
+      if (error) throw error;
+      Alert.alert("اتغيّر الغلاف", "الغلاف الجديد هيظهر في الأخبار.");
+    } catch (e) {
+      Alert.alert("تغيير الغلاف فشل", errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleWatermark(next: boolean) {
+    if (!postId) return;
+    setWmOn(next);
+    const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { wm: next ? 1 : 0 } as never });
+    if (error) {
+      setWmOn(!next);
+      Alert.alert("مش تم", errorMessage(error));
+    }
+  }
+
   async function hideAuthor() {
     if (!me || !post) return;
-    const { error } = await supabase.from("blocks").insert({ muter_id: me, muted_user_id: post.author_id });
-    if (error) Alert.alert("فشل", errorMessage(error)); else { Alert.alert("ارتحت", "مش هتشوف فيديوهات صاحب الفيديو ده تاني."); ctl.onNotInterested(); }
+    const { error } = await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: post.author_id });
+    if (error) Alert.alert("فشل", errorMessage(error));
+    else {
+      Alert.alert("ارتحت", "مش هتشوف فيديوهات صاحب الفيديو ده تاني.");
+      ctl.onNotInterested();
+    }
   }
+
   async function notInterested() {
     if (!me || !postId) return;
     await supabase.from("post_prefs").upsert({ post_id: postId, user_id: me, kind: "not_interested" }).then(() => undefined, () => undefined);
-    Alert.alert("تمام", "هنقلل من الفيديوهات المشابهة."); ctl.onNotInterested();
+    Alert.alert("تمام", "هنقلل من الفيديوهات المشابهة.");
+    ctl.onNotInterested();
   }
-  async function report() {
-    if (!me || !postId) return;
-    const { error } = await supabase.from("content_reports").insert({ reporter_id: me, post_id: postId, reason: "بلاغ عن فيديو" });
-    Alert.alert(error ? "البلاغ فشل" : "وصلنا بلاغك", error ? errorMessage(error) : "الإدارة هتراجع الفيديو.");
+
+  async function doRemix() {
+    if (!post) return;
+    if (remix === "pending") {
+      Alert.alert("طلبك مستني", "لسه صاحب الفيديو ماوافقش. أول ما يوافق هيوصلك إشعار.");
+      return;
+    }
+    if (remix === "disabled" || remix === "declined" || remix === "blocked") {
+      Alert.alert("الريميكس مش متاح", REMIX_LABEL[remix]);
+      return;
+    }
+    setBusy("remix");
+    try {
+      const r = await requestRemix(post.id);
+      if (r.status === "approved") {
+        onClose();
+        router.push({ pathname: "/post/new", params: { remixOf: post.id, remixName: post.profiles?.display_name || handle || "ونس", remixHandle: handle ?? "" } } as never);
+      } else if (r.status === "pending") {
+        setRemix("pending");
+        Alert.alert("طلب الريميكس اتبعت", "صاحب الفيديو هيوصله إشعار فيه موافقة أو رفض، وأول ما يوافق تقدر تعمل ريميكس.");
+      } else {
+        setRemix(r.status);
+        Alert.alert("الريميكس مش متاح", REMIX_LABEL[r.status] ?? "جرّب تاني");
+      }
+    } catch (e) {
+      Alert.alert("الطلب مش اتبعت", errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
   }
 
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
-    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}><Text style={[styles.chipText, on && { color: colors.ink }]}>{label}</Text></Pressable>
+    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
+      <Text style={[styles.chipText, on && { color: colors.ink }]}>{label}</Text>
+    </Pressable>
   );
-  const Row = ({ icon, label, onPress, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; danger?: boolean }) => (
-    <Pressable onPress={onPress} style={styles.row} accessibilityLabel={label}><Ionicons name={icon} size={21} color={danger ? colors.red : colors.goldText} /><Text style={[styles.rowText, danger && { color: colors.red }]}>{label}</Text></Pressable>
+  const Sw = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
+    <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={value ? colors.ink : colors.text} />
   );
+
+  const playback = (
+    <View style={styles.playBox}>
+      <Text style={styles.sec}>التشغيل</Text>
+      <View style={styles.chips}>{[0.5, 1, 1.5, 2].map((s) => <Chip key={s} on={ctl.speed === s} label={`${s}×`} onPress={() => ctl.setSpeed(s)} />)}</View>
+      <View style={styles.chips}>
+        <Chip on={!ctl.dataSaver} label="جودة أصلية" onPress={() => ctl.setDataSaver(false)} />
+        <Chip on={ctl.dataSaver} label="توفير النت" onPress={() => ctl.setDataSaver(true)} />
+        <Chip on={ctl.loop} label={ctl.loop ? "تكرار شغّال" : "تكرار"} onPress={() => ctl.setLoop(!ctl.loop)} />
+      </View>
+      <Text style={styles.sub}>ارتاح شوية (مؤقّت النوم)</Text>
+      <View style={styles.chips}>{[0, 5, 15, 30].map((m) => <Chip key={m} on={ctl.sleepMin === m} label={m ? `${m} د` : "بدون"} onPress={() => ctl.setSleepMin(m)} />)}</View>
+    </View>
+  );
+
+  const shareSection: SheetSection = {
+    key: "share",
+    title: "شارك واحفظ",
+    items: [
+      { key: "share", label: "مشاركة", icon: "share-social-outline", hint: "صفحتي · قصتي · الأصدقاء · برّا ونس", onPress: () => setShareOpen(true) },
+      { key: "copy", label: "انسخ الرابط", icon: "link-outline", hint: link.replace(/^https?:\/\//, ""), onPress: () => void copyToClipboard(link) },
+      { key: "save", label: saved ? "شيله من المحفوظات" : "احفظه في المحفوظات", icon: saved ? "bookmark" : "bookmark-outline", onPress: () => void toggleSave(), busy: busy === "save" },
+      { key: "dl", label: "نزّله على جهازي", icon: "download-outline", hint: !mine && wmOn ? "بيتنزّل بعلامة ونس وبطاقة النهاية" : undefined, onPress: () => void download(), busy: busy === "download" },
+      ...(post?.body ? [{ key: "copytext", label: "انسخ الكلام اللي مكتوب", icon: "copy-outline" as const, onPress: () => void copyToClipboard(post.body) }] : []),
+    ],
+  };
+
+  const sections: SheetSection[] = mine
+    ? [
+        shareSection,
+        {
+          key: "owner",
+          title: "تحكّم صاحب الفيديو",
+          items: [
+            { key: "stats", label: "إحصائيات الفيديو", icon: "stats-chart-outline", hint: ins ? `${ins.views} مشاهدة · ${ins.reach} وصول · ${ins.reactions} تفاعل` : undefined, onPress: () => undefined },
+            { key: "cover", label: busy === "cover" ? "برفع الغلاف…" : "غيّر غلاف الفيديو", icon: "image-outline", onPress: () => void changeCover() },
+            { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك + شعار ونس + بطاقة نهاية 2 ثانية", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
+            { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "مين يقدر يعمل ريميكس لفيديوهاتك", onPress: () => router.push("/remix" as never) },
+            { key: "all", label: "كل خيارات المنشور", icon: "ellipsis-horizontal-circle-outline", hint: "خصوصية التنزيل · الجمهور · التعليقات · تثبيت · أرشفة · حذف", onPress: () => setPostOpen(true) },
+          ],
+        },
+      ]
+    : [
+        shareSection,
+        {
+          key: "wanas",
+          title: "ونس",
+          items: [
+            { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => void doRemix(), busy: busy === "remix" },
+            { key: "notint", label: "مش مهتم بالنوع ده", icon: "thumbs-down-outline", onPress: () => void notInterested() },
+            { key: "hideauthor", label: "ارتاح من صاحب الفيديو", icon: "moon-outline", onPress: () => void hideAuthor() },
+            { key: "all", label: "خيارات المنشور (بلاغ وحظر وغيره)", icon: "ellipsis-horizontal-circle-outline", onPress: () => setPostOpen(true) },
+          ],
+        },
+        {
+          key: "focus",
+          title: "التركيز",
+          items: [{ key: "purity", label: "وضع الصفاء (إخفاء الأزرار)", icon: "sparkles-outline", onPress: () => { onClose(); ctl.purity(); } }],
+        },
+      ];
 
   return (
     <>
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-        <Pressable style={styles.back} onPress={onClose}><Pressable style={styles.sheet} onPress={() => undefined}>
-          <View style={styles.grab} />
-          <Text style={styles.title}>{mine ? "خيارات الفيديو بتاعي" : "خيارات الفيديو"}</Text>
-          <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
-            <Text style={styles.sec}>التشغيل</Text>
-            <View style={styles.chips}>{[0.5, 1, 1.5, 2].map((s) => <Chip key={s} on={ctl.speed === s} label={`${s}×`} onPress={() => ctl.setSpeed(s)} />)}</View>
-            <View style={styles.chips}>
-              <Chip on={!ctl.dataSaver} label="جودة أصلية" onPress={() => ctl.setDataSaver(false)} />
-              <Chip on={ctl.dataSaver} label="توفير النت" onPress={() => ctl.setDataSaver(true)} />
-              <Chip on={ctl.loop} label={ctl.loop ? "تكرار شغّال" : "تكرار"} onPress={() => ctl.setLoop(!ctl.loop)} />
-            </View>
-            <Text style={styles.sub}>ارتاح شوية (مؤقّت النوم)</Text>
-            <View style={styles.chips}>{[0, 5, 15, 30].map((m) => <Chip key={m} on={ctl.sleepMin === m} label={m ? `${m} د` : "بدون"} onPress={() => ctl.setSleepMin(m)} />)}</View>
-            <Row icon="sparkles-outline" label="وضع الصفاء (إخفاء الأزرار)" onPress={() => { onClose(); ctl.purity(); }} />
-
-            {!!postId && (<>
-              <Text style={styles.sec}>شارك واحفظ</Text>
-              <Row icon="paper-plane-outline" label="شارك تاني (على صفحتي / قصتي / ونسة / الشلة)" onPress={() => setShareOpen(true)} />
-              <Row icon={saved ? "bookmark" : "bookmark-outline"} label={saved ? "شيله من المحفوظات" : "احفظه في المحفوظات"} onPress={() => void toggleSave()} />
-              <Row icon="link-outline" label="انسخ الرابط" onPress={() => void copyLink()} />
-              {!!post?.body && <Row icon="copy-outline" label="انسخ الكلام اللي كتبه" onPress={() => void copyText()} />}
-              <Row icon="download-outline" label="نزّله على جهازي" onPress={() => void download()} />
-
-              {mine ? (<>
-                <Text style={styles.sec}>تحكّم صاحب الفيديو</Text>
-                <Text style={styles.stats}>إحصائيات: {views ?? 0} تفاعل · {post?.comments_count ?? 0} تعليق</Text>
-                <Row icon="settings-outline" label="تعديل، الجمهور، التعليقات، التثبيت، الأرشفة، المسح" onPress={() => setPostOpen(true)} />
-              </>) : (<>
-                <Text style={styles.sec}>لو مش عاجبك</Text>
-                <Row icon="eye-off-outline" label="مش مهتم بالنوع ده" onPress={() => void notInterested()} />
-                <Row icon="moon-outline" label="ارتاح من صاحب الفيديو" onPress={() => void hideAuthor()} />
-                <Row icon="flag-outline" label="بلّغ عن الفيديو" onPress={() => void report()} danger />
-                <Row icon="settings-outline" label="خيارات المنشور (حظر وغيره)" onPress={() => setPostOpen(true)} />
-              </>)}
-            </>)}
-          </ScrollView>
-        </Pressable></Pressable>
-      </Modal>
-      <ShareSheet visible={shareOpen} target={post ? { kind: "post", id: post.id, authorName: post.profiles?.display_name || post.profiles?.username, body: post.body, mediaUrl: post.media_url, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
-      <PostActionsSheet visible={postOpen} post={post} isMine={mine} onClose={() => setPostOpen(false)} onChanged={() => { setPostOpen(false); }} />
+      {mark.nodes}
+      <ActionSheet
+        visible={visible}
+        onClose={onClose}
+        title={mine ? "خيارات الفيديو بتاعي" : "خيارات الفيديو"}
+        subtitle={mine ? undefined : post?.profiles?.display_name || handle || undefined}
+        extra={playback}
+        sections={sections}
+      />
+      <ShareSheet
+        visible={shareOpen}
+        target={post ? { kind: "post", id: post.id, authorName: post.profiles?.display_name || post.profiles?.username, body: post.body, mediaUrl: post.media_url, mediaType: "video" } : null}
+        onClose={() => setShareOpen(false)}
+      />
+      <PostActionsSheet
+        visible={postOpen}
+        post={post ? { id: post.id, author_id: post.author_id, body: post.body, allow_comments: post.allow_comments, music: post.music, media_url: post.media_url, media_type: post.media_type } : null}
+        isMine={mine}
+        onClose={() => setPostOpen(false)}
+        onChanged={() => setPostOpen(false)}
+      />
     </>
   );
 }
 
-const styles = themedStyles(() => StyleSheet.create({
-  back: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 16, paddingBottom: 26 },
-  grab: { alignSelf: "center", width: 44, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 8 },
-  title: { color: colors.text, fontSize: 17, fontWeight: "800", textAlign: "right", marginBottom: 4 },
-  sec: { color: colors.goldText, fontWeight: "800", textAlign: "right", marginTop: 14, marginBottom: 6, fontSize: 12.5 },
-  sub: { color: colors.muted, textAlign: "right", fontSize: 12, marginTop: 8, marginBottom: 4 },
-  chips: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap", marginTop: 4 },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7 },
-  chipOn: { backgroundColor: colors.gold, borderColor: colors.gold }, chipText: { color: colors.text, fontSize: 12.5 },
-  row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 11 },
-  rowText: { color: colors.text, fontSize: 14, textAlign: "right", flex: 1 },
-  stats: { color: colors.text, textAlign: "right", paddingVertical: 6 },
-}));
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    playBox: { backgroundColor: colors.background, borderRadius: 18, padding: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    sec: { color: colors.goldText, fontWeight: "800", textAlign: "right", marginBottom: 6, fontSize: 12.5, fontFamily: "Cairo_700Bold" },
+    sub: { color: colors.muted, textAlign: "right", fontSize: 11.5, marginTop: 8, marginBottom: 2 },
+    chips: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap", marginTop: 4 },
+    chip: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7 },
+    chipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+    chipText: { color: colors.text, fontSize: 12.5, fontFamily: "Cairo_600SemiBold" },
+  })
+);

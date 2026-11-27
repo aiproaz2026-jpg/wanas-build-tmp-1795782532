@@ -9,7 +9,7 @@ function walk(d) {
     if (["node_modules", ".expo", "dev", "i18n-catalog"].includes(f.name)) continue;
     const p = path.join(d, f.name);
     if (f.isDirectory()) walk(p);
-    else if (/\.tsx?$/.test(f.name) && !/i18n(-extra)?\.tsx?$/.test(f.name)) scan(p);
+    else if (/\.tsx?$/.test(f.name) && !/i18n(-extra|-world|-runtime)?\.tsx?$/.test(f.name)) scan(p);
   }
 }
 function add(s) { s = s.replace(/\s+/g, " ").trim(); if (s && AR.test(s) && s.length <= 400) out.add(s); }
@@ -29,5 +29,5 @@ function scan(p) {
 for (const d of ["app", "components", "lib", "constants"]) if (fs.existsSync(d)) walk(d);
 const arr = [...out].sort();
 fs.mkdirSync("lib/i18n-catalog", { recursive: true });
-fs.writeFileSync("lib/i18n-catalog/ar.json", JSON.stringify(arr, null, 0));
+if (process.env.I18N_DRY) { fs.writeFileSync(process.env.I18N_DRY, JSON.stringify(arr)); } else fs.writeFileSync("lib/i18n-catalog/ar.json", JSON.stringify(arr, null, 0));
 console.log(arr.length, "strings;", arr.join("").length, "chars");

@@ -1,4 +1,6 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { QuickVoiceComment } from "@/components/quick-voice-comment";
+import { SeeMoreText } from "@/components/see-more-text";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -17,7 +19,7 @@ import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
 import { playReactionSound } from "@/lib/reactions";
-import { translateText } from "@/lib/translate";
+import { translateText, getAutoSuggest, getTargetLang, sameScriptAsTarget } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
 import { FilterLayers } from "@/components/media-filters";
@@ -32,7 +34,7 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
-  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; vc?: string; ai?: number }) | null;
+  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number }) | null;
   created_at: string;
   likes_count: number | null;
   comments_count: number | null;
@@ -65,10 +67,18 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const [translating, setTranslating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [wmSrc, setWmSrc] = useState<string | null>(null);
   const wmRef = useRef<View>(null);
   const badgeRef = useRef<View>(null);
   const [badgeOn, setBadgeOn] = useState(false);
+  const endRef = useRef<View>(null);
+  const [endOn, setEndOn] = useState(false);
+  async function makeEndCard(): Promise<string | null> {
+    setEndOn(true);
+    await new Promise((r) => setTimeout(r, 400));
+    try { return await captureRef(endRef, { format: "png", result: "tmpfile" }); } catch { return null; } finally { setEndOn(false); }
+  }
   const [qOpen, setQOpen] = useState(false);
   const qResolve = useRef<((q: Quality | null) => void) | null>(null);
   function askQuality(): Promise<Quality | null> {
@@ -108,6 +118,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const [shareOpen, setShareOpen] = useState(false);
   function sharePost() { setShareOpen(true); }
   const [orig, setOrig] = useState<FeedPost | null>(null);
+  const remixOfId = (post.music as { remix_of?: string } | null | undefined)?.remix_of ?? null;
+  const remixCreditName = (post.music as { remix_credit?: string } | null | undefined)?.remix_credit ?? null;
   const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
   useEffect(() => {
     if (!sharedId) return;
@@ -132,7 +144,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       Alert.alert("مفيش حاجة تتنزّل", "المنشور ده مفيهوش صورة أو فيديو أو ملف.");
       return;
     }
-    const scope = post.music?.dl;
+    const scope = (post.music as { dlt?: Record<string, "all" | "friends" | "me"> } | null | undefined)?.dlt?.[post.media_type ?? ""] ?? post.music?.dl;
     const mineP = !!meId && meId === post.author_id;
     if (!mineP && scope === "me") {
       Alert.alert("التنزيل مقفول", "صاحب المنشور مش سامح بتنزيل المحتوى ده.");
@@ -161,18 +173,20 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         return;
       }
       let finalUri = res.uri;
-      if (!mineP && (post.media_type ?? "").toLowerCase() === "image") {
+      if (!mineP && post.music?.wm !== 0 && (post.media_type ?? "").toLowerCase() === "image") {
         const w = await watermark(res.uri);
         if (w) finalUri = w;
       }
-      if (isVideo && (quality !== "original" || !mineP)) {
-        const badge = mineP ? null : await makeBadge();
-        const processed = await processVideo(res.uri, { quality, badgePng: badge });
+      if (isVideo && (quality !== "original" || (!mineP && post.music?.wm !== 0))) {
+        const wmOn = !mineP && post.music?.wm !== 0;
+        const badge = wmOn ? await makeBadge() : null;
+        const endCard = wmOn ? await makeEndCard() : null;
+        const processed = await processVideo(res.uri, { quality, badgePng: badge, endCardPng: endCard });
         if (processed) finalUri = processed;
-        else if (!mineP) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
+        else if (!mineP && post.music?.wm !== 0) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
       }
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(finalUri);
-      else Alert.alert("اتنزّل", "اتحفظ الملف على الجهاز.");
+      // التقدّم والحفظ والفتح بيظهروا في DownloadBar (بايتات حقيقية)
+      if (finalUri !== res.uri) await Sharing.shareAsync(finalUri).catch(() => undefined);
     } catch (e) {
       Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
@@ -277,6 +291,18 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
+  const [suggestTr, setSuggestTr] = useState(false);
+  useEffect(() => {
+    if (!post.body) return;
+    let on = true;
+    void (async () => {
+      if (!(await getAutoSuggest())) return;
+      const target = await getTargetLang();
+      if (on) setSuggestTr(!sameScriptAsTarget(post.body ?? "", target));
+    })();
+    return () => { on = false; };
+  }, [post.body]);
+
   async function toggleTranslate() {
     if (!post.body) return;
     if (translated) {
@@ -314,7 +340,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
 
       {!!post.body && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })}>
-          {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <Text style={styles.body}>{post.body}</Text>}
+          {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <SeeMoreText text={post.body} style={styles.body} />}
         </Pressable>
       )}
       {!!translated && (
@@ -322,6 +348,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           <Ionicons name="language-outline" size={14} color={colors.goldText} />
           <Text style={styles.translated}>{translated}</Text>
         </View>
+      )}
+      {!!remixOfId && (
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: remixOfId } })} style={styles.remixRow} accessibilityLabel="المنشور الأصلي في الريميكس">
+          <Ionicons name="git-compare-outline" size={14} color={colors.goldText} />
+          <Text style={styles.remixText}>ريميكس مع {remixCreditName ? `@${remixCreditName}` : "صاحب الأصل"}</Text>
+          <Ionicons name="chevron-back" size={13} color={colors.muted} />
+        </Pressable>
       )}
       {!!sharedId && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: sharedId } })} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 10, gap: 6 }}>
@@ -343,7 +376,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             else router.push({ pathname: "/post/[id]", params: { id: post.id } });
           }}
         />
-        <FilterLayers filter={post.music?.filter} strength={post.music?.strength} />
+        <FilterLayers filter={post.music?.filter} strength={post.music?.strength} uri={(post.media_type ?? "").toLowerCase() === "image" ? publicMediaUrl(post.media_url) : null} />
         </View>
       )}
       <ImageViewer
@@ -355,6 +388,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           router.push({ pathname: "/post/[id]", params: { id: post.id } });
         }}
       />
+      <QuickVoiceComment visible={voiceOpen} postId={post.id} onClose={() => setVoiceOpen(false)} />
       {!!post.music?.ai && (
         <Text style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>✦ المحتوى ده اتعمل بالذكاء الاصطناعي</Text>
       )}
@@ -385,6 +419,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           </View>
         </Pressable>
       </Modal>
+      {endOn && (
+        <View ref={endRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, width: 1080, height: 1080, backgroundColor: "#0B0B10", alignItems: "center", justifyContent: "center", gap: 18 }}>
+          <Image source={require("../assets/images/icon.png")} style={{ width: 220, height: 220, borderRadius: 48 }} />
+          <Text style={{ color: "#F2C14E", fontSize: 88, fontFamily: "Cairo_700Bold" }}>WANAS · ونس</Text>
+          <Text style={{ color: "#fff", fontSize: 54, fontFamily: "Cairo_600SemiBold" }}>@{author?.username ?? "wanas"}</Text>
+        </View>
+      )}
       {badgeOn && (
         <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
           <Text style={{ color: "#fff", fontSize: 30, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 6 }}>@{author?.username ?? "wanas"} · WANAS</Text>
@@ -429,7 +470,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           )}
           {total > 0 && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات">
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} onLongPress={() => setVoiceOpen(true)} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات (ضغطة طويلة لتعليق صوتي)">
           <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
           {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
@@ -454,13 +495,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             ) : (
               <>
                 <Ionicons name="language-outline" size={14} color={colors.goldText} />
-                <Text style={styles.translateText}>{translated ? "الأصل" : "ترجمة"}</Text>
+                <Text style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة ✨" : "ترجمة"}</Text>
               </>
             )}
           </Pressable>
         )}
         <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
-          <Ionicons name="bookmark-outline" size={21} color={colors.muted} />
+          <Ionicons name="bookmark-outline" size={24} color={colors.goldText} />
         </Pressable>
       </View>
 
@@ -468,7 +509,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
-        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments }}
+        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null, media_url: post.media_url ?? null, media_type: post.media_type ?? null }}
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />
@@ -488,12 +529,14 @@ const styles = themedStyles(() =>
     media: { color: colors.muted, fontSize: 11, textAlign: "right" },
     chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
     chip: { color: colors.text, backgroundColor: colors.surface3, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, fontSize: 11 },
-    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 18, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10 },
-    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 32 },
+    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 6, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 8 },
+    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 38, minWidth: 40, paddingHorizontal: 10, borderRadius: 19, justifyContent: "center", backgroundColor: colors.surface2 },
     actionEmoji: { fontSize: 21 },
     actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
     translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },
     translateText: { color: colors.goldText, fontSize: 11 },
+    remixRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
+    remixText: { color: colors.goldText, fontSize: 12, flex: 1, textAlign: "right", fontFamily: "Cairo_600SemiBold" },
     translatedBox: { flexDirection: "row-reverse", gap: 6, alignItems: "flex-start", backgroundColor: colors.surface3, borderRadius: 14, padding: 10 },
     action: { color: colors.muted, fontSize: 12 },
     whoBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },

@@ -17,6 +17,7 @@ export type BagPayload = {
   contact?: { name: string; phone?: string };
   poll?: { question: string; options: string[] };
   onceView?: boolean;
+  onceSeconds?: 10 | 15 | 30 | 60;
   scheduledAt?: string;
   disappearAfter?: string;
   translateBeforeSend?: boolean;
@@ -59,6 +60,7 @@ export function AttachmentBag({
   const [kind, setKind] = useState<BagKind | null>(null);
   const [caption, setCaption] = useState("");
   const [onceView, setOnceView] = useState(false);
+  const [onceSeconds, setOnceSeconds] = useState<10 | 15 | 30 | 60>(15);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -179,12 +181,12 @@ export function AttachmentBag({
         setError("الاستفتاء محتاج سؤال وخيارين على الأقل");
         return;
       }
-      await onSend({ kind, body: caption, poll: { question: pollQuestion.trim(), options }, onceView });
+      await onSend({ kind, body: caption, poll: { question: pollQuestion.trim(), options }, onceView, onceSeconds });
       reset();
       onClose();
       return;
     }
-    await onSend({ kind, body: caption, media: picked ?? undefined, location, contact, onceView });
+    await onSend({ kind, body: caption, media: picked ?? undefined, location, contact, onceView, onceSeconds });
     reset();
     onClose();
   }
@@ -349,6 +351,16 @@ export function AttachmentBag({
                   1 · تفتح لمرة واحدة
                 </Text>
               </Pressable>}
+              {onceView && kind !== "scheduled" && kind !== "temporary" && kind !== "translate" && (
+                <View style={{ flexDirection: "row-reverse", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                  <Text style={styles.onceText}>مدة العرض بعد الفتح:</Text>
+                  {([10, 15, 30, 60] as const).map((n) => (
+                    <Pressable key={n} style={[styles.onceToggle, onceSeconds === n && styles.onceToggleActive]} onPress={() => setOnceSeconds(n)}>
+                      <Text style={[styles.onceText, onceSeconds === n && { color: colors.ink }]}>{n === 60 ? "دقيقة" : `${n}ث`}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
 
               {error && <Text style={styles.error}>{error}</Text>}
 

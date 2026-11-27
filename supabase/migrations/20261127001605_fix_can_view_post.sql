@@ -1,0 +1,64 @@
+-- friends.user_a/user_b are text; fix uuid=text error in can_view_post
+CREATE OR REPLACE FUNCTION private.can_view_post(p_post_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  actor uuid := auth.uid();
+  post_author uuid;
+  post_audience text;
+  post_deleted timestamptz;
+  is_friend boolean;
+  friend_of_author text;
+begin
+  if actor is null or p_post_id is null then return false; end if;
+  select p.author_id, p.audience, p.deleted_at
+    into post_author, post_audience, post_deleted
+    from public.posts p where p.id = p_post_id;
+  if not found or post_deleted is not null then return false; end if;
+  if actor = post_author then return true; end if;
+  if exists (
+    select 1 from public.blocks b
+     where (b.blocker_id = actor and b.blocked_id = post_author)
+        or (b.blocker_id = post_author and b.blocked_id = actor)
+  ) then return false; end if;
+  if exists (
+    select 1 from public.muted_users m
+     where m.muter_id = actor and m.muted_user_id = post_author
+  ) then return false; end if;
+  is_friend := exists (
+    select 1 from public.friends f
+     where (f.user_a::text = actor::text and f.user_b::text = post_author::text)
+        or (f.user_a::text = post_author::text and f.user_b::text = actor::text)
+  );
+  if post_audience = 'public' then return true; end if;
+  if post_audience = 'followers' then
+    return exists (select 1 from public.follows f where f.follower_id = actor and f.followed_id = post_author);
+  end if;
+  if post_audience = 'friends' then return is_friend; end if;
+  if post_audience = 'close_friends' then
+    return exists (select 1 from public.close_circle c where c.user_id = post_author and c.friend_id = actor);
+  end if;
+  if post_audience = 'except_friends' then return not is_friend; end if;
+  if post_audience = 'friends_of_friends' then
+    if is_friend then return true; end if;
+    for friend_of_author in
+      select case when f.user_a::text = post_author::text then f.user_b::text else f.user_a::text end
+        from public.friends f
+       where f.user_a::text = post_author::text or f.user_b::text = post_author::text
+    loop
+      if exists (
+        select 1 from public.friends f2
+         where (f2.user_a::text = actor::text and f2.user_b::text = friend_of_author)
+            or (f2.user_b::text = actor::text and f2.user_a::text = friend_of_author)
+      ) then
+        return true;
+      end if;
+    end loop;
+    return false;
+  end if;
+  return false;
+end;
+$function$;

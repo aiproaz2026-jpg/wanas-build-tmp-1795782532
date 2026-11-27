@@ -7,6 +7,10 @@ import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { pickImage, uploadMedia } from "@/lib/media";
+import { WebView } from "react-native-webview";
+import { buildCutoutHtml } from "@/lib/cutout-html";
+import { captureRef } from "react-native-view-shot";
+import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, createAudioPlayer } from "expo-audio";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -46,6 +50,39 @@ export default function StampsScreen() {
   const [picked, setPicked] = useState<{ uri: string; mime: string; name: string } | null>(null);
   const [makePublic, setMakePublic] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // صانع الأختام: شكل + كتابة فوق الختم + حد أبيض + صوت قصير + حزمة
+  type Frame = "full" | "square" | "circle" | "badge";
+  const [frame, setFrame] = useState<Frame>("full");
+  const [overlay, setOverlay] = useState("");
+  const [whiteBorder, setWhiteBorder] = useState(false);
+  const [packName, setPackName] = useState("");
+  const [cutUri, setCutUri] = useState<string | null>(null);
+  const [cutBusy, setCutBusy] = useState(false);
+  const [cutMsg, setCutMsg] = useState("");
+  const [cutWeb, setCutWeb] = useState(false);
+  const cutRef = React.useRef<WebView>(null);
+  const cutData = React.useRef<string>("");
+  const [soundUri, setSoundUri] = useState<string | null>(null);
+  const [recordingSound, setRecordingSound] = useState(false);
+  const previewRef = React.useRef<View>(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  async function toggleSoundRecord() {
+    try {
+      if (!recordingSound) {
+        const p = await requestRecordingPermissionsAsync();
+        if (!p.granted) { setError("اسمح بالميكروفون عشان تسجّل صوت الختم"); return; }
+        await recorder.prepareToRecordAsync();
+        recorder.record();
+        setRecordingSound(true);
+        setTimeout(() => { void stopSound(); }, 3000); // أقصى مدة 3 ثواني
+      } else await stopSound();
+    } catch { setRecordingSound(false); }
+  }
+  async function stopSound() {
+    try { await recorder.stop(); if (recorder.uri) setSoundUri(recorder.uri); } catch { /* */ }
+    setRecordingSound(false);
+  }
+  const frameStyle = (f: Frame) => f === "circle" ? { borderRadius: 999 } : f === "badge" ? { borderRadius: 48 } : f === "square" ? { borderRadius: 14 } : { borderRadius: 0 };
 
   const load = useCallback(async () => {
     try {
@@ -76,8 +113,29 @@ export default function StampsScreen() {
     };
   }, [load]);
 
+  async function startCutout() {
+    if (!picked || cutBusy) return;
+    if (cutUri) { setCutUri(null); return; }
+    setCutBusy(true); setCutMsg("بنجهّز التفريغ… أول مرة بينزّل نموذج صغير (حوالي 25 ميجا)");
+    try {
+      const blob = await (await fetch(picked.uri)).blob();
+      cutData.current = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("read")); r.readAsDataURL(blob); });
+      setCutWeb(true);
+    } catch { setCutBusy(false); setCutMsg("تعذّر قراءة الصورة"); }
+  }
+  function onCutMsg(raw: string) {
+    try {
+      const m = JSON.parse(raw);
+      if (m.t === "ready") cutRef.current?.postMessage(JSON.stringify({ t: "cut", id: "c1", data: cutData.current }));
+      else if (m.t === "progress") setCutMsg(`بينزّل النموذج… ${Math.round(m.pct || 0)}%`);
+      else if (m.t === "done") { setCutUri(m.data); setCutBusy(false); setCutWeb(false); setCutMsg("اتفرّغ الختم ✓"); }
+      else if (m.t === "error") { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ مشتغلش (محتاج نت). هتكمّل بالختم العادي."); }
+    } catch {}
+  }
+
   async function chooseImage() {
     const m = await pickImage();
+    if (m) setCutUri(null);
     if (m) setPicked({ uri: m.uri, mime: m.mime, name: m.name });
   }
 
@@ -90,19 +148,30 @@ export default function StampsScreen() {
     setCreating(true);
     setError(null);
     try {
-      const path = await uploadMedia(me, { ...picked, kind: "stamp", size: undefined });
+      let imgUri = picked.uri; let imgMime = picked.mime; let imgName = picked.name;
+      const customised = frame !== "full" || !!overlay.trim() || whiteBorder || !!cutUri;
+      if (customised && previewRef.current) {
+        imgUri = await captureRef(previewRef, { format: "png", quality: 1, result: "tmpfile" });
+        imgMime = "image/png"; imgName = `stamp-${Date.now()}.png`;
+      }
+      const path = await uploadMedia(me, { uri: imgUri, mime: imgMime, name: imgName, kind: "stamp", size: undefined });
+      let soundPath: string | null = null;
+      if (soundUri) soundPath = await uploadMedia(me, { uri: soundUri, mime: "audio/mp4", name: `stamp-sound-${Date.now()}.m4a`, kind: "audio" });
+      const targetPack = packName.trim() || (makePublic ? "wanas" : "mine");
       const { error: err } = await supabase.from("stamps").insert({
         owner_id: me,
         name: name.trim(),
         image_url: path,
-        pack: makePublic ? "wanas" : "mine",
+        pack: targetPack,
         is_public: makePublic,
+        sound_url: soundPath,
       });
       if (err) throw err;
       setName("");
       setPicked(null);
       setMakePublic(false);
-      setPack(makePublic ? "wanas" : "mine");
+      setPack(targetPack === "mine" || targetPack === "wanas" ? targetPack : targetPack);
+      setFrame("full"); setOverlay(""); setWhiteBorder(false); setSoundUri(null); setPackName("");
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر إنشاء الختم");
@@ -134,6 +203,7 @@ export default function StampsScreen() {
 
   const visible = stamps.filter((s) => {
     if (pack === "mine") return s.owner_id === me;
+    if (!PACKS.some((p) => p.key === pack)) return s.pack === pack && (s.owner_id === me || s.is_public);
     if (pack === "wanas") return s.is_public;
     return s.pack === pack;
   });
@@ -159,6 +229,37 @@ export default function StampsScreen() {
             )}
           </Pressable>
 
+          {picked && (
+            <>
+              <View ref={previewRef} collapsable={false} style={[{ width: 220, height: 220, alignSelf: "center", overflow: "hidden", backgroundColor: "transparent" }, frameStyle(frame), whiteBorder && { borderWidth: 6, borderColor: "#fff" }]}>
+                <Image source={{ uri: cutUri || picked.uri }} style={{ width: "100%", height: "100%" }} resizeMode={frame === "full" ? "contain" : "cover"} />
+                {!!overlay.trim() && <Text style={{ position: "absolute", bottom: 10, alignSelf: "center", color: "#fff", fontSize: 22, fontWeight: "bold", textShadowColor: "#000", textShadowRadius: 4, textAlign: "center", paddingHorizontal: 8 }}>{overlay}</Text>}
+              </View>
+              <View style={styles.packRow}>
+                {([["full", "ختم كامل"], ["square", "مربع"], ["circle", "دائري"], ["badge", "شارة ونس"]] as const).map(([k, l]) => (
+                  <Pressable key={k} onPress={() => setFrame(k)} style={[styles.packChip, frame === k && styles.packChipActive]}>
+                    <Text style={[styles.packText, frame === k && styles.packTextActive]}>{l}</Text>
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => setWhiteBorder((v) => !v)} style={[styles.packChip, whiteBorder && styles.packChipActive]}>
+                  <Text style={[styles.packText, whiteBorder && styles.packTextActive]}>حد أبيض</Text>
+                </Pressable>
+              </View>
+              <Pressable style={styles.toggleRow} onPress={() => void startCutout()}>
+                <Ionicons name="cut-outline" size={22} color={colors.goldText} />
+                <Text style={styles.toggleText}>{cutBusy ? cutMsg : cutUri ? "ختم مفرّغ ✓ (اضغط للرجوع للأصل)" : "ختم مفرّغ ✂️ شيل الخلفية تلقائي"}</Text>
+                {cutBusy && <ActivityIndicator color={colors.goldText} />}
+              </Pressable>
+              {!cutBusy && !!cutMsg && !cutUri && <Text style={{ color: colors.muted, textAlign: "center", fontSize: 12 }}>{cutMsg}</Text>}
+              {cutWeb && <View style={{ width: 1, height: 1, opacity: 0 }}><WebView ref={cutRef} originWhitelist={["*"]} source={{ html: buildCutoutHtml(), baseUrl: "https://localhost/" }} onMessage={(e) => onCutMsg(e.nativeEvent.data)} javaScriptEnabled domStorageEnabled /></View>}
+              <TextInput value={overlay} onChangeText={setOverlay} placeholder="كتابة فوق الختم (اختياري)" placeholderTextColor={colors.muted} style={styles.input} maxLength={24} />
+              <Pressable style={styles.toggleRow} onPress={() => void toggleSoundRecord()}>
+                <Ionicons name={recordingSound ? "stop-circle" : "mic-outline"} size={22} color={colors.goldText} />
+                <Text style={styles.toggleText}>{recordingSound ? "بسجّل… (لحد 3 ثواني)" : soundUri ? "اتسجّل صوت للختم ✓ (اضغط لإعادة التسجيل)" : "ختم بصوت 🔊 سجّل صوت قصير"}</Text>
+              </Pressable>
+              <TextInput value={packName} onChangeText={setPackName} placeholder="حزمة باسم تختاره (اختياري، الافتراضي أختامي)" placeholderTextColor={colors.muted} style={styles.input} maxLength={30} />
+            </>
+          )}
           <TextInput
             value={name}
             onChangeText={setName}
@@ -188,7 +289,7 @@ export default function StampsScreen() {
 
         {/* Packs */}
         <View style={styles.packRow}>
-          {PACKS.map((p) => (
+          {[...PACKS, ...Array.from(new Set(stamps.filter((st) => st.owner_id === me && !PACKS.some((p) => p.key === st.pack)).map((st) => st.pack))).map((k) => ({ key: k, label: k }))].map((p) => (
             <Pressable
               key={p.key}
               onPress={() => setPack(p.key)}
@@ -207,7 +308,7 @@ export default function StampsScreen() {
 
         <View style={styles.grid}>
           {visible.map((s) => (
-            <View key={s.id} style={styles.stampCard}>
+            <Pressable key={s.id} style={styles.stampCard} onPress={() => { if (s.sound_url) void playStampSound(s.sound_url); }}>
               <StampImage path={s.image_url} />
               <Text numberOfLines={1} style={styles.stampName}>{s.name}</Text>
               {s.owner_id === me && (
@@ -224,12 +325,22 @@ export default function StampsScreen() {
                   </Pressable>
                 </View>
               )}
-            </View>
+            </Pressable>
           ))}
         </View>
       </ScrollView>
     </ScreenShell>
   );
+}
+
+async function playStampSound(path: string) {
+  try {
+    const { data } = await supabase.storage.from("chat-media").createSignedUrl(path, 600);
+    if (!data?.signedUrl) return;
+    const pl = createAudioPlayer({ uri: data.signedUrl });
+    pl.play();
+    setTimeout(() => { try { pl.remove(); } catch { /* */ } }, 4000);
+  } catch { /* */ }
 }
 
 function StampImage({ path }: { path: string }) {

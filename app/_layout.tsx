@@ -7,6 +7,7 @@ import { IncomingCallListener } from "@/components/incoming-call";
 import { NotificationSoundListener } from "@/components/notification-sound";
 import { CallHost } from "@/components/call-host";
 import { LaunchSplash } from "@/components/launch-splash";
+import { DownloadBar } from "@/components/download-bar";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { I18nManager, Platform, View } from "react-native";
@@ -14,7 +15,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
-import { LanguageProvider } from "@/lib/i18n";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { LanguageProvider, applyDirection } from "@/lib/i18n";
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -66,21 +68,15 @@ export default function RootLayout() {
   // Load Cairo in the background; app routing must not wait for font loading.
   useWanasFonts();
 
-  // RTL: على أندرويد forceRTL بيعيد تشغيل التطبيق مرة واحدة. لو اتنادى كل مرة،
-  // التطبيق بيفضل «يطلع تاني لوحده». فبنسجّل إننا حاولنا قبل كده وما بنكررش.
+  // الاتجاه: بيتظبط حسب لغة الواجهة المحفوظة (الافتراضي عربي = RTL). على أندرويد التغيير بياخد أثره بعد إعادة فتح التطبيق.
   useEffect(() => {
     if (Platform.OS === "web") return;
     void (async () => {
       try {
-        I18nManager.allowRTL(true);
-        if (I18nManager.isRTL) return;
-        const key = "wanas_rtl_forced_v1";
-        const done = await SecureStore.getItemAsync(key);
-        if (done === "1") return;
-        await SecureStore.setItemAsync(key, "1");
-        I18nManager.forceRTL(true);
+        const stored = (await AsyncStorage.getItem("wanas.ui.lang")) || "ar";
+        applyDirection(stored);
       } catch {
-        /* اختياري — لو فشل، التطبيق بيفضل شغال بالاتجاه الافتراضي */
+        /* اختياري */
       }
     })();
   }, []);
@@ -209,6 +205,7 @@ export default function RootLayout() {
             </AuthGate>
             </UpdateGate>
           </MessageLockGate>
+          <DownloadBar />
           <StatusBar style="auto" />
         </QueryClientProvider>
       </trpc.Provider>

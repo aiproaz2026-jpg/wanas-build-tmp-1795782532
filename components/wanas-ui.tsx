@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, type VerificationTone } from '@/constants/wanas';
 import { VerificationBadge as StarBadge } from '@/components/verification-badge';
 
-import { cachedAvatar, loadAvatar } from "@/lib/avatar-cache";
+import { cachedAvatar, loadAvatar, subscribeAvatar } from "@/lib/avatar-cache";
 import { themedStyles } from "@/lib/theme-runtime";
 // --- الهوية البصرية (Brand Identity) ---
 export function BrandMark({ compact = false }: { compact?: boolean }) {
@@ -37,6 +37,10 @@ export function Avatar({ initial, color, size = 44, userId, uri }: { initial: st
     return () => {
       alive = false;
     };
+  }, [userId, uri]);
+  React.useEffect(() => {
+    if (!userId || uri) return;
+    return subscribeAvatar((id, url) => { if (id === userId) { setFailed(false); setFetched(url); } });
   }, [userId, uri]);
   const src = uri ?? fetched;
   return (

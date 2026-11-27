@@ -1,10 +1,11 @@
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
+import * as legacyFs from "expo-file-system/legacy";
+import { dlStart, dlUpdate, dlDismiss } from "@/lib/download-progress";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
-import { isFullQuality } from "@/lib/media-quality";
 
 export type BagKind =
   | "image" | "camera" | "video" | "file"
@@ -54,7 +55,7 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 }
 
 export function validateMedia(m: PickedMedia): string | null {
-  if (m.size && m.size > MAX_BYTES) return "الملف أكبر من 50 ميجا";
+  if (m.size && m.size > MAX_BYTES) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك، فقصّ الفيديو أو قسّمه وجرّب تاني.`;
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }
@@ -68,13 +69,13 @@ export async function pickImage(fromCamera = false): Promise<PickedMedia | null>
   if (fromCamera) {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return null;
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.85, mediaTypes: ["images"] });
+    const res = await ImagePicker.launchCameraAsync({ quality: 1, mediaTypes: ["images"] });
     if (res.canceled || !res.assets?.[0]) return null;
     const a = res.assets[0];
     return { uri: a.uri, name: a.fileName ?? "camera.jpg", mime: normalizeMime(a.mimeType, a.fileName ?? "camera.jpg"), size: a.fileSize, kind: "camera" };
   }
   if (!(await askPermission())) return null;
-  const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.85, mediaTypes: ["images"], allowsMultipleSelection: true });
+  const res = await ImagePicker.launchImageLibraryAsync({ quality: 1, mediaTypes: ["images"], allowsMultipleSelection: false });
   if (res.canceled || !res.assets?.[0]) return null;
   const a = res.assets[0];
   return { uri: a.uri, name: a.fileName ?? "image.jpg", mime: normalizeMime(a.mimeType, a.fileName ?? "image.jpg"), size: a.fileSize, kind: "image" };
@@ -121,51 +122,42 @@ const IMAGE_COMPRESS = 0.8;
  * - لو حصل أي خطأ، الملف الأصلي بيتبعت زي ما هو (ما نمنعش النشر بسبب الضغط).
  */
 export async function compressImage(m: PickedMedia): Promise<PickedMedia> {
-  // اختيار «جودة أصلية» (من الإعدادات أو من زر النشر) بيلغي الضغط تمامًا.
-  if (isFullQuality()) return m;
-  const compressible = /^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(normalizeMime(m.mime, m.name));
-  if (!compressible) return m;
-  try {
-    const dims = await new Promise<{ width: number; height: number } | null>((resolve) => {
-      Image.getSize(
-        m.uri,
-        (width, height) => resolve({ width, height }),
-        () => resolve(null),
-      );
-    });
-    const longest = dims ? Math.max(dims.width, dims.height) : 0;
-    const actions =
-      dims && longest > MAX_IMAGE_DIMENSION
-        ? [{ resize: dims.height >= dims.width ? { height: MAX_IMAGE_DIMENSION } : { width: MAX_IMAGE_DIMENSION } }]
-        : [];
-    const out = await manipulateAsync(m.uri, actions, { compress: IMAGE_COMPRESS, format: SaveFormat.JPEG });
-    let size: number | undefined;
-    try {
-      size = new File(out.uri).size ?? undefined;
-    } catch {
-      size = undefined;
-    }
-    const name = `${m.name.replace(/\.[^./]+$/, "") || "image"}.jpg`;
-    return { ...m, uri: out.uri, name, mime: "image/jpeg", size };
-  } catch {
-    return m;
-  }
+  // قرار المستخدم: ممنوع ضغط أي ميديا. الأصل يتحفظ بجودته الكاملة دايمًا.
+  return m;
 }
 
 /**
  * Uploads to the private chat-media bucket inside the user's own folder and
  * returns the storage path (never a public URL — the bucket is private).
  */
-export async function uploadMedia(userId: string, media: PickedMedia): Promise<string> {
+export async function uploadMedia(userId: string, media: PickedMedia, bucket?: string): Promise<string> {
   // مسار واحد موثوق للرفع (نفس المنشورات): بيستخدم رابط Supabase الصحيح وبيدعم الصور والفيديو والصوت على الموبايل.
   const { uploadWithProgress } = await import("@/lib/upload");
   const prepared = await compressImage(media);
-  return uploadWithProgress(userId, prepared);
+  return uploadWithProgress(userId, prepared, undefined, bucket);
+}
+
+/** DM/ونسة media: private bucket; the stored reference is "dm-media/<path>". */
+export async function uploadDmMedia(userId: string, media: PickedMedia): Promise<string> {
+  return `dm-media/${await uploadMedia(userId, media, "dm-media")}`;
+}
+
+export async function uploadSquadMedia(userId: string, media: PickedMedia): Promise<string> {
+  return `squad-media/${await uploadMedia(userId, media, "squad-media")}`;
+}
+
+/** Splits a stored media reference into bucket + path (legacy refs live in chat-media). */
+export function parseMediaRef(raw: string): { bucket: string; path: string } {
+  if (raw.startsWith("dm-media/")) return { bucket: "dm-media", path: raw.slice("dm-media/".length) };
+  if (raw.startsWith("squad-media/")) return { bucket: "squad-media", path: raw.slice("squad-media/".length) };
+  if (raw.startsWith("chat-media/")) return { bucket: "chat-media", path: raw.slice("chat-media/".length) };
+  return { bucket: "chat-media", path: raw };
 }
 
 /** Creates a short-lived signed URL to display/download a private object. */
 export async function signedMediaUrl(path: string, seconds = 3600): Promise<string | null> {
-  const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(path, seconds);
+  const ref = parseMediaRef(path);
+  const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, seconds);
   if (error) return null;
   return data.signedUrl;
 }
@@ -182,13 +174,38 @@ export function publicMediaUrl(path: string | null | undefined): string | null {
   return data.publicUrl;
 }
 
-/** Saves a remote/signed file to the device and returns the local URI. */
-export async function saveToDevice(url: string, filename: string): Promise<string> {
+/**
+ * Saves a remote/signed file to the device and returns the local URI.
+ * track=true (الافتراضي): بيظهر شريط تقدّم حقيقي بالنسبة والحجم مع زر إلغاء (DownloadBar).
+ */
+export async function saveToDevice(url: string, filename: string, opts?: { track?: boolean; label?: string }): Promise<string> {
   if (Platform.OS === "web") return url;
   const dir = new Directory(Paths.cache, "wanas-downloads");
   if (!dir.exists) dir.create({ intermediates: true });
   const target = new File(dir, filename);
   if (target.exists) target.delete();
-  const downloaded = await File.downloadFileAsync(url, target);
-  return downloaded.uri;
+  const track = opts?.track !== false;
+  const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const resumable = legacyFs.createDownloadResumable(url, target.uri, {}, (p) => {
+    if (track) dlUpdate(id, { received: p.totalBytesWritten, total: p.totalBytesExpectedToWrite > 0 ? p.totalBytesExpectedToWrite : -1 });
+  });
+  let canceled = false;
+  if (track) {
+    dlStart({
+      id, label: opts?.label ?? filename, received: 0, total: -1, status: "running",
+      cancel: () => { canceled = true; void resumable.pauseAsync().catch(() => undefined); dlUpdate(id, { status: "canceled", cancel: undefined }); setTimeout(() => dlDismiss(id), 1500); },
+    });
+  }
+  try {
+    const res = await resumable.downloadAsync();
+    if (canceled) throw new Error("التنزيل اتلغى");
+    if (!res?.uri) throw new Error("التنزيل مش تم");
+    if (track) {
+      dlUpdate(id, { status: "done", uri: res.uri, cancel: undefined });
+    }
+    return res.uri;
+  } catch (e) {
+    if (track && !canceled) { dlUpdate(id, { status: "error", cancel: undefined }); setTimeout(() => dlDismiss(id), 4000); }
+    throw e;
+  }
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { HighlightsStrip } from "@/components/highlights-strip";
+import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -86,7 +87,8 @@ export default function ProfileTab() {
           .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, archived_at, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
           .eq("author_id", id)
           .is("deleted_at", null)
-          .is("archived_at", null);
+          .is("archived_at", null)
+          .or("music->>hidden_profile.is.null,music->>hidden_profile.neq.true");
       // المثبّت أولًا؛ لو عمود pinned_at لسه مش موجود (migration ما اتشغلتش) نرجع للترتيب العادي
       let { data: myPosts, error: pinErr } = await baseQuery().order("pinned_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(50);
       if (pinErr) ({ data: myPosts } = await baseQuery().order("created_at", { ascending: false }).limit(50));
@@ -103,17 +105,45 @@ export default function ProfileTab() {
     void load();
   }, [load]);
 
+  const [pending, setPending] = useState<{ kind: "avatar" | "cover"; picked: Awaited<ReturnType<typeof pickImage>> } | null>(null);
+  const [asPost, setAsPost] = useState(true);
+  const [caption, setCaption] = useState("");
+  const [savingImg, setSavingImg] = useState(false);
+
   async function changeImage(kind: "avatar" | "cover") {
     if (!uid) return;
     const picked = await pickImage();
     if (!picked) return;
+    setCaption("");
+    setAsPost(true);
+    setPending({ kind, picked });
+  }
+
+  async function confirmChange() {
+    if (!uid || !pending || !pending.picked) return;
+    const { kind, picked } = pending;
+    setSavingImg(true);
     try {
       const path = await uploadWithProgress(uid, picked);
       await updateProfile(uid, kind === "avatar" ? { avatar_url: path } : { cover_url: path });
       if (kind === "avatar") setCachedAvatar(uid, path);
+      if (asPost) {
+        // منشور زي فيسبوك: بيظهر في آخر الأخبار وعلى الملف، وبنحترم جمهورك الافتراضي
+        const { data: pr } = await supabase.from("profiles").select("default_audience").eq("id", uid).maybeSingle();
+        const aud = (pr as { default_audience?: string } | null)?.default_audience;
+        const audience = aud === "friends" || aud === "me" || aud === "public" ? aud : "public";
+        const text = caption.trim() || (kind === "avatar" ? "غيّر صورته الشخصية" : "غيّر صورة الغلاف");
+        const { error: pe } = await supabase.from("posts").insert({
+          author_id: uid, body: text, media_url: path, media_type: "image", audience, music: { profile_change: kind } as never,
+        });
+        if (pe) Alert.alert("الصورة اتغيّرت", "بس مقدرناش ننشرها كمنشور: " + pe.message);
+      }
+      setPending(null);
       await load();
     } catch (e) {
       Alert.alert("مقدرناش نرفع الصورة", e instanceof Error ? e.message : "جرّب تاني");
+    } finally {
+      setSavingImg(false);
     }
   }
 
@@ -129,6 +159,37 @@ export default function ProfileTab() {
 
   return (
     <ScreenShell>
+      <Modal visible={!!pending} transparent animationType="fade" onRequestClose={() => !savingImg && setPending(null)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "center", padding: 24 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 18, gap: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "right" }}>
+              {pending?.kind === "avatar" ? "صورتك الشخصية الجديدة" : "صورة الغلاف الجديدة"}
+            </Text>
+            <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ color: colors.text, fontFamily: "Cairo_600SemiBold" }}>انشر كمنشور</Text>
+              <Switch value={asPost} onValueChange={setAsPost} />
+            </View>
+            {asPost && (
+              <TextInput
+                value={caption}
+                onChangeText={setCaption}
+                placeholder={pending?.kind === "avatar" ? "غيّر صورته الشخصية" : "غيّر صورة الغلاف"}
+                placeholderTextColor={colors.muted}
+                style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 10, color: colors.text, textAlign: "right", fontFamily: "Cairo_400Regular" }}
+                maxLength={300}
+              />
+            )}
+            <View style={{ flexDirection: "row-reverse", gap: 10 }}>
+              <Pressable onPress={() => void confirmChange()} disabled={savingImg} style={{ flex: 1, backgroundColor: colors.gold, borderRadius: 12, paddingVertical: 11, alignItems: "center" }}>
+                {savingImg ? <ActivityIndicator color={colors.ink} /> : <Text style={{ color: colors.ink, fontFamily: "Cairo_700Bold" }}>تأكيد</Text>}
+              </Pressable>
+              <Pressable onPress={() => setPending(null)} disabled={savingImg} style={{ flex: 1, borderRadius: 12, paddingVertical: 11, alignItems: "center", borderWidth: 1, borderColor: colors.border }}>
+                <Text style={{ color: colors.text, fontFamily: "Cairo_600SemiBold" }}>إلغاء</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={
@@ -192,6 +253,8 @@ export default function ProfileTab() {
           <Stat label="صديق" value={stats.friends} onPress={() => router.push({ pathname: "/people-list", params: { kind: "friends" } } as never)} />
         </View>
 
+        <HighlightsStrip />
+
         {/* الأزرار */}
         <View style={styles.actions}>
           <Pressable style={styles.primaryBtn} onPress={() => setEditOpen(true)}>
@@ -228,6 +291,15 @@ export default function ProfileTab() {
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>أفكار جديدة لونس</Text>
             <Text style={styles.rowSub}>لحظات مميزة · الدائرة القريبة · الإنجازات · الحالة المؤقتة</Text>
+          </View>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+        </Pressable>
+
+        <Pressable style={styles.row} onPress={() => router.push("/on-this-day" as never)}>
+          <Ionicons name="time-outline" size={20} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>في مثل هذا اليوم</Text>
+            <Text style={styles.rowSub}>منشوراتك وقصصك من نفس التاريخ في السنين اللي فاتت</Text>
           </View>
           <Ionicons name="chevron-back" size={16} color={colors.muted} />
         </Pressable>

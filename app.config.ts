@@ -72,14 +72,14 @@ const config: ExpoConfig = {
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || "https://jsahypfghttityckdkpu.supabase.co",
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU",
     // Giphy public client key for GIF search in messages and comments.
-    giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY || "2FYRGZ6RTUhoQFCT6YSiHcdiuZbU4ZUF",
+    giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY || "",
   },
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   // scheme ثابت (wanas) للرجوع من تسجيل الدخول بجوجل + القديم المشتق من الـ bundle id
   scheme: [env.scheme, "wanas"],
-  // Keep native launch and system appearance light; dark mode is chosen inside WANAS settings.
-  userInterfaceStyle: "light",
+  // "حسب الجهاز": النظام بيحدد فاتح/داكن والتطبيق بيتبعه (أو بيتحدد من إعدادات ونس).
+  userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,
@@ -110,6 +110,19 @@ const config: ExpoConfig = {
           {
             scheme: "wanas",
             host: "*",
+          },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+      {
+        // Android App Links: روابط https بتاعة المشاركة تفتح التطبيق مباشرة (assetlinks في repo الصفحة)
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          {
+            scheme: "https",
+            host: "aiproaz2026-jpg.github.io",
+            pathPrefix: "/",
           },
         ],
         category: ["BROWSABLE", "DEFAULT"],

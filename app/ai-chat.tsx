@@ -18,20 +18,29 @@ export default function AiChat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const list = useRef<FlatList<Msg>>(null);
 
   async function send() {
     const t = text.trim();
     if (!t || busy) return;
     const next: Msg[] = [...msgs, { role: "user", content: t }];
-    setMsgs(next); setText(""); setBusy(true);
+    setMsgs(next); setText(""); setBusy(true); setNotice(null);
     try {
       const { data, error } = await supabase.functions.invoke("ai-chat", { body: { messages: next } });
       if (error) throw error;
-      const reply = (data as { reply?: string; error?: string })?.reply;
-      setMsgs([...next, { role: "assistant", content: reply ?? (data as { error?: string })?.error ?? "مفيش رد" }]);
-    } catch {
-      setMsgs([...next, { role: "assistant", content: "المساعد مش متاح دلوقتي. جرّب بعد شوية." }]);
+      const reply = (data as { reply?: string })?.reply;
+      if (!reply) throw new Error("empty");
+      setMsgs([...next, { role: "assistant", content: reply }]);
+    } catch (e) {
+      // رسالة الخطأ بتظهر للمستخدم بس، ومش بتتحفظ في التاريخ (ما بتتبعتش للسيرفر)
+      let m = "المساعد مش متاح دلوقتي. جرّب بعد شوية.";
+      try {
+        const ctx = (e as { context?: Response })?.context;
+        const j = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
+        if (j?.error && typeof j.error === "string") m = j.error;
+      } catch { /* نفضل على الرسالة العامة */ }
+      setNotice(m);
     } finally { setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
   }
 
@@ -41,6 +50,7 @@ export default function AiChat() {
         <Pressable onPress={() => router.back()} hitSlop={12}><Ionicons name="arrow-forward" size={24} color={colors.text} /></Pressable>
         <Text style={s.title}>مساعد ونس ✨</Text>
       </View>
+      <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>المساعد مش خاص: كلامك بيتبعت لخدمة ذكاء اصطناعي خارجية، فمتكتبش فيه أسرار أو بيانات حساسة.</Text>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <FlatList ref={list} data={msgs} keyExtractor={(_, i) => String(i)} contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
@@ -49,6 +59,7 @@ export default function AiChat() {
               <Text selectable style={[s.tx, item.role === "user" && { color: colors.ink }]}>{item.content}</Text>
             </View>
           )} />
+        {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}
         {busy && <ActivityIndicator color={colors.goldText} style={{ margin: 8 }} />}
         <View style={s.bar}>
           <TextInput value={text} onChangeText={setText} placeholder="اكتب رسالتك…" placeholderTextColor={colors.muted} style={s.input} multiline />

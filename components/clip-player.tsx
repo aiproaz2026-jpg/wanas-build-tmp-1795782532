@@ -9,6 +9,10 @@ import { useRouter } from "expo-router";
 import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
+import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
+import { playReactionSound } from "@/lib/reactions";
+import { useVideoGuard } from "@/lib/use-video-guard";
 import { VideoOptions } from "@/components/video-options";
 import { ShareSheet } from "@/components/share-sheet";
 import { setAudioModeAsync } from "expo-audio";
@@ -43,7 +47,20 @@ export function ClipPlayer({
   postId?: string;
 }) {
   const router = useRouter();
-  const [liked, setLiked] = useState(false);
+  const [mineR, setMineR] = useState<string | null>(null);
+  const liked = mineR !== null;
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [anchor, setAnchor] = useState<Anchor>(null);
+  const heartRef = useRef<View>(null);
+  useEffect(() => {
+    if (!postId) return;
+    void (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data } = await supabase.from("post_reactions").select("reaction").eq("post_id", postId).eq("user_id", auth.user.id).maybeSingle();
+      setMineR(data?.reaction ?? null);
+    })();
+  }, [postId]);
   const [saved, setSaved] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [interest, setInterest] = useState<"yes" | "no" | null>(null);
@@ -73,6 +90,7 @@ export function ClipPlayer({
     p.playbackRate = speed;
     p.play();
   });
+  useVideoGuard(player as never);
 
   useEffect(() => {
     if (!visible) return;
@@ -155,22 +173,32 @@ export function ClipPlayer({
   }, [sleepMin, player]);
   useEffect(() => { try { player.muted = muted; } catch { /* المشغّل اتقفل */ } }, [muted, player]);
 
-  async function toggleLike() {
+  async function setReaction(type: ReactionType | null) {
     if (!postId) return;
-    const was = liked;
-    setLiked(!was);
+    setPickerOpen(false);
+    const was = mineR;
+    setMineR(type);
+    if (type) playReactionSound(type);
     try {
       const { data: auth } = await supabase.auth.getUser();
       const uid = auth.user?.id;
       if (!uid) throw new Error("الجلسة انتهت");
-      const q = was
+      const q = type === null
         ? await supabase.from("post_reactions").delete().eq("post_id", postId).eq("user_id", uid)
-        : await supabase.from("post_reactions").upsert({ post_id: postId, user_id: uid, reaction: "أحببته" }, { onConflict: "post_id,user_id" });
+        : await supabase.from("post_reactions").upsert({ post_id: postId, user_id: uid, reaction: type }, { onConflict: "post_id,user_id" });
       if (q.error) throw q.error;
     } catch {
-      setLiked(was);
+      setMineR(was);
     }
   }
+  const toggleLike = () => setReaction(mineR ? null : "أحببته");
+  function openPicker() {
+    heartRef.current?.measureInWindow((x, y, width, height) => {
+      setAnchor({ x, y, width, height });
+      setPickerOpen(true);
+    });
+  }
+
   async function toggleSave() {
     if (!postId) return;
     const { data: auth } = await supabase.auth.getUser();
@@ -274,8 +302,14 @@ export function ClipPlayer({
               )}
 
               <View style={styles.rightActions}>
-                <Pressable style={styles.action} onPress={() => void toggleLike()} disabled={!postId} accessibilityLabel="إعجاب">
-                  <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? colors.red : "#fff"} />
+                <Pressable style={styles.action} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="إعجاب (اضغط مطوّلاً لباقي التفاعلات)">
+                  <View ref={heartRef} collapsable={false}>
+                    {mineR && mineR !== "أحببته" ? (
+                      <Text style={{ fontSize: 24 }}>{REACTIONS.find((r) => r.type === mineR)?.emoji ?? "❤️"}</Text>
+                    ) : (
+                      <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? colors.red : "#fff"} />
+                    )}
+                  </View>
                 </Pressable>
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
                   <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
@@ -326,6 +360,7 @@ export function ClipPlayer({
           )}
         </Pressable>
       </View>
+      <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
       <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), onNotInterested: onClose, onClose }} />
       <ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
     </Modal>

@@ -8,6 +8,9 @@ import { signedMediaUrl } from "@/lib/media";
 
 import { themedStyles } from "@/lib/theme-runtime";
 /** مشغّل رسالة صوتية قصيرة (بطاقة شكر · ونسة الصباح · مرفقات). */
+// مشغّل واحد بس في نفس الوقت: أي رسالة صوتية جديدة بتوقّف اللي قبلها
+let stopActive: (() => void) | null = null;
+
 export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: { path: string; label?: string; onPlayed?: () => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [player, setPlayer] = useState<AudioPlayer | null>(null);
@@ -39,9 +42,19 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
   const toggle = () => {
     if (!url) return;
     try {
+      if (!playing || !player) {
+        if (stopActive) { try { stopActive(); } catch { /* اتقفل */ } }
+        stopActive = () => { try { player?.pause(); } catch { /* */ } setPlaying(false); };
+      }
       if (!player) {
         const next = createAudioPlayer({ uri: url });
         try { next.shouldCorrectPitch = true; next.setPlaybackRate(rate); } catch { /* السرعة اختيارية */ }
+        stopActive = () => { try { next.pause(); } catch { /* */ } setPlaying(false); };
+        try {
+          next.addListener("playbackStatusUpdate", (st: { didJustFinish?: boolean }) => {
+            if (st.didJustFinish) { try { void next.seekTo(0); next.pause(); } catch { /* */ } setPlaying(false); }
+          });
+        } catch { /* مفيش مستمع */ }
         next.play();
         onPlayed?.();
         setPlayer(next);
