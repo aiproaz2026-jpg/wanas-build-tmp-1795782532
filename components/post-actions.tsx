@@ -307,7 +307,16 @@ export function PostActionsSheet({
             Alert.alert("الحذف فشل", error.message);
             return;
           }
-          Alert.alert("اتحذف", "المنشور اتشال.");
+          Alert.alert("اتحذف", "المنشور اتشال. لو حذفته بالغلط تقدر ترجّعه.", [
+            { text: "تمام", style: "cancel" },
+            {
+              text: "تراجع",
+              onPress: async () => {
+                await supabase.from("posts").update({ deleted_at: null }).eq("id", post.id);
+                onChanged?.();
+              },
+            },
+          ]);
           onChanged?.();
           onClose();
         },

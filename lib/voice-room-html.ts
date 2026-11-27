@@ -1,0 +1,94 @@
+/**
+ * صفحة غرفة الصوت (LiveKit) بشكل ونس — بتتحمّل جوه WebView.
+ * ميزات: كتم/فتح المايك، رفع الإيد، المتحدثين بحلقة ذهبية، شريط «بيتسجل»، خروج.
+ * الرسائل للتطبيق عبر ReactNativeWebView.postMessage: {t:"state"|"leave"|"error", ...}
+ */
+export type VoiceRoomOptions = {
+  url: string;
+  token: string;
+  name: string;
+  title: string;
+  video: boolean;
+  recorded: boolean;
+};
+
+export const LIVEKIT_CLIENT_SRC = "https://cdn.jsdelivr.net/npm/livekit-client@2.9.9/dist/livekit-client.umd.min.js";
+export const LIVEKIT_CLIENT_FALLBACK = "https://unpkg.com/livekit-client@2.9.9/dist/livekit-client.umd.min.js";
+
+export function buildVoiceRoomHtml(o: VoiceRoomOptions): string {
+  const cfg = JSON.stringify({ url: o.url, token: o.token, name: o.name, video: o.video }).replace(/</g, "\\u003c");
+  const title = o.title.replace(/[<>&]/g, "");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+:root{--gold:#f2c94c;--ink:#1a1a1a;--bg:#0d0d0f;--card:#1b1b1f;--muted:#9a9aa3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;height:100vh}
+#rec{display:${o.recorded ? "flex" : "none"};align-items:center;gap:8px;justify-content:center;background:#3a1212;color:#ff8a8a;padding:8px;font-size:13px}
+#rec i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.25}}
+#status{text-align:center;color:var(--muted);font-size:13px;padding:10px}
+#grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:16px;align-content:start}
+.p{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.av{width:72px;height:72px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:30px;border:3px solid transparent;transition:border-color .15s}
+.p.sp .av{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,201,76,.2)}
+.nm{font-size:12px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu{position:absolute;top:50px;inset-inline-start:calc(50% + 14px);background:#2a2a30;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.hand{position:absolute;top:-4px;inset-inline-end:calc(50% - 44px);font-size:22px}
+video{width:72px;height:72px;border-radius:50%;object-fit:cover;position:absolute;top:0}
+#bar{display:flex;justify-content:center;gap:14px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:#111;border-top:1px solid #222}
+button{border:0;border-radius:28px;padding:0 20px;height:54px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;background:var(--card);color:#fff}
+button.on{background:var(--gold);color:var(--ink)}
+button.off{background:#3a1212;color:#ff8a8a}
+button.leave{background:#c0392b}
+</style></head><body>
+<div id="rec"><i></i><span>المجلس بيتسجل</span></div>
+<div id="status">بنجهّز الغرفة…</div>
+<div id="grid"></div>
+<div id="bar">
+<button id="mic" class="on">🎙️ <span>المايك شغّال</span></button>
+<button id="hand">✋ <span>ارفع إيدك</span></button>
+<button id="leave" class="leave">خروج</button>
+</div>
+<script>
+var CFG=${cfg};
+function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(m))}catch(e){}}
+function load(src,cb,fail){var s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=fail;document.head.appendChild(s)}
+load(${JSON.stringify(LIVEKIT_CLIENT_SRC)},start,function(){load(${JSON.stringify(LIVEKIT_CLIENT_FALLBACK)},start,function(){fail('مقدرناش نحمّل مكتبة الصوت — اتأكد من النت')})});
+function fail(msg){document.getElementById('status').textContent=msg;post({t:'error',message:msg})}
+var room,hands={},muted=false,handUp=false;
+function start(){
+  var L=window.LivekitClient;
+  room=new L.Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  room.on(L.RoomEvent.ParticipantConnected,render).on(L.RoomEvent.ParticipantDisconnected,function(p){delete hands[p.identity];render()})
+   .on(L.RoomEvent.ActiveSpeakersChanged,render).on(L.RoomEvent.TrackMuted,render).on(L.RoomEvent.TrackUnmuted,render)
+   .on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';document.body.appendChild(el)}render()})
+   .on(L.RoomEvent.TrackUnsubscribed,function(t){t.detach().forEach(function(e){e.remove()});render()})
+   .on(L.RoomEvent.LocalTrackPublished,render)
+   .on(L.RoomEvent.DataReceived,function(buf,p){try{var m=JSON.parse(new TextDecoder().decode(buf));if(m.t==='hand'&&p){hands[p.identity]=!!m.up;render()}}catch(e){}})
+   .on(L.RoomEvent.Disconnected,function(){document.getElementById('status').textContent='انقطع الاتصال';post({t:'state',connected:false})});
+  room.connect(CFG.url,CFG.token).then(function(){
+    document.getElementById('status').textContent='';
+    post({t:'state',connected:true,count:room.remoteParticipants.size+1});
+    return room.localParticipant.setMicrophoneEnabled(true).catch(function(e){muted=true;setMic();document.getElementById('status').textContent='المايك مش متاح — اسمح بالميكروفون من الإعدادات'});
+  }).then(function(){if(CFG.video)room.localParticipant.setCameraEnabled(true).catch(function(){});render()}).catch(function(e){fail('مقدرناش ندخل الغرفة: '+(e&&e.message||e))});
+}
+function setMic(){var b=document.getElementById('mic');b.className=muted?'off':'on';b.querySelector('span').textContent=muted?'المايك مقفول':'المايك شغّال';b.firstChild.textContent=muted?'🔇 ':'🎙️ '}
+document.getElementById('mic').onclick=function(){if(!room)return;muted=!muted;room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});setMic()};
+document.getElementById('hand').onclick=function(){if(!room)return;handUp=!handUp;hands[room.localParticipant.identity]=handUp;this.className=handUp?'on':'';this.querySelector('span').textContent=handUp?'نزّل إيدك':'ارفع إيدك';room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'hand',up:handUp})),{reliable:true});render()};
+document.getElementById('leave').onclick=function(){try{room&&room.disconnect()}catch(e){}post({t:'leave'})};
+function render(){
+  if(!room)return;var g=document.getElementById('grid');var all=[room.localParticipant].concat(Array.from(room.remoteParticipants.values()));
+  var sp={};room.activeSpeakers.forEach(function(p){sp[p.identity]=1});
+  g.innerHTML='';
+  all.forEach(function(p){
+    var d=document.createElement('div');d.className='p'+(sp[p.identity]?' sp':'');
+    var nm=(p.name||p.identity||'؟');var av=document.createElement('div');av.className='av';av.textContent=nm.trim().charAt(0)||'؟';d.appendChild(av);
+    var t=document.createElement('div');t.className='nm';t.textContent=(p===room.localParticipant?'أنت · ':'')+nm;d.appendChild(t);
+    if(!p.isMicrophoneEnabled){var m=document.createElement('div');m.className='mu';m.textContent='🔇';d.appendChild(m)}
+    if(hands[p.identity]){var h=document.createElement('div');h.className='hand';h.textContent='✋';d.appendChild(h)}
+    g.appendChild(d);
+  });
+  post({t:'state',connected:true,count:all.length});
+}
+</script></body></html>`;
+}
