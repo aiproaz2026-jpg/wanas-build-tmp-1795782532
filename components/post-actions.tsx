@@ -22,7 +22,7 @@ export type PostActionsPost = {
   id: string;
   author_id: string;
   body: string | null;
-  allow_comments?: boolean | null;
+  allow_comments?: boolean | null; music?: Record<string, unknown> | null;
 };
 
 export function PostActionsSheet({
@@ -199,6 +199,24 @@ export function PostActionsSheet({
       })),
       { text: "إلغاء", style: "cancel" as const },
     ]);
+  }
+
+  const isPhotoPost = !!(post?.music as { profile_change?: string } | null | undefined)?.profile_change;
+  async function toggleHideOnProfile() {
+    if (!post) return;
+    setBusy("hide");
+    try {
+      const { data: cur } = await supabase.from("posts").select("music").eq("id", post.id).maybeSingle();
+      const hidden = !!(cur?.music as { hidden_profile?: boolean } | null)?.hidden_profile;
+      const { error } = await supabase.rpc("patch_post_music", { p_post: post.id, p_patch: { hidden_profile: !hidden } as never });
+      if (error) throw error;
+      Alert.alert(hidden ? "رجع على ملفك" : "اتخفى من ملفك", hidden ? "الصورة ظاهرة تاني في ملفك." : "المنشور لسه موجود وتقدر تظهره تاني من نفس القائمة.");
+      onChanged?.();
+    } catch (e) {
+      Alert.alert("معرفناش", e instanceof Error ? e.message : "جرّب تاني");
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function togglePin() {
@@ -410,6 +428,7 @@ export function PostActionsSheet({
                   <Row icon="create-outline" label="تعديل المنشور" onPress={() => setEditing(true)} />
                   <Row icon="people-outline" label="تغيير الجمهور" onPress={setAudience} />
                   <Row icon="download-outline" label="خصوصية التنزيل" onPress={() => setDlOpen(true)} />
+                  {isPhotoPost && <Row icon="eye-off-outline" label="إخفاء / إظهار في ملفي (من غير حذف)" onPress={toggleHideOnProfile} busy={busy === "hide"} />}
                   <Row icon="pin-outline" label="تثبيت / إلغاء التثبيت في ملفي" onPress={togglePin} busy={busy === "pin"} />
                   <Row icon="stats-chart-outline" label="إحصائيات المنشور" onPress={insights} />
                   <Row icon="archive-outline" label="أرشفة (مش حذف)" onPress={archive} busy={busy === "archive"} />

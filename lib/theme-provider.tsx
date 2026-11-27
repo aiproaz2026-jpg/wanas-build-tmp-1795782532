@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Appearance, View } from "react-native";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Appearance, View, useColorScheme as useSystemScheme } from "react-native";
 import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
@@ -7,16 +7,23 @@ import { brandPalette } from "@/constants/brand";
 import * as SecureStore from "expo-secure-store";
 import { setActiveWanasScheme } from "@/lib/theme-runtime";
 
+export type ThemeMode = "light" | "dark" | "system";
 type ThemeContextValue = {
   colorScheme: ColorScheme;
+  mode: ThemeMode;
   setColorScheme: (scheme: ColorScheme) => void;
+  setThemeMode: (mode: ThemeMode) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const modeRef = useRef<ThemeMode>("system");
   // ونس وجهتها الأساسية لايت مود — الدارك مود اختياري من الإعدادات
-  const [colorScheme, setColorSchemeState] = useState<ColorScheme>("light");
+  // الافتراضي "حسب الجهاز": الوضع الفعلي بيتبع نظام الموبايل ويتغيّر لايف.
+  const [mode, setModeState] = useState<ThemeMode>("system");
+  const system = useSystemScheme();
+  const colorScheme: ColorScheme = mode === "system" ? (system === "dark" ? "dark" : "light") : mode;
 
   const applyScheme = useCallback((scheme: ColorScheme) => {
     setActiveWanasScheme(scheme);
@@ -24,7 +31,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // على أندرويد Appearance.setColorScheme بيغيّر وضع الواجهة، وتغيير الوضع
     // بيعيد إنشاء الـActivity (التطبيق يطلع تاني). فبنناديها بس لو الوضع مختلف فعلاً.
     try {
-      if (Appearance.getColorScheme() !== scheme) Appearance.setColorScheme?.(scheme);
+      if (modeRef.current === "system") Appearance.setColorScheme?.(null as never);
+      else if (Appearance.getColorScheme() !== scheme) Appearance.setColorScheme?.(scheme);
     } catch {
       /* الثيم يفضل شغال للجلسة الحالية */
     }
@@ -49,16 +57,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setColorScheme = useCallback((scheme: ColorScheme) => {
-    setColorSchemeState(scheme);
-    applyScheme(scheme);
+  const setThemeMode = useCallback((m: ThemeMode) => {
+    modeRef.current = m;
+    setModeState(m);
     try {
-      if (typeof localStorage !== "undefined") localStorage.setItem("wanas-color-scheme", scheme);
-      else void SecureStore.setItemAsync("wanas-color-scheme", scheme).catch(() => {});
+      if (typeof localStorage !== "undefined") localStorage.setItem("wanas-color-scheme", m);
+      else void SecureStore.setItemAsync("wanas-color-scheme", m).catch(() => {});
     } catch {
-      // Theme remains active for this session if persistence is unavailable.
+      // الوضع شغال للجلسة الحالية لو التخزين مش متاح.
     }
-  }, [applyScheme]);
+  }, []);
+  const setColorScheme = useCallback((scheme: ColorScheme) => setThemeMode(scheme), [setThemeMode]);
 
   useEffect(() => {
     let alive = true;
@@ -67,13 +76,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const stored = typeof localStorage !== "undefined"
           ? localStorage.getItem("wanas-color-scheme")
           : await SecureStore.getItemAsync("wanas-color-scheme");
-        if (alive && (stored === "dark" || stored === "light")) setColorScheme(stored);
+        if (alive && (stored === "dark" || stored === "light" || stored === "system")) setThemeMode(stored);
       } catch {
-        // Keep the brand default (light) if storage is unavailable.
+        // نفضل على "حسب الجهاز" لو التخزين مش متاح.
       }
     })();
     return () => { alive = false; };
-  }, [setColorScheme]);
+  }, [setThemeMode]);
 
   useEffect(() => {
     applyScheme(colorScheme);
@@ -99,9 +108,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       colorScheme,
+      mode,
       setColorScheme,
+      setThemeMode,
     }),
-    [colorScheme, setColorScheme],
+    [colorScheme, mode, setColorScheme, setThemeMode],
   );
 
   return (

@@ -72,6 +72,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const wmRef = useRef<View>(null);
   const badgeRef = useRef<View>(null);
   const [badgeOn, setBadgeOn] = useState(false);
+  const endRef = useRef<View>(null);
+  const [endOn, setEndOn] = useState(false);
+  async function makeEndCard(): Promise<string | null> {
+    setEndOn(true);
+    await new Promise((r) => setTimeout(r, 400));
+    try { return await captureRef(endRef, { format: "png", result: "tmpfile" }); } catch { return null; } finally { setEndOn(false); }
+  }
   const [qOpen, setQOpen] = useState(false);
   const qResolve = useRef<((q: Quality | null) => void) | null>(null);
   function askQuality(): Promise<Quality | null> {
@@ -164,21 +171,20 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         return;
       }
       let finalUri = res.uri;
-      if (!mineP && post.music?.wm && (post.media_type ?? "").toLowerCase() === "image") {
+      if (!mineP && post.music?.wm !== 0 && (post.media_type ?? "").toLowerCase() === "image") {
         const w = await watermark(res.uri);
         if (w) finalUri = w;
       }
-      if (isVideo && (quality !== "original" || !mineP)) {
-        const badge = mineP ? null : await makeBadge();
-        const processed = await processVideo(res.uri, { quality, badgePng: badge });
+      if (isVideo && (quality !== "original" || (!mineP && post.music?.wm !== 0))) {
+        const wmOn = !mineP && post.music?.wm !== 0;
+        const badge = wmOn ? await makeBadge() : null;
+        const endCard = wmOn ? await makeEndCard() : null;
+        const processed = await processVideo(res.uri, { quality, badgePng: badge, endCardPng: endCard });
         if (processed) finalUri = processed;
-        else if (!mineP) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
+        else if (!mineP && post.music?.wm !== 0) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
       }
-      const canShare = await Sharing.isAvailableAsync();
-      Alert.alert("تم الحفظ ✓", "الملف جاهز. اضغط «افتح» لحفظه في المعرض/الملفات أو فتحه بأي تطبيق.", [
-        { text: "تمام", style: "cancel" },
-        ...(canShare ? [{ text: "افتح", onPress: () => { void Sharing.shareAsync(finalUri); } }] : []),
-      ]);
+      // التقدّم والحفظ والفتح بيظهروا في DownloadBar (بايتات حقيقية)
+      if (finalUri !== res.uri) await Sharing.shareAsync(finalUri).catch(() => undefined);
     } catch (e) {
       Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
@@ -392,6 +398,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           </View>
         </Pressable>
       </Modal>
+      {endOn && (
+        <View ref={endRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, width: 1080, height: 1080, backgroundColor: "#0B0B10", alignItems: "center", justifyContent: "center", gap: 18 }}>
+          <Image source={require("../assets/images/icon.png")} style={{ width: 220, height: 220, borderRadius: 48 }} />
+          <Text style={{ color: "#F2C14E", fontSize: 88, fontFamily: "Cairo_700Bold" }}>WANAS · ونس</Text>
+          <Text style={{ color: "#fff", fontSize: 54, fontFamily: "Cairo_600SemiBold" }}>@{author?.username ?? "wanas"}</Text>
+        </View>
+      )}
       {badgeOn && (
         <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
           <Text style={{ color: "#fff", fontSize: 30, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 6 }}>@{author?.username ?? "wanas"} · WANAS</Text>
@@ -467,7 +480,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           </Pressable>
         )}
         <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
-          <Ionicons name="bookmark-outline" size={21} color={colors.muted} />
+          <Ionicons name="bookmark-outline" size={24} color={colors.goldText} />
         </Pressable>
       </View>
 
@@ -475,7 +488,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
-        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments }}
+        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null }}
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />
@@ -495,8 +508,8 @@ const styles = themedStyles(() =>
     media: { color: colors.muted, fontSize: 11, textAlign: "right" },
     chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
     chip: { color: colors.text, backgroundColor: colors.surface3, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, fontSize: 11 },
-    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 18, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10 },
-    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 32 },
+    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 6, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 8 },
+    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 38, minWidth: 40, paddingHorizontal: 10, borderRadius: 19, justifyContent: "center", backgroundColor: colors.surface2 },
     actionEmoji: { fontSize: 21 },
     actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
     translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },

@@ -70,7 +70,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
               );
             })}
             <View style={styles.sw}>
-              <Switch value={!!m.wm} onValueChange={(v) => void patch({ wm: v ? 1 : 0 })} trackColor={{ true: colors.gold }} />
+              <Switch value={m.wm !== 0} onValueChange={(v) => void patch({ wm: v ? 1 : 0 })} trackColor={{ true: colors.gold }} />
               <Text style={styles.typeLabel}>💧 علامة مائية باسمي على الصور المنزّلة</Text>
             </View>
             <View style={styles.sw}>

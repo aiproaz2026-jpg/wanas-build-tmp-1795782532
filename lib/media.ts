@@ -1,6 +1,8 @@
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
+import * as legacyFs from "expo-file-system/legacy";
+import { dlStart, dlUpdate, dlDismiss } from "@/lib/download-progress";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
@@ -172,13 +174,38 @@ export function publicMediaUrl(path: string | null | undefined): string | null {
   return data.publicUrl;
 }
 
-/** Saves a remote/signed file to the device and returns the local URI. */
-export async function saveToDevice(url: string, filename: string): Promise<string> {
+/**
+ * Saves a remote/signed file to the device and returns the local URI.
+ * track=true (الافتراضي): بيظهر شريط تقدّم حقيقي بالنسبة والحجم مع زر إلغاء (DownloadBar).
+ */
+export async function saveToDevice(url: string, filename: string, opts?: { track?: boolean; label?: string }): Promise<string> {
   if (Platform.OS === "web") return url;
   const dir = new Directory(Paths.cache, "wanas-downloads");
   if (!dir.exists) dir.create({ intermediates: true });
   const target = new File(dir, filename);
   if (target.exists) target.delete();
-  const downloaded = await File.downloadFileAsync(url, target);
-  return downloaded.uri;
+  const track = opts?.track !== false;
+  const id = `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const resumable = legacyFs.createDownloadResumable(url, target.uri, {}, (p) => {
+    if (track) dlUpdate(id, { received: p.totalBytesWritten, total: p.totalBytesExpectedToWrite > 0 ? p.totalBytesExpectedToWrite : -1 });
+  });
+  let canceled = false;
+  if (track) {
+    dlStart({
+      id, label: opts?.label ?? filename, received: 0, total: -1, status: "running",
+      cancel: () => { canceled = true; void resumable.pauseAsync().catch(() => undefined); dlUpdate(id, { status: "canceled", cancel: undefined }); setTimeout(() => dlDismiss(id), 1500); },
+    });
+  }
+  try {
+    const res = await resumable.downloadAsync();
+    if (canceled) throw new Error("التنزيل اتلغى");
+    if (!res?.uri) throw new Error("التنزيل مش تم");
+    if (track) {
+      dlUpdate(id, { status: "done", uri: res.uri, cancel: undefined });
+    }
+    return res.uri;
+  } catch (e) {
+    if (track && !canceled) { dlUpdate(id, { status: "error", cancel: undefined }); setTimeout(() => dlDismiss(id), 4000); }
+    throw e;
+  }
 }

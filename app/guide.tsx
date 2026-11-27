@@ -27,7 +27,7 @@ type Counts = { friends: number; saved: number; memories: number; pages: number 
 export default function GuideScreen() {
   const { lang, setLang, t } = useLang();
   const router = useRouter();
-  const { colorScheme, setColorScheme } = useThemeContext();
+  const { colorScheme, mode, setThemeMode } = useThemeContext();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [pages, setPages] = useState<PageRow[]>([]);
@@ -177,20 +177,27 @@ export default function GuideScreen() {
             <View style={styles.row}>
               <Ionicons name={colorScheme === "dark" ? "moon-outline" : "sunny-outline"} size={20} color={colors.goldText} />
               <Text style={styles.rowLabel}>{t("settings.appearance")}</Text>
-              <View style={{ flexDirection: "row-reverse", gap: 6 }}>
+              <View style={{ flexDirection: "row-reverse", gap: 6, flexWrap: "wrap" }}>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setColorScheme("light")}
-                  style={[styles.themeChip, colorScheme === "light" && styles.themeChipActive]}
+                  onPress={() => setThemeMode("system")}
+                  style={[styles.themeChip, mode === "system" && styles.themeChipActive]}
                 >
-                  <Text style={[styles.themeChipText, colorScheme === "light" && { color: colors.ink }]}>{t("settings.light")}</Text>
+                  <Text style={[styles.themeChipText, mode === "system" && { color: colors.ink }]}>حسب الجهاز</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setColorScheme("dark")}
-                  style={[styles.themeChip, colorScheme === "dark" && styles.themeChipActive]}
+                  onPress={() => setThemeMode("light")}
+                  style={[styles.themeChip, mode === "light" && styles.themeChipActive]}
                 >
-                  <Text style={[styles.themeChipText, colorScheme === "dark" && { color: colors.ink }]}>{t("settings.dark")}</Text>
+                  <Text style={[styles.themeChipText, mode === "light" && { color: colors.ink }]}>{t("settings.light")}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setThemeMode("dark")}
+                  style={[styles.themeChip, mode === "dark" && styles.themeChipActive]}
+                >
+                  <Text style={[styles.themeChipText, mode === "dark" && { color: colors.ink }]}>{t("settings.dark")}</Text>
                 </Pressable>
               </View>
             </View>

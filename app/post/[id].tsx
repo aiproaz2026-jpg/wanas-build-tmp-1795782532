@@ -1,4 +1,5 @@
 import { areFriends } from "@/lib/social";
+import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -47,6 +48,7 @@ function VideoComment({ url }: { url: string }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
   });
+  useVideoGuard(player as never);
   return (
     <View style={styles.commentVideoBox}>
       <VideoView player={player} style={styles.commentVideo} contentFit="cover" nativeControls />

@@ -78,8 +78,8 @@ const config: ExpoConfig = {
   icon: "./assets/images/icon.png",
   // scheme ثابت (wanas) للرجوع من تسجيل الدخول بجوجل + القديم المشتق من الـ bundle id
   scheme: [env.scheme, "wanas"],
-  // Keep native launch and system appearance light; dark mode is chosen inside WANAS settings.
-  userInterfaceStyle: "light",
+  // "حسب الجهاز": النظام بيحدد فاتح/داكن والتطبيق بيتبعه (أو بيتحدد من إعدادات ونس).
+  userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,

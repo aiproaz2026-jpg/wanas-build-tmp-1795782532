@@ -184,7 +184,7 @@ export default function ChatScreen() {
         if (!perm.granted) return;
         for (const m of fresh) {
           try {
-            const uri = await saveToDevice(mediaUrls[m.id], `wanas-${m.id}.jpg`);
+            const uri = await saveToDevice(mediaUrls[m.id], `wanas-${m.id}.jpg`, { track: false });
             await MediaLibrary.saveToLibraryAsync(uri);
             done.add(m.id);
           } catch { /* نكمّل باقي الصور */ }
