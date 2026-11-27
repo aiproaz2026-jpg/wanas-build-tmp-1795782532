@@ -200,18 +200,9 @@ export default function GuideScreen() {
                 <Text style={styles.rowLabel}>{t("settings.language")}</Text>
               </View>
               <Text style={styles.langHint}>{t("settings.languageHint")}</Text>
-              <View style={styles.langRow}>
-                {UI_LANGS.map((l) => (
-                  <Pressable
-                    key={l.code}
-                    accessibilityRole="button"
-                    onPress={() => void setLang(l.code)}
-                    style={[styles.themeChip, lang === l.code && styles.themeChipActive]}
-                  >
-                    <Text style={[styles.themeChipText, lang === l.code && { color: colors.ink }]}>{l.native}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <Pressable accessibilityRole="button" onPress={() => router.push("/language")} style={styles.themeChip}>
+                <Text style={styles.themeChipText}>{(UI_LANGS.find((x) => x.code === lang) ?? UI_LANGS[0]).native} ›</Text>
+              </Pressable>
             </View>
             <MenuItem icon="person-outline" label="الملف الشخصي" onPress={() => router.push("/(tabs)/profile")} />
             <MenuItem icon="people-outline" label="الأصدقاء" onPress={() => router.push("/friends")} />
