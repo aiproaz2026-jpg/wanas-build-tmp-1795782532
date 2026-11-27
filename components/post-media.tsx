@@ -23,18 +23,19 @@ export type PostMediaProps = {
 
 /** مشغّل الفيديو داخل الكارت — بيتحمّل أول ما المستخدم يدوس عليه. */
 function VideoAttachment({ url, cover }: { url: string; cover?: string | null }) {
-  const [started, setStarted] = React.useState(!cover);
-  if (!started && cover) {
+  const [started, setStarted] = React.useState(false);
+  // المشغّل ما يتبنيش غير بالضغط: صفحة فيها عشرات الفيديوهات (الملف الشخصي) كانت بتخلّص الذاكرة (OutOfMemory في الـsweep).
+  if (!started) {
     return (
       <Pressable style={styles.videoBox} onPress={() => { setStarted(true); }} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو">
-        <Image source={{ uri: cover }} style={styles.video} resizeMode="cover" />
+        {cover ? <Image source={{ uri: cover }} style={styles.video} resizeMode="cover" /> : <View style={[styles.video, { backgroundColor: "#000" }]} />}
         <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="play" size={26} color="#fff" />
         </View>
       </Pressable>
     );
   }
-  return <WanasVideo url={url} autoPlay={!!cover} />;
+  return <WanasVideo url={url} autoPlay />;
 }
 
 /** مشغّل الصوت (منشور صوتي / تسجيل مباشر). */
