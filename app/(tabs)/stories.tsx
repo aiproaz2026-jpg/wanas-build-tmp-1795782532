@@ -11,6 +11,8 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { StoryOverlayView, filterOverlay } from "@/components/story-overlay-view";
 import { MusicChip } from "@/components/music-chip";
+import { PostMedia } from "@/components/post-media";
+import { publicMediaUrl } from "@/lib/media";
 
 type Story = {
   id: string;
@@ -113,9 +115,9 @@ export default function StoriesScreen() {
               <View style={[styles.storyRing, s.user_id === me && styles.storyRingMine]}>
                 <View style={styles.storyInner}>
                   {s.media_type === "image" ? (
-                    <Image source={{ uri: s.media_url }} style={styles.thumb} />
+                    <Image source={{ uri: publicMediaUrl(s.media_url) ?? undefined }} style={styles.thumb} />
                   ) : (
-                    <Ionicons name="play" size={22} color={colors.goldText} />
+                    <Ionicons name={s.media_type === "audio" ? "mic" : "play"} size={22} color={colors.goldText} />
                   )}
                 </View>
               </View>
@@ -138,11 +140,11 @@ export default function StoriesScreen() {
           {!!open && (
             <View style={styles.viewer}>
               {open.media_type === "image" ? (
-                <Image source={{ uri: open.media_url }} style={styles.viewerMedia} resizeMode="contain" />
+                <Image source={{ uri: publicMediaUrl(open.media_url) ?? undefined }} style={styles.viewerMedia} resizeMode="contain" />
               ) : (
                 <View style={styles.viewerFallback}>
-                  <Ionicons name="videocam" size={40} color={colors.goldText} />
-                  <Text style={styles.viewerHint}>قصة فيديو — بتتفتح من الرابط الأصلي</Text>
+                  {open.media_type === "audio" && <Ionicons name="mic" size={40} color={colors.goldText} />}
+                  <PostMedia path={open.media_url} type={open.media_type} />
                 </View>
               )}
               {!!open.music?.filter && (

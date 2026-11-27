@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, Image, Scr
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -45,6 +46,37 @@ export default function NewStoryScreen() {
   const [music, setMusic] = useState<Track | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recState = useAudioRecorderState(recorder, 250);
+
+  /** قصة صوتية: بنسجّل صوتك (حد أقصى 60 ثانية) وتتنشر بنوع audio */
+  async function toggleVoice() {
+    try {
+      if (recState.isRecording) {
+        await recorder.stop();
+        const uri = recorder.uri;
+        if (uri) setMedia({ uri, name: `voice-story-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" });
+        return;
+      }
+      const perm = await requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert("الميكروفون مقفول", "لازم تسمح بالوصول للميكروفون عشان تسجل قصة صوتية.");
+        return;
+      }
+      setMedia(null);
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setTimeout(() => {
+        try {
+          void recorder.stop();
+        } catch {
+          /* خلص */
+        }
+      }, 60000);
+    } catch (e) {
+      Alert.alert("التسجيل فشل", errorMessage(e));
+    }
+  }
 
   async function chooseImage() {
     const picked = await pickImage();
@@ -65,7 +97,7 @@ export default function NewStoryScreen() {
   async function publish() {
     if (busy) return;
     if (!media) {
-      Alert.alert("محتاج محتوى", "اختار صورة أو فيديو للقصة الأول.");
+      Alert.alert("محتاج محتوى", "اختار صورة أو فيديو أو سجّل صوتك للقصة الأول.");
       return;
     }
     setBusy(true);
@@ -78,10 +110,11 @@ export default function NewStoryScreen() {
       const expires = new Date(Date.now() + duration * 3600 * 1000).toISOString();
 
       const isVideo = media.mime.startsWith("video");
+      const isAudio = media.mime.startsWith("audio");
       const baseRow = {
         user_id: uid,
         media_url: path,
-        media_type: isVideo ? "video" : "image",
+        media_type: isAudio ? "audio" : isVideo ? "video" : "image",
         caption: caption.trim(),
         audience,
         expires_at: expires,
@@ -143,7 +176,19 @@ export default function NewStoryScreen() {
 
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 50 }}>
           <View style={styles.preview}>
-            {media ? (
+            {recState.isRecording ? (
+              <View style={styles.previewEmpty}>
+                <Ionicons name="mic" size={44} color={colors.red} />
+                <Text style={styles.previewText}>
+                  بتسجل… {Math.floor((recState.durationMillis ?? 0) / 1000)} ث · دوس «صوت» لإيقاف التسجيل
+                </Text>
+              </View>
+            ) : media?.mime.startsWith("audio") ? (
+              <View style={styles.previewEmpty}>
+                <Ionicons name="mic" size={44} color={colors.goldText} />
+                <Text style={styles.previewText}>قصة صوتية جاهزة · {Math.max(1, Math.round((recState.durationMillis ?? 0) / 1000))} ث</Text>
+              </View>
+            ) : media ? (
               <Image source={{ uri: media.uri }} style={styles.previewImg} resizeMode="cover" />
             ) : (
               <View style={styles.previewEmpty}>
@@ -169,6 +214,10 @@ export default function NewStoryScreen() {
             <Pressable style={styles.mediaBtn} onPress={() => setMusicOpen(true)}>
               <Ionicons name="musical-notes-outline" size={20} color={colors.goldText} />
               <Text style={styles.mediaBtnText}>{music ? music.title.slice(0, 14) : "موسيقى"}</Text>
+            </Pressable>
+            <Pressable style={styles.mediaBtn} onPress={toggleVoice}>
+              <Ionicons name={recState.isRecording ? "stop-circle" : "mic-outline"} size={20} color={recState.isRecording ? colors.red : colors.goldText} />
+              <Text style={styles.mediaBtnText}>{recState.isRecording ? "إيقاف" : "صوت"}</Text>
             </Pressable>
             <Pressable style={styles.mediaBtn} onPress={chooseVideo}>
               <Ionicons name="videocam-outline" size={20} color={colors.goldText} />
