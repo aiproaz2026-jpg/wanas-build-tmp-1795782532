@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { PinSettingsRow } from "@/components/pin-lock";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Alert, Switch, Modal } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -352,6 +353,7 @@ export default function MessagesScreen() {
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
               <GlobalSwitch label="قفل التطبيق" hint="ببصمة أو رمز قفل الجهاز عند الرجوع للتطبيق" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
+              <PinSettingsRow />
               <GlobalSwitch
                 label="جودة أصلية للميديا"
                 hint="لو اتقفل (الافتراضي) الصور بتتضغط قبل الرفع — أخف وأسرع على الشبكة الضعيفة"
