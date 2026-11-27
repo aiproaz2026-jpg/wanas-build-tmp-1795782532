@@ -80,7 +80,7 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
         accessibilityRole="button"
         accessibilityLabel="تشغيل الفيديو"
       >
-        {cover ? <Image source={{ uri: cover }} style={styles.video} resizeMode="cover" /> : <View style={[styles.video, { backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }]}><Ionicons name="videocam-outline" size={40} color={colors.goldText} /><Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Cairo_700Bold", marginTop: 6 }}>اضغط لتشغيل الفيديو</Text></View>}
+        {cover ? <Image source={{ uri: cover }} style={styles.video} resizeMode="contain" /> : <View style={[styles.video, { backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }]}><Ionicons name="videocam-outline" size={40} color={colors.goldText} /><Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Cairo_700Bold", marginTop: 6 }}>اضغط لتشغيل الفيديو</Text></View>}
         <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="play" size={26} color="#fff" />
         </View>
@@ -99,6 +99,13 @@ function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () =
   const prefs = useMediaPrefs();
   const [loadOriginal, setLoadOriginal] = useState(false);
   const lazy = (prefs.dataSaver || prefs.quality === "light") && !loadOriginal;
+  // الصورة بنسبتها الحقيقية من غير قص ولا حواف سودا كبيرة
+  const [ratio, setRatio] = useState(4 / 5);
+  React.useEffect(() => {
+    let alive = true;
+    Image.getSize(url, (w, h) => { if (alive && w > 0 && h > 0) setRatio(Math.max(0.5, Math.min(2, w / h))); }, () => undefined);
+    return () => { alive = false; };
+  }, [url]);
   if (lazy) {
     return (
       <Pressable onPress={() => setLoadOriginal(true)} style={[styles.image, { alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="حمّل الصورة الأصلية">
@@ -110,7 +117,7 @@ function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () =
   }
   return (
     <Pressable onPress={onPress} accessibilityRole="imagebutton" accessibilityLabel="افتح صورة المنشور">
-      <Image source={{ uri: url }} style={styles.image} resizeMode="cover" onError={onFail} />
+      <Image source={{ uri: url }} style={[styles.image, { aspectRatio: ratio, maxHeight: undefined }]} resizeMode="contain" onError={onFail} />
     </Pressable>
   );
 }
@@ -243,7 +250,7 @@ export function ImageViewer({
 }
 
 const styles = StyleSheet.create({
-  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 0, backgroundColor: "#111" },
+  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 0, backgroundColor: colors.surface2 },
   viewerBackdrop: { flex: 1, backgroundColor: "#000" },
   viewerBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 10 },
   viewerScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center" },

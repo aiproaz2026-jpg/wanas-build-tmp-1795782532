@@ -48,6 +48,15 @@ export function WanasVideo({
     p.volume = 1;
   });
   const guardBox = useRef<View>(null);
+  const [vRatio, setVRatio] = useState<number | null>(null);
+  useEffect(() => {
+    const sub = (player as unknown as { addListener: (e: string, cb: (ev: { availableVideoTracks?: { size?: { width: number; height: number } }[] }) => void) => { remove: () => void } })
+      .addListener("sourceLoad", (ev) => {
+        const sz = ev.availableVideoTracks?.[0]?.size;
+        if (sz && sz.width > 0 && sz.height > 0) setVRatio(Math.max(0.5, Math.min(1.9, sz.width / sz.height)));
+      });
+    return () => sub.remove();
+  }, [player]);
   useVideoGuard(player as never, guardBox);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(autoMuted);
@@ -166,7 +175,7 @@ export function WanasVideo({
   const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <View ref={guardBox} collapsable={false} style={[styles.box, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
+    <View ref={guardBox} collapsable={false} style={[styles.box, vRatio ? { aspectRatio: vRatio, maxHeight: 560 } : null, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
       <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture onPictureInPictureStop={() => { try { setPlaying(player.playing); } catch { /* خلص */ } }} />
       <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onTap(e.nativeEvent.locationX)} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
         {!playing && (
