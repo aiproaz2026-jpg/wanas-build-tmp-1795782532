@@ -3,8 +3,9 @@ import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
- * أصوات واجهة ونس — عيلة أصوات واحدة (نغمة دافئة، طابع شرقي خفيف) بتتولّد داخليًا
- * ومش متاخدة من أي مكتبة، فحقوقها للتطبيق نفسه.
+ * أصوات واجهة ونس — مؤثرات صوتية حقيقية من مكتبات مجانية مرخّصة للاستخدام التجاري
+ * (Kenney CC0، أصوات أندرويد AOSP Apache-2.0، Mixkit Free License، OpenGameArt CC-BY،
+ * Wikimedia Commons CC0). التفاصيل والمصادر والتراخيص لكل ملف: assets/sounds/LICENSES.md
  *
  * كل زرار في التطبيق بيدّي «تكة» قصيرة (tap)، والأفعال الكبيرة ليها صوتها الخاص:
  * إرسال رسالة، وصول رسالة، شير، تحديث، نجاح، خطأ، تنقّل، إشعار.
