@@ -135,5 +135,5 @@ Source clips are the Mixkit preview files, listed by Mixkit item ID (https://mix
 Other sounds in `ui/` not listed here (back, close, done, error, like, menu, notify, open, receive,
 record-start, record-stop, refresh, toggle, ring, and the older root-level files) are still the earlier in-house synthesized ones.
 
-## snd2 set (approved by the owner, 2026-11-28)
-tap, nav, send, share, publish, success (harp-choir alternative) and the 9 react-* sounds were replaced by the owner-approved "snd2" set (files supplied through the owner's approval chat, converted from ogg to 44.1 kHz mono wav). Other UI sounds are unchanged.
+## snd2 set (supplied by the owner, 2026-11-28)
+tap, nav, send, share, publish, success and the 9 react-* sounds come from the owner-supplied "snd2" files (react-athar uses the "alt-harp-choir" file), converted from ogg to 44.1 kHz mono wav. The remaining UI sounds (back, close, done, error, like, menu, notify, open, receive, record-start/stop, refresh, toggle) are unchanged because no snd2 replacement was supplied.

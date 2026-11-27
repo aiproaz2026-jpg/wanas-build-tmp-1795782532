@@ -307,12 +307,8 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
             { key: "cover", label: busy === "cover" ? "برفع الغلاف…" : "غيّر غلاف الفيديو", icon: "image-outline", onPress: () => void changeCover() },
             { key: "dlwho", label: "مين يقدر ينزّله", icon: "people-outline", hint: "الجميع / الأصدقاء / أنا بس", badge: "الجميع", onPress: () => setPostOpen(true) },
             { key: "comm", label: "التعليقات", icon: "chatbubble-outline", hint: commentsOn ? "مفتوحة" : "مقفولة", onPress: () => void toggleComments(!commentsOn), trailing: <Sw value={commentsOn} onChange={(v) => void toggleComments(v)} /> },
-<<<<<<< HEAD
             { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك وبطاقة نهاية ونس — مفتوحة افتراضيًا", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
-=======
-            { key: "wm", label: "وسم مائي باسمي", icon: "bookmark-outline", hint: "على التنزيل", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
             { key: "all", label: "تعديل · الجمهور · تثبيت · أرشفة", icon: "document-text-outline", onPress: () => setPostOpen(true) },
->>>>>>> 5b34f51
             { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "مين يقدر يعمل ريميكس لفيديوهاتك", onPress: () => router.push("/remix" as never) },
           ],
         },
