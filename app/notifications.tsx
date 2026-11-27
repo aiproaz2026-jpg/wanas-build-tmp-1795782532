@@ -53,6 +53,10 @@ const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
   live: { text: "بدأ بث مباشر", icon: "radio-outline" },
   thank: { text: "بعتلك بطاقة شكر", icon: "gift-outline" },
   share: { text: "شارك منشورك", icon: "share-social-outline" },
+  remix_request: { text: "طلب ريميكس على فيديوك", icon: "git-compare-outline" },
+  remix_auto: { text: "عمل ريميكس لفيديوك (موافقة تلقائية)", icon: "git-compare-outline" },
+  remix_approved: { text: "وافق على طلب الريميكس", icon: "checkmark-circle-outline" },
+  remix_declined: { text: "رفض طلب الريميكس", icon: "close-circle-outline" },
   system: { text: "إشعار من ونس", icon: "notifications-outline" },
 };
 
@@ -130,6 +134,7 @@ export default function NotificationsScreen() {
   const [items, setItems] = useState<Notification[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [friendState, setFriendState] = useState<Record<string, FriendState>>({});
+  const [remixState, setRemixState] = useState<Record<string, "approved" | "declined">>({});
   const [reacted, setReacted] = useState<Record<string, boolean>>({});
   const [audioBy, setAudioBy] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -459,6 +464,28 @@ export default function NotificationsScreen() {
     }
   }
 
+  /** موافقة/رفض طلب ريميكس من الإشعار نفسه (respond_remix بتتحقق إنك صاحب الفيديو). */
+  async function respondRemixNote(n: Notification, approve: boolean) {
+    const req = typeof n.payload?.request === "string" ? (n.payload.request as string) : null;
+    if (!req) {
+      showToast("الطلب مش موجود");
+      return;
+    }
+    setBusy(n.id);
+    try {
+      const { respondRemix } = await import("@/lib/remix");
+      const r = await respondRemix(req, approve);
+      if (!r.ok) throw new Error(r.error === "not_owner" ? "الطلب ده مش بتاعك" : r.error ?? "مش تم");
+      setRemixState((st) => ({ ...st, [n.id]: approve ? "approved" : "declined" }));
+      await setRead(n, true);
+      showToast(approve ? "تمت الموافقة على الريميكس" : "اترفض الطلب");
+    } catch (e) {
+      showToast(errorMessage(e, "مش تم — جرّب تاني"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function toggleReaction(n: Notification) {
     const cid = typeof n.payload?.comment_id === "string" ? (n.payload.comment_id as string) : null;
     if (!cid || !uid) {
@@ -501,6 +528,13 @@ export default function NotificationsScreen() {
         break;
       case "founding_verify":
         router.push("/verification" as never);
+        break;
+      case "remix_request":
+      case "remix_auto":
+      case "remix_approved":
+      case "remix_declined":
+        if (postId) router.push(`/post/${postId}` as never);
+        else if (n.actor_id) router.push(`/user/${n.actor_id}` as never);
         break;
       case "story":
         if (n.actor_id) router.push(`/user/${n.actor_id}` as never);
@@ -634,9 +668,29 @@ export default function NotificationsScreen() {
           </View>
         )}
 
+<<<<<<< HEAD
         {(n.kind === "comment" || n.kind === "reply") && typeof n.payload?.comment_id === "string" && audioBy[n.payload.comment_id as string] ? (
           <VoiceNote path={audioBy[n.payload.comment_id as string]} label="تعليق صوتي" />
         ) : null}
+=======
+        {n.kind === "remix_request" && (
+          <View style={styles.actions}>
+            {remixState[n.id] ? (
+              <Text style={styles.okText}>{remixState[n.id] === "approved" ? "وافقت على الريميكس ✓" : "رفضت الطلب"}</Text>
+            ) : (
+              <>
+                <Pressable style={styles.primaryBtn} disabled={busy === n.id} onPress={() => respondRemixNote(n, true)} accessibilityLabel="موافقة على الريميكس">
+                  {busy === n.id ? <ActivityIndicator size="small" color={colors.ink} /> : <Ionicons name="checkmark" size={15} color={colors.ink} />}
+                  <Text style={styles.primaryText}>موافق</Text>
+                </Pressable>
+                <Pressable style={styles.ghostBtn} disabled={busy === n.id} onPress={() => respondRemixNote(n, false)} accessibilityLabel="رفض الريميكس">
+                  <Text style={styles.ghostText}>رفض</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        )}
+>>>>>>> o/stream-e
 
         {(n.kind === "comment" || n.kind === "reply") && (
           <View style={styles.actions}>

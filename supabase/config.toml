@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.voice-token]
 verify_jwt = true
+
+[functions.share]
+verify_jwt = false

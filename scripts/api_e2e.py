@@ -150,6 +150,29 @@ _pp=A.post("posts",{"author_id":a_id,"body":"e2e photo","audience":"public","mus
 chk("hide profile photo post",A.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":True}}),lambda s,b:s==200 and b.get("hidden_profile") is True and b.get("profile_change")=="avatar")
 chk("unhide profile photo post",A.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":False}}),lambda s,b:s==200 and b.get("hidden_profile") is False)
 chk("other user cannot patch my post music",Bu.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":True}}),lambda s,b:s>=400)
+# --- Stream E: remix approvals (طلب موافقة صاحب الفيديو) ---
+vp2=chk("A posts video for remix",A.post("posts",{"author_id":a_id,"body":"remix me","media_type":"video","media_url":f"{a_id}/r.mp4","audience":"public"}))[0]["id"]
+chk("B asks to remix A video",Bu.rpc("request_remix",{"p_post":vp2}),lambda s,b:s==200 and b["status"]=="pending")
+chk("A sees pending remix request",A.get("remix_requests",f"post_id=eq.{vp2}&status=eq.pending&select=id,requester_id"),lambda s,b:len(b)==1 and b[0]["requester_id"]==b_id)
+chk("B reads only own remix requests",Bu.get("remix_requests",f"owner_id=eq.{a_id}&select=id,requester_id"),lambda s,b:all(x["requester_id"]==b_id for x in b))
+_req=A.get("remix_requests",f"post_id=eq.{vp2}&select=id")[1][0]["id"]
+chk("B cannot approve own request",Bu.rpc("respond_remix",{"p_request":_req,"p_approve":True}),lambda s,b:s==200 and b.get("ok") is False)
+chk("A approves remix",A.rpc("respond_remix",{"p_request":_req,"p_approve":True}),lambda s,b:s==200 and b["status"]=="approved")
+chk("B sees approved status",Bu.rpc("remix_status",{"p_post":vp2}),lambda s,b:s==200 and b["status"]=="approved")
+chk("A cannot request remix on own video",A.rpc("request_remix",{"p_post":vp2}),lambda s,b:s==200 and b["status"]=="self")
+chk("A denies remix globally",A.rpc("remix_settings_set",{"p_allow":False,"p_auto":False}),lambda s,b:s==200 and b["allow"] is False)
+vp3=A.post("posts",{"author_id":a_id,"body":"no remix","media_type":"video","media_url":f"{a_id}/r2.mp4","audience":"public"})[1][0]["id"]
+chk("B blocked when owner disabled",Bu.rpc("request_remix",{"p_post":vp3}),lambda s,b:s==200 and b["status"]=="disabled")
+chk("A allows one video only",A.rpc("patch_post_music",{"p_post":vp3,"p_patch":{"rmx":"allow"}}),lambda s,b:s==200 and b.get("rmx")=="allow")
+chk("per-video allow overrides global deny",Bu.rpc("request_remix",{"p_post":vp3}),lambda s,b:s==200 and b["status"]=="approved")
+A.rpc("remix_settings_set",{"p_allow":True,"p_auto":True})
+vp4=A.post("posts",{"author_id":a_id,"body":"auto","media_type":"video","media_url":f"{a_id}/r3.mp4","audience":"public"})[1][0]["id"]
+chk("auto-approve grants instantly",Bu.rpc("request_remix",{"p_post":vp4}),lambda s,b:s==200 and b["status"]=="approved" and b.get("auto") is True)
+A.rpc("remix_settings_set",{"p_allow":True,"p_auto":False})
+chk("owner got remix notification",A.get("notifications","kind=eq.remix_request&select=id,payload"),lambda s,b:len(b)>=1 and b[0]["payload"].get("post"))
+chk("requester got decision notification",Bu.get("notifications","kind=eq.remix_approved&select=id"),lambda s,b:len(b)>=1)
+chk("A's remix settings read back",A.rpc("remix_settings_get",{}),lambda s,b:s==200 and b["allow"] is True and b["auto_approve"] is False)
+sql(f"delete from public.notifications where recipient_id in ('{a_id}','{b_id}') and kind like 'remix%'; delete from public.remix_requests where post_id in ('{vp2}','{vp3}','{vp4}'); delete from public.remix_settings where user_id='{a_id}'")
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)
 

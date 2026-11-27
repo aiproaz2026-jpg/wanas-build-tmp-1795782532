@@ -118,6 +118,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const [shareOpen, setShareOpen] = useState(false);
   function sharePost() { setShareOpen(true); }
   const [orig, setOrig] = useState<FeedPost | null>(null);
+  const remixOfId = (post.music as { remix_of?: string } | null | undefined)?.remix_of ?? null;
+  const remixCreditName = (post.music as { remix_credit?: string } | null | undefined)?.remix_credit ?? null;
   const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
   useEffect(() => {
     if (!sharedId) return;
@@ -347,6 +349,13 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           <Text style={styles.translated}>{translated}</Text>
         </View>
       )}
+      {!!remixOfId && (
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: remixOfId } })} style={styles.remixRow} accessibilityLabel="المنشور الأصلي في الريميكس">
+          <Ionicons name="git-compare-outline" size={14} color={colors.goldText} />
+          <Text style={styles.remixText}>ريميكس مع {remixCreditName ? `@${remixCreditName}` : "صاحب الأصل"}</Text>
+          <Ionicons name="chevron-back" size={13} color={colors.muted} />
+        </Pressable>
+      )}
       {!!sharedId && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: sharedId } })} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 10, gap: 6 }}>
           {orig ? (<>
@@ -500,7 +509,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
-        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null }}
+        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null, media_url: post.media_url ?? null, media_type: post.media_type ?? null }}
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />
@@ -526,6 +535,8 @@ const styles = themedStyles(() =>
     actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
     translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },
     translateText: { color: colors.goldText, fontSize: 11 },
+    remixRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7 },
+    remixText: { color: colors.goldText, fontSize: 12, flex: 1, textAlign: "right", fontFamily: "Cairo_600SemiBold" },
     translatedBox: { flexDirection: "row-reverse", gap: 6, alignItems: "flex-start", backgroundColor: colors.surface3, borderRadius: 14, padding: 10 },
     action: { color: colors.muted, fontSize: 12 },
     whoBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" },

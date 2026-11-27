@@ -219,6 +219,7 @@ export default function GuideScreen() {
             <MenuItem icon="volume-high-outline" label="الأصوات والاهتزاز" onPress={() => router.push("/sounds")} />
             <MenuItem icon="moon-outline" label="الوضع الهادئ" onPress={() => router.push("/quiet-mode")} />
             <MenuItem icon="document-text-outline" label="الشروط والخصوصية" onPress={() => router.push("/legal")} />
+            <MenuItem icon="git-compare-outline" label="الريميكس والموافقات" onPress={() => router.push("/remix")} />
             <MenuItem icon="arrow-up-circle-outline" label="جديد ونس — تحديث البرنامج" onPress={() => router.push("/whatsnew")} />
             <Text style={styles.subLabel}>الأمان والبلاغات</Text>
             <MenuItem icon="shield-outline" label="مركز الأمان والبلاغات" onPress={() => router.push("/safety")} />
