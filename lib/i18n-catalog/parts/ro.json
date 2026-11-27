@@ -2935,5 +2935,15 @@
 "مضحك": "Amuzant",
 "ثقافة": "Cultură",
 "فنون": "Artă",
-"أخرى": "Altele"
+"أخرى": "Altele",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Caută un oraș sau un fus orar (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Introdu o dată și o oră valide din viitor (YYYY-MM-DD și HH:mm)",
+"جدولة النشر": "Programează publicarea",
+"رئاسة الشؤون الدينية — تركيا": "Direcția Afacerilor Religioase din Turcia",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapore / Malaezia / Indonezia",
+"كل مدن العالم (محتاج نت للبحث):": "Toate orașele lumii (ai nevoie de internet pentru căutare):",
+"مفيش نتيجة": "Niciun rezultat",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Va fi publicat la {0}, ora {1} — și fiecare îl va vedea în ora lui locală.",
+"✓ جهازك": "✓ Dispozitivul tău"
 }

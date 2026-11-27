@@ -2935,5 +2935,15 @@
 "ثقافة": "Utamaduni",
 "ديني": "Dini",
 "فنون": "Sanaa",
-"مضحك": "Vichekesho"
+"مضحك": "Vichekesho",
+"{0}،": "{0},",
+"ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)": "Tafuta jiji au saa za eneo (Cairo, Tokyo…)",
+"اكتب تاريخ ووقت صح في المستقبل (YYYY-MM-DD و HH:mm)": "Weka tarehe na saa sahihi ya baadaye (YYYY-MM-DD na HH:mm)",
+"جدولة النشر": "Panga uchapishaji",
+"رئاسة الشؤون الدينية — تركيا": "Idara ya Masuala ya Kidini, Uturuki",
+"سنغافورة / ماليزيا / إندونيسيا": "Singapore / Malaysia / Indonesia",
+"كل مدن العالم (محتاج نت للبحث):": "Miji yote duniani (inahitaji intaneti kutafuta):",
+"مفيش نتيجة": "Hakuna matokeo",
+"هيتنشر {0} بتوقيت {1} — وكل واحد هيشوفه بتوقيته المحلي.": "Itachapishwa {0} saa za {1}, na kila mtu ataiona kwa saa za eneo lake.",
+"✓ جهازك": "✓ Kifaa chako"
 }
