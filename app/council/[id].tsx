@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
+import { JitsiRoom } from "@/components/jitsi-room";
 import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -70,6 +71,7 @@ export default function CouncilRoom() {
   const [room, setRoom] = useState<Room | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [requests, setRequests] = useState<Request[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -515,6 +517,11 @@ export default function CouncilRoom() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
+      {audioOpen && (
+        <View style={styles.audioOverlay}>
+          <JitsiRoom kind="council" id={roomId} displayName={room?.title ?? "مجلس ونس"} onClose={() => setAudioOpen(false)} />
+        </View>
+      )}
       {/* Header — الشريط العلوي يبدأ تحت insets.top (Safe Area) وكل زر 48dp على الأقل */}
       <View style={[styles.topBar, { paddingTop: insets.top + 6, minHeight: 56 + insets.top }]}>
         <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel="رجوع">
@@ -581,6 +588,18 @@ export default function CouncilRoom() {
           ))}
           {audience.length === 0 && <Text style={styles.empty}>لسه محدش دخل المدرّج</Text>}
         </View>
+
+        {/* صوت المجلس الحقيقي: غرفة Jitsi داخل التطبيق بميكروفون (مجانية) */}
+        <Pressable style={styles.voiceEntry} onPress={() => setAudioOpen(true)}>
+          <Ionicons name="mic" size={20} color={colors.ink} />
+          <Text style={styles.voiceEntryText}>{room?.is_live ? "ادخل صوت المجلس" : "افتح الصوت واتكلم"}</Text>
+        </Pressable>
+
+        {/* صوت المجلس الحقيقي: غرفة Jitsi داخل التطبيق بميكروفون (مجانية) */}
+        <Pressable style={styles.voiceEntry} onPress={() => setAudioOpen(true)}>
+          <Ionicons name="mic" size={20} color={colors.ink} />
+          <Text style={styles.voiceEntryText}>{room?.is_live ? "ادخل صوت المجلس" : "افتح الصوت واتكلم"}</Text>
+        </Pressable>
 
         {/* Hand raise / host approvals */}
         {!isHost && !isMod && (() => {
@@ -861,6 +880,9 @@ function SettingSwitch({ label, value, onChange }: { label: string; value: boole
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
+  audioOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: "#000" },
+  voiceEntry: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.goldText, borderRadius: 999, paddingVertical: 12, marginTop: 10 },
+  voiceEntryText: { color: colors.ink, fontSize: 13.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   ...reactStyles,
   screen: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" },
