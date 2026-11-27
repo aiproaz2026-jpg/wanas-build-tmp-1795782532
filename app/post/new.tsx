@@ -14,6 +14,7 @@ import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/l
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
+import { canMakeRenditions, makeRenditions } from "@/lib/video-renditions";
 import { canComposeOnDevice, composeRemix, remixCredit } from "@/lib/remix";
 import { VideoCoverPicker } from "@/components/video-cover-picker";
 import { setUploadStatus } from "@/lib/upload-status";
@@ -44,6 +45,9 @@ const MAX_CHARS = 5000;
 const MAX_AUDIO_SECONDS = 300;
 
 type Stage = "idle" | "uploading" | "saving" | "done";
+
+/** أقل حجم يستاهل نبني له نسخ 720/480 (توفير للمساحة على الباقة المجانية). */
+const RD_MIN_BYTES = 8 * 1024 * 1024;
 
 function mediaKind(mime: string): string {
   if (mime.startsWith("video")) return "video";
@@ -203,6 +207,7 @@ export default function NewPostScreen() {
       let mediaUrl: string | null = null;
       let mediaType: string | null = null;
       let coverUrl: string | null = null;
+      let rdPaths: { "720"?: string; "480"?: string } | null = null;
       if (media) {
         setStage("uploading");
         setUploadStatus({ state: "uploading", percent: 0, kind: mediaKind(media.mime) });
@@ -217,11 +222,30 @@ export default function NewPostScreen() {
             }
           } catch { /* نكمّل بالتضمين لو التركيب فشل */ }
         }
+        // نسخ 720/480 على الجهاز بالـffmpeg: بتبدأ في الخلفية بالتوازي مع رفع الأصل (اللي بيتفضل بدون أي ضغط)
+        const videoUpload = mediaKind(uploadMedia.mime) === "video";
+        const eligible = videoUpload && canMakeRenditions() && !(uploadMedia.size && uploadMedia.size < RD_MIN_BYTES);
+        const rdTask = eligible ? makeRenditions(uploadMedia.uri).catch(() => null) : Promise.resolve(null);
         mediaUrl = await uploadWithProgress(me.id, uploadMedia, (p) => {
           setProgress(p);
           setUploadStatus({ percent: p });
         });
         mediaType = mediaKind(uploadMedia.mime);
+        if (videoUpload) {
+          // رفع النسخ بعد الأصل — ولو فشلت أي نسخة النشر بيكمّل بالأصلي
+          const local = await rdTask;
+          if (local) {
+            const out: { "720"?: string; "480"?: string } = {};
+            for (const q of ["720", "480"] as const) {
+              const lu = local[q];
+              if (!lu) continue;
+              try {
+                out[q] = await uploadWithProgress(me.id, { uri: lu, name: `rendition-${q}-${Date.now()}.mp4`, mime: "video/mp4", kind: "video" } as PickedMedia, () => undefined);
+              } catch { /* نسخة اختيارية */ }
+            }
+            if (out["720"] || out["480"]) rdPaths = out;
+          }
+        }
         if (mediaType === "video" && cover) {
           try {
             coverUrl = await uploadWithProgress(me.id, { uri: cover, name: "cover.jpg", mime: "image/jpeg", kind: "image" } as PickedMedia, () => undefined);
@@ -240,7 +264,7 @@ export default function NewPostScreen() {
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
         })
         .select("id")

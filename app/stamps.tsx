@@ -7,6 +7,8 @@ import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { pickImage, uploadMedia } from "@/lib/media";
+import { WebView } from "react-native-webview";
+import { buildCutoutHtml } from "@/lib/cutout-html";
 import { captureRef } from "react-native-view-shot";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, createAudioPlayer } from "expo-audio";
 
@@ -54,6 +56,12 @@ export default function StampsScreen() {
   const [overlay, setOverlay] = useState("");
   const [whiteBorder, setWhiteBorder] = useState(false);
   const [packName, setPackName] = useState("");
+  const [cutUri, setCutUri] = useState<string | null>(null);
+  const [cutBusy, setCutBusy] = useState(false);
+  const [cutMsg, setCutMsg] = useState("");
+  const [cutWeb, setCutWeb] = useState(false);
+  const cutRef = React.useRef<WebView>(null);
+  const cutData = React.useRef<string>("");
   const [soundUri, setSoundUri] = useState<string | null>(null);
   const [recordingSound, setRecordingSound] = useState(false);
   const previewRef = React.useRef<View>(null);
@@ -105,8 +113,29 @@ export default function StampsScreen() {
     };
   }, [load]);
 
+  async function startCutout() {
+    if (!picked || cutBusy) return;
+    if (cutUri) { setCutUri(null); return; }
+    setCutBusy(true); setCutMsg("بنجهّز التفريغ… أول مرة بينزّل نموذج صغير (حوالي 25 ميجا)");
+    try {
+      const blob = await (await fetch(picked.uri)).blob();
+      cutData.current = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("read")); r.readAsDataURL(blob); });
+      setCutWeb(true);
+    } catch { setCutBusy(false); setCutMsg("تعذّر قراءة الصورة"); }
+  }
+  function onCutMsg(raw: string) {
+    try {
+      const m = JSON.parse(raw);
+      if (m.t === "ready") cutRef.current?.postMessage(JSON.stringify({ t: "cut", id: "c1", data: cutData.current }));
+      else if (m.t === "progress") setCutMsg(`بينزّل النموذج… ${Math.round(m.pct || 0)}%`);
+      else if (m.t === "done") { setCutUri(m.data); setCutBusy(false); setCutWeb(false); setCutMsg("اتفرّغ الختم ✓"); }
+      else if (m.t === "error") { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ مشتغلش (محتاج نت). هتكمّل بالختم العادي."); }
+    } catch {}
+  }
+
   async function chooseImage() {
     const m = await pickImage();
+    if (m) setCutUri(null);
     if (m) setPicked({ uri: m.uri, mime: m.mime, name: m.name });
   }
 
@@ -120,7 +149,7 @@ export default function StampsScreen() {
     setError(null);
     try {
       let imgUri = picked.uri; let imgMime = picked.mime; let imgName = picked.name;
-      const customised = frame !== "full" || !!overlay.trim() || whiteBorder;
+      const customised = frame !== "full" || !!overlay.trim() || whiteBorder || !!cutUri;
       if (customised && previewRef.current) {
         imgUri = await captureRef(previewRef, { format: "png", quality: 1, result: "tmpfile" });
         imgMime = "image/png"; imgName = `stamp-${Date.now()}.png`;
@@ -203,7 +232,7 @@ export default function StampsScreen() {
           {picked && (
             <>
               <View ref={previewRef} collapsable={false} style={[{ width: 220, height: 220, alignSelf: "center", overflow: "hidden", backgroundColor: "transparent" }, frameStyle(frame), whiteBorder && { borderWidth: 6, borderColor: "#fff" }]}>
-                <Image source={{ uri: picked.uri }} style={{ width: "100%", height: "100%" }} resizeMode={frame === "full" ? "contain" : "cover"} />
+                <Image source={{ uri: cutUri || picked.uri }} style={{ width: "100%", height: "100%" }} resizeMode={frame === "full" ? "contain" : "cover"} />
                 {!!overlay.trim() && <Text style={{ position: "absolute", bottom: 10, alignSelf: "center", color: "#fff", fontSize: 22, fontWeight: "bold", textShadowColor: "#000", textShadowRadius: 4, textAlign: "center", paddingHorizontal: 8 }}>{overlay}</Text>}
               </View>
               <View style={styles.packRow}>
@@ -216,6 +245,13 @@ export default function StampsScreen() {
                   <Text style={[styles.packText, whiteBorder && styles.packTextActive]}>حد أبيض</Text>
                 </Pressable>
               </View>
+              <Pressable style={styles.toggleRow} onPress={() => void startCutout()}>
+                <Ionicons name="cut-outline" size={22} color={colors.goldText} />
+                <Text style={styles.toggleText}>{cutBusy ? cutMsg : cutUri ? "ختم مفرّغ ✓ (اضغط للرجوع للأصل)" : "ختم مفرّغ ✂️ شيل الخلفية تلقائي"}</Text>
+                {cutBusy && <ActivityIndicator color={colors.goldText} />}
+              </Pressable>
+              {!cutBusy && !!cutMsg && !cutUri && <Text style={{ color: colors.muted, textAlign: "center", fontSize: 12 }}>{cutMsg}</Text>}
+              {cutWeb && <View style={{ width: 1, height: 1, opacity: 0 }}><WebView ref={cutRef} originWhitelist={["*"]} source={{ html: buildCutoutHtml(), baseUrl: "https://localhost/" }} onMessage={(e) => onCutMsg(e.nativeEvent.data)} javaScriptEnabled domStorageEnabled /></View>}
               <TextInput value={overlay} onChangeText={setOverlay} placeholder="كتابة فوق الختم (اختياري)" placeholderTextColor={colors.muted} style={styles.input} maxLength={24} />
               <Pressable style={styles.toggleRow} onPress={() => void toggleSoundRecord()}>
                 <Ionicons name={recordingSound ? "stop-circle" : "mic-outline"} size={22} color={colors.goldText} />

@@ -74,9 +74,9 @@ export default function MediaSettingsScreen() {
             <Sw value={p.dataSaver} onChange={(v) => void setMediaPrefs({ dataSaver: v })} />
           </View>
         </View>
-        <Text style={styles.sec}>جودة الصور والفيديو</Text>
+        <Text style={styles.sec}>جودة عرض الفيديو</Text>
         <View style={styles.card}>
-          {([["original", "الأصلية (الافتراضي)", "الصور بتتحمّل كاملة بجودتها."], ["light", "موفّرة للعرض", "الصور بتستنى ضغطتك. الملف الأصلي بيفضل محفوظ زي ما هو."]] as const).map(([k, l, h]) => (
+          {([["auto", "تلقائي (الافتراضي)", "واي فاي = 720p، بيانات الموبايل = 480p. الصور بتتحمّل كاملة."], ["original", "الأصلي دايمًا", "أعلى جودة، بيستهلك نت أكتر."], ["720", "720p", "توازن بين الجودة والنت."], ["480", "480p", "الأخف — مناسب للبيانات الضعيفة."]] as const).map(([k, l, h]) => (
             <Pressable key={k} style={styles.row} onPress={() => void setMediaPrefs({ quality: k })} accessibilityRole="radio" accessibilityState={{ selected: p.quality === k }}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.label}>{l}</Text>
