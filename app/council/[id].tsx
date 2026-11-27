@@ -621,12 +621,12 @@ export default function CouncilRoom() {
         )}
 
         {/* Stage */}
-        <Text style={styles.sectionLabel}>المرسح</Text>
+        <Text style={[styles.sectionLabel, { color: colors.goldText }]}>المسرح</Text>
         <View style={styles.stage}>
           {stage.map((m) => (
             <Pressable key={m.user_id} style={styles.speakerWrap} onPress={() => manageMember(m)} disabled={!(isHost || isMod) || m.role === "host"}>
-              <SpeakingRing active={presence.speaking.includes(m.user_id)} size={72}>
-                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={72} userId={m.user_id} />
+              <SpeakingRing active={presence.speaking.includes(m.user_id)} size={92}>
+                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={92} userId={m.user_id} />
                 {(m.muted_by_mod || presence.muted.includes(m.user_id)) && (
                   <View style={{ position: "absolute", bottom: 0, right: 0, backgroundColor: colors.red, borderRadius: 11, width: 22, height: 22, alignItems: "center", justifyContent: "center" }}>
                     <Ionicons name="mic-off" size={13} color="#fff" />
@@ -648,7 +648,7 @@ export default function CouncilRoom() {
           {audience.slice(0, 24).map((m) => (
             <Pressable key={m.user_id} onPress={() => manageMember(m)} disabled={!(isHost || isMod)}>
               <View>
-                <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} userId={m.user_id} />
+                <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={52} userId={m.user_id} />
                 {!!m.hand_raised_at && (isHost || isMod) && <View style={{ position: "absolute", top: -6, right: -4 }}><Ionicons name="hand-left" size={16} color={colors.gold} /></View>}
               </View>
             </Pressable>
@@ -1051,15 +1051,15 @@ const styles = themedStyles(() => (StyleSheet.create({
   statLbl: { color: colors.muted, fontSize: 12 },
   menuText: { color: colors.text, fontSize: 15, fontFamily: "Cairo_600SemiBold", textAlign: "right", flex: 1 },
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, padding: 16, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  title: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+  title: { color: colors.text, fontSize: 21, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   sub: { color: colors.red, fontSize: 11, textAlign: "right" },
-  sectionLabel: { color: colors.muted, fontSize: 12, textAlign: "right" },
-  stage: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 14, backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border, minHeight: 100 },
+  sectionLabel: { color: colors.muted, fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "right", marginTop: 6 },
+  stage: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 20, paddingVertical: 8, minHeight: 100, justifyContent: "flex-start" },
   speakerWrap: { alignItems: "center", gap: 4 },
   speakerRing: { borderWidth: 2, borderColor: colors.goldText, borderRadius: 40, padding: 3 },
-  speakerRole: { color: colors.text, fontSize: 10 },
+  speakerRole: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_600SemiBold" },
   timer: { color: colors.goldText, fontSize: 10, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-  audience: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, backgroundColor: colors.surface, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: colors.border },
+  audience: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10, paddingVertical: 6 },
   raiseBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, minHeight: 56, borderRadius: 999 },
   raiseText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 14 },
   requestsBox: { backgroundColor: colors.surface, borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.border },
