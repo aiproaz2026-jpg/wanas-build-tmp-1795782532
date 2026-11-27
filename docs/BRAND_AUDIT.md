@@ -135,3 +135,45 @@ Logo W with yellow dot, title "الهوية البصرية ودليل التنف
 5. Colors: decide whether to align gold to #F0C95A and card to #121216 (tiny change in `constants/brand.ts`).
 6. Councils tab double-tap refresh; assistant admin role.
 7. Emulator pass over every "emulator?" row.
+
+---
+
+# Part 2 (`big-part2-73dbeb65.pdf`, 15 pages)
+
+Pages 1-2 are new (printed pages 16-17). Pages 3-15 repeat part 1 (cover, colors, splash, reactions, post menu, badges, councils, post, video, comments, stories, navigation; same image hashes). Those are covered above. Same method: code audit, "emulator?" = not run on a device.
+
+## Printed p.16: Profiles and privacy (section 13)
+| Item | Code | Status |
+|---|---|---|
+| Tapping any person opens their page like Facebook and shows their posts | `app/user/[id].tsx` (profile + public posts) | DONE (emulator?) |
+| Lock profile: friends only ("قفل ملفي، الأصدقاء فقط يشوفوه") | `profile_private` / per-field privacy in `app/profile-extras.tsx`; no single "lock profile" switch found in the profile options sheet | PARTIAL |
+| Mute: person stays a friend but their posts are not shown to you, they still see yours | `muted_users` table + mute button on `app/user/[id].tsx` | DONE (label in sheet should read "ميوت، يفضل صديق بس منشوراته ما تظهرلوش") |
+| Unfollow while staying friends | exists on posts (`إلغاء المتابعة`); not in the profile options sheet | PARTIAL |
+| Block (red, last) | red ban icon, two-way block | DONE |
+| "Profile options" bottom sheet with the 4 rows above | profile screen uses icon buttons (mute, block) instead of a sheet | PARTIAL (UI) |
+
+## Printed p.17: Suggested additions and checkpoints
+Suggested additions, status in code:
+| Item | Status |
+|---|---|
+| Security: two-step verification, device management, biometric lock | PARTIAL: `app/two-factor.tsx`, `components/mfa-gate.tsx`, `message-lock-gate.tsx` (biometric/device lock for messages). Device management list not found. |
+| Content: polls, scheduling, drafts, hashtags + discovery, translate post on tap | PARTIAL: polls in attachment bag and `app/discover.tsx` search, translate button via `lib/translate.ts`; scheduling exists for messages (`scheduled-message-worker`), post scheduling not found; drafts not found |
+| Messages: voice, calls, vanishing messages, groups | DONE (voice notes, `app/call`, disappear timer in chat, group chat in الشلة) |
+| Councils: register, schedule, reminder | DONE (`app/(tabs)/councils.tsx`, schedule + reminder) |
+| Customization: font size, data saver, activity and usage time | PARTIAL: data saver (Stream C), `app/wellbeing.tsx` for usage time, font size setting not found |
+| Growth: invite by link, stats for mentioners | PARTIAL: invite/share links exist (`lib/links.ts`, `share-sheet.tsx`), web domain not registered; creator stats in `app/creator.tsx` |
+
+Checkpoints (questions the PDF asks the owner; answers found in the code, owner must confirm):
+| Question | Answer in code |
+|---|---|
+| Cairo font, will you keep it? | Yes, Cairo everywhere |
+| Sounds: generate them or do you have files? | Generated: `assets/sounds` (9 reaction wavs + `ui/` set); Stream B is replacing tab/reaction sounds |
+| People in sharing: what do you mean? | Share sheet to friends/messages/story/link; no reply needed unless the owner wants more |
+| Soft and earth colors: badges or theme? | Badges (15 tones) |
+| Quiet-mode notifications: grouped or ignored? | Grouped (digest screen); this is the PDF default on p.15 |
+| Reaction icons: yours or my choice? | Emoji glyphs now; custom icons would need owner files |
+
+## Part 1+2 combined fix list additions
+1. Profile options sheet with lock profile / mute / unfollow-keep-friend / block, per PDF p.16.
+2. Device management list in security settings; font size setting; post drafts and scheduling.
+3. User approval 18:34: prayer-time silence, quiet-mode moon in the top bar and Ramadan mode are now planned (see below when done).
