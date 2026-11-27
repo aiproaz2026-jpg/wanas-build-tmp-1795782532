@@ -16,6 +16,8 @@ import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ShareSheet } from "@/components/share-sheet";
 import { useWanasMark } from "@/components/watermark-card";
+import { setMediaPrefs, useMediaPrefs } from "@/lib/media-prefs";
+import { QUALITY_OPTIONS, type QualityChoice } from "@/lib/video-renditions";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useRouter } from "expo-router";
 
@@ -55,6 +57,10 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   const [remix, setRemix] = useState<RemixStatus>("none");
   const [wmOn, setWmOn] = useState(true);
   const mark = useWanasMark(post?.profiles?.username ?? null);
+  const prefs = useMediaPrefs();
+  // النسخ المضغوطة بتتخزن في music.rd وقت الرفع؛ الفيديوهات القديمة مفيهاش نسخ
+  const rd = ((post?.music ?? {}) as { rd?: { "720"?: string; "480"?: string } }).rd;
+  const hasRd = !!(rd?.["720"] || rd?.["480"]);
 
   useEffect(() => {
     if (!visible || !postId) return;
@@ -212,10 +218,19 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       <Text style={styles.sec}>التشغيل</Text>
       <View style={styles.chips}>{[0.5, 1, 1.5, 2].map((s) => <Chip key={s} on={ctl.speed === s} label={`${s}×`} onPress={() => ctl.setSpeed(s)} />)}</View>
       <View style={styles.chips}>
-        <Chip on={!ctl.dataSaver} label="جودة أصلية" onPress={() => ctl.setDataSaver(false)} />
-        <Chip on={ctl.dataSaver} label="توفير النت" onPress={() => ctl.setDataSaver(true)} />
         <Chip on={ctl.loop} label={ctl.loop ? "تكرار شغّال" : "تكرار"} onPress={() => ctl.setLoop(!ctl.loop)} />
       </View>
+      <Text style={styles.sub}>جودة العرض</Text>
+      <View style={styles.chips}>
+        {QUALITY_OPTIONS.map((o) => (
+          <Chip key={o.key} on={prefs.quality === o.key} label={o.label} onPress={() => void setMediaPrefs({ quality: o.key as QualityChoice })} />
+        ))}
+      </View>
+      <Text style={styles.sub}>
+        {hasRd
+          ? "الفيديو ده فيه نسخ 720p و480p، والأصل محفوظ زي ما هو. «تلقائي» بيختار حسب الشبكة."
+          : "الفيديو ده اترفع قبل النسخ المضغوطة، فبيتشغّل بالأصلي بس. الفيديوهات الجديدة فيها 720p و480p."}
+      </Text>
       <Text style={styles.sub}>ارتاح شوية (مؤقّت النوم)</Text>
       <View style={styles.chips}>{[0, 5, 15, 30].map((m) => <Chip key={m} on={ctl.sleepMin === m} label={m ? `${m} د` : "بدون"} onPress={() => ctl.setSleepMin(m)} />)}</View>
     </View>

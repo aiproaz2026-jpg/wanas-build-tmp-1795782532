@@ -98,7 +98,7 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
 function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () => void; onFail: () => void }) {
   const prefs = useMediaPrefs();
   const [loadOriginal, setLoadOriginal] = useState(false);
-  const lazy = (prefs.dataSaver || prefs.quality === "light") && !loadOriginal;
+  const lazy = (prefs.dataSaver || prefs.quality === "480") && !loadOriginal;
   // الصورة بنسبتها الحقيقية من غير قص ولا حواف سودا كبيرة
   const [ratio, setRatio] = useState(4 / 5);
   React.useEffect(() => {
