@@ -145,6 +145,18 @@ def own_profile_cover():
     go("profile", 8); tap("تغيير") or tap("الغلاف") or tap("صورة الملف")
 check("profile/cover change dialog", ["الغلاف", "صورة", "تغيير", "كاميرا", "المعرض"], own_profile_cover, "s-profile-cover-dialog")
 
+# --- صوت: تسجيل، موسيقى، ملف صوتي، مكتبة الأصوات ---
+check("new post screen (voice/music/audio entries)", ["موسيقى للمنشور", "تسجيل", "صوت"], lambda: go("post/new", 8), "s-new-post")
+def music_picker():
+    go("post/new", 8); tap("موسيقى للمنشور"); time.sleep(4)
+check("music picker opens", ["موسيقى", "ابحث", "بحث", "أغنية"], music_picker, "s-music-picker")
+back()
+def recorder():
+    go("post/new", 8); tap("تسجيل صوت") or tap("تسجيل") or tap("ميكروفون"); time.sleep(3)
+check("voice recorder entry reacts", ["تسجيل", "إيقاف", "بيسجل", "ميكروفون", "صوت"], recorder, "s-voice-recorder")
+back()
+check("sound library screen", ["صوت", "الأصوات"], lambda: go("sounds"), "s-sound-library")
+
 # --- رابط المشاركة على الويب ---
 import urllib.request
 def http(u):
