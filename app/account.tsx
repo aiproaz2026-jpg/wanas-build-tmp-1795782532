@@ -210,6 +210,13 @@ export default function AccountScreen() {
             <Text style={styles.actionSub}>سجّل مقطع صوتي، وحدّد مين يشوف مدينتك وشغلك ورابطك.</Text>
           </View>
         </Pressable>
+        <Pressable style={styles.action} onPress={() => router.push("/settings-media" as never)}>
+          <Ionicons name="play-circle-outline" size={22} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.actionTitle}>التشغيل والبيانات</Text>
+            <Text style={styles.actionSub}>تشغيل تلقائي، واي فاي فقط، توفير البيانات، وجودة الصور والفيديو.</Text>
+          </View>
+        </Pressable>
         <Pressable style={styles.action} onPress={() => router.push("/two-factor" as never)}>
           <Ionicons name="shield-checkmark-outline" size={22} color={colors.goldText} />
           <View style={{ flex: 1 }}>
