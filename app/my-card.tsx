@@ -6,7 +6,7 @@ import Svg, { Rect } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as ExpoLinking from "expo-linking";
-import QRCode from "qrcode";
+import qrcode from "qrcode-generator";
 import { ScreenShell } from "@/components/wanas-ui";
 import { VerificationBadge } from "@/components/verification-badge";
 import { colors } from "@/constants/wanas";
@@ -33,8 +33,11 @@ export default function MyCardScreen() {
   const modules = useMemo(() => {
     if (!link) return null;
     try {
-      const qr = QRCode.create(link, { errorCorrectionLevel: "M" });
-      return { size: qr.modules.size, data: qr.modules.data as unknown as ArrayLike<number> };
+      const qr = qrcode(0, "M");
+      qr.addData(link);
+      qr.make();
+      const count = qr.getModuleCount();
+      return { size: count, isDark: (i: number) => qr.isDark(Math.floor(i / count), i % count) };
     } catch {
       return null;
     }
@@ -66,7 +69,7 @@ export default function MyCardScreen() {
               {modules ? (
                 <Svg width={SIZE} height={SIZE}>
                   {Array.from({ length: modules.size * modules.size }).map((_, i) =>
-                    modules.data[i] ? <Rect key={i} x={(i % modules.size) * cell} y={Math.floor(i / modules.size) * cell} width={cell + 0.4} height={cell + 0.4} fill="#14141A" /> : null,
+                    modules.isDark(i) ? <Rect key={i} x={(i % modules.size) * cell} y={Math.floor(i / modules.size) * cell} width={cell + 0.4} height={cell + 0.4} fill="#14141A" /> : null,
                   )}
                 </Svg>
               ) : (
