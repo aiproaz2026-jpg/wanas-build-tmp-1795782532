@@ -51,6 +51,18 @@ chk("direct insert of question refused",denied(U_["o"].post("majlis_questions",{
 chk("listener cannot mark highlight",denied(rpc("o","mark_highlight",room=r3,label="x")))
 chk("host marks highlight",ok(rpc("h","mark_highlight",room=r3,label="لحظة حلوة")))
 chk("highlight readable",len(U_["o"].get("majlis_highlights",f"room_id=eq.{r3}&select=id")[1])==1)
+# reminders: private scheduled room -> invitee gets it, follower does not; public -> follower gets it
+sched=sql("select (now()+interval '5 minutes')::text t")[0]["t"]
+s,r=U_["h"].post("majlis_rooms",{"host_id":ID["h"],"title":"e2e rem","description":"","visibility":"private","status":"scheduled","scheduled_at":sched,"reminder_minutes":10})
+r4=r[0]["id"] if s<300 else None;rooms.append(r4)
+sql(f"insert into public.follows(follower_id,followed_id) values ('{ID['f']}','{ID['h']}') on conflict do nothing;")
+rpc("h","invite_to_room",room=r4,target=ID["i"])
+sql(f"delete from public.notifications where kind='council' and (payload->>'council_id')='{r4}'")
+sql(f"update public.majlis_rooms set reminded_at=null where id='{r4}'")
+sql("select public.send_majlis_reminders()")
+chk("private reminder reaches invitee",sql(f"select count(*) n from public.notifications where recipient_id='{ID['i']}' and (payload->>'council_id')='{r4}' and payload->>'reminder'='true'")[0]["n"]==1)
+chk("private reminder not sent to follower",sql(f"select count(*) n from public.notifications where recipient_id='{ID['f']}' and (payload->>'council_id')='{r4}' and payload->>'reminder'='true'")[0]["n"]==0)
+sql(f"delete from public.notifications where (payload->>'council_id')='{r4}'")
 for r in rooms:
     sql(f"delete from public.majlis_invites where room_id='{r}'; delete from public.majlis_members where room_id='{r}'; delete from public.majlis_rooms where id='{r}';")
 sql(f"delete from public.follows where follower_id='{ID['f']}' and followed_id='{ID['h']}';")

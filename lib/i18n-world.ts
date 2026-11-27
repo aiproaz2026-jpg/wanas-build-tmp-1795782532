@@ -18,7 +18,7 @@ export const WORLD_LANGS: { code: string; label: string; native: string; rtl?: b
   { code: "da", label: "الدنماركية", native: "Dansk" },
   { code: "fi", label: "الفنلندية", native: "Suomi" },
   { code: "bg", label: "البلغارية", native: "Български" },
-  { code: "sr", label: "الصربية", native: "Српски" },
+  { code: "sr", label: "الصربية", native: "Srpski" },
   { code: "hr", label: "الكرواتية", native: "Hrvatski" },
   { code: "sk", label: "السلوفاكية", native: "Slovenčina" },
   { code: "ta", label: "التاميلية", native: "தமிழ்" },
