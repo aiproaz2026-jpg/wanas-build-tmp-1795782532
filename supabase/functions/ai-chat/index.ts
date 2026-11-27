@@ -52,11 +52,8 @@ const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تان
 const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
 
 // أسماء موديلات Gemini بتتغير — بنجرّب بالترتيب لحد ما واحد يرد.
-const GEMINI_MODELS: string[] = [
-  Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash",
-  "gemini-3-flash-preview",
-  "gemini-flash-latest",
-].filter((m, i, a) => a.indexOf(m) === i);
+const GEMINI_MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
+  .filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
 
 async function askGemini(msgs: Msg[]): Promise<Result> {
   const r = await geminiGenerate(GEMINI_MODELS, {
@@ -69,13 +66,14 @@ async function askGemini(msgs: Msg[]): Promise<Result> {
 }
 
 async function askAnthropic(key: string, msgs: Msg[]): Promise<Result> {
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  let r: Response;
+  try { r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-4-5", max_tokens: 800, system: SYSTEM, messages: msgs }),
-  });
+    signal: AbortSignal.timeout(20000) }); } catch { return { ok: false, error: FRIENDLY_BUSY, status: 503 }; }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) return { ok: false, error: d?.error?.message ?? "فشل الاتصال بالذكاء الاصطناعي", status: 502 };
+  if (!r.ok) return { ok: false, error: FRIENDLY_FAIL, status: 502 };
   const text = (d.content ?? []).map((c: { text?: string }) => c.text ?? "").join("").trim();
   return { ok: true, text };
 }
@@ -95,9 +93,26 @@ Deno.serve(async (req) => {
   const msgs: Msg[] = (Array.isArray(body.messages) ? body.messages : []).slice(-20)
     .filter((m: { role?: string; content?: string }) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m: { role: string; content: string }) => ({ role: m.role as "user" | "assistant", content: m.content.slice(0, 4000) }));
-  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return J({ error: "رسالة فاضية" }, 400);
+  // لازم أول رسالة تبقى user، وندمج الرسائل المتتالية من نفس الدور.
+  while (msgs.length && msgs[0].role !== "user") msgs.shift();
+  const merged: Msg[] = [];
+  for (const m of msgs) {
+    const last = merged[merged.length - 1];
+    if (last && last.role === m.role) last.content = `${last.content}\n${m.content}`.slice(0, 6000); else merged.push({ ...m });
+  }
+  if (!merged.length || merged[merged.length - 1].role !== "user") return J({ error: "رسالة فاضية" }, 400);
 
-  const result = gemini ? await askGemini(msgs) : await askAnthropic(anthropic!, msgs);
+  // حد يومي لكل مستخدم (يحمي الحصة المجانية)
+  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (svc) {
+    const adm = createClient(Deno.env.get("SUPABASE_URL")!, svc);
+    const { data: n } = await adm.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "chat" });
+    if (typeof n === "number" && n > Number(Deno.env.get("AI_CHAT_DAILY_CAP") ?? 40)) return J({ error: "وصلت للحد اليومي للمحادثة مع ونس، ارجع بكرة 🌙", code: "daily_cap" }, 429);
+  }
+
+  let result: Result = { ok: false, error: FRIENDLY_FAIL, status: 502 }; let provider = "gemini";
+  if (gemini) result = await askGemini(merged);
+  if (!result.ok && anthropic) { result = await askAnthropic(anthropic, merged); provider = "anthropic"; }
   if (!result.ok) return J({ error: result.error }, result.status);
-  return J({ reply: result.text, provider: gemini ? "gemini" : "anthropic" });
+  return J({ reply: result.text, provider });
 });

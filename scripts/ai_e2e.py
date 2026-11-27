@@ -1,4 +1,6 @@
 """Stream D test: translate cache + ai-chat answer + friendly errors. Creates and deletes one test user."""
+import secrets
+QA_PW = "Wq1!" + secrets.token_urlsafe(12)
 import json, os, re, random, urllib.request
 B = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = re.search(r'eyJhbGciOiJIU[A-Za-z0-9._-]*', open(os.path.join(os.path.dirname(__file__), '..', 'app.config.ts')).read()).group(0)
@@ -19,9 +21,9 @@ SERVICE = next(k["api_key"] for k in _keys if k.get("name") == "service_role")
 def newuser(tag):
     # admin API: creates a confirmed user without sending any email (signup email rate limit is shared)
     e = f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
-    s, r = req("POST", B + "/auth/v1/admin/users", {"email": e, "password": "Wanas!Qa2026", "email_confirm": True, "user_metadata": {"username": f"{tag}{random.randint(100,999)}"}}, {"apikey": SERVICE, "authorization": "Bearer " + SERVICE})
+    s, r = req("POST", B + "/auth/v1/admin/users", {"email": e, "password": QA_PW, "email_confirm": True, "user_metadata": {"username": f"{tag}{random.randint(100,999)}"}}, {"apikey": SERVICE, "authorization": "Bearer " + SERVICE})
     uid = r["id"]
-    s, r = req("POST", B + "/auth/v1/token?grant_type=password", {"email": e, "password": "Wanas!Qa2026"}, {"apikey": ANON})
+    s, r = req("POST", B + "/auth/v1/token?grant_type=password", {"email": e, "password": QA_PW}, {"apikey": ANON})
     return uid, {"apikey": ANON, "authorization": "Bearer " + r["access_token"]}
 uid, H = newuser("d")
 uid2, H2 = newuser("e")

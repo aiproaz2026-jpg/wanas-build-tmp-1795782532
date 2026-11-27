@@ -1,5 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+// prayer.ts = نسخة من lib/prayer.ts (انسخها بـ scripts/sync-prayer-fn.sh بعد أي تعديل)
+import { cityTzOffset, isQuietNow, prayerTimes, type MethodKey, type PrayerKey } from "./prayer.ts";
 
 type ClaimedMessage = {
   id: string;
@@ -75,6 +77,42 @@ Deno.serve(async (request: Request) => {
     const mutedBy = new Map((states ?? []).map((s: { user_id: string; value: { muted?: string[] } }) => [s.user_id, new Set(s.value?.muted ?? [])]));
     for (const r of rows) if (mutedBy.get(r.user_id)?.has(kindOf.get(r.notification_id) ?? "")) mutedIds.add(r.id);
   } catch { /* لو التفضيلات مش متاحة نبعت عادي */ }
+
+  // وقت الهدوء (قمر يدوي / جدول ليلي / هدوء الصلاة): الإشعار يوصل صامت (قناة wanas-quiet من غير صوت) بدل ما يضيع.
+  const silentIds = new Set<string>();
+  try {
+    const uids = [...new Set(rows.map((r) => r.user_id))];
+    const [{ data: ps }, { data: toks }] = await Promise.all([
+      admin.from("prayer_settings").select("*").in("user_id", uids),
+      admin.from("push_tokens").select("token, quiet_mode, quiet_from, quiet_to").in("token", rows.map((r) => r.token)),
+    ]);
+    const METHODS: Record<number, MethodKey> = { 5: "egyptian", 3: "mwl", 4: "umm_al_qura", 2: "isna", 1: "karachi", 16: "dubai" };
+    const psBy = new Map((ps ?? []).map((x: Record<string, unknown>) => [x.user_id as string, x]));
+    const tokBy = new Map((toks ?? []).map((x: Record<string, string>) => [x.token, x]));
+    const now = new Date();
+    for (const r of rows) {
+      const tok = tokBy.get(r.token);
+      const cfg = psBy.get(r.user_id) as Record<string, any> | undefined;
+      let silent = tok?.quiet_mode === "true";
+      if (!silent && tok?.quiet_from && tok?.quiet_to) {
+        const parts = new Intl.DateTimeFormat("en-GB", { timeZone: String(cfg?.timezone ?? "Africa/Cairo"), hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+        const n = Number(parts.find((x) => x.type === "hour")?.value) % 24 * 60 + Number(parts.find((x) => x.type === "minute")?.value);
+        const mm = (v: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(v); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+        const f = mm(tok.quiet_from), t = mm(tok.quiet_to);
+        if (!Number.isNaN(f) && !Number.isNaN(t) && f !== t) silent = f < t ? n >= f && n < t : n >= f || n < t;
+      }
+      if (!silent && cfg?.enabled) {
+        const country = String(cfg.country ?? "مصر");
+        const tz = cityTzOffset(country, now);
+        const enabled = { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true, ...(cfg.prayers ?? {}) } as Record<PrayerKey, boolean>;
+        for (const d of [now, new Date(now.getTime() - 86400000)]) {
+          const times = prayerTimes(d, Number(cfg.latitude ?? 30.0444), Number(cfg.longitude ?? 31.2357), METHODS[Number(cfg.method)] ?? "egyptian", Number(cfg.asr_madhab) === 1, tz);
+          if (isQuietNow(times, enabled, Number(cfg.quiet_minutes ?? 15), now).active) { silent = true; break; }
+        }
+      }
+      if (silent) silentIds.add(r.id);
+    }
+  } catch { /* لو الحساب فشل نبعت بصوت عادي */ }
   const valid = rows.filter((row) => !mutedIds.has(row.id) && typeof row.token === "string" && row.token.startsWith("ExponentPushToken["));
   const malformed = rows.filter((row) => !valid.includes(row));
   let failed = 0;
@@ -114,9 +152,9 @@ Deno.serve(async (request: Request) => {
         to: row.token,
         title: row.title,
         body: row.body,
-        sound: "default",
-        priority: "high",
-        channelId: "wanas",
+        sound: silentIds.has(row.id) ? null : "default",
+        priority: silentIds.has(row.id) ? "normal" : "high",
+        channelId: silentIds.has(row.id) ? "wanas-quiet" : "wanas",
         data: row.data ?? {},
       }))),
     });

@@ -5,7 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const NAMES: Record<string, string> = { ar: "Arabic", en: "English", fr: "French", es: "Spanish", de: "German", tr: "Turkish", ur: "Urdu", hi: "Hindi", ru: "Russian", id: "Indonesian" };
-const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"].filter((m, i, a) => a.indexOf(m) === i);
+const MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
+  .filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
 
 // ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
 // ترتيب المفاتيح: GEMINI_API_KEY_PRIMARY (الجديد) ثم GEMINI_API_KEY (القديم كاحتياطي تلقائي).
@@ -73,11 +74,15 @@ Deno.serve(async (req) => {
   if (!GEMINI_KEYS.length) return J({ ok: false, error: "no key" }, 503);
 
   const prompt = `Translate the following text to ${to}. Keep @mentions, hashtags, links and emojis unchanged. If it is already in ${to}, return it unchanged. Return ONLY the translation.\n\n${clean}`;
+  if (admin) { // حد يومي لكل مستخدم للترجمة غير المخزنة
+    const { data: n } = await admin.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "translate" });
+    if (typeof n === "number" && n > Number(Deno.env.get("AI_TRANSLATE_DAILY_CAP") ?? 300)) return J({ ok: false, error: "وصلت للحد اليومي للترجمة", code: "daily_cap" }, 429);
+  }
   const res = await geminiGenerate(MODELS, {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: { temperature: 0.1, maxOutputTokens: 1500 },
   }, 8000);
-  if (!res.ok) return J({ ok: false, error: res.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, busy: res.busy, trace: res.trace }, res.busy ? 503 : 502);
+  if (!res.ok) return J({ ok: false, error: res.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, busy: res.busy }, res.busy ? 503 : 502);
   if (admin) await admin.from("ai_cache").upsert({ key: ckey, kind: "translate", value: res.text }).then(() => {}, () => {});
   return J({ ok: true, text: res.text });
 });

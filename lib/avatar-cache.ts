@@ -14,6 +14,11 @@ export function setCachedAvatar(userId: string, path: string | null) {
   cache.set(userId, publicMediaUrl(path));
 }
 
+/** يمسح الصورة المخزنة (بعد تغيير الصورة) عشان الطلب الجاي يجيب الجديدة. */
+export function invalidateAvatar(userId?: string) {
+  if (userId) cache.delete(userId); else cache.clear();
+}
+
 async function flush() {
   timer = null;
   const ids = Array.from(waiters.keys());

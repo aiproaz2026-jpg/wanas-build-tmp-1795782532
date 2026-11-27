@@ -3,6 +3,8 @@
 import json,os,re,sys,random,urllib.request,urllib.error,datetime
 B="https://jsahypfghttityckdkpu.supabase.co"
 ANON=re.search(r'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9[A-Za-z0-9._-]*',open(os.path.join(os.path.dirname(__file__),'..','app.config.ts')).read()).group(0)
+import secrets
+QA_PW=os.environ.get("WANAS_QA_PASSWORD") or ("Wq1!"+secrets.token_urlsafe(12))  # عشوائية لكل تشغيل
 PAT=open('/home/sandbox/.vault/supabase-access-token-c30c6f/password').read().strip()
 def req(method,url,body=None,headers=None,raw=None):
     h={"content-type":"application/json"};h.update(headers or {})
@@ -25,9 +27,9 @@ def newuser(tag):
     # admin create (email already confirmed) so test runs don't hit the signup email rate limit
     e=f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
     k=_service_key()
-    s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":"Wanas!Qa2026","email_confirm":True,"user_metadata":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":k,"authorization":"Bearer "+k})
+    s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":QA_PW,"email_confirm":True,"user_metadata":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":k,"authorization":"Bearer "+k})
     uid=r["id"]
-    s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":"Wanas!Qa2026"},{"apikey":ANON})
+    s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":QA_PW},{"apikey":ANON})
     return uid,r["access_token"]
 class U:
     def __init__(s,uid,tok): s.uid=uid;s.h={"apikey":ANON,"authorization":"Bearer "+tok,"prefer":"return=representation"};s.tok=tok

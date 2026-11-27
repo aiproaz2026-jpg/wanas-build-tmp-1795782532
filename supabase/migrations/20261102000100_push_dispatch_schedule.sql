@@ -36,7 +36,7 @@ begin
     '* * * * *',
     $job$
       select net.http_post(
-        url := 'https://ycqvqcbejzzbxsnkqkxk.supabase.co/functions/v1/push-drain',
+        url := 'https://jsahypfghttityckdkpu.supabase.co/functions/v1/push-drain',
         headers := jsonb_build_object(
           'Content-Type', 'application/json',
           'x-push-secret', (

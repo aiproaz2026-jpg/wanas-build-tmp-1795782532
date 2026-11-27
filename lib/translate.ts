@@ -36,12 +36,20 @@ export function targetLangLabel(): string {
   return LANG_OPTIONS.find((l) => l.code === code)?.label ?? "الإنجليزي";
 }
 
-function detectLang(text: string): string {
-  const arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
-  return arabic > text.replace(/\s/g, "").length * 0.3 ? "ar" : "en";
+const CACHE_KEY = "wanas.translate.cache.v1";
+const CACHE_MAX = 200;
+let cache: Map<string, string> | null = null; // ترتيب الإدخال = الأحدث استخدامًا في الآخر (LRU)
+async function loadCache() {
+  if (cache) return cache;
+  try { cache = new Map(JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) || "[]")); } catch { cache = new Map(); }
+  return cache;
 }
-
-const cache = new Map<string, string>();
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function touch(c: Map<string, string>, key: string, val: string) {
+  c.delete(key); c.set(key, val);
+  while (c.size > CACHE_MAX) c.delete(c.keys().next().value as string);
+  if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; AsyncStorage.setItem(CACHE_KEY, JSON.stringify([...c])).catch(() => {}); }, 1500);
+}
 
 /** المسار الأول: ترجمة مجانية بكشف اللغة تلقائيًا (من أي لغة لأي لغة). */
 async function viaGtx(text: string, to: string): Promise<string | null> {
@@ -73,9 +81,9 @@ async function viaServer(text: string, to: string): Promise<string | null> {
 }
 
 /** المسار الثاني: ترجمة مجانية مباشرة (تحتاج إنترنت) لو الخادم مش متاح. */
-async function viaFreeApi(text: string, from: string, to: string): Promise<string | null> {
+async function viaFreeApi(text: string, to: string): Promise<string | null> {
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${from}|${to}`;
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=Autodetect|${to}`;
     const res = await fetch(url);
     if (!res.ok) return null;
     const json: { responseData?: { translatedText?: string } } = await res.json();
@@ -91,11 +99,11 @@ export async function translateText(text: string, to?: string): Promise<string |
   const clean = text.trim();
   if (!clean) return null;
   const target = to || (await getTargetLang());
-  const source = detectLang(clean);
-  const key = `${source}|${target}|${clean}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const out = (await viaGtx(clean, target)) ?? (await viaServer(clean, target)) ?? (await viaFreeApi(clean, source, target));
-  if (out) cache.set(key, out);
+  const key = `${target}|${clean}`;
+  const c = await loadCache();
+  const hit = c.get(key);
+  if (hit) { touch(c, key, hit); return hit; }
+  const out = (await viaGtx(clean, target)) ?? (await viaServer(clean, target)) ?? (await viaFreeApi(clean, target));
+  if (out) touch(c, key, out);
   return out;
 }
