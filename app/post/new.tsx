@@ -240,11 +240,7 @@ export default function NewPostScreen() {
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-<<<<<<< HEAD
-          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
-=======
-          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly || remixOf ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
->>>>>>> o/stream-e
+          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
         })
         .select("id")

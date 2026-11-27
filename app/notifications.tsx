@@ -668,11 +668,10 @@ export default function NotificationsScreen() {
           </View>
         )}
 
-<<<<<<< HEAD
         {(n.kind === "comment" || n.kind === "reply") && typeof n.payload?.comment_id === "string" && audioBy[n.payload.comment_id as string] ? (
           <VoiceNote path={audioBy[n.payload.comment_id as string]} label="تعليق صوتي" />
         ) : null}
-=======
+
         {n.kind === "remix_request" && (
           <View style={styles.actions}>
             {remixState[n.id] ? (
@@ -690,7 +689,6 @@ export default function NotificationsScreen() {
             )}
           </View>
         )}
->>>>>>> o/stream-e
 
         {(n.kind === "comment" || n.kind === "reply") && (
           <View style={styles.actions}>
