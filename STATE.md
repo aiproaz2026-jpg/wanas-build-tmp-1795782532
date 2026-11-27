@@ -53,3 +53,10 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - (18:15 تبسيط) التشغيل التلقائي: مفتاح تشغيل/إيقاف واضح في الأعلى + تحته خيار 'واي فاي فقط' (الافتراضي: واي فاي فقط مفعّل).
 - (18:15) توفير بيانات في الإعدادات: لما يكون شغّال: لا تشغيل تلقائي، وتحميل أخف افتراضيًا (صور مصغّرة/بدون preload) مع 'حمّل الأصلي' بلمسة؛ لا ضغط للمرفوع أبدًا؛ يتربط بإعدادات الجودة (أصلي افتراضي).
 - قاعدة (18:17): أي خطوة تتعطّل (Gmail/هاتف/مزوّد): تتأجّل وتتسجّل هنا، والشغل يكمل على الباقي؛ بلاغ سطر واحد للأب؛ ممنوع الانتظار على المستخدم.
+
+## Parked (stream-b)
+- Voice-message transcription: edge fn `transcribe` deployed, "تفريغ لنص" button wired, but the Gemini key has no free quota (429). Needs a key with free quota (secret GEMINI_API_KEY).
+- Server-enforced temporary mute: mute is client-local (chat-preferences muteUntil); needs the push pipeline owner to read a server table.
+- Legacy DM media and squad media still live in the public `chat-media` bucket (new DM media uses private `dm-media`).
+- No Android emulator: UI verified by tsc + e2e scripts + headless voice rooms only. Screen capture protection / PIN / hidden-chat notification text moved to stream D.
+- Profiles columns (bio/city) of locked accounts are readable via API; UI hides them.
