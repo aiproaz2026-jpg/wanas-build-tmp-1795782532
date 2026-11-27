@@ -14,12 +14,17 @@ def req(method, url, body=None, headers=None):
         try: return e.code, json.loads(t)
         except Exception: return e.code, t
 def sql(q): return req("POST", "https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/database/query", {"query": q}, {"Authorization": "Bearer " + PAT})[1]
-e = f"wqd{random.randint(1000,99999)}@mailinator.com"
-s, r = req("POST", B + "/auth/v1/signup", {"email": e, "password": "Wanas!Qa2026", "data": {"username": f"d{random.randint(100,999)}"}}, {"apikey": ANON})
-uid = r["id"] if "id" in r else r["user"]["id"]
-sql(f"update auth.users set email_confirmed_at=now() where id='{uid}'")
-s, r = req("POST", B + "/auth/v1/token?grant_type=password", {"email": e, "password": "Wanas!Qa2026"}, {"apikey": ANON})
-H = {"apikey": ANON, "authorization": "Bearer " + r["access_token"]}
+_keys = req("GET", "https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/api-keys", None, {"Authorization": "Bearer " + PAT})[1]
+SERVICE = next(k["api_key"] for k in _keys if k.get("name") == "service_role")
+def newuser(tag):
+    # admin API: creates a confirmed user without sending any email (signup email rate limit is shared)
+    e = f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
+    s, r = req("POST", B + "/auth/v1/admin/users", {"email": e, "password": "Wanas!Qa2026", "email_confirm": True, "user_metadata": {"username": f"{tag}{random.randint(100,999)}"}}, {"apikey": SERVICE, "authorization": "Bearer " + SERVICE})
+    uid = r["id"]
+    s, r = req("POST", B + "/auth/v1/token?grant_type=password", {"email": e, "password": "Wanas!Qa2026"}, {"apikey": ANON})
+    return uid, {"apikey": ANON, "authorization": "Bearer " + r["access_token"]}
+uid, H = newuser("d")
+uid2, H2 = newuser("e")
 res = []
 def chk(n, ok, info=""):
     res.append(bool(ok)); print(("PASS " if ok else "FAIL ") + n, "" if ok else info)
@@ -34,6 +39,16 @@ s4, b4 = req("POST", B + "/functions/v1/ai-chat", {"messages": [{"role": "user",
 chk("ai-chat reply", s4 == 200 and b4.get("reply"), f"{s4} {b4}")
 s5, b5 = req("POST", B + "/functions/v1/ai-chat", {"messages": []}, H)
 chk("ai-chat empty = 400", s5 == 400, f"{s5}")
+# privacy: neither user can read, write or delete the cache directly (owner-only: only the server can)
+for who, hh in (("user A", H), ("user B", H2)):
+    sr, br = req("GET", B + "/rest/v1/ai_cache?select=*", None, hh)
+    chk(f"{who} cannot read ai_cache", sr in (401, 403) or br == [], f"{sr} {br}")
+    sw, bw = req("POST", B + "/rest/v1/ai_cache", {"key": "x", "value": "y"}, hh)
+    chk(f"{who} cannot write ai_cache", sw in (401, 403), f"{sw} {bw}")
+    sd, bd = req("DELETE", B + "/rest/v1/ai_cache?key=neq.zz", None, hh)
+    chk(f"{who} cannot delete ai_cache", sd in (401, 403) or bd in ([], None), f"{sd} {bd}")
+c = sql("select count(*) as n from information_schema.columns where table_name='ai_cache' and column_name in ('user_id','uid','owner')")
+chk("ai_cache has no user column (cannot expose who asked)", c[0]["n"] == 0, str(c))
 sql("delete from public.ai_cache where kind='translate' and value is not null and created_at > now() - interval '5 minutes'")
-sql(f"delete from auth.users where id='{uid}'")
+sql(f"delete from auth.users where id in ('{uid}','{uid2}')")
 print(f"{sum(1 for x in res if x)}/{len(res)} passed")

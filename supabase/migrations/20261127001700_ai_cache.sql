@@ -13,3 +13,5 @@ create index if not exists ai_cache_created_idx on public.ai_cache (created_at);
 create or replace function public.ai_cache_prune() returns void language sql security definer set search_path = public as
 $$ delete from public.ai_cache where created_at < now() - interval '30 days' $$;
 revoke all on function public.ai_cache_prune() from public, anon, authenticated;
+-- owner-only privacy: nobody but the service role can touch the cache (not even own rows, there are none).
+revoke all on public.ai_cache from anon, authenticated;
