@@ -69,6 +69,16 @@ for attempt in range(3):
     sh("shell", "input", "keyevent", "111"); time.sleep(1); shot(f"01-login-filled-{attempt}")
     tap_f(0.5, 0.587); time.sleep(15); shot(f"02-after-login-{attempt}")
 rec("login", not login_screen(), "logged in" if not login_screen() else "STILL ON LOGIN SCREEN")
+# بوابة القواعد أول دخول: انزل لآخر الصفحة واضغط "قرأت وموافق"
+for _ in range(2):
+    for _i in range(6):
+        sh("shell", "input", "swipe", str(int(W*0.5)), str(int(H*0.8)), str(int(W*0.5)), str(int(H*0.2)), "250"); time.sleep(0.5)
+    shot("02b-rules-bottom")
+    if "قرأت وموافق" in screen_text():
+        pass
+    tap_f(0.5, 0.80); time.sleep(3)
+    tap_f(0.5, 0.74); time.sleep(3)
+    shot("02c-after-rules")
 home = screen_text()
 rec("home-no-error", not any(b in home for b in BAD), "")
 shot("03-home")
