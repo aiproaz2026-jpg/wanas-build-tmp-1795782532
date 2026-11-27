@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """مرور كامل على الإيميولاتور: دخول بحساب اختبار، ثم فتح كل شاشة بالرابط العميق، لقطة + فحص عدم الانهيار. النتيجة في sweep/results.txt"""
 import subprocess, time, re, os, sys, xml.etree.ElementTree as ET
+import anr_guard; anr_guard.start()
 PKG = "space.manus.wanas.t236350328582319"
 OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 import os

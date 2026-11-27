@@ -2,6 +2,7 @@
 """رفع ملفات كبيرة من التطبيق نفسه (بعد emu_sweep_d.py): صوت أكبر من 48 ميجا وفيديو أكبر من 50 ميجا.
 أفضل جهد عبر منتقي الملفات بتاع الأندرويد؛ لو المنتقي مختلف بيسجّل FAIL مع لقطة بدل ما يخبّي. النتيجة: sweep/results_e.txt"""
 import os, re, subprocess, time, wave, struct, math, shutil, xml.etree.ElementTree as ET
+import anr_guard; anr_guard.start()
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def shot(n): open(f"{OUT}/{re.sub(r'[^A-Za-z0-9_.-]+', '_', n)}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)

@@ -2,6 +2,7 @@
 """مرور تفاعلي بعد emu_sweep.py (نفس الجلسة، مسجّل دخول): قوائم المنشور، المشاركة، الفيديو، التفاعلات، الثيم واللغة، شكاوى المستخدم.
 كل خطوة: افتح الشاشة، اضغط عنصر بالنص أو الـaccessibilityLabel، تحقق إن النص المتوقع ظهر ومفيش login/خطأ، لقطة. النتيجة في sweep/results_d.txt"""
 import os, re, subprocess, time, xml.etree.ElementTree as ET
+import anr_guard; anr_guard.start()
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def shot(n): open(f"{OUT}/{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
