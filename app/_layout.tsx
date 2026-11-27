@@ -1,5 +1,5 @@
 import { startQueueFlusher } from "@/lib/offline-queue";
-import { initUiSounds, warmUiSounds } from "@/lib/ui-sounds";
+import { initUiSounds } from "@/lib/ui-sounds";
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
@@ -33,11 +33,22 @@ import { MessageLockGate } from "@/components/message-lock-gate";
 import { ScheduledMessageWorker } from "@/components/scheduled-message-worker";
 import { applyCairoGlobally, useWanasFonts } from "@/lib/fonts";
 import * as SecureStore from "expo-secure-store";
-import { installGlobalCrashHandler, reportCrash } from "@/lib/crash-report";
+import { installGlobalCrashHandler, reportCrash, reportPreviousFatal } from "@/lib/crash-report";
+import { markBoot, reportPreviousBoot } from "@/lib/boot-trace";
 import Constants from "expo-constants";
 
-installGlobalCrashHandler();
-applyCairoGlobally();
+try {
+  installGlobalCrashHandler();
+} catch {
+  /* معالج الأخطاء اختياري — ما يمنعش الإقلاع */
+}
+try {
+  applyCairoGlobally();
+} catch {
+  /* الخطوط على الويب بس */
+}
+markBoot("module");
+let renderMarked = false;
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -47,6 +58,11 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  if (!renderMarked) {
+    renderMarked = true;
+    markBoot("render");
+  }
+
   // Load Cairo in the background; app routing must not wait for font loading.
   useWanasFonts();
 
@@ -88,11 +104,28 @@ export default function RootLayout() {
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
   const [frame, setFrame] = useState<Rect>(initialFrame);
 
+  // بلاغات التشغيل السابق: لو التطبيق قفل قبل ما يوصل «ready» أو سجّل خطأ قاتل،
+  // بنبعته للسيرفر دلوقتي — التشغيل اللي بيموت مش بيلحق يبعت حاجة بنفسه.
+  useEffect(() => {
+    markBoot("mounted");
+    void reportPreviousBoot();
+    void reportPreviousFatal();
+    const t = setTimeout(() => markBoot("ready"), 3000);
+    return () => clearTimeout(t);
+  }, []);
+
   // Initialize Manus runtime for cookie injection from parent container
   useEffect(() => {
-    initUiSounds();
-    warmUiSounds();
-    return startQueueFlusher();
+    try {
+      initUiSounds();
+    } catch {
+      /* الأصوات اختيارية */
+    }
+    try {
+      return startQueueFlusher();
+    } catch {
+      return undefined;
+    }
   }, []);
 
   useEffect(() => {

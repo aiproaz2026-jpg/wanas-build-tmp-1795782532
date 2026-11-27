@@ -1,6 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Pressable } from "@/components/sound-pressable";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { reportCrash } from "@/lib/crash-report";
 
 type Props = { children: React.ReactNode };
@@ -10,6 +9,9 @@ type State = { error: Error | null; details: string | null };
  * حائط أمان: لو أي شاشة رمت خطأ أثناء الرسم، التطبيق ما يقفلش —
  * بنعرض رسالة عربية واضحة، وبنبعت تفاصيل الخطأ لجدول البلاغات،
  * وبنسمح للمستخدم يحاول تاني أو يبدأ من جديد.
+ *
+ * الشاشة دي مبنية بمكوّنات React Native الأساسية بس (من غير ثيم ولا خطوط ولا أصوات)،
+ * عشان لو المشكلة نفسها في الثيم أو الخطوط تظهر الرسالة بدل ما يحصل كراش تاني.
  */
 export class ErrorBoundary extends React.Component<Props, State> {
   state: State = { error: null, details: null };
