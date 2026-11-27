@@ -98,10 +98,9 @@ export default function VideoScreen() {
   // بند 21: قصص تبويب الفيديو للعامة فقط (allow_in_video_tab = true ولسه ماخلصتش)
   const loadStories = useCallback(async () => {
     const { data } = await supabase
-      .from("stories")
-      .select("id, media_url, media_type, user_id, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
-      .eq("allow_in_video_tab", true)
-      .eq("audience", "public")
+      .from("public_stories")
+      .select("id, media_url, user_id, profiles!public_stories_user_id_fkey(username, display_name, avatar_url)")
+      .is("deleted_at", null)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(20);
@@ -139,9 +138,9 @@ export default function VideoScreen() {
     <ScreenShell>
       <View style={styles.header}>
         <Text style={styles.title}>{t("video.title")}</Text>
-        <Pressable onPress={() => router.push("/(tabs)/stories")} style={styles.storiesBtn}>
+        <Pressable onPress={() => router.push("/public-stories")} style={styles.storiesBtn}>
           <Ionicons name="albums-outline" size={18} color={colors.goldText} />
-          <Text style={styles.storiesText}>{t("video.stories")}</Text>
+          <Text style={styles.storiesText}>حكايات العامة</Text>
         </Pressable>
         <Pressable onPress={() => router.push("/post/new")} style={styles.uploadBtn}>
           <Ionicons name="videocam-outline" size={18} color={colors.ink} />
@@ -150,12 +149,12 @@ export default function VideoScreen() {
       </View>
       {!!stories.length && (
         <View style={styles.storyRail}>
-          <Text style={styles.railTitle}>{t("video.publicStories")}</Text>
+          <Text style={styles.railTitle}>حكايات العامة</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 14, flexDirection: "row-reverse" }}>
             {stories.map((st) => {
               const uri = publicMediaUrl(st.media_url);
               return (
-                <Pressable key={st.id} onPress={() => router.push("/(tabs)/stories")} style={styles.storyItem}>
+                <Pressable key={st.id} onPress={() => router.push("/public-stories")} style={styles.storyItem}>
                   <View style={styles.storyRing}>
                     {uri ? (
                       <Image source={{ uri }} style={styles.storyThumb} resizeMode="cover" />

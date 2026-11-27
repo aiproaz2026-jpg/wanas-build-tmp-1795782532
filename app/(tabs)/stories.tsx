@@ -1,3 +1,4 @@
+import { StoryEngage } from "@/components/story-engage";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Modal, Image } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -160,6 +161,7 @@ export default function StoriesScreen() {
                 </View>
               )}
               {!!open.caption && <Text style={styles.viewerCaption}>{open.caption}</Text>}
+              <StoryEngage me={me} story={{ kind: "home", id: open.id, ownerId: open.user_id, mediaUrl: open.media_url, mediaType: open.media_type, caption: open.caption }} />
               <Text style={styles.viewerMeta}>
                 {open.profiles?.display_name ?? open.profiles?.username ?? "ونس"} ·{" "}
                 {new Date(open.created_at).toLocaleString("ar-EG-u-nu-latn")}

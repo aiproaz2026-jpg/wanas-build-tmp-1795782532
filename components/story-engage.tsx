@@ -1,0 +1,154 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable } from "@/components/sound-pressable";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@/constants/wanas";
+import { supabase } from "@/lib/supabase";
+import { friendIds } from "@/lib/social";
+import { shareWanas } from "@/lib/share";
+import { errorMessage } from "@/lib/errors";
+import { themedStyles } from "@/lib/theme-runtime";
+
+export type StoryRef = { kind: "home" | "public"; id: string; ownerId: string; mediaUrl: string; mediaType: string; caption?: string | null; allowComments?: boolean };
+
+const EMOJIS = ["❤️", "😂", "😮", "😢", "👏", "🤲"];
+type Cmt = { id: string; user_id: string; body: string; profiles?: { username: string | null; display_name: string | null } | null };
+
+/** شريط تفاعل القصة (رد، تفاعل، تعليقات، مشاركة) — واحد لقصص الرئيسية وحكايات العامة. */
+export function StoryEngage({ story, me }: { story: StoryRef; me: string | null }) {
+  const [reply, setReply] = useState("");
+  const [mine, setMine] = useState<string | null>(null);
+  const [counts, setCounts] = useState(0);
+  const [cOpen, setCOpen] = useState(false);
+  const [sOpen, setSOpen] = useState(false);
+  const [cmts, setCmts] = useState<Cmt[]>([]);
+  const [text, setText] = useState("");
+  const [friends, setFriends] = useState<{ id: string; name: string }[]>([]);
+  const isOwner = me === story.ownerId;
+  const canComment = story.allowComments !== false;
+
+  const loadReactions = useCallback(async () => {
+    const { data } = await supabase.from("story_reactions").select("user_id, emoji").eq("story_kind", story.kind).eq("story_id", story.id);
+    setCounts(data?.length ?? 0);
+    setMine(data?.find((r) => r.user_id === me)?.emoji ?? null);
+  }, [story.kind, story.id, me]);
+  const loadComments = useCallback(async () => {
+    const { data } = await supabase.from("story_comments").select("id, user_id, body, profiles!story_comments_user_id_fkey(username, display_name)").eq("story_kind", story.kind).eq("story_id", story.id).is("deleted_at", null).order("created_at");
+    setCmts((data ?? []) as unknown as Cmt[]);
+  }, [story.kind, story.id]);
+  useEffect(() => { const t = setTimeout(() => { void loadReactions(); void loadComments(); }, 0); return () => clearTimeout(t); }, [loadReactions, loadComments]);
+
+  async function react(e: string) {
+    if (!me) return;
+    const { error } = mine === e
+      ? await supabase.from("story_reactions").delete().eq("story_kind", story.kind).eq("story_id", story.id).eq("user_id", me)
+      : await supabase.from("story_reactions").upsert({ story_kind: story.kind, story_id: story.id, user_id: me, emoji: e }, { onConflict: "story_kind,story_id,user_id" });
+    if (error) Alert.alert("التفاعل فشل", errorMessage(error)); else void loadReactions();
+  }
+  async function sendReply() {
+    const body = reply.trim();
+    if (!me || !body) return;
+    const { error } = await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: story.ownerId, body: `ردًا على قصتك: ${body}` });
+    if (error) Alert.alert("الرد فشل", errorMessage(error)); else { setReply(""); Alert.alert("اتبعت", "ردّك وصل لصاحب القصة في الونسة."); }
+  }
+  async function addComment() {
+    const body = text.trim();
+    if (!me || !body) return;
+    const { error } = await supabase.from("story_comments").insert({ story_kind: story.kind, story_id: story.id, owner_id: story.ownerId, user_id: me, body });
+    if (error) Alert.alert("التعليق فشل", errorMessage(error)); else { setText(""); void loadComments(); }
+  }
+  async function delComment(id: string) {
+    const { error } = await supabase.from("story_comments").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+    if (error) Alert.alert("المسح فشل", errorMessage(error)); else void loadComments();
+  }
+  const link = `https://wanas.app/${story.kind === "public" ? "public-story" : "story"}/${story.id}`;
+  async function openShare() {
+    setSOpen(true);
+    if (!me) return;
+    const ids = await friendIds(me);
+    if (!ids.length) return setFriends([]);
+    const { data } = await supabase.from("profiles").select("id, username, display_name").in("id", ids.slice(0, 50));
+    setFriends((data ?? []).map((p) => ({ id: p.id, name: p.display_name || p.username || "ونس" })));
+  }
+  async function sendTo(id: string) {
+    if (!me) return;
+    const { error } = await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: id, body: `شوف القصة دي على ونس: ${link}` });
+    Alert.alert(error ? "الإرسال فشل" : "اتبعتت", error ? errorMessage(error) : "القصة وصلت في الونسة.");
+  }
+  async function asPost() {
+    if (!me) return;
+    const { error } = await supabase.from("posts").insert({ author_id: me, body: story.caption ? `مشاركة من قصة: ${story.caption}` : "مشاركة من قصة", media_url: story.mediaUrl, media_type: story.mediaType === "audio" ? null : story.mediaType });
+    Alert.alert(error ? "النشر فشل" : "اتنشرت", error ? errorMessage(error) : "القصة بقت منشور على صفحتك.");
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.emojis}>
+        {EMOJIS.map((e) => (
+          <Pressable key={e} onPress={() => void react(e)} style={[styles.emo, mine === e && styles.emoOn]} accessibilityLabel={`تفاعل ${e}`}>
+            <Text style={{ fontSize: 20 }}>{e}</Text>
+          </Pressable>
+        ))}
+        <Text style={styles.count}>{counts}</Text>
+        {canComment && (
+          <Pressable onPress={() => setCOpen(true)} style={styles.ic} accessibilityLabel="التعليقات">
+            <Ionicons name="chatbubble-outline" size={20} color="#fff" /><Text style={styles.count}>{cmts.length}</Text>
+          </Pressable>
+        )}
+        <Pressable onPress={() => void openShare()} style={styles.ic} accessibilityLabel="مشاركة القصة">
+          <Ionicons name="paper-plane-outline" size={20} color="#fff" />
+        </Pressable>
+      </View>
+      {!isOwner && (
+        <View style={styles.replyRow}>
+          <TextInput value={reply} onChangeText={setReply} placeholder="ابعت رد في الونسة..." placeholderTextColor="#bbb" style={styles.input} onSubmitEditing={() => void sendReply()} />
+          <Pressable onPress={() => void sendReply()} style={styles.send} accessibilityLabel="ابعت الرد"><Ionicons name="send" size={16} color={colors.ink} /></Pressable>
+        </View>
+      )}
+      <Modal visible={cOpen} transparent animationType="slide" onRequestClose={() => setCOpen(false)}>
+        <View style={styles.sheetBack}><View style={styles.sheet}>
+          <View style={styles.sheetHead}><Text style={styles.sheetTitle}>تعليقات القصة</Text><Pressable onPress={() => setCOpen(false)}><Ionicons name="close" size={22} color={colors.text} /></Pressable></View>
+          <FlatList data={cmts} keyExtractor={(c) => c.id} style={{ maxHeight: 280 }} ListEmptyComponent={<Text style={styles.empty}>مفيش تعليقات لسه</Text>}
+            renderItem={({ item }) => (
+              <View style={styles.cmt}>
+                <Text style={styles.cmtText}><Text style={{ fontWeight: "800" }}>{item.profiles?.display_name || item.profiles?.username || "ونس"}  </Text>{item.body}</Text>
+                {(item.user_id === me || isOwner) && <Pressable onPress={() => void delComment(item.id)}><Text style={styles.del}>امسح</Text></Pressable>}
+              </View>
+            )} />
+          <View style={styles.replyRow}>
+            <TextInput value={text} onChangeText={setText} placeholder="اكتب تعليق" placeholderTextColor={colors.muted} style={[styles.input, { color: colors.text, borderColor: colors.border }]} />
+            <Pressable onPress={() => void addComment()} style={styles.send} accessibilityLabel="ابعت التعليق"><Ionicons name="send" size={16} color={colors.ink} /></Pressable>
+          </View>
+        </View></View>
+      </Modal>
+      <Modal visible={sOpen} transparent animationType="slide" onRequestClose={() => setSOpen(false)}>
+        <View style={styles.sheetBack}><View style={styles.sheet}>
+          <View style={styles.sheetHead}><Text style={styles.sheetTitle}>شارك القصة</Text><Pressable onPress={() => setSOpen(false)}><Ionicons name="close" size={22} color={colors.text} /></Pressable></View>
+          <Pressable style={styles.shareRow} onPress={() => void shareWanas({ message: link })}><Ionicons name="link-outline" size={20} color={colors.goldText} /><Text style={styles.cmtText}>انسخ/شارك الرابط</Text></Pressable>
+          <Pressable style={styles.shareRow} onPress={() => void asPost()}><Ionicons name="newspaper-outline" size={20} color={colors.goldText} /><Text style={styles.cmtText}>انشرها كمنشور على صفحتي</Text></Pressable>
+          <Text style={styles.sheetTitle}>ابعتها لصاحب في الونسة</Text>
+          {friends.length === 0 && <Text style={styles.empty}>مفيش أصدقاء تبعتلهم لسه</Text>}
+          {friends.map((f) => (<Pressable key={f.id} style={styles.shareRow} onPress={() => void sendTo(f.id)}><Ionicons name="person-outline" size={20} color={colors.goldText} /><Text style={styles.cmtText}>{f.name}</Text></Pressable>))}
+        </View></View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = themedStyles(() => StyleSheet.create({
+  wrap: { width: "100%", gap: 8 },
+  emojis: { flexDirection: "row-reverse", alignItems: "center", gap: 6, justifyContent: "center" },
+  emo: { padding: 4, borderRadius: 14 }, emoOn: { backgroundColor: "rgba(255,255,255,0.25)" },
+  count: { color: "#fff", fontSize: 12 }, ic: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4 },
+  replyRow: { flexDirection: "row-reverse", gap: 8, alignItems: "center" },
+  input: { flex: 1, borderWidth: 1, borderColor: "#777", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, color: "#fff", textAlign: "right" },
+  send: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  sheetBack: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 10 },
+  sheetHead: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
+  sheetTitle: { color: colors.text, fontWeight: "800", textAlign: "right" },
+  cmt: { flexDirection: "row-reverse", justifyContent: "space-between", paddingVertical: 6, gap: 8 },
+  cmtText: { color: colors.text, textAlign: "right", flexShrink: 1 }, del: { color: colors.red, fontSize: 11 },
+  empty: { color: colors.muted, textAlign: "center", padding: 12 },
+  shareRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingVertical: 10 },
+}));
