@@ -13,6 +13,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
 import { MusicChip } from "@/components/music-chip";
+import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
 
 /**
@@ -109,7 +110,7 @@ export default function VideoScreen() {
       setError(null);
       const { data, error: err } = await supabase
         .from("posts")
-        .select("id, body, media_url, media_type, music, created_at, likes_count, profiles!posts_author_id_fkey(username, display_name, avatar_url)")
+        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -191,7 +192,7 @@ export default function VideoScreen() {
             </View>
           ) : null
         }
-        renderItem={({ item }) => <VideoCard post={item} onOpen={(uri) => setClip({ uri, id: item.id, label: item.body })} />}
+        renderItem={({ item }) => <PostCard post={item as unknown as FeedPost} />}
       />
       {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)} />}
     </ScreenShell>

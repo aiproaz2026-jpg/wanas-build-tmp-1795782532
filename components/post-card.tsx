@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { colors, reactions, type ReactionType } from "@/constants/wanas";
+import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
 import { playReactionSound } from "@/lib/reactions";
@@ -104,15 +105,14 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   }, []);
 
   /** مشاركة المنشور برا ونس (قائمة المشاركة بتاعة النظام). */
-  async function sharePost() {
-    const link = wanasWebLink(`/post/${post.id}`) + "\nلو معاك تطبيق ونس: " + wanasAppLink(`/post/${post.id}`);
-    const snippet = post.body ? `${post.body.slice(0, 120)}${post.body.length > 120 ? "…" : ""}\n` : "";
-    try {
-      await shareWanas({ message: `${snippet}${link}` });
-    } catch {
-      /* المستخدم قفل القائمة */
-    }
-  }
+  const [shareOpen, setShareOpen] = useState(false);
+  function sharePost() { setShareOpen(true); }
+  const [orig, setOrig] = useState<FeedPost | null>(null);
+  const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
+  useEffect(() => {
+    if (!sharedId) return;
+    void supabase.from("posts").select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
+  }, [sharedId]);
 
   /** تصدير بطاقة النص كصورة PNG ومشاركتها/حفظها. */
   async function exportCard() {
@@ -323,6 +323,15 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           <Text style={styles.translated}>{translated}</Text>
         </View>
       )}
+      {!!sharedId && (
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: sharedId } })} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 10, gap: 6 }}>
+          {orig ? (<>
+            <Text style={{ color: colors.text, fontWeight: "800", textAlign: "right" }}>{orig.profiles?.display_name || orig.profiles?.username || "ونس"}</Text>
+            {!!orig.body && <Text style={{ color: colors.text, textAlign: "right" }}>{orig.body}</Text>}
+            {!!orig.media_url && <PostMedia path={orig.media_url} type={orig.media_type} />}
+          </>) : <Text style={{ color: colors.muted, textAlign: "right" }}>المنشور الأصلي مش متاح</Text>}
+        </Pressable>
+      )}
       {!!post.media_url && (
         <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
@@ -455,6 +464,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         </Pressable>
       </View>
 
+      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} target={{ kind: "post", id: post.id, authorName: author?.display_name || author?.username, body: post.body, mediaUrl: post.media_url, mediaType: post.media_type }} />
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
