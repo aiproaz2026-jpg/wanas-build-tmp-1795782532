@@ -4,6 +4,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { bigRefUrl } from "@/lib/storage-big";
 import { isFullQuality } from "@/lib/media-quality";
 
 export type BagKind =
@@ -54,7 +55,7 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 }
 
 export function validateMedia(m: PickedMedia): string | null {
-  if (m.size && m.size > (normalizeMime(m.mime, m.name).startsWith("audio/") && m.kind === "audio" ? 300 * 1024 * 1024 : MAX_BYTES)) return "الملف أكبر من 50 ميجا";
+  if (m.size && m.size > (/^(audio|video)\//.test(normalizeMime(m.mime, m.name)) ? 300 * 1024 * 1024 : MAX_BYTES)) return /^(audio|video)\//.test(normalizeMime(m.mime, m.name)) ? "الملف أكبر من 300 ميجا" : "الملف أكبر من 50 ميجا";
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }
@@ -149,12 +150,14 @@ export async function uploadSquadMedia(userId: string, media: PickedMedia): Prom
 export function parseMediaRef(raw: string): { bucket: string; path: string } {
   if (raw.startsWith("dm-media/")) return { bucket: "dm-media", path: raw.slice("dm-media/".length) };
   if (raw.startsWith("squad-media/")) return { bucket: "squad-media", path: raw.slice("squad-media/".length) };
+  if (raw.startsWith("b2/")) return { bucket: "b2", path: raw };
   if (raw.startsWith("chat-media/")) return { bucket: "chat-media", path: raw.slice("chat-media/".length) };
   return { bucket: "chat-media", path: raw };
 }
 
 /** Creates a short-lived signed URL to display/download a private object. */
 export async function signedMediaUrl(path: string, seconds = 3600): Promise<string | null> {
+  if (path.startsWith("b2/")) return bigRefUrl(path);
   const ref = parseMediaRef(path);
   const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, seconds);
   if (error) return null;
@@ -169,6 +172,7 @@ export async function signedMediaUrl(path: string, seconds = 3600): Promise<stri
 export function publicMediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith("b2/")) return bigRefUrl(path);
   const { data } = supabase.storage.from("chat-media").getPublicUrl(path);
   return data.publicUrl;
 }

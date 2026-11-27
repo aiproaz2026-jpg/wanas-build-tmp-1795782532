@@ -1,6 +1,7 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { Platform } from "react-native";
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
+import { BIG_THRESHOLD, bigStorageAvailable, mediaSize, uploadBig } from "@/lib/storage-big";
 import { normalizeMedia, validateMedia, type PickedMedia } from "@/lib/media";
 
 /**
@@ -49,6 +50,7 @@ async function uploadOnWeb(url: string, blob: Blob, mime: string, token: string,
   });
 }
 
+/** نقطة الدخول: ملفات chat-media الكبيرة بتروح للسيرفر الكبير أوتوماتيك، وأي فشل في Supabase بيتحوّل ليه لو متاح. */
 export async function uploadWithProgress(
   userId: string,
   rawMedia: PickedMedia,
@@ -58,6 +60,23 @@ export async function uploadWithProgress(
   const media = normalizeMedia(rawMedia);
   const problem = validateMedia(media);
   if (problem) throw new Error(problem);
+  if (bucket !== BUCKET) return uploadSupabase(userId, media, onProgress, bucket);
+  const size = await mediaSize(media);
+  if (size > BIG_THRESHOLD) return uploadBig(media, onProgress);
+  try {
+    return await uploadSupabase(userId, media, onProgress, bucket);
+  } catch (e) {
+    if (media.kind === "stamp" || !(await bigStorageAvailable())) throw e;
+    try { return await uploadBig(media, onProgress); } catch { throw e; }
+  }
+}
+
+async function uploadSupabase(
+  userId: string,
+  media: PickedMedia,
+  onProgress?: Progress,
+  bucket: string = BUCKET,
+): Promise<string> {
   const path = storagePath(userId, media);
   const { data: session } = await supabase.auth.getSession();
   let token = session.session?.access_token;
