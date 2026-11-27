@@ -273,15 +273,15 @@ export default function ProfileTab() {
         {/* الأزرار */}
         <View style={styles.actions}>
           <Pressable style={styles.primaryBtn} onPress={() => setEditOpen(true)}>
-            <Ionicons name="create-outline" size={18} color={colors.ink} />
+            <DrawnIcon name="create-outline" size={18} color={colors.ink} />
             <Text style={styles.primaryText}>عدّل ركنك</Text>
           </Pressable>
           <Pressable style={styles.secondaryBtn} onPress={() => router.push("/story/new")}>
-            <Ionicons name="add-circle-outline" size={18} color={colors.goldText} />
+            <DrawnIcon name="add-circle-outline" size={18} color={colors.goldText} />
             <Text style={styles.secondaryText}>ضيف لقصتك</Text>
           </Pressable>
           <Pressable style={styles.secondaryBtn} onPress={() => router.push("/creator")}>
-            <Ionicons name="stats-chart-outline" size={18} color={colors.goldText} />
+            <DrawnIcon name="stats-chart-outline" size={18} color={colors.goldText} />
             <Text style={styles.secondaryText}>لوحة المعلومات</Text>
           </Pressable>
         </View>
@@ -302,7 +302,7 @@ export default function ProfileTab() {
         </View>
 
         <Pressable style={styles.row} onPress={() => router.push("/ideas" as never)}>
-          <Ionicons name="sparkles-outline" size={20} color={colors.goldText} />
+          <DrawnIcon name="sparkles-outline" size={20} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>أفكار جديدة لونس</Text>
             <Text style={styles.rowSub}>لحظات مميزة · الدائرة القريبة · الإنجازات · الحالة المؤقتة</Text>
@@ -311,7 +311,7 @@ export default function ProfileTab() {
         </Pressable>
 
         <Pressable style={styles.row} onPress={() => router.push("/on-this-day" as never)}>
-          <Ionicons name="time-outline" size={20} color={colors.goldText} />
+          <DrawnIcon name="time-outline" size={20} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>في مثل هذا اليوم</Text>
             <Text style={styles.rowSub}>منشوراتك وقصصك من نفس التاريخ في السنين اللي فاتت</Text>

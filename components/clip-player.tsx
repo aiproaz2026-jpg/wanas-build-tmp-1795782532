@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Modal, Dimensions, Alert } from "react-native";
@@ -110,6 +111,14 @@ export function ClipPlayer({
   const [dataSaver, setDataSaver] = useState(false);
   const [loopOn, setLoopOn] = useState(true);
   const [autoNext, setAutoNextState] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const sp = Number(await getContentPref("clips", "speed", "1"));
+      if ([1, 1.25, 1.5].includes(sp)) setSpeed(sp);
+      const lp = await getContentPref("clips", "loop", true);
+      setLoopOn(lp !== false);
+    })();
+  }, []);
   useEffect(() => { void AsyncStorage.getItem("wanas:clip-autonext").then((v) => setAutoNextState(v === "1")).catch(() => undefined); }, []);
   const setAutoNext = (b: boolean) => { setAutoNextState(b); void AsyncStorage.setItem("wanas:clip-autonext", b ? "1" : "0").catch(() => undefined); if (b) setLoopOn(false); };
   const [sleepMin, setSleepMin] = useState(0);
