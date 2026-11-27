@@ -117,7 +117,6 @@ const __probe = [
   ["lib/i18n-extra", () => require("./lib/i18n-extra")],
   ["lib/i18n", () => require("./lib/i18n")],
   ["lib/jitsi", () => require("./lib/jitsi")],
-  ["lib/media-quality", () => require("./lib/media-quality")],
   ["lib/media", () => require("./lib/media")],
   ["lib/motion", () => require("./lib/motion")],
   ["lib/oauth", () => require("./lib/oauth")],

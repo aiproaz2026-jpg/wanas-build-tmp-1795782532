@@ -51,6 +51,7 @@ export default function NewStoryScreen() {
   const [music, setMusic] = useState<Track | null>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
+  const [fxOpen, setFxOpen] = useState(false);
   const [strength, setStrength] = useState<FilterStrength>(2);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recState = useAudioRecorderState(recorder, 250);
@@ -215,7 +216,14 @@ export default function NewStoryScreen() {
             musicTitle={music?.title ?? null}
           />
           {!!media && !media.mime.startsWith("audio") && (
-            <FilterPicker uri={media.mime.startsWith("image") ? media.uri : null} value={filter} strength={strength} onChange={setFilter} onStrength={setStrength} />
+            fxOpen ? (
+              <FilterPicker uri={media.mime.startsWith("image") ? media.uri : null} value={filter} strength={strength} onChange={setFilter} onStrength={setStrength} onClose={() => setFxOpen(false)} />
+            ) : (
+              <Pressable style={styles.mediaBtn} onPress={() => setFxOpen(true)} accessibilityLabel="تأثيرات">
+                <Ionicons name="color-wand-outline" size={20} color={colors.goldText} />
+                <Text style={styles.mediaBtnText}>{filter ? "تأثيرات (مفعّل)" : "تأثيرات"}</Text>
+              </Pressable>
+            )
           )}
           <View style={styles.mediaRow}>
             <Pressable style={styles.mediaBtn} onPress={chooseImage}>
