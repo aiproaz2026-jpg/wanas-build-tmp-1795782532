@@ -51,7 +51,7 @@ export default function PublicStories() {
   }
   async function hide(r: Row) {
     if (!me) return;
-    await supabase.from("blocks").insert({ muter_id: me, muted_user_id: r.user_id });
+    await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: r.user_id });
     setRows((x) => x.filter((y) => y.user_id !== r.user_id));
   }
 

@@ -68,13 +68,13 @@ export async function pickImage(fromCamera = false): Promise<PickedMedia | null>
   if (fromCamera) {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return null;
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.85, mediaTypes: ["images"] });
+    const res = await ImagePicker.launchCameraAsync({ quality: 1, mediaTypes: ["images"] });
     if (res.canceled || !res.assets?.[0]) return null;
     const a = res.assets[0];
     return { uri: a.uri, name: a.fileName ?? "camera.jpg", mime: normalizeMime(a.mimeType, a.fileName ?? "camera.jpg"), size: a.fileSize, kind: "camera" };
   }
   if (!(await askPermission())) return null;
-  const res = await ImagePicker.launchImageLibraryAsync({ quality: 0.85, mediaTypes: ["images"], allowsMultipleSelection: true });
+  const res = await ImagePicker.launchImageLibraryAsync({ quality: 1, mediaTypes: ["images"], allowsMultipleSelection: false });
   if (res.canceled || !res.assets?.[0]) return null;
   const a = res.assets[0];
   return { uri: a.uri, name: a.fileName ?? "image.jpg", mime: normalizeMime(a.mimeType, a.fileName ?? "image.jpg"), size: a.fileSize, kind: "image" };
