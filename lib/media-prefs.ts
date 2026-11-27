@@ -8,11 +8,12 @@ export type MediaPrefs = {
   autoplay: boolean;
   wifiOnly: boolean;
   dataSaver: boolean;
-  quality: "original" | "light";
+  /** جودة عرض الفيديو: تلقائي حسب الشبكة، أو نسخة محددة (الأصلية/720/480) */
+  quality: "auto" | "original" | "720" | "480";
   feedOrder: "recent" | "suggested";
   autoNext: boolean;
 };
-export const DEFAULT_PREFS: MediaPrefs = { autoplay: true, wifiOnly: true, dataSaver: false, quality: "original", feedOrder: "recent", autoNext: true };
+export const DEFAULT_PREFS: MediaPrefs = { autoplay: true, wifiOnly: true, dataSaver: false, quality: "auto", feedOrder: "recent", autoNext: true };
 const KEY = "wanas-media-prefs-v1";
 
 let current: MediaPrefs = DEFAULT_PREFS;
@@ -33,7 +34,10 @@ export async function loadMediaPrefs(): Promise<MediaPrefs> {
   const raw = await readRaw();
   if (raw) {
     try {
-      current = { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<MediaPrefs>) };
+      const parsed = JSON.parse(raw) as Partial<MediaPrefs> & { quality?: string };
+      // ترحيل القيمة القديمة "light" (كانت تعني توفير البيانات) إلى 480p
+      if ((parsed.quality as string | undefined) === "light") parsed.quality = "480";
+      current = { ...DEFAULT_PREFS, ...parsed };
     } catch {
       current = DEFAULT_PREFS;
     }
