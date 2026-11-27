@@ -74,3 +74,8 @@ Parked: Gemini Gmail (D), Google sign-in on emulator (needs real Google login).
 - Remix composition: lib/remix.ts composeRemix -> on-device ffmpeg vstack 1080x1920 (top original, bottom yours), amix audio, crf18 (graph verified locally: 1080x1920, audio, correct duration). post/new.tsx: remixOf param -> banner, compose before upload, music {remix_of, remix_credit}. Fallback = embed (post card shows "ريميكس مع @owner" linking the original).
 - Links: lib/links.ts now points at Supabase edge function share (deployed v1, verify_jwt=false) instead of the dead github.io placeholder. NOTE: gateway forces text/plain on GET, so HTML hosting is being re-done (in progress).
 - Tests: tsc clean, api_e2e 99/99 (18 new remix checks), dm_e2e 67/67, vitest 35 passed.
+
+## 20:38 stream-e (E) update: web link now real
+- Supabase gateway serves every edge-function GET as text/plain (and Storage forces text/plain for .html), so HTML can't be hosted there. Moved the landing page to a NEW public repo aiproaz2026-jpg/wanas-links with GitHub Pages (free): https://aiproaz2026-jpg.github.io/wanas-links/?p=/post/<id>
+- The page reads the post from the share function (?json=1, public posts only, CORS *) and renders author + media (video/image/audio) + body, with "افتح في تطبيق ونس" (wanas://post/<id>) and a mobile auto-attempt. Verified: HTTP 200 text/html, Chrome screenshot renders correctly (RTL, dark).
+- lib/links.ts WEB_BASE = that Pages URL (trailing slash so ?p= survives the 301).
