@@ -13,6 +13,9 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
 import { MusicChip } from "@/components/music-chip";
+import { setEndedHandler } from "@/lib/autoplay-registry";
+import { getMediaPrefs } from "@/lib/media-prefs";
+import { Dimensions } from "react-native";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
 
@@ -90,6 +93,15 @@ export default function VideoScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stories, setStories] = useState<PublicStory[]>([]);
+  const listRef = React.useRef<FlatList>(null);
+  const offRef = React.useRef(0);
+  React.useEffect(() => {
+    setEndedHandler(() => {
+      if (getMediaPrefs().autoNext === false) return;
+      listRef.current?.scrollToOffset({ offset: offRef.current + Dimensions.get("window").height * 0.7, animated: true });
+    });
+    return () => setEndedHandler(null);
+  }, []);
   const [clip, setClip] = useState<{ uri: string; id: string; label: string } | null>(null);
 
   // بند 21: قصص تبويب الفيديو للعامة فقط (allow_in_video_tab = true ولسه ماخلصتش)
@@ -171,6 +183,9 @@ export default function VideoScreen() {
       {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 24 }} />}
       {!!error && <Text style={styles.error}>{error}</Text>}
       <FlatList
+        ref={listRef}
+        onScroll={(e) => { offRef.current = e.nativeEvent.contentOffset.y; }}
+        scrollEventThrottle={100}
         data={posts}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: 14, gap: 14, paddingBottom: 40 }}

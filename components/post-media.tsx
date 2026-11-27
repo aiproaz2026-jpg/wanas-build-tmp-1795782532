@@ -9,7 +9,7 @@ import { WanasVideo } from "@/components/wanas-video";
 import { publicMediaUrl } from "@/lib/media";
 import { autoplayAllowed, onNetworkChange, useMediaPrefs } from "@/lib/media-prefs";
 import { useFocusEffect } from "expo-router";
-import { claimManual, dropVideo, reportVisibility, subscribeActive } from "@/lib/autoplay-registry";
+import { claimManual, dropVideo, reportVisibility, subscribeActive, videoEnded } from "@/lib/autoplay-registry";
 
 export type PostMediaProps = {
   /** المسار المخزّن في posts.media_url (مسار داخل bucket أو رابط كامل). */
@@ -89,7 +89,7 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
   }
   return (
     <View ref={boxRef} collapsable={false}>
-      <WanasVideo url={url} autoPlay autoMuted={!manual} />
+      <WanasVideo url={url} autoPlay autoMuted={!manual} onEnd={() => videoEnded(id)} />
     </View>
   );
 }

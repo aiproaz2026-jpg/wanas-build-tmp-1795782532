@@ -55,6 +55,15 @@ export default function MediaSettingsScreen() {
             <Sw value={p.wifiOnly} disabled={!p.autoplay || p.dataSaver} onChange={(v) => void setMediaPrefs({ wifiOnly: v })} />
           </View>
         </View>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>الفيديو التالي تلقائيًا</Text>
+              <Text style={styles.hint}>في تبويب الفيديو، لما فيديو يخلص بننزل للتالي.</Text>
+            </View>
+            <Sw value={p.autoNext} onChange={(v) => void setMediaPrefs({ autoNext: v })} />
+          </View>
+        </View>
         <Text style={styles.sec}>توفير البيانات</Text>
         <View style={styles.card}>
           <View style={styles.row}>

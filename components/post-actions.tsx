@@ -41,6 +41,26 @@ export function PostActionsSheet({
   const [busy, setBusy] = useState<string | null>(null);
   const [dlOpen, setDlOpen] = useState(false);
   const [card, setCard] = useState<{ text: string; handle: string | null; img: string | null } | null>(null);
+  async function why() {
+    if (!post) return;
+    const { data: au } = await supabase.auth.getUser();
+    const me = au.user?.id;
+    const reasons: string[] = [];
+    if (me) {
+      const [fr, fo, pr] = await Promise.all([
+        supabase.from("friends").select("user_a").or(`and(user_a.eq.${me},user_b.eq.${post.author_id}),and(user_a.eq.${post.author_id},user_b.eq.${me})`).limit(1),
+        supabase.from("follows").select("follower_id").eq("follower_id", me).eq("followed_id", post.author_id).limit(1),
+        supabase.from("posts").select("created_at, likes_count, comments_count, audience").eq("id", post.id).maybeSingle(),
+      ]);
+      if (fr.data?.length) reasons.push("صاحب المنشور من أصدقائك.");
+      if (fo.data?.length) reasons.push("أنت بتتابع صاحب المنشور.");
+      const d = pr.data as { created_at?: string; likes_count?: number | null; comments_count?: number | null; audience?: string | null } | null;
+      if (d?.audience === "public" && !reasons.length) reasons.push("المنشور عام وبيظهر للكل.");
+      if ((d?.likes_count ?? 0) + (d?.comments_count ?? 0) >= 5) reasons.push("عليه تفاعل كبير من ناس كتير.");
+      if (d?.created_at && Date.now() - new Date(d.created_at).getTime() < 86400000) reasons.push("منشور جديد من آخر 24 ساعة.");
+    }
+    Alert.alert("ليه ظهر لي ده؟", (reasons.length ? reasons.join("\n") : "ظهر ضمن الأخبار العامة.") + "\n\nتقدر تضغط «مهتم» أو «غير مهتم» عشان نضبط اللي بيظهر لك.");
+  }
   async function makeCard() {
     if (!post) return;
     const { data } = await supabase.from("posts").select("media_type, media_url, profiles!posts_author_id_fkey(username)").eq("id", post.id).maybeSingle();
@@ -394,6 +414,7 @@ export function PostActionsSheet({
               ) : (
                 <>
                   <Row icon="eye-off-outline" label="إخفاء المنشور" onPress={hide} busy={busy === "hide"} />
+                  <Row icon="help-circle-outline" label="ليه ظهر لي ده؟" onPress={() => void why()} />
                   <Row icon="thumbs-up-outline" label="مهتم" onPress={() => setPref("interested", "هنعرضلك منشورات زي دي أكتر.")} />
                   <Row icon="thumbs-down-outline" label="غير مهتم" onPress={() => setPref("not_interested", "مش هتشوف منشورات زي دي.")} />
                   <Row icon="volume-mute-outline" label="كتم المنشور" onPress={() => setPref("muted", "اتكتم المنشور ده.")} />

@@ -29,6 +29,7 @@ export function WanasVideo({
   onMore,
   autoPlay = false,
   autoMuted = false,
+  onEnd,
 }: {
   url: string;
   postId?: string;
@@ -37,10 +38,12 @@ export function WanasVideo({
   autoPlay?: boolean;
   /** تشغيل تلقائي كتم: أول ضغطة بتفتح الصوت. */
   autoMuted?: boolean;
+  /** لما الفيديو يخلص (للتشغيل التالي التلقائي). */
+  onEnd?: () => void;
 }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
-    p.muted = false;
+    p.muted = autoMuted;
     p.volume = 1;
   });
   const [playing, setPlaying] = useState(false);
@@ -57,6 +60,25 @@ export function WanasVideo({
   const viewRef = useRef<VideoView>(null);
   const [captions, setCaptions] = useState(false);
   const viewed = useRef(false);
+  const endedRef = useRef(false);
+  const onEndRef = useRef(onEnd);
+  useEffect(() => { onEndRef.current = onEnd; }, [onEnd]);
+  const [wide, setWide] = useState(false);
+  const [boxW, setBoxW] = useState(1);
+  const tapRef = useRef<{ t: number; timer: ReturnType<typeof setTimeout> | null }>({ t: 0, timer: null });
+  function onTap(x: number) {
+    const now = Date.now();
+    const edge = x < boxW / 3 ? -10 : x > (2 * boxW) / 3 ? 10 : 0;
+    if (edge && now - tapRef.current.t < 300) {
+      if (tapRef.current.timer) clearTimeout(tapRef.current.timer);
+      tapRef.current.t = 0;
+      try { player.currentTime = Math.max(0, Math.min(dur || 1e9, (player.currentTime ?? 0) + edge)); } catch { /* خلص */ }
+      return;
+    }
+    tapRef.current.t = now;
+    if (tapRef.current.timer) clearTimeout(tapRef.current.timer);
+    tapRef.current.timer = setTimeout(() => { tapRef.current.t = 0; toggle(); }, edge ? 260 : 0);
+  }
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
@@ -81,7 +103,10 @@ export function WanasVideo({
         setPos(player.currentTime ?? 0);
         const d = player.duration ?? 0;
         setDur(d);
-        setEnded(d > 0 && (player.currentTime ?? 0) >= d - 0.25 && !player.playing && !loop);
+        const en = d > 0 && (player.currentTime ?? 0) >= d - 0.25 && !player.playing && !loop;
+        if (en && !endedRef.current) onEndRef.current?.();
+        endedRef.current = en;
+        setEnded(en);
       } catch { /* المشغّل اتقفل */ }
     }, 250);
     return () => clearInterval(t);
@@ -136,9 +161,9 @@ export function WanasVideo({
   const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <View style={styles.box}>
+    <View style={[styles.box, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
       <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture />
-      <Pressable style={StyleSheet.absoluteFill} onPress={toggle} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onTap(e.nativeEvent.locationX)} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
         {!playing && (
           <View style={styles.center}>
             <Ionicons name={ended ? "refresh" : "play"} size={28} color="#fff" />
@@ -151,6 +176,9 @@ export function WanasVideo({
             <Ionicons name="ellipsis-horizontal" size={17} color="#fff" />
           </Pressable>
         )}
+        <Pressable onPress={() => setWide((w) => !w)} hitSlop={8} style={styles.round} accessibilityLabel={wide ? "عرض طولي 9:16" : "عرض عرضي 16:9"}>
+          <Ionicons name={wide ? "phone-portrait-outline" : "tablet-landscape-outline"} size={16} color="#fff" />
+        </Pressable>
         <Pressable onPress={toggleCaptions} hitSlop={8} style={[styles.round, captions && { backgroundColor: colors.gold }]} accessibilityLabel="الترجمة">
           <Ionicons name="text" size={16} color={captions ? colors.ink : "#fff"} />
         </Pressable>
@@ -192,7 +220,7 @@ const styles = StyleSheet.create({
   box: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   center: { position: "absolute", alignSelf: "center", top: "42%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
-  topRow: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row", gap: 8, justifyContent: "flex-start" },
+  topRow: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row-reverse", gap: 8, justifyContent: "flex-start" },
   round: { minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
   speed: { color: "#fff", fontSize: 11, fontWeight: "700" },
   bottom: { position: "absolute", left: 10, right: 10, bottom: 8, gap: 6 },
