@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
   // دور المستخدم في المجلس (من قاعدة البيانات): المضيف/المشرف/المتحدث بيتكلموا، المستمع بيسمع بس.
   let role = "speaker";
   let isStaff = false;
+  let mutedByMod = false;
   const uid = u.user.id;
   if (kind === "call") {
     // غرفة المكالمة = معرّفا الطرفين مرتبين؛ لازم تكون أحدهم، ومفيش حظر بينكم.
@@ -108,17 +109,39 @@ Deno.serve(async (req) => {
     if (!sm || !sm.length) return J({ error: "مش عضو في الشلة دي" }, 403);
   }
   if (kind === "council") {
-    const { data: rm } = await sb.from("majlis_rooms").select("host_id").eq("id", id).maybeSingle();
+    const { data: rm } = await sb.from("majlis_rooms").select("host_id,status,ended_at,deleted_at").eq("id", id).maybeSingle();
     if (!rm) return J({ error: "المجلس مش موجود" }, 404);
-    const { data: mem } = await sb.from("majlis_members").select("role,left_at,banned_by").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
+    if (rm.status === "ended" || rm.ended_at || rm.deleted_at) return J({ error: "المجلس انتهى" }, 410);
+    const { data: mem } = await sb.from("majlis_members").select("role,left_at,banned_by,muted_by_mod").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
     if (mem?.banned_by && rm.host_id !== u.user.id) return J({ error: "اتطردت من المجلس ده" }, 403);
     const { data: rv } = await sb.from("majlis_rooms").select("visibility").eq("id", id).maybeSingle();
     if (rv?.visibility === "private" && rm.host_id !== u.user.id && !mem) return J({ error: "المجلس ده خاص" }, 403);
     if (rm.host_id === u.user.id) role = "host";
     else role = (mem?.role as string) ?? "listener";
+    mutedByMod = !!mem?.muted_by_mod && rm.host_id !== u.user.id;
     isStaff = role === "host" || role === "moderator";
     const { data: ban } = await sb.from("majlis_bans").select("user_id").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
     if (ban) return J({ error: "تم منعك من المجلس ده" }, 403);
+  }
+  if (action === "sync" && kind === "council") {
+    // majlis-sync: بعد أي تغيير دور/كتم (RPC) بنعيد قراءة قاعدة البيانات ونحدّث صلاحيات LiveKit للعضو فورًا (بدون إعادة دخول)
+    const who = typeof target === "string" && target ? target : uid;
+    if (who !== uid && !isStaff) return J({ error: "الإجراء ده للمضيف أو المشرف بس" }, 403);
+    const { data: rm3 } = await sb.from("majlis_rooms").select("host_id").eq("id", id).maybeSingle();
+    const { data: m3 } = await sb.from("majlis_members").select("role,left_at,banned_by,muted_by_mod").eq("room_id", id).eq("user_id", who).maybeSingle();
+    const roomName3 = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
+    try {
+      if (!m3 || m3.left_at || m3.banned_by) { await lk("RemoveParticipant", roomName3, { identity: who }).catch(() => ({})); return J({ ok: true, removed: true }); }
+      const r3 = rm3?.host_id === who ? "host" : String(m3.role);
+      const can = r3 !== "listener" && (!m3.muted_by_mod || r3 === "host");
+      await lk("UpdateParticipant", roomName3, { identity: who, metadata: JSON.stringify({ role: r3 }), permission: { can_subscribe: true, can_publish: can, can_publish_data: true } }).catch(() => ({}));
+      if (!can) {
+        const lp = await lk("ListParticipants", roomName3, {}).catch(() => ({ participants: [] }));
+        const part = (lp.participants ?? []).find((x: { identity: string }) => x.identity === who);
+        for (const t of part?.tracks ?? []) if (t.type === "AUDIO" || t.type === 0) await lk("MutePublishedTrack", roomName3, { identity: who, track_sid: t.sid, muted: true }).catch(() => ({}));
+      }
+      return J({ ok: true, role: r3, canPublish: can });
+    } catch (e) { return J({ error: String((e as Error).message) }, 502); }
   }
   if (action) {
     if (kind !== "council" || !isStaff) return J({ error: "الإجراء ده للمضيف أو المشرف بس" }, 403);
@@ -149,7 +172,7 @@ Deno.serve(async (req) => {
   const name = p?.display_name ?? p?.username ?? "ونس";
   const skip: string[] = Array.isArray(exclude) ? exclude : [];
   const providers: Array<() => Promise<{ provider: string; url: string; token: string } | null>> = [
-    () => (livekitToken(u.user.id, name, room, role !== "listener", role, skip)),
+    () => (livekitToken(u.user.id, name, room, role !== "listener" && !mutedByMod, role, skip)),
   ];
   for (const make of providers) {
     const s = await make();

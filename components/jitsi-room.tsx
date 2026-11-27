@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { reportCrash } from "@/lib/crash-report";
 import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
 import { isUiSoundsEnabled, isUiSoundQuiet } from "@/lib/ui-sounds";
+import { setPresence, clearPresence } from "@/lib/room-presence";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
@@ -68,11 +69,13 @@ export function JitsiRoom({
       dead = true;
     };
   }, [kind, id, video, recorded, displayName, attempt]);
+  useEffect(() => () => clearPresence(), []);
 
   function onMessage(e: { nativeEvent: { data: string } }) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string };
-      if (m.t === "leave") onClose();
+      if (m.t === "presence") { const pr = m as unknown as { speaking: string[]; muted: string[] }; if (kind === "council") setPresence({ speaking: pr.speaking ?? [], muted: pr.muted ?? [] }); }
+      else if (m.t === "leave") { clearPresence(); onClose(); }
       else if (m.t === "state") setLoaded(true);
       else if (m.t === "admin") {
         const a = m as unknown as { action: string; target: string };
