@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
+import { useVideoGuard } from "@/lib/use-video-guard";
 import { VideoOptions } from "@/components/video-options";
 import { ShareSheet } from "@/components/share-sheet";
 import { setAudioModeAsync } from "expo-audio";
@@ -89,6 +90,7 @@ export function ClipPlayer({
     p.playbackRate = speed;
     p.play();
   });
+  useVideoGuard(player as never);
 
   useEffect(() => {
     if (!visible) return;

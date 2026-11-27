@@ -1,3 +1,4 @@
+import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -46,6 +47,8 @@ export function WanasVideo({
     p.muted = autoMuted;
     p.volume = 1;
   });
+  const guardBox = useRef<View>(null);
+  useVideoGuard(player as never, guardBox);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(autoMuted);
   const [silentAuto, setSilentAuto] = useState(autoMuted);
@@ -163,7 +166,7 @@ export function WanasVideo({
   const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <View style={[styles.box, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
+    <View ref={guardBox} collapsable={false} style={[styles.box, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
       <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture onPictureInPictureStop={() => { try { setPlaying(player.playing); } catch { /* خلص */ } }} />
       <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onTap(e.nativeEvent.locationX)} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
         {!playing && (
