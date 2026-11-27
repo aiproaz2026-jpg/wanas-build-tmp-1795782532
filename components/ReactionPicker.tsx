@@ -1,4 +1,5 @@
 import { useReducedMotion } from "@/lib/motion";
+import { ReactionBurst } from "@/components/reaction-burst";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Modal, PanResponder, Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -56,10 +57,15 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
       if (t && Platform.OS !== "web") void Haptics.selectionAsync().catch(() => undefined);
     }
   }
+  const [burst, setBurst] = useState<{ type: ReactionType; x: number; y: number } | null>(null);
   function choose(r: ReactionType) {
     playReactionSound(r);
     onSelect(r);
-    onClose();
+    const i = ORDER.indexOf(r);
+    if (reduceMotion || i < 0) { onClose(); return; }
+    // انفجار مرسوم خاص بكل تفاعل، وبعده نقفل الشريط
+    setBurst({ type: r, x: left + PAD + i * itemW + itemW / 2, y: top + barHeight / 2 });
+    setTimeout(() => { setBurst(null); onClose(); }, 800);
   }
   // اللمس والسحب فوق الشريط: الإيموجي تحت صباعك بيكبر، وإفلات الصباع بيختاره
   const pan = useRef(
@@ -106,6 +112,7 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
             );
           })}
         </Animated.View>
+        {burst && <ReactionBurst type={burst.type} x={burst.x} y={burst.y} />}
       </Pressable>
     </Modal>
   );

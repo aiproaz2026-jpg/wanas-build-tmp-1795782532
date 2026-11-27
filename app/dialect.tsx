@@ -18,8 +18,8 @@ import { LanguageList, type LangItem } from "@/components/language-list";
 
 type DialectKey = string;
 const DIALECT_ITEMS: LangItem[] = DIALECT_CODES.map((c) => ({ code: c, label: "عربي", native: DIALECT_NAMES[c] }));
-const AUTO_ITEM: LangItem = { code: "auto", label: "اكتشاف تلقائي", native: "✨ Auto" };
-const labelOf = (c: string) => (c === "auto" ? "✨ Auto" : DIALECT_NAMES[c] ?? UI_LANGS.find((l) => l.code === c)?.native ?? LANG_OPTIONS.find((l) => l.code === c)?.label ?? c);
+const AUTO_ITEM: LangItem = { code: "auto", label: "اكتشاف تلقائي", native: "Auto" };
+const labelOf = (c: string) => (c === "auto" ? "Auto" : DIALECT_NAMES[c] ?? UI_LANGS.find((l) => l.code === c)?.native ?? LANG_OPTIONS.find((l) => l.code === c)?.label ?? c);
 
 const SAMPLES = [
   { label: "منشور فصحى", text: "أشعر اليوم بمزيج من الحماس والتعب، ولكنني ممتن لكل ما مررت به." },

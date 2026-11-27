@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Linking } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -105,24 +106,24 @@ export default function WhatsNewScreen() {
           <Pressable onPress={() => router.back()} hitSlop={12}>
             <Ionicons name="arrow-forward" size={24} color={colors.text} />
           </Pressable>
-          <Text style={styles.title}>جديد ونس</Text>
+          <IText style={styles.title}>جديد ونس</IText>
         </View>
 
         <View style={styles.heroCard}>
           <View style={styles.heroTop}>
             <AlertSeal kind="new_version" size={44} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>الإصدار {release?.version ?? current}</Text>
-              <Text style={styles.heroSub}>
+              <IText style={styles.heroTitle}>الإصدار {release?.version ?? current}</IText>
+              <IText style={styles.heroSub}>
                 {state === "available" || state === "downloading" || state === "ready"
                   ? `إنت على ${current} · حجم التحديث ${release?.size_mb ?? 0} ميجا`
                   : `إنت على آخر إصدار (${current})`}
-              </Text>
+              </IText>
             </View>
           </View>
 
           {!!release?.mandatory && (
-            <Text style={styles.mandatory}>تحديث إجباري — فيه تحسين أمان لازم</Text>
+            <IText style={styles.mandatory}>تحديث إجباري — فيه تحسين أمان لازم</IText>
           )}
 
           <Pressable
@@ -133,7 +134,7 @@ export default function WhatsNewScreen() {
             {state === "checking" || state === "downloading" ? (
               <ActivityIndicator color={colors.ink} />
             ) : (
-              <Text style={styles.primaryText}>{label}</Text>
+              <IText style={styles.primaryText}>{label}</IText>
             )}
           </Pressable>
 
@@ -145,24 +146,24 @@ export default function WhatsNewScreen() {
 
           {(state === "available" || state === "downloading") && !release?.mandatory && (
             <Pressable onPress={() => setState("uptodate")}>
-              <Text style={styles.later}>بعدين</Text>
+              <IText style={styles.later}>بعدين</IText>
             </Pressable>
           )}
         </View>
 
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!error && <IText style={styles.error}>{error}</IText>}
 
-        <Text style={styles.sectionLabel}>إيه الجديد</Text>
+        <IText style={styles.sectionLabel}>إيه الجديد</IText>
         {(release?.notes ?? ["إصلاح مشاكل وتحسين الرسعة"]).map((n, i) => (
           <View key={i} style={styles.noteRow}>
             <Ionicons name="checkmark-circle" size={16} color={colors.goldText} />
-            <Text style={styles.noteText}>{n}</Text>
+            <IText style={styles.noteText}>{n}</IText>
           </View>
         ))}
 
-        <Text style={styles.footnote}>
+        <IText style={styles.footnote}>
           رقم الإصدار بيتسجل مع تقارير الأخطاء عشان التتبع.
-        </Text>
+        </IText>
       </ScrollView>
     </ScreenShell>
   );
