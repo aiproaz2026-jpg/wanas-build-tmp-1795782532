@@ -6,7 +6,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
 
 /**
- * منتقي موسيقى حقيقي — بيجيب من مكتبة Deezer المفتوحة (بحث + تصنيفات عربية/عالمية)
+ * منتقي موسيقى حقيقي — بيجيب من مكتبتين مفتوحتين (Deezer + Audius) (بحث + تصنيفات عربية/عالمية)
  * والمقطع اللي بتختاره بيتشغّل فعليًا داخل ونس (معاينة 30 ثانية من CDN بتاع Deezer).
  * مفيش مفاتيح ولا تسجيل — نفس واجهة api.deezer.com العامة.
  */
@@ -23,7 +23,7 @@ const CATEGORIES: { key: string; label: string; query: string }[] = [
   { key: "violin", label: "كمان", query: "violin" },
 ];
 
-export async function searchTracks(query: string, limit = 20): Promise<Track[]> {
+async function searchDeezer(query: string, limit: number): Promise<Track[]> {
   const url = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=${limit}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("مكتبة الموسيقى مش متاحة دلوقتي");
@@ -37,6 +37,31 @@ export async function searchTracks(query: string, limit = 20): Promise<Track[]> 
       artwork: t.album?.cover_medium ?? null,
       preview: t.preview,
     }));
+}
+
+/** مصدر تاني: Audius (مجاني من غير مفتاح، مقاطع كاملة). */
+async function searchAudius(query: string, limit: number): Promise<Track[]> {
+  const res = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=WANAS&limit=${limit}`);
+  if (!res.ok) throw new Error("audius");
+  const json = (await res.json()) as { data?: { id: string; title: string; user?: { name?: string }; artwork?: Record<string, string> | null }[] };
+  return (json.data ?? []).map((t) => ({
+    id: `au:${t.id}`,
+    title: t.title,
+    artist: t.user?.name ?? "—",
+    artwork: t.artwork?.["150x150"] ?? t.artwork?.["480x480"] ?? null,
+    preview: `https://api.audius.co/v1/tracks/${t.id}/stream?app_name=WANAS`,
+  }));
+}
+
+/** بحث من أكتر من مكتبة (Deezer + Audius) متداخلين؛ لو واحدة وقعت التانية تكمّل. */
+export async function searchTracks(query: string, limit = 20): Promise<Track[]> {
+  const [a, b] = await Promise.allSettled([searchDeezer(query, limit), searchAudius(query, Math.ceil(limit / 2))]);
+  const da = a.status === "fulfilled" ? a.value : [];
+  const db = b.status === "fulfilled" ? b.value : [];
+  if (!da.length && !db.length && a.status === "rejected") throw a.reason instanceof Error ? a.reason : new Error("مكتبة الموسيقى مش متاحة دلوقتي");
+  const out: Track[] = [];
+  for (let i = 0; i < Math.max(da.length, db.length); i++) { if (da[i]) out.push(da[i]); if (db[i]) out.push(db[i]); }
+  return out;
 }
 
 export function MusicPicker({
