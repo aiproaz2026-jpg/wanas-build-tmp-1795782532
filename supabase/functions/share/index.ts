@@ -125,9 +125,19 @@ ${img ? `<meta property="og:image" content="${img}"/><meta name="twitter:image" 
   });
 }
 
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+};
+const J = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json; charset=utf-8" } });
+
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
   const p = url.searchParams.get("p") ?? url.searchParams.get("path") ?? "/";
+  const wantJson = url.searchParams.get("json") === "1";
   const m = /^\/post\/([0-9a-fA-F-]{8,})/.exec(p);
   if (!m) {
     return page({
@@ -145,6 +155,27 @@ Deno.serve(async (req) => {
       deep: "wanas://",
       kind: "post",
       canonical: url.toString(),
+    });
+  }
+  if (wantJson) {
+    // بيانات عامة بس: المنشور لازم يكون عام ومش محذوف (الصفحة الثابتة هي اللي بتعرضها)
+    const { data: row } = await fetch(`${SB}/rest/v1/posts?id=eq.${encodeURIComponent(post.id)}&select=audience,deleted_at&limit=1`, {
+      headers: { apikey: KEY, authorization: `Bearer ${KEY}` },
+    }).then((r) => r.json()).then((rows) => ({ data: rows?.[0] ?? null })).catch(() => ({ data: null }));
+    if (!row || row.deleted_at || (row.audience !== "public" && row.audience !== "friends")) {
+      return J({ ok: false, error: "not_public" }, 403);
+    }
+    return J({
+      ok: true,
+      id: post.id,
+      author: post.profiles?.username ?? null,
+      name: post.profiles?.display_name ?? null,
+      body: post.body ?? "",
+      media_type: post.media_type,
+      media: mediaUrl(post.media_url),
+      cover: mediaUrl((post.music as { vc?: string } | null)?.vc ?? null),
+      created_at: post.created_at,
+      deep: `wanas://post/${post.id}`,
     });
   }
   const author = post.profiles?.username ?? null;
