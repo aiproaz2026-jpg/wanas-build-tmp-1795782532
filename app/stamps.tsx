@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, ScrollView, Image, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -322,7 +323,7 @@ export default function StampsScreen() {
                     />
                   </Pressable>
                   <Pressable onPress={() => remove(s)} hitSlop={8}>
-                    <Ionicons name="trash-outline" size={16} color={colors.red} />
+                    <DrawnIcon name="trash-outline" size={16} color={colors.red} />
                   </Pressable>
                 </View>
               )}
