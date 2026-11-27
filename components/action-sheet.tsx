@@ -38,6 +38,7 @@ export function ActionSheet({
   onClose,
   title,
   subtitle,
+  pill,
   sections,
   extra,
   footer,
@@ -47,6 +48,8 @@ export function ActionSheet({
   onClose: () => void;
   title: string;
   subtitle?: string | null;
+  /** كبسولة ذهبية جنب العنوان (منشورك / منشور غيرك / فيديوك) */
+  pill?: string | null;
   sections: SheetSection[];
   /** محتوى مخصص بين العنوان والأقسام (شرائح سرعة/جودة …) */
   extra?: React.ReactNode;
@@ -74,9 +77,13 @@ export function ActionSheet({
             <View style={styles.grab} />
             <View style={styles.head}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>
-              <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn} accessibilityLabel="إغلاق">
-                <Ionicons name="close" size={19} color={colors.text} />
-              </Pressable>
+              {pill ? (
+                <View style={styles.pill}><Text style={styles.pillTx}>{pill}</Text></View>
+              ) : (
+                <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn} accessibilityLabel="إغلاق">
+                  <Ionicons name="close" size={19} color={colors.text} />
+                </Pressable>
+              )}
             </View>
             {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             {!!extra && <View style={{ marginBottom: 6 }}>{extra}</View>}
@@ -106,7 +113,7 @@ export function ActionSheet({
 }
 
 function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
-  const tint = item.danger ? colors.red : colors.goldText;
+  const tint = item.danger ? colors.red : colors.text;
   const bg = item.danger ? "rgba(237,85,101,0.14)" : colors.surface2;
   return (
     <Pressable
@@ -135,9 +142,7 @@ function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
         <Ionicons name="hourglass-outline" size={15} color={colors.muted} />
       ) : item.trailing ? (
         item.trailing
-      ) : (
-        <Ionicons name="chevron-back" size={15} color={colors.muted} />
-      )}
+      ) : null}
     </Pressable>
   );
 }
@@ -161,17 +166,19 @@ const styles = themedStyles(() =>
     },
     grab: { alignSelf: "center", width: 42, height: 4, borderRadius: 2, backgroundColor: colors.surface3, marginBottom: 6 },
     head: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 2 },
-    title: { color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
+    title: { color: colors.text, fontSize: 19, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
+    pill: { backgroundColor: colors.gold, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 4 },
+    pillTx: { color: colors.ink, fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     closeBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
     subtitle: { color: colors.muted, fontSize: 12, textAlign: "right", fontFamily: "Cairo_600SemiBold", marginTop: 2, paddingHorizontal: 2 },
     scroll: { paddingTop: 6, paddingBottom: 4 },
-    section: { backgroundColor: colors.background, borderRadius: 18, paddingHorizontal: 6, paddingVertical: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    section: { paddingHorizontal: 2, paddingVertical: 2 },
     sectionGap: { marginTop: 10 },
-    sectionTitle: { color: colors.goldText, fontSize: 11.5, fontFamily: "Cairo_700Bold", textAlign: "right", paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2, letterSpacing: 0.2 },
-    sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginHorizontal: 10, opacity: 0.7 },
-    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 8, minHeight: 52 },
-    iconBox: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-    label: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
+    sectionTitle: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_700Bold", textAlign: "right", paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2, letterSpacing: 0.2 },
+    sep: { height: 0 },
+    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 8, minHeight: 50 },
+    iconBox: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+    label: { color: colors.text, fontSize: 15.5, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
     hint: { color: colors.muted, fontSize: 11.5, textAlign: "right", marginTop: 1, fontFamily: "Cairo_400Regular" },
     badge: { color: colors.goldText, fontSize: 11, fontFamily: "Cairo_700Bold", backgroundColor: colors.surface3, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   })
