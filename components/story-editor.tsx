@@ -388,7 +388,7 @@ function Tool({ icon, label, active, onPress }: { icon: React.ComponentProps<typ
   return (
     <Pressable onPress={onPress} style={styles.toolWrap} accessibilityRole="button" accessibilityLabel={label}>
       <View style={[styles.toolCircle, active && styles.toolOn]}>
-        <Ionicons name={icon} size={22} color={active ? colors.ink : colors.text} />
+        <Ionicons name={icon} size={24} color={active ? colors.ink : "#FFFFFF"} />
       </View>
       <Text style={[styles.toolLabel, active && { color: colors.goldText, fontWeight: "bold" }]}>{label}</Text>
     </Pressable>
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
   musicChipText: { color: colors.ink, fontSize: 11, fontWeight: "700", maxWidth: 170 },
   toolbar: { flexDirection: "row-reverse", gap: 14, paddingHorizontal: 4, paddingVertical: 4 },
   toolWrap: { alignItems: "center", gap: 4, width: 58 },
-  toolCircle: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  toolCircle: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: "#2B2B34", borderWidth: 1, borderColor: "rgba(255,255,255,0.22)" },
   hint: { color: colors.muted, fontSize: 10.5, textAlign: "center" },
   linkChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: "#FFFFFFF2", borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 220 },
   linkText: { color: colors.ink, fontSize: 13, fontWeight: "800", maxWidth: 170 },
