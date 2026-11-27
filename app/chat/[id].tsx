@@ -29,7 +29,7 @@ import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
 import { Avatar } from "@/components/wanas-ui";
 import { AttachmentBag, type BagPayload } from "@/components/attachment-bag";
-import { uploadMedia } from "@/lib/media";
+import { uploadDmMedia, parseMediaRef } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -364,7 +364,7 @@ export default function ChatScreen() {
       }
       if (!me) return;
       setSending(true);
-      const mediaUrl = await uploadMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
+      const mediaUrl = await uploadDmMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
       const { error } = await supabase.from("direct_messages").insert({
         sender_id: me,
         recipient_id: peerId,
@@ -510,9 +510,9 @@ export default function ChatScreen() {
       return;
     }
     if (m.media_url && !/^https?:\/\//i.test(m.media_url)) {
-      const path = m.media_url.startsWith("chat-media/") ? m.media_url.slice("chat-media/".length) : m.media_url;
-      if (path.startsWith(`${me}/`)) {
-        const { error: storageError } = await supabase.storage.from("chat-media").remove([path]);
+      const ref = parseMediaRef(m.media_url);
+      if (ref.path.startsWith(`${me}/`)) {
+        const { error: storageError } = await supabase.storage.from(ref.bucket).remove([ref.path]);
         if (storageError) setToast("اتحذفت الرسالة للجميع، لكن الملف نفسه محتاج تنظيف من التخزين");
       }
     }
@@ -585,7 +585,7 @@ export default function ChatScreen() {
       let mediaUrl: string | null = null;
 
       if (payload.media) {
-        mediaUrl = await uploadMedia(me, payload.media);
+        mediaUrl = await uploadDmMedia(me, payload.media);
         const mime = payload.media.mime.toLowerCase();
         mediaType = mime.startsWith("image") ? mime : mime.startsWith("video") ? "video" : mime.startsWith("audio") ? "audio" : payload.kind;
         if (!body) body = payload.media.mime.startsWith("image") ? "صورة" : "مرفق";
@@ -653,8 +653,8 @@ export default function ChatScreen() {
           if (active) setMediaUrls((prev) => ({ ...prev, [m.id]: m.media_url! }));
           continue;
         }
-        const path = m.media_url.startsWith("chat-media/") ? m.media_url.slice("chat-media/".length) : m.media_url;
-        const { data, error } = await supabase.storage.from("chat-media").createSignedUrl(path, 1800);
+        const ref = parseMediaRef(m.media_url);
+        const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, 1800);
         if (error) {
           setToast(`تعذّر فتح المرفق: ${error.message}`);
           continue;

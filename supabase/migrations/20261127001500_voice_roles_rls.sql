@@ -17,6 +17,9 @@ begin
     end if;
     return new;
   end if;
+  if new.banned_by is distinct from old.banned_by and not private.is_room_staff(new.room_id, auth.uid()) then
+    raise exception 'only staff can ban' using errcode = '42501';
+  end if;
   if new.role is distinct from old.role then
     staff := private.is_room_staff(new.room_id, auth.uid());
     if not staff and new.role <> 'listener' then

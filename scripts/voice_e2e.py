@@ -75,6 +75,11 @@ try:
     # kick
     print("kick:",fn(A,{"kind":"council","id":rid,"action":"kick","target":b_id}))
     chk("B kicked (disconnected)",wait(pb,"room.state==='disconnected'",20))
+    chk("kicked B cannot re-join (token denied)",fn(Bu,{"kind":"council","id":rid})[0]==403)
+    c_id,c_tok=newuser("vc");Cu=U(c_id,c_tok)
+    chk("non-member cannot get call token",fn(Cu,{"kind":"call","id":f"{a_id}-{b_id}"})[0]==403)
+    chk("participant gets call token",fn(A,{"kind":"call","id":"-".join(sorted([a_id,b_id]))})[0]==200)
+    chk("non-member cannot get squad token",fn(Cu,{"kind":"squad","id":"00000000-0000-0000-0000-000000000000"})[0]==403)
     chk("kicked B marked left in DB",A.get("majlis_members",f"select=left_at&room_id=eq.{rid}&user_id=eq.{b_id}")[1][0]["left_at"] is not None)
 finally:
     for p in (pa,pb):

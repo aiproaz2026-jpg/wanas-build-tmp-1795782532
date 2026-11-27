@@ -22,7 +22,7 @@ async function livekitToken(identity: string, name: string, room: string, canPub
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64url(JSON.stringify({
-    iss: key, sub: identity, name, metadata: JSON.stringify({ role }), nbf: now - 10, exp: now + 4 * 3600,
+    iss: key, sub: identity, name, metadata: JSON.stringify({ role }), nbf: now - 10, exp: now + 3600,
     video: { room, roomJoin: true, canPublish, canSubscribe: true, canPublishData: true },
   }));
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -63,14 +63,30 @@ Deno.serve(async (req) => {
   if (!u?.user) return J({ error: "محتاج تسجيل دخول" }, 401);
   const { kind, id, exclude, action, target } = await req.json().catch(() => ({}));
   if (!["call", "council", "squad"].includes(kind) || typeof id !== "string") return J({ error: "طلب غير صحيح" }, 400);
-  const room = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 48) || "room"}`;
+  const room = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
   // دور المستخدم في المجلس (من قاعدة البيانات): المضيف/المشرف/المتحدث بيتكلموا، المستمع بيسمع بس.
   let role = "speaker";
   let isStaff = false;
+  const uid = u.user.id;
+  if (kind === "call") {
+    // غرفة المكالمة = معرّفا الطرفين مرتبين؛ لازم تكون أحدهم، ومفيش حظر بينكم.
+    const parts = id.length === 73 && id[36] === "-" ? [id.slice(0, 36), id.slice(37)] : [];
+    if (!parts.includes(uid)) return J({ error: "مش طرف في المكالمة دي" }, 403);
+    const other = parts[0] === uid ? parts[1] : parts[0];
+    const { data: bl } = await sb.from("blocks").select("blocker_id").or(`and(blocker_id.eq.${uid},blocked_id.eq.${other}),and(blocker_id.eq.${other},blocked_id.eq.${uid})`).limit(1);
+    if (bl && bl.length) return J({ error: "مينفعش مكالمة مع شخص محظور" }, 403);
+  }
+  if (kind === "squad") {
+    const { data: sm } = await sb.from("squad_members").select("user_id").eq("squad_id", id).eq("user_id", uid).limit(1);
+    if (!sm || !sm.length) return J({ error: "مش عضو في الشلة دي" }, 403);
+  }
   if (kind === "council") {
     const { data: rm } = await sb.from("majlis_rooms").select("host_id").eq("id", id).maybeSingle();
     if (!rm) return J({ error: "المجلس مش موجود" }, 404);
-    const { data: mem } = await sb.from("majlis_members").select("role,left_at").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
+    const { data: mem } = await sb.from("majlis_members").select("role,left_at,banned_by").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
+    if (mem?.banned_by && rm.host_id !== u.user.id) return J({ error: "اتطردت من المجلس ده" }, 403);
+    const { data: rv } = await sb.from("majlis_rooms").select("visibility").eq("id", id).maybeSingle();
+    if (rv?.visibility === "private" && rm.host_id !== u.user.id && !mem) return J({ error: "المجلس ده خاص" }, 403);
     if (rm.host_id === u.user.id) role = "host";
     else role = (mem?.role as string) ?? "listener";
     isStaff = role === "host" || role === "moderator";
@@ -82,7 +98,7 @@ Deno.serve(async (req) => {
     if (typeof target !== "string" || target === u.user.id) return J({ error: "عضو غير صحيح" }, 400);
     const { data: rm2 } = await sb.from("majlis_rooms").select("host_id").eq("id", id).maybeSingle();
     if (target === rm2?.host_id) return J({ error: "مينفعش تتحكم في المضيف" }, 403);
-    const roomName = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 48) || "room"}`;
+    const roomName = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
     try {
       if (action === "mute") {
         const lp = await lk("ListParticipants", roomName, {});
@@ -94,7 +110,7 @@ Deno.serve(async (req) => {
         if (e1) return J({ error: e1.message }, 403);
         await lk("UpdateParticipant", roomName, { identity: target, metadata: JSON.stringify({ role: nr }), permission: { can_subscribe: true, can_publish: nr === "speaker", can_publish_data: true } }).catch(() => ({}));
       } else if (action === "kick") {
-        await sb.from("majlis_members").update({ left_at: new Date().toISOString() }).eq("room_id", id).eq("user_id", target);
+        await sb.from("majlis_members").update({ left_at: new Date().toISOString(), banned_by: u.user.id }).eq("room_id", id).eq("user_id", target);
         await lk("RemoveParticipant", roomName, { identity: target }).catch(() => ({}));
       } else return J({ error: "إجراء غير معروف" }, 400);
       return J({ ok: true });

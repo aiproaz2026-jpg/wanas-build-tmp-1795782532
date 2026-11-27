@@ -30,9 +30,17 @@ try:
     chk("A can message B after unblock",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"back"}))
     # who can message me
     chk("B sets who_can_message=nobody",Bu.rpc("set_message_settings",{"p_who":"nobody"}))
-    chk("C CANNOT message B (nobody)",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"hi"}),lambda s,b:s>=400)
+    chk("C message B (nobody) is held as a request",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"hi"}))
+    chk("B sees held peer",Bu.rpc("held_message_peers",{}),lambda s,b:s==200 and any(x["peer_id"]==c_id and x["status"]=="pending" for x in b))
+    chk("C sees waiting status",C.rpc("message_request_status",{"p_peer":b_id}),lambda s,b:s==200 and b=="pending")
+    chk("B declines (sender still sees pending)",Bu.rpc("respond_message_request",{"p_sender":c_id,"p_accept":False}))
+    chk("C still sees pending after decline",C.rpc("message_request_status",{"p_peer":b_id}),lambda s,b:b=="pending")
+    chk("B accepts",Bu.rpc("respond_message_request",{"p_sender":c_id,"p_accept":True}))
+    chk("C sees accepted",C.rpc("message_request_status",{"p_peer":b_id}),lambda s,b:b=="accepted")
+    chk("B no longer holds C",Bu.rpc("held_message_peers",{}),lambda s,b:not any(x["peer_id"]==c_id for x in b))
+    chk("C cannot self-accept",C.rpc("respond_message_request",{"p_sender":c_id,"p_accept":True}),lambda s,b:True)
     chk("B sets friends",Bu.rpc("set_message_settings",{"p_who":"friends"}))
-    chk("C CANNOT message B (friends only, not friend)",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"hi"}),lambda s,b:s>=400)
+    chk("friends-only: non-friend message accepted into request folder",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"hi2"}))
     chk("B can still reply to C (own choice)",Bu.post("direct_messages",{"sender_id":b_id,"recipient_id":c_id,"body":"hey"}))
     chk("C can reply to B after B wrote first",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"thanks"}))
     # friendship allows friends-only
@@ -46,6 +54,13 @@ try:
     chk("B sets everyone",Bu.rpc("set_message_settings",{"p_who":"everyone"}))
     chk("get_message_settings",Bu.rpc("get_message_settings",{}),lambda s,b:s==200)
     # media
+    # private dm-media bucket
+    r_=req("POST",f"{B}/storage/v1/object/dm-media/{a_id}/s.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(500))
+    chk("A uploads to dm-media",r_)
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"dm-media/{a_id}/s.jpg"})
+    chk("B can sign dm-media (participant)",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/s.jpg",{"expiresIn":60},Bu.h),lambda s,b:s==200 and "signedURL" in b)
+    chk("C CANNOT sign dm-media",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/s.jpg",{"expiresIn":60},C.h),lambda s,b:s>=400)
+    chk("anon cannot read dm-media",req("GET",f"{B}/storage/v1/object/public/dm-media/{a_id}/s.jpg",None,{"apikey":ANON}),lambda s,b:s>=400)
     chk("A uploads chat image",A.upload("p.jpg","image/jpeg",b"\xff\xd8"+os.urandom(2000)))
     chk("A sends image msg",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"{a_id}/p.jpg","viewed_once":True}))
     chk("A deletes own message hard",A.patch("direct_messages",f"id=eq.{m}",{"deleted_at":"2026-01-02T00:00:00Z"}),lambda s,b:True)

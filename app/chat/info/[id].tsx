@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
+import { parseMediaRef } from "@/lib/media";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
@@ -152,8 +153,8 @@ export default function ChatInfoScreen() {
       await Linking.openURL(raw);
       return;
     }
-    const path = raw.startsWith("chat-media/") ? raw.slice("chat-media/".length) : raw;
-    const { data, error: urlError } = await supabase.storage.from("chat-media").createSignedUrl(path, 1800);
+    const ref = parseMediaRef(raw);
+    const { data, error: urlError } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, 1800);
     if (urlError || !data?.signedUrl) {
       Alert.alert("تعذّر فتح المرفق", urlError?.message ?? "الرابط المؤقت غير متاح");
       return;
