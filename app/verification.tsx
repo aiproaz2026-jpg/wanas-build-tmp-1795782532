@@ -7,7 +7,22 @@ import { ScreenShell } from "@/components/wanas-ui";
 import { VerificationBadge } from "@/components/verification-badge";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
-import { EXTRA_TONES, TONES, TONE_LABELS, getProfile, type PublicProfile } from "@/lib/social";
+import { TONE_LABELS, getProfile, type PublicProfile } from "@/lib/social";
+import { BADGE_LABELS, type VerificationTone } from "@/components/verification-badge";
+
+const TYPES: [VerificationTone, string, string][] = [
+  ["red", "التوثيق الأحمر", "شخصيات عامة / حسابات رسمية"],
+  ["orange", "التوثيق البرتقالي", "فئة توثيق بمعايير محددة"],
+  ["green", "التوثيق الأخضر", "فئة موثّقة حسب نظام ونس"],
+  ["blue", "التوثيق الأزرق", "هوية مؤكدة — تحقق من الهوية"],
+  ["yellow", "التوثيق الأصفر", "حسابات مميزة"],
+  ["purple", "التوثيق البنفسجي", "فئة خاصة"],
+];
+const GROUPS: [string, VerificationTone[]][] = [
+  ["الألوان الأساسية", ["red", "orange", "green", "blue", "yellow", "purple"]],
+  ["الألوان الناعمة", ["pink", "sky", "mint", "rose", "white", "black"]],
+  ["الألوان الترابية والهادئة", ["tan", "teal", "olive"]],
+];
 import { useThemeContext } from "@/lib/theme-provider";
 
 type RequestRow = { id: string; status: string; created_at: string; reason: string | null };
@@ -50,6 +65,13 @@ export default function VerificationScreen() {
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  async function pickTone(t: string) {
+    if (!profile?.is_verified) return;
+    const { error: err } = await supabase.rpc("set_my_badge_tone", { p_tone: t });
+    if (err) { setError(err.message); return; }
+    setProfile({ ...profile, verification_tone: t });
+  }
 
   const pending = requests.some((r) => r.status === "pending");
 
@@ -102,24 +124,42 @@ export default function VerificationScreen() {
                 </Text>
               </View>
             </View>
-            <View style={styles.toneRow}>
-              {TONES.map((t) => (
-                <View key={t} style={{ alignItems: "center", gap: 4 }}>
-                  <VerificationBadge tone={t} size={30} />
-                  <Text style={styles.toneText}>{TONE_LABELS[t].split(" · ")[1]}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={[styles.toneText, { textAlign: "right", marginTop: 10 }]}>ألوان ناعمة وترابية إضافية</Text>
-            <View style={[styles.toneRow, { flexWrap: "wrap", gap: 12, justifyContent: "flex-end" }]}>
-              {EXTRA_TONES.map((t) => (
-                <View key={t} style={{ alignItems: "center", gap: 4, minWidth: 52 }}>
-                  <VerificationBadge tone={t} size={30} />
-                  <Text style={styles.toneText}>{TONE_LABELS[t].split(" · ")[0].split(" ").pop()}</Text>
-                </View>
-              ))}
-            </View>
           </View>
+
+          <Text style={styles.section}>أنواع التوثيق</Text>
+          <Text style={styles.label}>مجاني لكل المستخدمين · الشكل مطابق للتصميم المعتمد</Text>
+          <View style={[styles.card, { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "space-between", rowGap: 14 }]}>
+            {TYPES.map(([t, name, sub]) => (
+              <View key={t} style={{ width: "46%", alignItems: "center", gap: 4 }}>
+                <VerificationBadge tone={t} size={56} />
+                <Text style={styles.typeName}>{name}</Text>
+                <Text style={styles.toneText}>{sub}</Text>
+              </View>
+            ))}
+          </View>
+
+          <Text style={styles.section}>ألوان الشارات</Text>
+          <Text style={styles.label}>
+            {profile?.is_verified ? "اضغط على لون عشان تغيّر لون شارتك." : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
+          </Text>
+          {GROUPS.map(([title, tones]) => (
+            <View key={title} style={styles.card}>
+              <Text style={styles.groupTitle}>{title}</Text>
+              <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", rowGap: 12 }}>
+                {tones.map((t) => (
+                  <Pressable
+                    key={t}
+                    disabled={!profile?.is_verified}
+                    onPress={() => void pickTone(t)}
+                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
+                  >
+                    <VerificationBadge tone={t} size={36} />
+                    <Text style={[styles.toneText, profile?.verification_tone === t && { color: colors.goldText }]}>{BADGE_LABELS[t as keyof typeof BADGE_LABELS]}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ))}
 
           {sent && (
             <View style={styles.success}>
@@ -128,7 +168,8 @@ export default function VerificationScreen() {
             </View>
           )}
 
-          <Text style={styles.section}>اطلب التوثيق</Text>
+          {!profile?.is_verified && <Text style={styles.section}>اطلب التوثيق</Text>}
+          {!profile?.is_verified && (
           <View style={styles.card}>
             <Text style={styles.label}>ليه محتاج التوثيق؟</Text>
             <TextInput
@@ -155,6 +196,7 @@ export default function VerificationScreen() {
               {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>{pending ? "طلبك تحت المراجعة" : "ابعت الطلب"}</Text>}
             </Pressable>
           </View>
+          )}
 
           <Text style={styles.section}>طلباتي</Text>
           {requests.length === 0 ? (
@@ -193,6 +235,8 @@ const styles = StyleSheet.create({
   statusTitle: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
   statusSub: { color: colors.muted, fontSize: 11, textAlign: "right", lineHeight: 18, marginTop: 2 },
   toneRow: { flexDirection: "row-reverse", justifyContent: "space-between", paddingTop: 6 },
+  typeName: { color: colors.text, fontSize: 12, fontFamily: "Cairo_700Bold" },
+  groupTitle: { color: colors.goldText, fontSize: 12, textAlign: "right", fontFamily: "Cairo_700Bold" },
   toneText: { color: colors.muted, fontSize: 10 },
   section: { color: colors.text, fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "right", marginTop: 6 },
   label: { color: colors.muted, fontSize: 12, textAlign: "right" },
