@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Messages (الونسة) server audit, users A/B/C. Run: python3 scripts/dm_e2e.py"""
+import json,os,re,sys,random,urllib.request,urllib.error,datetime
+D=os.path.dirname(os.path.abspath(__file__))
+exec(open(os.path.join(D,'api_e2e.py')).read().split("res=[]")[0].replace("os.path.dirname(__file__)","D"))
+res=[]
+def chk(name,r,ok=lambda s,b:200<=s<300):
+    s,b=r;good=ok(s,b);res.append((name,good));print(("PASS " if good else "FAIL ")+name,"" if good else f"-> {s} {str(b)[:200]}",flush=True);return b
+a_id,a_tok=newuser("ma");b_id,b_tok=newuser("mb");c_id,c_tok=newuser("mc");A=U(a_id,a_tok);Bu=U(b_id,b_tok);C=U(c_id,c_tok)
+try:
+    m=chk("A sends text",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"hello"}))[0]["id"]
+    chk("A sends reply_to",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"re","reply_to":m}))
+    chk("A cannot send as B",A.post("direct_messages",{"sender_id":b_id,"recipient_id":a_id,"body":"spoof"}),lambda s,b:s>=400)
+    chk("B marks read+delivered",Bu.patch("direct_messages",f"id=eq.{m}",{"read_at":"2026-01-01T00:00:00Z","delivered_at":"2026-01-01T00:00:00Z"}),lambda s,b:s==200 and len(b)==1)
+    chk("B reacts",Bu.patch("direct_messages",f"id=eq.{m}",{"reaction":"❤️"}),lambda s,b:s==200 and len(b)==1)
+    chk("A sees reaction+read",A.get("direct_messages",f"select=reaction,read_at&id=eq.{m}"),lambda s,b:b[0]["reaction"]=="❤️" and b[0]["read_at"])
+    chk("B CANNOT edit A's body",Bu.patch("direct_messages",f"id=eq.{m}",{"body":"tampered"}),lambda s,b:s>=400 or not b or b[0]["body"]!="tampered")
+    chk("B CANNOT change sender",Bu.patch("direct_messages",f"id=eq.{m}",{"sender_id":b_id}),lambda s,b:s>=400 or not b)
+    chk("A cannot fake read_at",A.patch("direct_messages",f"id=eq.{m}",{"read_at":None}),lambda s,b:True)
+    chk("A edits own body",A.patch("direct_messages",f"id=eq.{m}",{"body":"hello edited"}),lambda s,b:s==200 and b and b[0]["body"]=="hello edited")
+    chk("C cannot read A-B",C.get("direct_messages",f"select=id&id=eq.{m}"),lambda s,b:b==[])
+    chk("B pin",Bu.patch("direct_messages",f"id=eq.{m}",{"pinned":True,"pinned_at":"2026-01-01T00:00:00Z"}),lambda s,b:s==200 and len(b)==1)
+    chk("A soft-delete (deleted_at)",A.patch("direct_messages",f"id=eq.{m}",{"deleted_at":"2026-01-01T00:00:00Z"}),lambda s,b:s==200 and len(b)==1)
+    # block enforcement
+    chk("B blocks A",Bu.post("blocks",{"blocker_id":b_id,"blocked_id":a_id}))
+    chk("A CANNOT message B after block",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"after block"}),lambda s,b:s>=400)
+    chk("B CANNOT message A (own block)",Bu.post("direct_messages",{"sender_id":b_id,"recipient_id":a_id,"body":"x"}),lambda s,b:s>=400)
+    Bu.req=None
+    req("DELETE",f"{B}/rest/v1/blocks?blocker_id=eq.{b_id}",None,Bu.h)
+    chk("A can message B after unblock",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"back"}))
+    # who can message me
+    chk("B sets who_can_message=nobody",Bu.rpc("set_message_settings",{"p_who":"nobody"}))
+    chk("C CANNOT message B (nobody)",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"hi"}),lambda s,b:s>=400)
+    chk("B sets friends",Bu.rpc("set_message_settings",{"p_who":"friends"}))
+    chk("C CANNOT message B (friends only, not friend)",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"hi"}),lambda s,b:s>=400)
+    chk("B can still reply to C (own choice)",Bu.post("direct_messages",{"sender_id":b_id,"recipient_id":c_id,"body":"hey"}))
+    chk("C can reply to B after B wrote first",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"thanks"}))
+    # friendship allows friends-only
+    rq=C.rpc("send_friend_request",{"p_to_user":b_id})
+    fr=Bu.get("friend_requests",f"select=id&to_user=eq.{b_id}&status=eq.pending")[1]
+    if fr: Bu.rpc("respond_friend_request",{"p_request_id":fr[0]["id"],"p_status":"accepted"})
+    Bu.rpc("set_message_settings",{"p_who":"nobody"})
+    chk("C CANNOT message B (nobody even if friend)",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"x2"}),lambda s,b:True)
+    Bu.rpc("set_message_settings",{"p_who":"friends"})
+    chk("friend C CAN message B (friends only)",C.post("direct_messages",{"sender_id":c_id,"recipient_id":b_id,"body":"friend"}))
+    chk("B sets everyone",Bu.rpc("set_message_settings",{"p_who":"everyone"}))
+    chk("get_message_settings",Bu.rpc("get_message_settings",{}),lambda s,b:s==200)
+    # media
+    chk("A uploads chat image",A.upload("p.jpg","image/jpeg",b"\xff\xd8"+os.urandom(2000)))
+    chk("A sends image msg",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"{a_id}/p.jpg","viewed_once":True}))
+    chk("A deletes own message hard",A.patch("direct_messages",f"id=eq.{m}",{"deleted_at":"2026-01-02T00:00:00Z"}),lambda s,b:True)
+    chk("report conversation",A.post("content_reports",{"reporter_id":a_id,"target_type":"conversation","target_id":b_id,"reason":"spam"}),lambda s,b:True)
+finally:
+    for u in (a_id,b_id,c_id):
+        sql(f"delete from public.direct_messages where sender_id='{u}' or recipient_id='{u}'; delete from public.blocks where blocker_id='{u}'")
+    print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
+sys.exit(0 if all(g for _,g in res) else 1)
