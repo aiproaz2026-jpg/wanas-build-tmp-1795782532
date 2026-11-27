@@ -165,6 +165,10 @@ export default function VerificationScreen() {
               <Text style={styles.label}>اختار لون من الألوان تحت (غير الأساسية الستة) وشارتك تتفعّل فورًا.</Text>
             </View>
           )}
+          <Pressable onPress={() => router.push("/subscription" as never)} style={styles.card}>
+            <Text style={styles.groupTitle}>اشتراك ونس · افتح الألوان الأساسية الستة</Text>
+            <Text style={styles.label}>اطلب الاشتراك وصاحب ونس بيفعّله بعد تأكيد التحويل.</Text>
+          </Pressable>
           <Text style={styles.section}>ألوان الشارات</Text>
           <Text style={styles.label}>
             {profile?.is_verified ? "اضغط على لون عشان تغيّر لون شارتك." : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
