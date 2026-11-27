@@ -5,7 +5,7 @@ Checked 2026-11-27.
 ## What our functions send and keep
 - `ai-chat` sends to Google: the last 20 messages of that chat, the system prompt and the API key in a header. No user id, email, username or profile data.
 - `translate` sends to Google: the text (max 3000 chars) and the target language. No user id.
-- Neither function writes prompts to logs or tables. `translate` keeps a cache row in `ai_cache`: a SHA-256 hash of (language + text) as key and the translated text as value, no user id, deleted after 30 days (`ai_cache_prune()`). If chat messages must not be cached, translation of private chats can bypass the cache (open decision for the owner).
+- Neither function writes prompts to logs or tables. `translate` stores nothing on the server (the `ai_cache` row for translations was removed; owner rule: no translated content stored). Only an on-device LRU cache (200 entries, in AsyncStorage) remains.
 - Requests include `store: false` where Google accepts it (see Google logging below), with automatic retry without it if the API rejects the field.
 
 ## What Google's terms say (sources)

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Switch } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Switch, Modal } from "react-native";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,15 +9,15 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import {
-  DIALECT_LABELS,
-  ARABIC_DIALECT_KEYS,
-  WORLD_LANGUAGE_KEYS,
-  getDialectPrefs,
-  saveDialectPrefs,
-  translateDialect,
-  type DialectKey,
-} from "@/lib/excellence";
+import { getDialectPrefs, saveDialectPrefs } from "@/lib/excellence";
+import { DIALECT_CODES, DIALECT_NAMES, LANG_OPTIONS, setAutoSuggest, getAutoSuggest, setTargetLang, translateDetailed } from "@/lib/translate";
+import { UI_LANGS, useLang } from "@/lib/i18n";
+import { LanguageList, type LangItem } from "@/components/language-list";
+
+type DialectKey = string;
+const DIALECT_ITEMS: LangItem[] = DIALECT_CODES.map((c) => ({ code: c, label: "عربي", native: DIALECT_NAMES[c] }));
+const AUTO_ITEM: LangItem = { code: "auto", label: "اكتشاف تلقائي", native: "✨ Auto" };
+const labelOf = (c: string) => (c === "auto" ? "✨ Auto" : DIALECT_NAMES[c] ?? UI_LANGS.find((l) => l.code === c)?.native ?? LANG_OPTIONS.find((l) => l.code === c)?.label ?? c);
 
 const SAMPLES = [
   { label: "منشور فصحى", text: "أشعر اليوم بمزيج من الحماس والتعب، ولكنني ممتن لكل ما مررت به." },
@@ -39,8 +39,11 @@ export default function DialectScreen() {
   const [busy, setBusy] = useState(false);
   const [preferred, setPreferred] = useState<DialectKey>("masri");
   const [auto, setAuto] = useState(false);
+  const [picker, setPicker] = useState<null | "from" | "to" | "pref">(null);
+  const { lang } = useLang();
 
   const load = useCallback(async () => {
+    void getAutoSuggest().then((v) => setAuto(v));
     const { data: auth } = await supabase.auth.getUser();
     const uid = auth.user?.id ?? null;
     setUserId(uid);
@@ -49,7 +52,9 @@ export default function DialectScreen() {
       const prefs = await getDialectPrefs(uid);
       setPreferred(prefs.preferred_dialect);
       setAuto(prefs.auto_translate);
-      setTarget(prefs.preferred_dialect === "fusha" ? "masri" : prefs.preferred_dialect);
+      setAutoSuggest(prefs.auto_translate);
+      setTargetLang(prefs.preferred_dialect);
+      setTarget(prefs.preferred_dialect);
     } catch {
       // الإعدادات اختيارية — الشاشة تشتغل من غيرها
     }
@@ -72,8 +77,9 @@ export default function DialectScreen() {
     }
     setBusy(true);
     try {
-      const result = await translateDialect(input, target, source);
-      setOutput(result);
+      const r = await translateDetailed(input, target, source === "auto" ? undefined : source);
+      if (r.ok) setOutput(r.text);
+      else Alert.alert("مش قادر أحوّل", "الترجمة مش متاحة دلوقتي. اتأكد من الإنترنت وجرّب تاني بعد شوية.");
     } catch (error) {
       Alert.alert("مش قادر أحوّل", error instanceof Error ? error.message : "حاول تاني");
     } finally {
@@ -84,9 +90,11 @@ export default function DialectScreen() {
   const persist = async (dialect: DialectKey, autoTranslate: boolean) => {
     setPreferred(dialect);
     setAuto(autoTranslate);
+    setTargetLang(dialect);
+    setAutoSuggest(autoTranslate);
     if (!userId) return;
     try {
-      await saveDialectPrefs(userId, dialect, autoTranslate);
+      await saveDialectPrefs(userId, dialect as never, autoTranslate);
     } catch (error) {
       Alert.alert("محصلش حفظ التفضيل", error instanceof Error ? error.message : "");
     }
@@ -107,34 +115,15 @@ export default function DialectScreen() {
         </View>
 
         <Text style={styles.label}>ترجم من</Text>
-        <View style={styles.chipRow}>
-          <Pressable onPress={() => setSource("auto")} style={[styles.chip, source === "auto" && styles.chipActive]}>
-            <Text style={[styles.chipText, source === "auto" && { color: colors.ink }]}>اكتشف لوحدك ✨</Text>
-          </Pressable>
-          {(Object.keys(DIALECT_LABELS) as DialectKey[]).map((key) => (
-            <Pressable key={key} onPress={() => setSource(key)} style={[styles.chip, source === key && styles.chipActive]}>
-              <Text style={[styles.chipText, source === key && { color: colors.ink }]}>{DIALECT_LABELS[key]}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.label}>حوّل إلى — اللهجات</Text>
-        <View style={styles.chipRow}>
-          {ARABIC_DIALECT_KEYS.map((key) => (
-            <Pressable key={key} onPress={() => setTarget(key)} style={[styles.chip, target === key && styles.chipActive]}>
-              <Text style={[styles.chipText, target === key && { color: colors.ink }]}>{DIALECT_LABELS[key]}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <Text style={styles.label}>حوّل إلى — لغات تانية</Text>
-        <View style={styles.chipRow}>
-          {WORLD_LANGUAGE_KEYS.map((key) => (
-            <Pressable key={key} onPress={() => setTarget(key)} style={[styles.chip, target === key && styles.chipActive]}>
-              <Text style={[styles.chipText, target === key && { color: colors.ink }]}>{DIALECT_LABELS[key]}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Pressable style={styles.pickRow} onPress={() => setPicker("from")}>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+          <Text style={styles.pickText}>{labelOf(source)}</Text>
+        </Pressable>
+        <Text style={styles.label}>حوّل إلى</Text>
+        <Pressable style={styles.pickRow} onPress={() => setPicker("to")}>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+          <Text style={styles.pickText}>{labelOf(target)}</Text>
+        </Pressable>
 
         <View style={styles.inputBox}>
           <TextInput
@@ -164,7 +153,7 @@ export default function DialectScreen() {
           ) : (
             <>
               <Ionicons name="swap-horizontal" size={18} color={colors.ink} />
-              <Text style={styles.translateText}>حوّل لـ {DIALECT_LABELS[target]}</Text>
+              <Text style={styles.translateText}>حوّل لـ {labelOf(target)}</Text>
             </>
           )}
         </Pressable>
@@ -172,7 +161,7 @@ export default function DialectScreen() {
         {output ? (
           <View style={styles.resultBox}>
             <View style={styles.resultHeader}>
-              <Text style={styles.resultLabel}>النتيجة ({DIALECT_LABELS[target]})</Text>
+              <Text style={styles.resultLabel}>النتيجة ({labelOf(target)})</Text>
               <View style={styles.resultActions}>
                 <Pressable onPress={() => Clipboard.setStringAsync(output)} hitSlop={8}>
                   <Ionicons name="copy-outline" size={18} color={colors.goldText} />
@@ -188,7 +177,7 @@ export default function DialectScreen() {
               onPress={() => {
                 setInput(output);
                 setOutput(input);
-                setTarget(target === "fusha" ? preferred === "fusha" ? "masri" : preferred : "fusha");
+                setTarget(source === "auto" ? (preferred === target ? "fusha" : preferred) : source); setSource(target);
               }}
             >
               <Ionicons name="repeat" size={14} color={colors.text} />
@@ -200,17 +189,10 @@ export default function DialectScreen() {
         <Text style={styles.sectionTitle}>إعداداتك</Text>
         <View style={styles.card}>
           <Text style={styles.cardHint}>اللهجة/اللغة اللي تحب تقرا بيها أغلب المحتوى:</Text>
-          <View style={styles.chipRow}>
-            {(Object.keys(DIALECT_LABELS) as DialectKey[]).map((key) => (
-              <Pressable
-                key={key}
-                onPress={() => persist(key, auto)}
-                style={[styles.chip, preferred === key && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, preferred === key && { color: colors.ink }]}>{DIALECT_LABELS[key]}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Pressable style={styles.pickRow} onPress={() => setPicker("pref")}>
+            <Ionicons name="chevron-back" size={16} color={colors.muted} />
+            <Text style={styles.pickText}>{labelOf(preferred)}</Text>
+          </Pressable>
           <View style={styles.switchRow}>
             <Switch
               value={auto}
@@ -227,6 +209,23 @@ export default function DialectScreen() {
           زي ما هي.
         </Text>
       </ScrollView>
+      <Modal visible={picker !== null} animationType="slide" onRequestClose={() => setPicker(null)}>
+        <ScreenShell>
+          <Header title={picker === "from" ? "ترجم من" : picker === "to" ? "حوّل إلى" : "اللغة"} action="تم" onAction={() => setPicker(null)} />
+          <LanguageList
+            items={UI_LANGS}
+            uiLang={lang}
+            extraTop={picker === "from" ? [AUTO_ITEM, ...DIALECT_ITEMS] : DIALECT_ITEMS}
+            selected={picker === "from" ? source : picker === "to" ? target : preferred}
+            onSelect={(c) => {
+              if (picker === "from") setSource(c as DialectKey | "auto");
+              else if (picker === "to") setTarget(c);
+              else if (picker === "pref") void persist(c, auto);
+              setPicker(null);
+            }}
+          />
+        </ScreenShell>
+      </Modal>
     </ScreenShell>
   );
 }
@@ -249,6 +248,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   sampleChip: { backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: colors.border },
   sampleText: { color: colors.muted, fontSize: 11 },
   translateBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, borderRadius: 999, paddingVertical: 13 },
+  pickRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  pickText: { color: colors.text, fontSize: 15, fontWeight: "600" },
   translateText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 14 },
   resultBox: { backgroundColor: "#F2C85B0F", borderRadius: 18, padding: 14, borderWidth: 1, borderColor: "#F2C85B55", gap: 8 },
   resultHeader: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },

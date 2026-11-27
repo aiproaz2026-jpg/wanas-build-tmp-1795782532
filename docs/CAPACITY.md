@@ -24,3 +24,12 @@ Checked 2026-11-27 against the official pages listed in each row. Free only: not
 ## Not verified
 - Exact Gemini free RPM/RPD per model (only visible in AI Studio under the key's project).
 - Supabase Realtime and Edge limits on the free plan can change; the tables above were read on the date at the top.
+
+## Voice capacity: extra LiveKit Cloud projects
+
+Each extra free LiveKit Cloud project adds its own free minutes. Add them as Supabase secrets, one set per project:
+
+- `LIVEKIT_URL_2`, `LIVEKIT_API_KEY_2`, `LIVEKIT_API_SECRET_2`
+- then the same three names with `_3` up to `_8`
+
+The first project keeps the unsuffixed names. Secrets live only in Supabase, never in the repo. `voice-token` reads every configured set and assigns each room to one project by a hash of the room name, so everyone in a room joins the same project. Unset sets are skipped.
