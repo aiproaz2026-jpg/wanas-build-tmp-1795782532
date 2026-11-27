@@ -1,6 +1,8 @@
 name: Build Android APK
 
 on:
+  push:
+    branches: [main, master, wanas-rebuild]
   workflow_dispatch:
 
 jobs:
@@ -63,24 +65,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run app on emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: |
-            adb install -r apk/app-release.apk
-            PKG=space.manus.wanas.t236350328582319
-            adb logcat -c
-            adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1
-            sleep 40
-            adb shell pidof $PKG > pid.txt || true
-            adb exec-out screencap -p > screen.png
-            adb logcat -d > logcat.txt || true
-            echo "pid: $(cat pid.txt)"
+          script: bash -c "adb install -r apk/app-release.apk && adb logcat -c && adb shell monkey -p space.manus.wanas.t236350328582319 -c android.intent.category.LAUNCHER 1 && sleep 45 && (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true) && adb exec-out screencap -p > screen.png && adb logcat -d > logcat.txt; echo done"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
