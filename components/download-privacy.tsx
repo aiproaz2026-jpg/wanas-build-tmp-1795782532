@@ -54,7 +54,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
       <Pressable style={styles.back} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
           <Text style={styles.title}>مين يقدر ينزّل محتوى المنشور؟</Text>
-          <IText style={styles.note}>ده تقييد جوه ونس (الزر بيتقفل 🔒 لغيرك)، مش حماية كاملة من حد بيصوّر الشاشة.</IText>
+          <Text style={styles.note}>ده تقييد جوه ونس (الزر بيتقفل لغيرك)، مش حماية كاملة من حد بيصوّر الشاشة.</Text>
           <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 20 }}>
             <View style={styles.chips}>{SCOPES.map(([k, l]) => <Chip key={k} on={general === k} label={l} onPress={() => void patch({ dl: k })} />)}</View>
             <Text style={styles.sub}>حسب نوع المحتوى (اختياري)</Text>
@@ -72,11 +72,11 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
             })}
             <View style={styles.sw}>
               <Switch value={m.wm !== 0} onValueChange={(v) => void patch({ wm: v ? 1 : 0 })} trackColor={{ true: colors.gold }} />
-              <IText style={styles.typeLabel}>💧 علامة مائية باسمي على الصور المنزّلة</IText>
+              <Text style={styles.typeLabel}>علامة مائية باسمي على الصور المنزّلة</Text>
             </View>
             <View style={styles.sw}>
               <Switch value={asDefault} onValueChange={(v) => void toggleDefault(v)} trackColor={{ true: colors.gold }} />
-              <IText style={styles.typeLabel}>⚙ اجعل الدرجة دي الافتراضي لمنشوراتي الجديدة</IText>
+              <Text style={styles.typeLabel}>اجعل الدرجة دي الافتراضي لمنشوراتي الجديدة</Text>
             </View>
           </ScrollView>
         </Pressable>

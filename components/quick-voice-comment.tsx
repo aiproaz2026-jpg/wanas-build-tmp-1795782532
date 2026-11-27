@@ -52,7 +52,7 @@ export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visibl
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => void cancel()}>
       <Pressable style={s.back} onPress={() => void cancel()}>
         <Pressable style={s.sheet} onPress={() => undefined}>
-          <IText style={s.title}>تعليق صوتي 🎙</IText>
+          <Text style={s.title}>تعليق صوتي</Text>
           <Text style={s.time}>{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</Text>
           <View style={s.row}>
             {!rec ? (

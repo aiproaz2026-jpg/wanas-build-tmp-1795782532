@@ -20,19 +20,19 @@ const STATUS_HINT: Record<RemixStatus, string> = {
   anon: "سجّل دخولك الأول",
 };
 const SHAPES = [
-  { key: "stack", icon: "albums-outline", title: "فوق وتحت", sub: "الأصل فوق وتصويرك تحت" },
-  { key: "embed", icon: "contract-outline", title: "تضمين", sub: "كليبك جنب الأصل مع كريدت" },
+  { key: "stack", icon: "swap-vertical", title: "فوق وتحت", sub: "الأصل فوق وتصويرك تحت" },
+  { key: "embed", icon: "link", title: "تضمين", sub: "كليبك جنب الأصل مع كريدت" },
 ] as const;
 
 /** الريميكس كمسار من 4 خطوات: طلب الموافقة، الشكل، التصوير (بنفس الجودة بدون ضغط)، النشر مع كريدت. */
-export function RemixSheet({ visible, postId, authorName, handle, title, onClose }: { visible: boolean; postId?: string; authorName?: string | null; handle?: string | null; title?: string | null; onClose: () => void }) {
+export function RemixSheet({ visible, postId, authorName, handle, title, onClose, demoStatus }: { visible: boolean; postId?: string; authorName?: string | null; handle?: string | null; title?: string | null; onClose: () => void; demoStatus?: RemixStatus }) {
   const router = useRouter();
-  const [st, setSt] = useState<RemixStatus>("none");
+  const [st, setSt] = useState<RemixStatus>(demoStatus ?? "none");
   const [shape, setShape] = useState<"stack" | "embed">("stack");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!visible || !postId) return;
+    if (!visible || !postId || demoStatus) return;
     let on = true;
     void remixStatus(postId).then((r) => { if (on) setSt(r.status); }, () => undefined);
     return () => { on = false; };
@@ -110,7 +110,7 @@ export function RemixSheet({ visible, postId, authorName, handle, title, onClose
           <Step n={3} t="صوّر أو اختار فيديوك" sub="بنفس الجودة الأصلية بدون ضغط" />
           <Step n={4} t="انشر الريميكس" sub="بيظهر باسمك مع كريدت لصاحب الأصل" last />
           <Pressable disabled={busy || stuck || st === "pending"} onPress={() => void go()} style={[styles.cta, (stuck || st === "pending") && { opacity: 0.45 }]}>
-            {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.ctaT}>{ok ? "كمّل: صوّر أو اختار" : st === "pending" ? "مستني الموافقة" : stuck ? "مش متاح" : "ابعت طلب الموافقة"}</Text>}
+            {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.ctaT}>{ok ? "كمّل: اختار الشكل" : st === "pending" ? "مستني الموافقة" : stuck ? "مش متاح" : "ابعت طلب الموافقة"}</Text>}
           </Pressable>
         </Pressable>
       </Pressable>
@@ -125,7 +125,7 @@ const styles = themedStyles(() =>
     grab: { alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 12 },
     head: { color: colors.text, fontFamily: "Cairo_800ExtraBold", fontSize: 18, textAlign: "right", marginBottom: 12 },
     orig: { flexDirection: "row-reverse", alignItems: "center", gap: 12, padding: 10, borderRadius: 18, backgroundColor: colors.surface2, marginBottom: 16 },
-    thumb: { width: 48, height: 60, borderRadius: 12, backgroundColor: "#222", alignItems: "center", justifyContent: "center" },
+    thumb: { width: 48, height: 60, borderRadius: 12, backgroundColor: "#4b2a8a", alignItems: "center", justifyContent: "center" },
     origTitle: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 13.5, textAlign: "right" },
     stepRow: { flexDirection: "row-reverse", gap: 14 },
     rail: { alignItems: "center", width: 32 },

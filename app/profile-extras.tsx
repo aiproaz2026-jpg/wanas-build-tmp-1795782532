@@ -91,7 +91,7 @@ export default function ProfileExtras() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
-          <IText style={s.h}>🎙️ بصمة صوتي (30 ثانية بحد أقصى)</IText>
+          <Text style={s.h}>بصمة صوتي (30 ثانية بحد أقصى)</Text>
           {rec && <Text style={s.sub}>بسجّل… {Math.floor((st.durationMillis ?? 0) / 1000)} ث</Text>}
           <View style={s.row}>
             <Pressable style={s.btn} disabled={busy} onPress={rec ? stop : start}>

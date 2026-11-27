@@ -196,7 +196,7 @@ export default function VerificationScreen() {
           {sent && (
             <View style={styles.success}>
               <Ionicons name="checkmark-circle" size={18} color={colors.green} />
-              <IText style={styles.successText}>وصل طلبك ✅ هيراجعه الفريق وهنبلغك بالقرار.</IText>
+              <Text style={styles.successText}>وصل طلبك هيراجعه الفريق وهنبلغك بالقرار.</Text>
             </View>
           )}
 

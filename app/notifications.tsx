@@ -654,7 +654,7 @@ export default function NotificationsScreen() {
         {n.kind === "friend_request" && fs !== "declined" && (
           <View style={styles.actions}>
             {fs === "accepted" ? (
-              <IText style={styles.okText}>أصبحتم أصدقاء ✓</IText>
+              <Text style={styles.okText}>أصبحتم أصدقاء</Text>
             ) : (
               <>
                 <Pressable style={styles.primaryBtn} disabled={busy === n.id} onPress={() => respondFriend(n, true)} accessibilityLabel="قبول طلب الصداقة">
@@ -676,7 +676,7 @@ export default function NotificationsScreen() {
         {n.kind === "remix_request" && (
           <View style={styles.actions}>
             {remixState[n.id] ? (
-              <IText style={styles.okText}>{remixState[n.id] === "approved" ? "وافقت على الريميكس ✓" : "رفضت الطلب"}</IText>
+              <Text style={styles.okText}>{remixState[n.id] === "approved" ? "وافقت على الريميكس" : "رفضت الطلب"}</Text>
             ) : (
               <>
                 <Pressable style={styles.primaryBtn} disabled={busy === n.id} onPress={() => respondRemixNote(n, true)} accessibilityLabel="موافقة على الريميكس">

@@ -5,7 +5,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenShell } from "@/components/wanas-ui";
-import { AppIcon } from "@/components/app-icon";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -75,8 +74,7 @@ export default function CommunityRules() {
         )}
         {RULES.map((r) => (
           <View key={r.title} style={s.card}>
-            <AppIcon name={r.icon} size={38} />
-            <View style={{ flex: 1 }}>
+            <View>
               <Text style={s.cardTitle}>{r.title}</Text>
               <Text style={s.body}>{r.body}</Text>
             </View>
@@ -85,7 +83,6 @@ export default function CommunityRules() {
         <Text style={s.sec}>إزاي بنطبّق القواعد</Text>
         {HOW.map((h) => (
           <View key={h.t} style={s.card}>
-            <AppIcon name={h.icon} size={34} />
             <View style={{ flex: 1 }}>
               <Text style={s.cardTitle}>{h.t}</Text>
               <Text style={s.body}>{h.b}</Text>
@@ -107,7 +104,7 @@ const s = themedStyles(() =>
   StyleSheet.create({
     top: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 8 },
     title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black", fontWeight: "900" },
-    card: { flexDirection: "row-reverse", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    card: { gap: 4, padding: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
     cardTitle: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 15, textAlign: "right" },
     body: { color: colors.muted, fontFamily: "Cairo_400Regular", fontSize: 13, lineHeight: 21, textAlign: "right" },
     sec: { color: colors.text, fontFamily: "Cairo_900Black", fontSize: 16, textAlign: "right", marginTop: 8 },

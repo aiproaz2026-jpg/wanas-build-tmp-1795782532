@@ -63,7 +63,7 @@ export default function OnThisDayScreen() {
           data={rows}
           keyExtractor={(m) => `${m.kind}:${m.id}`}
           contentContainerStyle={{ padding: 16, gap: 12 }}
-          ListEmptyComponent={<IText style={styles.empty}>{enabled ? "مفيش ذكريات من النهارده في السنين اللي فاتت. كمّل انشر وهتلاقيها السنة الجاية 💛" : "الذكريات متقفلة. شغّلها من فوق."}</IText>}
+          ListEmptyComponent={<Text style={styles.empty}>{enabled ? "مفيش ذكريات من النهارده في السنين اللي فاتت. كمّل انشر وهتلاقيها السنة الجاية" : "الذكريات متقفلة. شغّلها من فوق."}</Text>}
           renderItem={({ item: m }) => (
             <View style={styles.card}>
               <Text style={styles.years}>{yearsLabel(m.years_ago)} · {m.kind === "story" ? "قصة" : "منشور"}</Text>

@@ -148,7 +148,7 @@ export default function HighlightScreen() {
             const on = picked.has(key(item));
             return (
               <Pressable style={[styles.cell, on && styles.cellOn]} onPress={() => setPicked((s) => { const n = new Set(s); if (n.has(key(item))) n.delete(key(item)); else n.add(key(item)); return n; })}>
-                {url ? <Image source={{ uri: url }} style={styles.cellImg} /> : <IText numberOfLines={4} style={styles.cellText}>{item.caption || (item.media_type === "video" ? "🎬 فيديو" : "منشور")}</IText>}
+                {url ? <Image source={{ uri: url }} style={styles.cellImg} /> : <Text numberOfLines={4} style={styles.cellText}>{item.caption || (item.media_type === "video" ? "فيديو" : "منشور")}</Text>}
                 <View style={styles.tag}><Text style={styles.tagText}>{item.kind === "story" ? "قصة" : "منشور"}</Text></View>
                 {on && <View style={styles.check}><Ionicons name="checkmark" size={14} color={colors.ink} /></View>}
               </Pressable>

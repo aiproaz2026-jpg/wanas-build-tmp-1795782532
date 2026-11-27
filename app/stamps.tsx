@@ -216,7 +216,7 @@ export default function StampsScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
         {/* Stamp maker */}
         <View style={styles.card}>
-          <IText style={styles.cardTitle}>🏷 اصنع ختمك</IText>
+          <Text style={styles.cardTitle}>اصنع ختمك</Text>
           <Text style={styles.cardHint}>من أي صورة — حط اسم وسيب الباقي علينا</Text>
 
           <Pressable style={styles.picker} onPress={chooseImage}>
@@ -248,7 +248,7 @@ export default function StampsScreen() {
               </View>
               <Pressable style={styles.toggleRow} onPress={() => void startCutout()}>
                 <Ionicons name="cut-outline" size={22} color={colors.goldText} />
-                <IText style={styles.toggleText}>{cutBusy ? cutMsg : cutUri ? "ختم مفرّغ ✓ (اضغط للرجوع للأصل)" : "ختم مفرّغ ✂️ شيل الخلفية تلقائي"}</IText>
+                <Text style={styles.toggleText}>{cutBusy ? cutMsg : cutUri ? "ختم مفرّغ (اضغط للرجوع للأصل)" : "ختم مفرّغ شيل الخلفية تلقائي"}</Text>
                 {cutBusy && <ActivityIndicator color={colors.goldText} />}
               </Pressable>
               {!cutBusy && !!cutMsg && !cutUri && <Text style={{ color: colors.muted, textAlign: "center", fontSize: 12 }}>{cutMsg}</Text>}
@@ -256,7 +256,7 @@ export default function StampsScreen() {
               <TextInput value={overlay} onChangeText={setOverlay} placeholder="كتابة فوق الختم (اختياري)" placeholderTextColor={colors.muted} style={styles.input} maxLength={24} />
               <Pressable style={styles.toggleRow} onPress={() => void toggleSoundRecord()}>
                 <Ionicons name={recordingSound ? "stop-circle" : "mic-outline"} size={22} color={colors.goldText} />
-                <IText style={styles.toggleText}>{recordingSound ? "بسجّل… (لحد 3 ثواني)" : soundUri ? "اتسجّل صوت للختم ✓ (اضغط لإعادة التسجيل)" : "ختم بصوت 🔊 سجّل صوت قصير"}</IText>
+                <Text style={styles.toggleText}>{recordingSound ? "بسجّل… (لحد 3 ثواني)" : soundUri ? "اتسجّل صوت للختم (اضغط لإعادة التسجيل)" : "ختم بصوت سجّل صوت قصير"}</Text>
               </Pressable>
               <TextInput value={packName} onChangeText={setPackName} placeholder="حزمة باسم تختاره (اختياري، الافتراضي أختامي)" placeholderTextColor={colors.muted} style={styles.input} maxLength={30} />
             </>
@@ -304,7 +304,7 @@ export default function StampsScreen() {
         {loading && <ActivityIndicator color={colors.goldText} />}
 
         {!loading && visible.length === 0 && (
-          <IText style={styles.empty}>مفيش أختام هنا لسه — اصنع أول ختم ليك 🏷</IText>
+          <Text style={styles.empty}>مفيش أختام هنا لسه — اصنع أول ختم ليك</Text>
         )}
 
         <View style={styles.grid}>

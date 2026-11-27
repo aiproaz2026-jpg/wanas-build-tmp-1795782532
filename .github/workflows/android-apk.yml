@@ -5,6 +5,9 @@ on:
     branches: [main, master, wanas-rebuild]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -70,13 +73,14 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           WANAS_QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); echo done"
+          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

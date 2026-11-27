@@ -209,7 +209,7 @@ export function AttachmentBag({
 
           {!kind ? (
             <>
-              <IText style={styles.title}>الحقيبة 🎒</IText>
+              <Text style={styles.title}>الحقيبة</Text>
               <Text style={styles.hint}>اختار اللي عايز تبعته</Text>
               <View style={styles.grid}>
                 {OPTIONS.map((o) => (
