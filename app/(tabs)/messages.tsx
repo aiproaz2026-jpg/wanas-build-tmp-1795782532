@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { PinSettingsRow } from "@/components/pin-lock";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Alert, Switch, Modal } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -405,6 +406,7 @@ export default function MessagesScreen() {
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
               <GlobalSwitch label="قفل التطبيق" hint="ببصمة أو رمز قفل الجهاز عند الرجوع للتطبيق" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
+              <PinSettingsRow />
               <Pressable style={styles.utilityRow} onPress={() => void createBackup()}>
                 <Ionicons name="cloud-download-outline" size={20} color={colors.text} />
                 <View style={{ flex: 1 }}><Text style={styles.utilityTitle}>النسخ الاحتياطي</Text><Text style={styles.utilityHint}>مشاركة ملف JSON لآخر 5000 رسالة وتفضيلاتك</Text></View>

@@ -134,6 +134,7 @@ export async function updateMessageState(
       ]);
     }
     void pushUserState("chat_conversations", { conversations: value.conversations });
+    void pushUserState("chat_lock", { appLock: value.global.appLock }); // السيرفر يخفي نص الإشعارات لو القفل شغال
     DeviceEventEmitter.emit("wanas:messaging-state", { userId });
     return value;
   });

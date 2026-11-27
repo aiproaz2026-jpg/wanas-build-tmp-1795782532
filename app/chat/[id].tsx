@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ScreenGuard } from "@/components/screen-guard";
 import { PanResponder } from "react-native";
 import * as Haptics from "expo-haptics";
 import {
@@ -872,6 +873,7 @@ export default function ChatScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+      <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
       />

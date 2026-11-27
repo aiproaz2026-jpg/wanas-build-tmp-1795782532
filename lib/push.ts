@@ -5,6 +5,7 @@ import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
+import { silenceReasonNow } from "@/lib/focus";
 
 let handlerInstalled = false;
 
@@ -17,15 +18,17 @@ export function installNotificationHandler() {
   handlerInstalled = true;
   try {
     Notifications.setNotificationHandler({
-      handleNotification: async () => {
+      handleNotification: async (incoming) => {
         try {
           const { data: { user } } = await supabase.auth.getUser();
           const preferences = user ? await loadMessageState(user.id) : null;
           const notifications = preferences?.global.notifications ?? true;
+          const kind = (incoming?.request?.content?.data as { kind?: string } | null)?.kind;
+          const silent = kind !== "prayer-alert" && kind !== "ramadan" && (await silenceReasonNow()) !== null; // هدوء الصلاة / الليل / القمر (تنبيه الأذان نفسه مستثنى)
           return {
-            shouldShowBanner: notifications,
+            shouldShowBanner: notifications && !silent,
             shouldShowList: notifications,
-            shouldPlaySound: notifications && (preferences?.global.sounds ?? true),
+            shouldPlaySound: notifications && !silent && (preferences?.global.sounds ?? true),
             shouldSetBadge: false,
           };
         } catch {

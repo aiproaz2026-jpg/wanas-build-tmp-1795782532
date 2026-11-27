@@ -1,5 +1,7 @@
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
+import { QuietMoon } from "@/components/quiet-moon";
+import { RamadanBanner } from "@/components/ramadan-banner";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, DeviceEventEmitter, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -158,6 +160,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
+      <RamadanBanner />
       <View style={styles.quickRow}>
         <Quick label="ونسة الصباح" icon="sunny-outline" onPress={() => router.push("/morning")} />
         <Quick label="كبسولة" icon="gift-outline" onPress={() => router.push("/capsule")} />
@@ -239,6 +242,7 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <BrandMark compact />
         <Text style={styles.hello}>{t("home.hello")}</Text>
+        <QuietMoon />
         <Pressable onPress={() => router.push("/discover")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="search" size={26} color={colors.text} />
         </Pressable>
