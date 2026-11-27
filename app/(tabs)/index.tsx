@@ -1,3 +1,4 @@
+import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
 import { QuietMoon } from "@/components/quiet-moon";
 import { RamadanBanner } from "@/components/ramadan-banner";
@@ -51,6 +52,7 @@ export default function HomeScreen() {
   const [subs, setSubs] = useState<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>([]);
 
   const load = useCallback(async () => {
+    await loadMediaPrefs();
     try {
       setError(null);
       const { data: auth } = await supabase.auth.getUser();
@@ -79,7 +81,7 @@ export default function HomeScreen() {
           .is("deleted_at", null)
           .is("archived_at", null)
           .order("created_at", { ascending: false })
-          .limit(30),
+          .limit(getMediaPrefs().feedOrder === "suggested" ? 60 : 30),
         supabase
           .from("stories")
           .select("id, user_id, media_url, media_type, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
@@ -96,6 +98,11 @@ export default function HomeScreen() {
           const hide = new Set((prefs ?? []).map((r: { post_id: string }) => r.post_id));
           if (hide.size) list = list.filter((p) => !hide.has(p.id));
         } catch { /* اختياري */ }
+      }
+      if (getMediaPrefs().feedOrder === "suggested") {
+        const now = Date.now();
+        const score = (p: FeedPost) => ((p.likes_count ?? 0) + 2 * (p.comments_count ?? 0) + 1) / Math.pow((now - new Date(p.created_at).getTime()) / 3600000 + 2, 1.3);
+        list = [...list].sort((a, b) => score(b) - score(a)).slice(0, 30);
       }
       setPosts(list);
       setStories((storyRows.data ?? []) as unknown as Story[]);

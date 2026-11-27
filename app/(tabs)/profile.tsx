@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { HighlightsStrip } from "@/components/highlights-strip";
 import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -192,6 +193,8 @@ export default function ProfileTab() {
           <Stat label="صديق" value={stats.friends} onPress={() => router.push({ pathname: "/people-list", params: { kind: "friends" } } as never)} />
         </View>
 
+        <HighlightsStrip />
+
         {/* الأزرار */}
         <View style={styles.actions}>
           <Pressable style={styles.primaryBtn} onPress={() => setEditOpen(true)}>
@@ -228,6 +231,15 @@ export default function ProfileTab() {
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>أفكار جديدة لونس</Text>
             <Text style={styles.rowSub}>لحظات مميزة · الدائرة القريبة · الإنجازات · الحالة المؤقتة</Text>
+          </View>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+        </Pressable>
+
+        <Pressable style={styles.row} onPress={() => router.push("/on-this-day" as never)}>
+          <Ionicons name="time-outline" size={20} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>في مثل هذا اليوم</Text>
+            <Text style={styles.rowSub}>منشوراتك وقصصك من نفس التاريخ في السنين اللي فاتت</Text>
           </View>
           <Ionicons name="chevron-back" size={16} color={colors.muted} />
         </Pressable>

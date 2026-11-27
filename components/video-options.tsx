@@ -5,7 +5,10 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
-import { saveToDevice, publicMediaUrl } from "@/lib/media";
+import { downloadPostMedia } from "@/lib/download";
+import { pickImage } from "@/lib/media";
+import { uploadWithProgress } from "@/lib/upload";
+import { copyText as copyToClipboard } from "@/lib/copy-text";
 import { wanasWebLink } from "@/lib/links";
 import { errorMessage } from "@/lib/errors";
 import { PostActionsSheet } from "@/components/post-actions";
@@ -31,6 +34,9 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   const [shareOpen, setShareOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
   const [views, setViews] = useState<number | null>(null);
+  const [ins, setIns] = useState<{ views: number; reach: number; reactions: number; comments: number; shares: number; saves: number } | null>(null);
+  const [dl, setDl] = useState<"all" | "friends" | "me">("all");
+  const [coverBusy, setCoverBusy] = useState(false);
 
   useEffect(() => {
     if (!visible || !postId) return;
@@ -39,6 +45,12 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       setMe(uid);
       const { data } = await supabase.from("posts").select("id, author_id, body, allow_comments, media_url, likes_count, comments_count, profiles!posts_author_id_fkey(display_name, username)").eq("id", postId).maybeSingle();
       setPost((data as unknown as Post) ?? null);
+      const { data: mus } = await supabase.from("posts").select("music").eq("id", postId).maybeSingle();
+      setDl(((mus?.music as { dl?: "all" | "friends" | "me" } | null)?.dl) ?? "all");
+      if (data && (data as { author_id: string }).author_id === uid) {
+        const { data: i } = await supabase.rpc("get_post_insights", { p_post: postId });
+        if (i) setIns(i as typeof ins);
+      }
       if (uid) {
         const { data: s } = await supabase.from("saves").select("post_id").eq("user_id", uid).eq("post_id", postId).maybeSingle();
         setSaved(!!s);
@@ -56,14 +68,32 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     const { error } = saved ? await supabase.from("saves").delete().eq("user_id", me).eq("post_id", postId) : await supabase.from("saves").upsert({ user_id: me, post_id: postId });
     if (error) Alert.alert("الحفظ فشل", errorMessage(error)); else { setSaved(!saved); Alert.alert(saved ? "اتشالت من المحفوظات" : "اتحفظ", saved ? "" : "الفيديو في محفوظاتك."); }
   }
-  async function copyLink() { await Clipboard.setStringAsync(link); Alert.alert("اتنسخ", "رابط الفيديو في الحافظة."); }
-  async function copyText() { await Clipboard.setStringAsync(post?.body ?? ""); Alert.alert("اتنسخ", "نص الفيديو في الحافظة."); }
+  async function copyLink() { await copyToClipboard(link); }
+  async function copyText() { await copyToClipboard(post?.body); }
   async function download() {
-    try { const u = publicMediaUrl(post?.media_url); if (!u) throw new Error("مفيش ملف"); await saveToDevice(u, `wanas-${postId}.mp4`); Alert.alert("اتحمّل", "الفيديو اتحفظ على جهازك."); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }
+    try { if (!postId || !post?.media_url) throw new Error("مفيش ملف"); const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`); if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح"); Alert.alert("اتحمّل", "الفيديو اتحفظ على جهازك."); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }
+  }
+  async function setDlScope(k: "all" | "friends" | "me") {
+    if (!postId) return;
+    const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { dl: k } });
+    if (error) Alert.alert("مش تم", errorMessage(error)); else setDl(k);
+  }
+  async function changeCover() {
+    if (!postId || !me) return;
+    const img = await pickImage();
+    if (!img) return;
+    setCoverBusy(true);
+    try {
+      const path = await uploadWithProgress(me, img, () => undefined);
+      const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { vc: path } });
+      if (error) throw error;
+      Alert.alert("اتغيّر الغلاف", "الغلاف الجديد هيظهر في الأخبار.");
+    } catch (e) { Alert.alert("تغيير الغلاف فشل", errorMessage(e)); }
+    finally { setCoverBusy(false); }
   }
   async function hideAuthor() {
     if (!me || !post) return;
-    const { error } = await supabase.from("blocks").insert({ muter_id: me, muted_user_id: post.author_id });
+    const { error } = await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: post.author_id });
     if (error) Alert.alert("فشل", errorMessage(error)); else { Alert.alert("ارتحت", "مش هتشوف فيديوهات صاحب الفيديو ده تاني."); ctl.onNotInterested(); }
   }
   async function notInterested() {
@@ -112,7 +142,14 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
 
               {mine ? (<>
                 <Text style={styles.sec}>تحكّم صاحب الفيديو</Text>
-                <Text style={styles.stats}>إحصائيات: {views ?? 0} تفاعل · {post?.comments_count ?? 0} تعليق</Text>
+                <Text style={styles.stats}>
+                  {ins ? `👁 مشاهدات: ${ins.views} · وصول: ${ins.reach} شخص\n❤️ تفاعلات: ${ins.reactions} · 💬 تعليقات: ${ins.comments}\n↗ مشاركات: ${ins.shares} · 🔖 حفظ: ${ins.saves}` : `إحصائيات: ${views ?? 0} تفاعل (مش مشاهدات) · ${post?.comments_count ?? 0} تعليق`}
+                </Text>
+                <Row icon="image-outline" label={coverBusy ? "برفع الغلاف…" : "غيّر غلاف الفيديو"} onPress={() => void changeCover()} />
+                <Text style={styles.sub}>مين يقدر ينزّل الفيديو؟ (تقييد داخل ونس بس، مش حماية كاملة)</Text>
+                <View style={styles.chips}>
+                  {([["all", "الجميع"], ["friends", "الأصدقاء"], ["me", "أنا بس"]] as const).map(([k, l]) => <Chip key={k} on={dl === k} label={l} onPress={() => void setDlScope(k)} />)}
+                </View>
                 <Row icon="settings-outline" label="تعديل، الجمهور، التعليقات، التثبيت، الأرشفة، المسح" onPress={() => setPostOpen(true)} />
               </>) : (<>
                 <Text style={styles.sec}>لو مش عاجبك</Text>

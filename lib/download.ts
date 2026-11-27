@@ -13,19 +13,31 @@ export type DownloadReason =
   | "ok"
   | "error";
 
-export async function checkDownloadAllowed(postId: string): Promise<DownloadReason> {
+export async function checkDownloadAllowed(postId: string, mediaKind?: string): Promise<DownloadReason> {
   try {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return "blocked";
 
     const { data: post, error } = await supabase
       .from("posts")
-      .select("id, author_id, audience")
+      .select("id, author_id, audience, music, media_type")
       .eq("id", postId)
       .single();
     if (error || !post) return "error";
 
     if (post.author_id === auth.user.id) return "ok";
+    const mus = post.music as { dl?: string; dlt?: Record<string, string> } | null;
+    const kind = mediaKind ?? (post.media_type as string | null) ?? "";
+    const scope = mus?.dlt?.[kind] ?? mus?.dl;
+    if (scope === "me") return "private";
+    if (scope === "friends") {
+      const { data: fr } = await supabase
+        .from("friends")
+        .select("user_a")
+        .or(`and(user_a.eq.${auth.user.id},user_b.eq.${post.author_id}),and(user_a.eq.${post.author_id},user_b.eq.${auth.user.id})`)
+        .limit(1);
+      if (!fr?.length) return "private";
+    }
 
     // Mutual-block check: blocked accounts cannot save each other's media
     const { data: block } = await supabase

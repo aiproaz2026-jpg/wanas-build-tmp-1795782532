@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { SeeMoreText } from "@/components/see-more-text";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -32,7 +33,7 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
-  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; vc?: string; ai?: number }) | null;
+  music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number }) | null;
   created_at: string;
   likes_count: number | null;
   comments_count: number | null;
@@ -132,7 +133,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       Alert.alert("مفيش حاجة تتنزّل", "المنشور ده مفيهوش صورة أو فيديو أو ملف.");
       return;
     }
-    const scope = post.music?.dl;
+    const scope = (post.music as { dlt?: Record<string, "all" | "friends" | "me"> } | null | undefined)?.dlt?.[post.media_type ?? ""] ?? post.music?.dl;
     const mineP = !!meId && meId === post.author_id;
     if (!mineP && scope === "me") {
       Alert.alert("التنزيل مقفول", "صاحب المنشور مش سامح بتنزيل المحتوى ده.");
@@ -161,7 +162,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         return;
       }
       let finalUri = res.uri;
-      if (!mineP && (post.media_type ?? "").toLowerCase() === "image") {
+      if (!mineP && post.music?.wm && (post.media_type ?? "").toLowerCase() === "image") {
         const w = await watermark(res.uri);
         if (w) finalUri = w;
       }
@@ -314,7 +315,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
 
       {!!post.body && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })}>
-          {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <Text style={styles.body}>{post.body}</Text>}
+          {post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <SeeMoreText text={post.body} style={styles.body} />}
         </Pressable>
       )}
       {!!translated && (

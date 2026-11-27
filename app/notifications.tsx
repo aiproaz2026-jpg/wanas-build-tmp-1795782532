@@ -5,6 +5,8 @@ import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { WeeklyRecapCard } from "@/components/weekly-recap-card";
+import { OnThisDayCard } from "@/components/on-this-day-card";
 import { pushUserState, pullUserState } from "@/lib/user-state";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenShell } from "@/components/wanas-ui";
@@ -689,6 +691,8 @@ export default function NotificationsScreen() {
           />
         }
       >
+        <OnThisDayCard />
+        <WeeklyRecapCard />
         {quiet && (
           <View style={styles.quietBanner}>
             <Ionicons name="moon" size={16} color={colors.goldText} />
@@ -742,12 +746,14 @@ export default function NotificationsScreen() {
             {pinned.map(renderCard)}
           </>
         )}
-        {recent.length > 0 && (
-          <>
-            {pinned.length > 0 && <Text style={styles.sectionLabel}>الأحدث</Text>}
-            {recent.map(renderCard)}
-          </>
-        )}
+        {recent.length > 0 && (() => {
+          const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+          const fresh = recent.filter((n) => !n.read_at);
+          const today = recent.filter((n) => n.read_at && new Date(n.created_at) >= startToday);
+          const older = recent.filter((n) => n.read_at && new Date(n.created_at) < startToday);
+          const sec = (label: string, list: typeof recent) => list.length ? (<React.Fragment key={label}><Text style={styles.sectionLabel}>{label}</Text>{list.map(renderCard)}</React.Fragment>) : null;
+          return <>{sec("جديدة", fresh)}{sec("النهارده", today)}{sec("قبل كده", older)}</>;
+        })()}
       </ScrollView>
 
       {toast && (
