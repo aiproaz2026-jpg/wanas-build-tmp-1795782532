@@ -209,7 +209,8 @@ export default function VideoScreen() {
         }
         renderItem={({ item }) => <PostCard post={item as unknown as FeedPost} />}
       />
-      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)} />}
+      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)}
+        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) setClip({ uri: n.media_url, id: n.id, label: clip.label }); else setClip(null); }} />}
     </ScreenShell>
   );
 }

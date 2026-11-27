@@ -21,6 +21,7 @@ export type PlayerCtl = {
   dataSaver: boolean; setDataSaver: (b: boolean) => void;
   sleepMin: number; setSleepMin: (n: number) => void;
   purity: () => void;
+  autoNext: boolean; setAutoNext: (b: boolean) => void; hasNext: boolean;
   onNotInterested: () => void;
   onClose: () => void;
 };
@@ -36,6 +37,8 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   const [views, setViews] = useState<number | null>(null);
   const [ins, setIns] = useState<{ views: number; reach: number; reactions: number; comments: number; shares: number; saves: number } | null>(null);
   const [dl, setDl] = useState<"all" | "friends" | "me">("all");
+  const [wm, setWm] = useState(true);
+  const [commentsOn, setCommentsOn] = useState(true);
   const [coverBusy, setCoverBusy] = useState(false);
 
   useEffect(() => {
@@ -47,6 +50,8 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       setPost((data as unknown as Post) ?? null);
       const { data: mus } = await supabase.from("posts").select("music").eq("id", postId).maybeSingle();
       setDl(((mus?.music as { dl?: "all" | "friends" | "me" } | null)?.dl) ?? "all");
+      setWm(((mus?.music as { wm?: number | string } | null)?.wm) !== 0 && ((mus?.music as { wm?: number | string } | null)?.wm) !== "0");
+      setCommentsOn(!!(data as { allow_comments?: boolean | null } | null)?.allow_comments);
       if (data && (data as { author_id: string }).author_id === uid) {
         const { data: i } = await supabase.rpc("get_post_insights", { p_post: postId });
         if (i) setIns(i as typeof ins);
@@ -91,6 +96,44 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     } catch (e) { Alert.alert("تغيير الغلاف فشل", errorMessage(e)); }
     finally { setCoverBusy(false); }
   }
+  async function interested() {
+    if (!me || !postId) return;
+    await supabase.from("post_prefs").delete().eq("user_id", me).eq("post_id", postId).eq("kind", "not_interested");
+    const { error } = await supabase.from("post_prefs").upsert({ post_id: postId, user_id: me, kind: "interested" }, { onConflict: "user_id,post_id,kind" });
+    Alert.alert(error ? "فشل" : "تمام", error ? errorMessage(error) : "هنعرض لك أكتر من الفيديوهات دي.");
+  }
+  async function why() {
+    if (!me || !post) return;
+    const reasons: string[] = [];
+    const [fr, fo, pr] = await Promise.all([
+      supabase.from("friends").select("user_a").or(`and(user_a.eq.${me},user_b.eq.${post.author_id}),and(user_a.eq.${post.author_id},user_b.eq.${me})`).limit(1),
+      supabase.from("follows").select("follower_id").eq("follower_id", me).eq("followed_id", post.author_id).limit(1),
+      supabase.from("posts").select("created_at, likes_count, comments_count, audience").eq("id", post.id).maybeSingle(),
+    ]);
+    if (fr.data?.length) reasons.push("صاحب الفيديو من أصدقائك.");
+    if (fo.data?.length) reasons.push("أنت بتتابع صاحب الفيديو.");
+    const d = pr.data as { created_at?: string; likes_count?: number | null; comments_count?: number | null; audience?: string | null } | null;
+    if (d?.audience === "public" && !reasons.length) reasons.push("الفيديو عام وبيظهر للكل.");
+    if ((d?.likes_count ?? 0) + (d?.comments_count ?? 0) >= 5) reasons.push("عليه تفاعل كبير من ناس كتير.");
+    if (d?.created_at && Date.now() - new Date(d.created_at).getTime() < 86400000) reasons.push("فيديو جديد من آخر 24 ساعة.");
+    Alert.alert("ليه ظهر لي ده؟", (reasons.length ? reasons.join("\n") : "ظهر ضمن الفيديوهات العامة.") + "\n\nاضغط «يهمني» أو «مش لي» عشان نضبط اللي بيظهر لك.");
+  }
+  async function techReport() {
+    if (!me || !postId) return;
+    const { error } = await supabase.from("content_reports").insert({ reporter_id: me, post_id: postId, reason: "تقرير فني: حصل خطأ ما في الفيديو" });
+    Alert.alert(error ? "التقرير فشل" : "وصلنا التقرير", error ? errorMessage(error) : "هنراجع المشكلة الفنية. شكرًا.");
+  }
+  async function toggleComments(next: boolean) {
+    if (!postId) return;
+    const { error } = await supabase.from("posts").update({ allow_comments: next }).eq("id", postId);
+    if (error) Alert.alert("فشل", errorMessage(error)); else setCommentsOn(next);
+  }
+  async function toggleWm(next: boolean) {
+    if (!postId) return;
+    const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { wm: next ? 1 : 0 } });
+    if (error) Alert.alert("فشل", errorMessage(error)); else setWm(next);
+  }
+
   async function hideAuthor() {
     if (!me || !post) return;
     const { error } = await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: post.author_id });
@@ -130,6 +173,9 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
             </View>
             <Text style={styles.sub}>ارتاح شوية (مؤقّت النوم)</Text>
             <View style={styles.chips}>{[0, 5, 15, 30].map((m) => <Chip key={m} on={ctl.sleepMin === m} label={m ? `${m} د` : "بدون"} onPress={() => ctl.setSleepMin(m)} />)}</View>
+            <View style={styles.chips}>
+              <Chip on={ctl.autoNext} label={ctl.autoNext ? "تشغيل التالي تلقائيًا: شغّال" : "تشغيل التالي تلقائيًا"} onPress={() => ctl.setAutoNext(!ctl.autoNext)} />
+            </View>
             <Row icon="sparkles-outline" label="عرض من غير كتابة (يخفّي الأزرار والعنوان والوصف)" onPress={() => { onClose(); ctl.purity(); }} />
 
             {!!postId && (<>
@@ -145,6 +191,10 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
                 <Text style={styles.stats}>
                   {ins ? `👁 مشاهدات: ${ins.views} · وصول: ${ins.reach} شخص\n❤️ تفاعلات: ${ins.reactions} · 💬 تعليقات: ${ins.comments}\n↗ مشاركات: ${ins.shares} · 🔖 حفظ: ${ins.saves}` : `إحصائيات: ${views ?? 0} تفاعل (مش مشاهدات) · ${post?.comments_count ?? 0} تعليق`}
                 </Text>
+                <View style={styles.chips}>
+                  <Chip on={commentsOn} label={commentsOn ? "التعليقات: مفتوحة" : "التعليقات: مقفولة"} onPress={() => void toggleComments(!commentsOn)} />
+                  <Chip on={wm} label={wm ? "وسم مائي على التنزيل: شغّال" : "وسم مائي على التنزيل: مقفول"} onPress={() => void toggleWm(!wm)} />
+                </View>
                 <Row icon="image-outline" label={coverBusy ? "برفع الغلاف…" : "غيّر غلاف الفيديو"} onPress={() => void changeCover()} />
                 <Text style={styles.sub}>مين يقدر ينزّل الفيديو؟ (تقييد داخل ونس بس، مش حماية كاملة)</Text>
                 <View style={styles.chips}>
@@ -152,10 +202,14 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
                 </View>
                 <Row icon="settings-outline" label="تعديل، الجمهور، التعليقات، التثبيت، الأرشفة، المسح" onPress={() => setPostOpen(true)} />
               </>) : (<>
+                <Text style={styles.sec}>اهتماماتي</Text>
+                <Row icon="thumbs-up-outline" label="يهمني (أكتر من ده)" onPress={() => void interested()} />
+                <Row icon="help-circle-outline" label="ليه ظهر لي ده؟" onPress={() => void why()} />
                 <Text style={styles.sec}>لو مش عاجبك</Text>
                 <Row icon="eye-off-outline" label="مش مهتم بالنوع ده" onPress={() => void notInterested()} />
                 <Row icon="moon-outline" label="ارتاح من صاحب الفيديو" onPress={() => void hideAuthor()} />
                 <Row icon="flag-outline" label="بلّغ عن الفيديو" onPress={() => void report()} danger />
+                <Row icon="bug-outline" label="حصل خطأ ما (تقرير فني)" onPress={() => void techReport()} />
                 <Row icon="settings-outline" label="خيارات المنشور (حظر وغيره)" onPress={() => setPostOpen(true)} />
               </>)}
             </>)}

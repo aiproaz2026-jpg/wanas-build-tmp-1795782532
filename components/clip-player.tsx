@@ -3,6 +3,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Modal, Dimensions, Alert } from "react-native";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -39,6 +40,7 @@ export function ClipPlayer({
   onClose,
   label,
   postId,
+  onNext,
 }: {
   uri: string;
   visible: boolean;
@@ -46,6 +48,8 @@ export function ClipPlayer({
   label?: string;
   /** لو متحدد: أزرار الإعجاب/التعليق/المشاركة/الحفظ بتشتغل على المنشور ده */
   postId?: string;
+  /** تشغيل التالي تلقائيًا لما الفيديو يخلص (لو الأب مدّي التالي) */
+  onNext?: () => void;
 }) {
   const router = useRouter();
   const [mineR, setMineR] = useState<string | null>(null);
@@ -86,6 +90,9 @@ export function ClipPlayer({
   const [qualityOpen, setQualityOpen] = useState(false);
   const [dataSaver, setDataSaver] = useState(false);
   const [loopOn, setLoopOn] = useState(true);
+  const [autoNext, setAutoNextState] = useState(false);
+  useEffect(() => { void AsyncStorage.getItem("wanas:clip-autonext").then((v) => setAutoNextState(v === "1")).catch(() => undefined); }, []);
+  const setAutoNext = (b: boolean) => { setAutoNextState(b); void AsyncStorage.setItem("wanas:clip-autonext", b ? "1" : "0").catch(() => undefined); if (b) setLoopOn(false); };
   const [sleepMin, setSleepMin] = useState(0);
   const [optsOpen, setOptsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -99,6 +106,11 @@ export function ClipPlayer({
     p.play();
   });
   useVideoGuard(player as never);
+  useEffect(() => {
+    if (!visible || !autoNext || !onNext) return;
+    const sub = (player as unknown as { addListener: (e: string, f: () => void) => { remove: () => void } }).addListener("playToEnd", () => onNext());
+    return () => { try { sub.remove(); } catch { /* اتقفل */ } };
+  }, [visible, autoNext, onNext, player]);
 
   useEffect(() => {
     if (!visible) return;
@@ -173,7 +185,7 @@ export function ClipPlayer({
   // السرعة والكتم لازم يتطبقوا على المشغّل نفسه مش على الـ state بس
   useEffect(() => { try { player.playbackRate = speed; } catch { /* المشغّل اتقفل */ } }, [speed, player]);
   useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined); }, []);
-  useEffect(() => { try { player.loop = loopOn; } catch { /* المشغّل اتقفل */ } }, [loopOn, player]);
+  useEffect(() => { try { player.loop = loopOn && !autoNext; } catch { /* المشغّل اتقفل */ } }, [loopOn, autoNext, player]);
   useEffect(() => {
     if (!sleepMin) return;
     const t = setTimeout(() => { try { player.pause(); setPlaying(false); } catch { /* خلص */ } }, sleepMin * 60000);
@@ -374,7 +386,7 @@ export function ClipPlayer({
         </Pressable>
       </View>
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
-      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), onNotInterested: onClose, onClose }} />
+      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
       <ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
     </Modal>
   );
