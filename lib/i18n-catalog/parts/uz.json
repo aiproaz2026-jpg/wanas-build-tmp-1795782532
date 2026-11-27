@@ -3339,5 +3339,16 @@
 "الاختيار {0}": "{0}-variant",
 "الحسابات المحظورة ({0})": "Bloklangan akkauntlar ({0})",
 "المكتمين ({0})": "Ovozsiz akkauntlar ({0})",
-"بلاغاتي ({0})": "Mening shikoyatlarim ({0})"
+"بلاغاتي ({0})": "Mening shikoyatlarim ({0})",
+"اتنسخ": "Nusxalandi",
+"اخفيه من ملفي (يفضل في الموجز)": "Profilimdan yashirish (tasmada qoladi)",
+"بنرفع {0} ملفات": "{0} ta fayl yuklanmoqda",
+"بنرفع الملف": "Fayl yuklanmoqda",
+"عنوان المنشور (غيّر صورة الغلاف)": "Post sarlavhasi (muqova rasmini o'zgartirish)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Post sarlavhasi (profil rasmini o'zgartirish)",
+"نص المنشور اتنسخ.": "Post matni nusxalandi.",
+"أهم القصص الأول": "Muhim hikoyalar birinchi",
+"أهم الونسات فوق": "Muhim chatlar tepada",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Ko'proq hikoya joylaydigan do'stlar yangilar orasida birinchi ko'rinadi.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Yangi xabarli chatlar birinchi ko'rinadi (mahkamlanganlardan keyin)."
 }

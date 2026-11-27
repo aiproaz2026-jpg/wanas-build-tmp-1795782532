@@ -3339,5 +3339,16 @@
 "الاختيار {0}": "Opcija {0}",
 "الحسابات المحظورة ({0})": "Blokirani računi ({0})",
 "المكتمين ({0})": "Utišani računi ({0})",
-"بلاغاتي ({0})": "Moje prijave ({0})"
+"بلاغاتي ({0})": "Moje prijave ({0})",
+"اتنسخ": "Kopirano",
+"اخفيه من ملفي (يفضل في الموجز)": "Sakrij s mog profila (ostaje u feedu)",
+"بنرفع {0} ملفات": "Prijenos {0} datoteka",
+"بنرفع الملف": "Prijenos datoteke",
+"عنوان المنشور (غيّر صورة الغلاف)": "Naslov objave (promjena naslovne fotografije)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Naslov objave (promjena profilne fotografije)",
+"نص المنشور اتنسخ.": "Tekst objave je kopiran.",
+"أهم القصص الأول": "Najvažnije priče prvo",
+"أهم الونسات فوق": "Najvažniji razgovori na vrhu",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Prijatelji koji objavljuju više priča prikazuju se prvi među novima.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Razgovori s novim porukama prikazuju se prvi (nakon prikvačenih)."
 }

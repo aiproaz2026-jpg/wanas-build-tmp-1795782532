@@ -3339,5 +3339,16 @@
 "الاختيار {0}": "Seçenek {0}",
 "الحسابات المحظورة ({0})": "Engellenen hesaplar ({0})",
 "المكتمين ({0})": "Sessize alınan hesaplar ({0})",
-"بلاغاتي ({0})": "Bildirimlerim ({0})"
+"بلاغاتي ({0})": "Bildirimlerim ({0})",
+"اتنسخ": "Kopyalandı",
+"اخفيه من ملفي (يفضل في الموجز)": "Profilimden gizle (akışta kalır)",
+"بنرفع {0} ملفات": "{0} dosya yükleniyor",
+"بنرفع الملف": "Dosya yükleniyor",
+"عنوان المنشور (غيّر صورة الغلاف)": "Gönderi başlığı (kapak fotoğrafı değişiyor)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Gönderi başlığı (profil fotoğrafı değişiyor)",
+"نص المنشور اتنسخ.": "Gönderi metni kopyalandı.",
+"أهم القصص الأول": "Öne çıkan hikayeler önce",
+"أهم الونسات فوق": "Öne çıkan sohbetler üstte",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Daha çok hikaye paylaşan arkadaşlar yeniler arasında ilk sırada görünür.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Yeni mesajı olan sohbetler önce görünür (sabitlenenlerden sonra)."
 }

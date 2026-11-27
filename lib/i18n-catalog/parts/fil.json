@@ -3339,5 +3339,16 @@
 "الاختيار {0}": "Opsyon {0}",
 "الحسابات المحظورة ({0})": "Mga naka-block na account ({0})",
 "المكتمين ({0})": "Mga naka-mute na account ({0})",
-"بلاغاتي ({0})": "Aking mga report ({0})"
+"بلاغاتي ({0})": "Aking mga report ({0})",
+"اتنسخ": "Nakopya na",
+"اخفيه من ملفي (يفضل في الموجز)": "Itago sa profile ko (mananatili sa feed)",
+"بنرفع {0} ملفات": "Nag-a-upload ng {0} file",
+"بنرفع الملف": "Nag-a-upload ng file",
+"عنوان المنشور (غيّر صورة الغلاف)": "Pamagat ng post (pagpalit ng cover photo)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Pamagat ng post (pagpalit ng profile photo)",
+"نص المنشور اتنسخ.": "Nakopya na ang teksto ng post.",
+"أهم القصص الأول": "Mga top story muna",
+"أهم الونسات فوق": "Mga top chat sa itaas",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Ang mga kaibigang mas maraming nagpo-post ng story ay mauuna sa mga bago.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Mauuna ang mga chat na may bagong mensahe (pagkatapos ng mga naka-pin)."
 }

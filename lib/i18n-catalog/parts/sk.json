@@ -3339,5 +3339,16 @@
 "الاختيار {0}": "Možnosť {0}",
 "الحسابات المحظورة ({0})": "Blokované účty ({0})",
 "المكتمين ({0})": "Stlmené účty ({0})",
-"بلاغاتي ({0})": "Moje nahlásenia ({0})"
+"بلاغاتي ({0})": "Moje nahlásenia ({0})",
+"اتنسخ": "Skopírované",
+"اخفيه من ملفي (يفضل في الموجز)": "Skryť z môjho profilu (zostane vo feede)",
+"بنرفع {0} ملفات": "Nahrávanie {0} súborov",
+"بنرفع الملف": "Nahrávanie súboru",
+"عنوان المنشور (غيّر صورة الغلاف)": "Názov príspevku (zmena úvodnej fotky)",
+"عنوان المنشور (غيّر صورته الشخصية)": "Názov príspevku (zmena profilovej fotky)",
+"نص المنشور اتنسخ.": "Text príspevku bol skopírovaný.",
+"أهم القصص الأول": "Najdôležitejšie príbehy prvé",
+"أهم الونسات فوق": "Najdôležitejšie chaty hore",
+"الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.": "Priatelia, ktorí pridávajú viac príbehov, sa medzi novými zobrazia ako prví.",
+"الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).": "Chaty s novými správami sa zobrazia ako prvé (po pripnutých)."
 }
