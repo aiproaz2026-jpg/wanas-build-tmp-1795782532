@@ -45,7 +45,7 @@ async function geminiGenerate(models: string[], body: Record<string, unknown>, t
   }
   return { ok: false, status, busy, trace };
 }
-const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة 🙏";
+const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة";
 
 /** احتياطي مجاني بدون مفتاح (Pollinations) لما Gemini يخلص الكوتة. النص بيخرج لخدمة عامة، فاستخدامه محدود بمحتوى مش خاص. */
 async function freeFallback(system: string, user: string, timeoutMs = 20000): Promise<string | null> {

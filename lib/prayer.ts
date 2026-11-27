@@ -6,12 +6,14 @@
 
 export type PrayerKey = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 
-export const PRAYERS: Array<{ key: PrayerKey; label: string; emoji: string }> = [
-  { key: "fajr", label: "الفجر", emoji: "🌙" },
-  { key: "dhuhr", label: "الظهر", emoji: "☀️" },
-  { key: "asr", label: "العصر", emoji: "🌤️" },
-  { key: "maghrib", label: "المغرب", emoji: "🌇" },
-  { key: "isha", label: "العشاء", emoji: "🌙" },
+/** Icon keys for the drawn icon set (no emoji): prayer-fajr, prayer-dhuhr, prayer-asr, prayer-maghrib, prayer-isha. */
+export type PrayerIconKey = "prayer-fajr" | "prayer-dhuhr" | "prayer-asr" | "prayer-maghrib" | "prayer-isha";
+export const PRAYERS: Array<{ key: PrayerKey; label: string; icon: PrayerIconKey }> = [
+  { key: "fajr", label: "الفجر", icon: "prayer-fajr" },
+  { key: "dhuhr", label: "الظهر", icon: "prayer-dhuhr" },
+  { key: "asr", label: "العصر", icon: "prayer-asr" },
+  { key: "maghrib", label: "المغرب", icon: "prayer-maghrib" },
+  { key: "isha", label: "العشاء", icon: "prayer-isha" },
 ];
 
 export type MethodKey = "egyptian" | "mwl" | "umm_al_qura" | "isna" | "karachi" | "dubai" | "kuwait" | "qatar" | "singapore" | "turkey";
@@ -325,11 +327,11 @@ export function nextPrayer(
   times: PrayerTimes,
   enabled: Record<PrayerKey, boolean>,
   now: Date = new Date(),
-): { key: PrayerKey; at: Date; label: string; emoji: string } | null {
+): { key: PrayerKey; at: Date; label: string; icon: PrayerIconKey } | null {
   for (const p of PRAYERS) {
     if (!enabled[p.key]) continue;
     if (times[p.key].getTime() > now.getTime()) {
-      return { key: p.key, at: times[p.key], label: p.label, emoji: p.emoji };
+      return { key: p.key, at: times[p.key], label: p.label, icon: p.icon };
     }
   }
   return null;
@@ -344,7 +346,7 @@ export function nextPrayerRolling(
   tomorrow: PrayerTimes,
   enabled: Record<PrayerKey, boolean>,
   now: Date = new Date(),
-): { key: PrayerKey; at: Date; label: string; emoji: string; isTomorrow: boolean } | null {
+): { key: PrayerKey; at: Date; label: string; icon: PrayerIconKey; isTomorrow: boolean } | null {
   const t = nextPrayer(today, enabled, now);
   if (t) return { ...t, isTomorrow: false };
   const n = nextPrayer(tomorrow, enabled, now);

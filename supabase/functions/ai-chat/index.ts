@@ -48,7 +48,7 @@ async function geminiGenerate(models: string[], body: Record<string, unknown>, t
   }
   return { ok: false, status, busy, trace };
 }
-const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة 🙏";
+const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة";
 const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
 
 // أسماء موديلات Gemini بتتغير — بنجرّب بالترتيب لحد ما واحد يرد.
@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
   if (svc) {
     const adm = createClient(Deno.env.get("SUPABASE_URL")!, svc);
     const { data: n } = await adm.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "chat" });
-    if (typeof n === "number" && n > Number(Deno.env.get("AI_CHAT_DAILY_CAP") ?? 40)) return J({ error: "وصلت للحد اليومي للمحادثة مع ونس، ارجع بكرة 🌙", code: "daily_cap" }, 429);
+    if (typeof n === "number" && n > Number(Deno.env.get("AI_CHAT_DAILY_CAP") ?? 40)) return J({ error: "وصلت للحد اليومي للمحادثة مع ونس، ارجع بكرة", code: "daily_cap" }, 429);
   }
 
   let result: Result = { ok: false, error: FRIENDLY_FAIL, status: 502 }; let provider = "gemini";
