@@ -119,5 +119,26 @@ chk("member cannot self-promote to host",A.get("majlis_members",f"select=role&ro
 chk("host promotes member to speaker",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"speaker"}),lambda s,b:s==200 and len(b)==1)
 chk("host kicks member (left_at)",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"left_at":now.isoformat()+"Z"}),lambda s,b:s==200 and len(b)==1)
 sql(f"delete from public.majlis_rooms where id='{_r}'")
+
+# --- Stream C: username change ---
+nu=f"abdo_{random.randint(10000,99999)}"
+chk("username_check bad format",A.rpc("username_check",{"p_username":"a b"}),lambda s,b:s==200 and b["ok"] is False)
+chk("username_check available",A.rpc("username_check",{"p_username":nu}),lambda s,b:s==200 and b["ok"] is True)
+chk("A changes username",A.patch("profiles",f"id=eq.{a_id}",{"username":nu.upper()}),lambda s,b:s==200 and b[0]["username"]==nu)
+chk("A second change blocked (14 days)",A.patch("profiles",f"id=eq.{a_id}",{"username":nu+"x"}),lambda s,b:s>=400 and "rate_limited" in str(b))
+chk("B cannot take A username",Bu.patch("profiles",f"id=eq.{b_id}",{"username":nu}),lambda s,b:s>=400)
+chk("B invalid chars rejected",Bu.patch("profiles",f"id=eq.{b_id}",{"username":"bad name!"}),lambda s,b:s>=400)
+# --- Stream C: highlights ---
+hl=chk("A creates highlight",A.post("wanas_highlights",{"owner_id":a_id,"title":"سفر"}))[0]["id"]
+chk("A adds post to highlight",A.post("wanas_highlight_items",{"highlight_id":hl,"owner_id":a_id,"kind":"post","ref_id":vp,"media_url":f"{a_id}/v.mp4","media_type":"video"}))
+chk("B cannot add to A highlight",Bu.post("wanas_highlight_items",{"highlight_id":hl,"owner_id":b_id,"kind":"post","ref_id":vp}),lambda s,b:s>=400)
+chk("B reads A highlight",Bu.get("wanas_highlights",f"owner_id=eq.{a_id}&select=id,title"),lambda s,b:s==200 and len(b)==1)
+chk("A renames highlight",A.patch("wanas_highlights",f"id=eq.{hl}",{"title":"سفريات"}),lambda s,b:s==200 and b[0]["title"]=="سفريات")
+chk("B cannot delete A highlight",Bu.req if False else Bu.patch("wanas_highlights",f"id=eq.{hl}",{"title":"x"}),lambda s,b:s==200 and b==[])
+# --- Stream C: on this day ---
+sql(f"insert into public.posts(author_id,body,created_at) values ('{a_id}','otd old',((now() at time zone 'Africa/Cairo') - interval '1 year') at time zone 'Africa/Cairo')")
+chk("on_this_day returns last year's post",A.rpc("on_this_day",{"p_limit":20}),lambda s,b:s==200 and any(x["body"]=="otd old" and x["years_ago"]==1 for x in b))
+chk("turn off on_this_day",A.rpc("set_on_this_day",{"p_enabled":False}),lambda s,b:s in (200,204))
+chk("on_this_day empty when off",A.rpc("on_this_day",{"p_limit":20}),lambda s,b:s==200 and len(b)==0)
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)

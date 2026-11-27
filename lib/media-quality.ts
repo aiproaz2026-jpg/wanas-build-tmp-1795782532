@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 
 const KEY = "wanas-media-quality";
 
-let defaultFullQuality = false;
+let defaultFullQuality = true; // قرار المستخدم: مفيش ضغط للميديا أبدًا
 let overrideFullQuality: boolean | null = null;
 let loaded = false;
 
@@ -21,13 +21,13 @@ export async function loadMediaQuality(): Promise<boolean> {
   if (loaded) return defaultFullQuality;
   try {
     if (Platform.OS === "web") {
-      defaultFullQuality = readStorage() === "full";
+      defaultFullQuality = readStorage() !== "light";
     } else {
       const stored = await SecureStore.getItemAsync(KEY);
-      defaultFullQuality = stored === "full";
+      defaultFullQuality = stored !== "light";
     }
   } catch {
-    defaultFullQuality = false;
+    defaultFullQuality = true;
   }
   loaded = true;
   return defaultFullQuality;

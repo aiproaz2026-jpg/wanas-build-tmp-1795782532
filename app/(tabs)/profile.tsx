@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { HighlightsStrip } from "@/components/highlights-strip";
 import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -191,6 +192,8 @@ export default function ProfileTab() {
           <Stat label="يتابع" value={stats.following} onPress={() => router.push({ pathname: "/people-list", params: { kind: "following" } } as never)} />
           <Stat label="صديق" value={stats.friends} onPress={() => router.push({ pathname: "/people-list", params: { kind: "friends" } } as never)} />
         </View>
+
+        <HighlightsStrip />
 
         {/* الأزرار */}
         <View style={styles.actions}>

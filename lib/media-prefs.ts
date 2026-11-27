@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import * as Network from "expo-network";
 
 /** تفضيلات التشغيل والبيانات (محلية على الجهاز): تشغيل تلقائي، واي فاي فقط، توفير البيانات، جودة العرض. */
 export type MediaPrefs = {
@@ -70,23 +71,13 @@ export function useMediaPrefs(): MediaPrefs {
   return p;
 }
 
-/** هل الجهاز على واي فاي؟ بنستخدم expo-network لو موجود في البناء؛ لو مش موجود نعتبره واي فاي (مجهول). */
-let netMod: { getNetworkStateAsync?: () => Promise<{ type?: string }> } | null | undefined;
+/** هل الجهاز على واي فاي؟ (expo-network). لو الحالة مجهولة نعتبره واي فاي. */
 export async function isOnWifi(): Promise<boolean> {
   if (Platform.OS === "web") return true;
   try {
-    if (netMod === undefined) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        netMod = require("expo-network");
-      } catch {
-        netMod = null;
-      }
-    }
-    if (!netMod?.getNetworkStateAsync) return true;
-    const s = await netMod.getNetworkStateAsync();
-    const t = String(s?.type ?? "").toUpperCase();
-    return t === "WIFI" || t === "ETHERNET" || t === "UNKNOWN" || t === "";
+    const st = await Network.getNetworkStateAsync();
+    if (st.type === Network.NetworkStateType.CELLULAR) return false;
+    return true;
   } catch {
     return true;
   }
