@@ -68,6 +68,7 @@ export default function NewPostScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string; prefill?: string }>();
   const [dlScope, setDlScope] = useState<"all" | "friends" | "me">("all");
+  useEffect(() => { void AsyncStorage.getItem("wanas.dlDefault").then((d) => { if (d === "friends" || d === "me") setDlScope(d); }).catch(() => undefined); }, []);
   const [cardStyle, setCardStyle] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<string | null>(null);
   const [filterStrength, setFilterStrength] = useState<FilterStrength>(2);

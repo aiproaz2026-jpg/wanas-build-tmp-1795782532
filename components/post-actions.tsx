@@ -1,5 +1,6 @@
 import { wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
+import { DownloadPrivacySheet } from "@/components/download-privacy";
 import { ShareCardModal } from "@/components/share-card";
 import { publicMediaUrl } from "@/lib/media";
 import React, { useState } from "react";
@@ -38,6 +39,7 @@ export function PostActionsSheet({
   onChanged?: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [dlOpen, setDlOpen] = useState(false);
   const [card, setCard] = useState<{ text: string; handle: string | null; img: string | null } | null>(null);
   async function makeCard() {
     if (!post) return;
@@ -339,6 +341,7 @@ export function PostActionsSheet({
 
   return (
     <>
+    <DownloadPrivacySheet visible={dlOpen} postId={post.id} onClose={() => setDlOpen(false)} />
     <ShareCardModal visible={!!card} onClose={() => setCard(null)} text={card?.text} handle={card?.handle} imageUrl={card?.img} />
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
@@ -382,6 +385,7 @@ export function PostActionsSheet({
                   </View>
                   <Row icon="create-outline" label="تعديل المنشور" onPress={() => setEditing(true)} />
                   <Row icon="people-outline" label="تغيير الجمهور" onPress={setAudience} />
+                  <Row icon="download-outline" label="خصوصية التنزيل" onPress={() => setDlOpen(true)} />
                   <Row icon="pin-outline" label="تثبيت / إلغاء التثبيت في ملفي" onPress={togglePin} busy={busy === "pin"} />
                   <Row icon="stats-chart-outline" label="إحصائيات المنشور" onPress={insights} />
                   <Row icon="archive-outline" label="أرشفة (مش حذف)" onPress={archive} busy={busy === "archive"} />
