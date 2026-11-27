@@ -12,9 +12,11 @@ import { processVideo, type Quality } from "@/lib/video-process";
 import { downloadPostMedia } from "@/lib/download";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { colors, reactions, type ReactionType } from "@/constants/wanas";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
@@ -197,17 +199,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
-  const [whoOpen, setWhoOpen] = useState<ReactionType | null>(null);
-  const [whoList, setWhoList] = useState<{ id: string; name: string }[]>([]);
-  async function showWho(type: ReactionType) {
-    setWhoOpen(type);
-    setWhoList([]);
-    const { data } = await supabase.from("post_reactions").select("user_id").eq("post_id", post.id).eq("reaction", type).limit(100);
-    const ids = ((data ?? []) as { user_id: string }[]).map((r) => r.user_id);
-    if (!ids.length) return;
-    const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
-    setWhoList(((profs ?? []) as { id: string; username: string; display_name: string | null }[]).map((p) => ({ id: p.id, name: p.display_name ?? p.username })));
-  }
+  const [whoOpen, setWhoOpen] = useState<string | null | false>(false);
+  const showWho = (type: string | null) => setWhoOpen(type);
 
   const loadReactions = useCallback(async () => {
     const { data } = await supabase
@@ -401,9 +394,10 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         <View style={styles.chips}>
           {chips.map((c) => (
             <Pressable key={c.type} onPress={() => void showWho(c.type)} accessibilityRole="button" accessibilityLabel={`مين تفاعل بـ ${c.type}`} hitSlop={8}>
-              <Text style={styles.chip}>
-                {c.emoji} {counts[c.type]}
-              </Text>
+              <View style={[styles.chip, { flexDirection: "row", alignItems: "center", gap: 4 }]}>
+                <ReactionIcon type={c.type} size={16} />
+                <Text style={{ color: colors.text, fontSize: 12, fontFamily: "Cairo_600SemiBold" }}>{counts[c.type]}</Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -440,14 +434,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           <Text style={{ position: "absolute", bottom: 24, right: 28, color: "#fff", fontSize: 34, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>@{author?.username ?? "wanas"} · WANAS</Text>
         </View>
       )}
-      <Modal visible={!!whoOpen} transparent animationType="fade" onRequestClose={() => setWhoOpen(null)}>
-        <Pressable style={styles.whoBackdrop} onPress={() => setWhoOpen(null)}>
-          <View style={styles.whoSheet}>
-            <Text style={styles.whoTitle}>{whoOpen ? `${reactions.find((r) => r.type === whoOpen)?.emoji ?? ""} ${whoOpen}` : ""}</Text>
-            <FlatList data={whoList} keyExtractor={(i) => i.id} ListEmptyComponent={<ActivityIndicator color={colors.gold} />} renderItem={({ item }) => <Text style={styles.whoName}>{item.name}</Text>} />
-          </View>
-        </Pressable>
-      </Modal>
+      <WhoReactedSheet visible={whoOpen !== false} postId={post.id} initial={whoOpen || null} onClose={() => setWhoOpen(false)} />
 
       <View style={styles.actions}>
         <Pressable
@@ -467,7 +454,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           accessibilityHint="اضغط مطولًا لاختيار تفاعل"
         >
           {mineMeta ? (
-            <Text style={styles.actionEmoji}>{mineMeta.emoji}</Text>
+            <ReactionIcon type={mineMeta.type} size={26} pop />
           ) : (
             <Ionicons name="heart-outline" size={22} color={colors.muted} />
           )}
@@ -532,8 +519,8 @@ const styles = themedStyles(() =>
     media: { color: colors.muted, fontSize: 11, textAlign: "right" },
     chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
     chip: { color: colors.text, backgroundColor: colors.surface3, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3, fontSize: 11 },
-    actions: { flexDirection: "row-reverse", alignItems: "center", gap: 6, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 8 },
-    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 38, minWidth: 40, paddingHorizontal: 10, borderRadius: 19, justifyContent: "center", backgroundColor: colors.surface2 },
+    actions: { flexDirection: "row-reverse", flexWrap: "wrap", alignItems: "center", gap: 4, rowGap: 6, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 8 },
+    actionBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, minHeight: 38, minWidth: 38, paddingHorizontal: 8, borderRadius: 19, justifyContent: "center", backgroundColor: colors.surface2 },
     actionEmoji: { fontSize: 21 },
     actionCount: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
     translateChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface3 },

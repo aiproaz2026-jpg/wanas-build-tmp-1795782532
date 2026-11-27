@@ -5,6 +5,7 @@ import { Pressable } from "@/components/sound-pressable";
 import * as Haptics from "expo-haptics";
 import { reactions, type ReactionType, colors } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { themedStyles } from "@/lib/theme-runtime";
 
 export type Anchor = { x: number; y: number; width: number; height: number } | null;
@@ -96,7 +97,7 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
             const on = hover === r.type;
             return (
               <View key={r.type} style={[styles.item, { width: itemW }]} pointerEvents="none">
-                <Text style={[styles.emoji, on && styles.emojiOn, !on && current === r.type && { opacity: 1 }]}>{r.emoji}</Text>
+                <View style={on ? styles.iconOn : undefined}><ReactionIcon type={r.type} size={on ? 44 : 28} idle={on} /></View>
                 {current === r.type && <View style={[styles.dot, { backgroundColor: r.color }]} />}
               </View>
             );
@@ -127,7 +128,7 @@ const styles = themedStyles(() =>
     },
     item: { height: 52, alignItems: "center", justifyContent: "center" },
     emoji: { fontSize: 26 },
-    emojiOn: { fontSize: 40, transform: [{ translateY: -14 }] },
+    iconOn: { transform: [{ translateY: -16 }] },
     dot: { position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3 },
     tipWrap: { position: "absolute", alignItems: "center" },
     tip: { position: "absolute", top: -30, alignSelf: "center", left: 0, right: 0, alignItems: "center" },

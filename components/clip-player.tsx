@@ -3,12 +3,15 @@ import React, { useRef, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Modal, Dimensions, Alert } from "react-native";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { supabase } from "@/lib/supabase";
+import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
@@ -40,6 +43,7 @@ export function ClipPlayer({
   onClose,
   label,
   postId,
+  onNext,
   renditions,
 }: {
   uri: string;
@@ -50,10 +54,18 @@ export function ClipPlayer({
   renditions?: Renditions;
   /** لو متحدد: أزرار الإعجاب/التعليق/المشاركة/الحفظ بتشتغل على المنشور ده */
   postId?: string;
+  /** تشغيل التالي تلقائيًا لما الفيديو يخلص (لو الأب مدّي التالي) */
+  onNext?: () => void;
 }) {
   const router = useRouter();
   const [mineR, setMineR] = useState<string | null>(null);
   const liked = mineR !== null;
+  const [whoOpen, setWhoOpen] = useState(false);
+  const [rxCount, setRxCount] = useState(0);
+  useEffect(() => {
+    if (!postId || !visible) return;
+    void supabase.from("post_reactions").select("post_id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setRxCount(count ?? 0), () => undefined);
+  }, [postId, visible, mineR]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>(null);
   const heartRef = useRef<View>(null);
@@ -72,6 +84,13 @@ export function ClipPlayer({
   const screen = Dimensions.get("window");
   const [portrait, setPortrait] = useState(true);
   const [purity, setPurity] = useState(false);
+  const [purityHintOn, setPurityHintOn] = useState(false);
+  useEffect(() => {
+    if (!purity) { setPurityHintOn(false); return; }
+    setPurityHintOn(true);
+    const tm = setTimeout(() => setPurityHintOn(false), 2200);
+    return () => clearTimeout(tm);
+  }, [purity]);
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(false);
   // تجربة مشغّل زي FB/IG: ضغطة تشغّل/توقف، أزرار بتختفي لوحدها، شريط تقدم بيتسحب، تقديم/تأخير ١٠ ثواني.
@@ -83,6 +102,9 @@ export function ClipPlayer({
   const [qualityOpen, setQualityOpen] = useState(false);
   const [dataSaver, setDataSaver] = useState(false);
   const [loopOn, setLoopOn] = useState(true);
+  const [autoNext, setAutoNextState] = useState(false);
+  useEffect(() => { void AsyncStorage.getItem("wanas:clip-autonext").then((v) => setAutoNextState(v === "1")).catch(() => undefined); }, []);
+  const setAutoNext = (b: boolean) => { setAutoNextState(b); void AsyncStorage.setItem("wanas:clip-autonext", b ? "1" : "0").catch(() => undefined); if (b) setLoopOn(false); };
   const [sleepMin, setSleepMin] = useState(0);
   const [optsOpen, setOptsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -113,6 +135,11 @@ export function ClipPlayer({
     p.play();
   });
   useVideoGuard(player as never);
+  useEffect(() => {
+    if (!visible || !autoNext || !onNext) return;
+    const sub = (player as unknown as { addListener: (e: string, f: () => void) => { remove: () => void } }).addListener("playToEnd", () => onNext());
+    return () => { try { sub.remove(); } catch { /* اتقفل */ } };
+  }, [visible, autoNext, onNext, player]);
 
   useEffect(() => {
     if (!visible) return;
@@ -187,7 +214,7 @@ export function ClipPlayer({
   // السرعة والكتم لازم يتطبقوا على المشغّل نفسه مش على الـ state بس
   useEffect(() => { try { player.playbackRate = speed; } catch { /* المشغّل اتقفل */ } }, [speed, player]);
   useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined); }, []);
-  useEffect(() => { try { player.loop = loopOn; } catch { /* المشغّل اتقفل */ } }, [loopOn, player]);
+  useEffect(() => { try { player.loop = loopOn && !autoNext; } catch { /* المشغّل اتقفل */ } }, [loopOn, autoNext, player]);
   useEffect(() => {
     if (!sleepMin) return;
     const t = setTimeout(() => { try { player.pause(); setPlaying(false); } catch { /* خلص */ } }, sleepMin * 60000);
@@ -281,6 +308,11 @@ export function ClipPlayer({
             allowsPictureInPicture={false}
           />
 
+          {purity && purityHintOn && (
+            <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center" }}>
+              <Text style={{ color: "#fff", backgroundColor: "rgba(0,0,0,0.5)", paddingHorizontal: 16, paddingVertical: 6, borderRadius: 16, overflow: "hidden", fontSize: 11.5, fontFamily: "Cairo_600SemiBold" }}>اضغط في أي مكان لإظهار الأزرار</Text>
+            </View>
+          )}
           {!purity && (
             <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents="box-none">
               <View style={styles.topRow}>
@@ -328,17 +360,22 @@ export function ClipPlayer({
                 <Pressable style={styles.action} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="إعجاب (اضغط مطوّلاً لباقي التفاعلات)">
                   <View ref={heartRef} collapsable={false}>
                     {mineR && mineR !== "أحببته" ? (
-                      <Text style={{ fontSize: 24 }}>{REACTIONS.find((r) => r.type === mineR)?.emoji ?? "❤️"}</Text>
+                      <ReactionIcon type={mineR} size={28} pop />
                     ) : (
                       <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? colors.red : "#fff"} />
                     )}
                   </View>
                 </Pressable>
+                {rxCount > 0 && (
+                  <Pressable onPress={() => setWhoOpen(true)} hitSlop={8} accessibilityLabel="مين تفاعل" style={{ marginTop: -8 }}>
+                    <Text style={styles.rxCount}>{rxCount}</Text>
+                  </Pressable>
+                )}
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
                   <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
                 </Pressable>
-                <Pressable style={styles.action} onPress={sharePost} disabled={!postId} accessibilityLabel="مشاركة">
-                  <Ionicons name="arrow-redo" size={24} color="#fff" />
+                <Pressable style={styles.action} onPress={() => setOptsOpen(true)} disabled={!postId} accessibilityLabel="ريميكس (من قايمة الخيارات)">
+                  <Ionicons name="git-compare-outline" size={24} color="#fff" />
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
                   <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
@@ -383,8 +420,9 @@ export function ClipPlayer({
           )}
         </Pressable>
       </View>
+      {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
-      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), onNotInterested: onClose, onClose }} />
+      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
       <ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
     </Modal>
   );
@@ -410,11 +448,12 @@ const styles = themedStyles(() => (StyleSheet.create({
   qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
   qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
   bottomBox: { position: "absolute", left: 14, right: 14, bottom: 18 },
-  rightActions: { position: "absolute", left: 12, bottom: 130, alignItems: "center", gap: 18 },
+  rightActions: { position: "absolute", left: 12, bottom: 176, alignItems: "center", gap: 12 },
   action: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(0,0,0,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
   moreText: { color: "#fff", fontSize: 13, textAlign: "right" },
   caption: { color: "#fff", fontSize: 14, textAlign: "right", marginBottom: 4 },
+  rxCount: { color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 },
   purityHint: { color: "rgba(255,255,255,0.55)", fontSize: 11, textAlign: "center", marginBottom: 6 },
 })));

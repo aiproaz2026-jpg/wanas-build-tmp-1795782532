@@ -44,7 +44,8 @@ export default function CouncilsScreen() {
   const [policy, setPolicy] = useState("request");
   const [scheduledFor, setScheduledFor] = useState<string>("");
   const [reminder, setReminder] = useState(true);
-  const [record, setRecord] = useState(false);
+  const [qaOn, setQaOn] = useState(false);
+  const [followersOnly, setFollowersOnly] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -115,13 +116,19 @@ export default function CouncilsScreen() {
             status: scheduledAt ? "scheduled" : "live",
             is_live: !scheduledAt,
             reminder_minutes: reminder ? 15 : null,
-            is_recorded: record,
+            is_recorded: false,
+            visibility: kind,
           })
           .eq("id", created.id);
         const tags = tagsText.split(/[,،]/).map((t) => t.trim().replace(/^#/, "")).filter(Boolean).slice(0, 3);
         if (tags.length) {
           // الوسوم في settings — لو العمود لسه مش موجود نتجاهل بهدوء
           try { await supabase.from("majlis_rooms").update({ settings: { tags } }).eq("id", created.id); } catch { /* اختياري */ }
+        }
+        {
+          const cur = await supabase.from("majlis_rooms").select("settings").eq("id", created.id).single();
+          const st0 = (cur.data?.settings ?? {}) as Record<string, unknown>;
+          await supabase.from("majlis_rooms").update({ settings: { ...st0, qa: qaOn, joinPolicy: followersOnly ? "followers" : "all" } }).eq("id", created.id);
         }
         if (scheduledAt) {
           // إشعار المتابعين بالجلسة المجدولة (أول ٣٠٠)
@@ -138,7 +145,7 @@ export default function CouncilsScreen() {
       setTopic("");
       setDescription("");
       setScheduledFor("");
-      setRecord(false);
+      setQaOn(false);
       setCreateVisible(false);
       await load();
     } catch (e) {
@@ -294,8 +301,12 @@ export default function CouncilsScreen() {
                 <Text style={styles.switchText}>فكّرني قبل المجلس بـ 15 دقيقة</Text>
               </View>
               <View style={styles.switchRow}>
-                <Switch value={record} onValueChange={setRecord} trackColor={{ true: colors.gold, false: colors.surface3 }} />
-                <Text style={styles.switchText}>سجّل المجلس (بإذن المشاركين)</Text>
+                <Switch value={qaOn} onValueChange={setQaOn} trackColor={{ true: colors.gold, false: colors.surface3 }} />
+                <Text style={styles.switchText}>وضع الأسئلة والأجوبة</Text>
+              </View>
+              <View style={styles.switchRow}>
+                <Switch value={followersOnly} onValueChange={setFollowersOnly} trackColor={{ true: colors.gold, false: colors.surface3 }} />
+                <Text style={styles.switchText}>للمتابعين بس (الخاص بدعوة)</Text>
               </View>
 
               <Pressable style={[styles.publishBtn, saving && { opacity: 0.6 }]} onPress={handleCreate} disabled={saving}>

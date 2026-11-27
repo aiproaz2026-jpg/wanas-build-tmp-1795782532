@@ -172,6 +172,19 @@ check("story stickers sheet", ["ملصق", "GIF", "جيف", "مشاعر", "أف�
 check("story viewer (stories tab)", ["قصة", "قصتي", "القصص", "ستوري"], lambda: go("stories", 8), "s-story-viewer")
 check("public story composer", ["فيديو", "قصة", "تعليق"], lambda: go("public-story/new", 8), "s-public-story-new")
 
+# --- لقطات داكن/فاتح: النشر (منشور/قصة/فيديو)، صف القصص في الرئيسية، الإعدادات والأقسام ---
+for _mode, _night in (("dark", "yes"), ("light", "no")):
+    sh("shell", "cmd", "uimode", "night", _night); time.sleep(3)
+    for _name, _route, _words in (
+        ("home-stories-row", "", ["ونس", "الرئيسية", "منشور"]),
+        ("publish-post", "post/new", ["منشور", "نشر", "اكتب"]),
+        ("publish-story", "story/new", ["قصة", "نص", "ستوري"]),
+        ("publish-video", "public-story/new", ["فيديو", "كبسولة", "نشر"]),
+        ("settings-sections", "guide", ["الإعدادات", "اللغة", "المظهر", "حسابي"]),
+    ):
+        check(f"{_mode} {_name}", _words, (lambda r=_route: go(r, 7)), f"s-{_mode}-{_name}")
+sh("shell", "cmd", "uimode", "night", "no")
+
 # --- رابط المشاركة على الويب ---
 import urllib.request
 def http(u):
