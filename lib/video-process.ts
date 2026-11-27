@@ -8,18 +8,59 @@ const plain = (u: string) => u.replace(/^file:\/\//, "");
 
 export type Quality = "original" | "2160" | "1440" | "1080" | "720" | "480";
 
-export async function processVideo(input: string, opts: { quality: Quality; badgePng?: string | null }): Promise<string | null> {
-  if (!ff || (opts.quality === "original" && !opts.badgePng)) return null;
+export async function processVideo(input: string, opts: { quality: Quality; badgePng?: string | null; endCardPng?: string | null }): Promise<string | null> {
+  if (!ff || (opts.quality === "original" && !opts.badgePng && !opts.endCardPng)) return null;
   const out = `${Paths.cache.uri}wanas-${Date.now()}.mp4`;
   // min(ih,N): ما نكبّرش الفيديو أكبر من أصله (التكبير بيزوّد الحجم من غير جودة)
   const scale = opts.quality === "original" ? "" : `scale=-2:min(ih\\,${opts.quality})`;
-  const args = ["-y", "-i", plain(input)];
+  // جودة شبه غير مفقودة: crf 18، نفس الدقة والصوت
+  const enc = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
+  let w = 0, h = 0, hasAudio = false;
+  if (opts.endCardPng) {
+    try {
+      const info = await ff.FFprobeKit.getMediaInformation(plain(input));
+      const mi = info.getMediaInformation();
+      const streams = (mi?.getStreams?.() ?? []) as { getType: () => string; getWidth: () => number; getHeight: () => number }[];
+      for (const st of streams) {
+        if (st.getType() === "video" && !w) { w = Number(st.getWidth()); h = Number(st.getHeight()); }
+        if (st.getType() === "audio") hasAudio = true;
+      }
+    } catch { /* نكمّل من غير بطاقة النهاية */ }
+  }
+  const args: string[] = ["-y", "-i", plain(input)];
+  let idx = 1;
+  const badgeIdx = opts.badgePng ? idx++ : -1;
   if (opts.badgePng) args.push("-i", plain(opts.badgePng));
-  if (opts.badgePng) {
-    const pre = scale ? `[0:v]${scale}[v];[v][1:v]` : "[0:v][1:v]";
-    args.push("-filter_complex", `${pre}overlay=W-w-20:H-h-20`);
-  } else if (scale) args.push("-vf", scale);
-  args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-c:a", "copy", "-movflags", "+faststart", plain(out));
+  const useEnd = !!opts.endCardPng && w > 0 && h > 0;
+  const endIdx = useEnd ? idx++ : -1;
+  if (useEnd) args.push("-loop", "1", "-t", "2", "-i", plain(opts.endCardPng as string));
+  const silIdx = useEnd && hasAudio ? idx++ : -1;
+  if (silIdx >= 0) args.push("-f", "lavfi", "-t", "2", "-i", "anullsrc=r=44100:cl=stereo");
+
+  const parts: string[] = [];
+  let cur = "[0:v]";
+  if (scale) { parts.push(`${cur}${scale}[sv]`); cur = "[sv]"; }
+  if (badgeIdx >= 0) { parts.push(`${cur}[${badgeIdx}:v]overlay=W-w-20:H-h-20[ov]`); cur = "[ov]"; }
+  if (useEnd) {
+    // مقاس الخرج بعد التصغير (لو فيه) عشان بطاقة النهاية تطابقه
+    const q = opts.quality === "original" ? 0 : Number(opts.quality);
+    const oh = q && h > q ? q : h;
+    const ow = Math.round((w * oh) / h / 2) * 2;
+    parts.push(`${cur}setsar=1,fps=30[mv]`);
+    parts.push(`[${endIdx}:v]scale=${ow}:${oh}:force_original_aspect_ratio=decrease,pad=${ow}:${oh}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[ev]`);
+    if (silIdx >= 0) {
+      parts.push(`[0:a]aresample=44100,aformat=channel_layouts=stereo[a0]`);
+      parts.push(`[mv][a0][ev][${silIdx}:a]concat=n=2:v=1:a=1[vo][ao]`);
+    } else parts.push(`[mv][ev]concat=n=2:v=1:a=0[vo]`);
+    args.push("-filter_complex", parts.join(";"), "-map", "[vo]");
+    if (silIdx >= 0) args.push("-map", "[ao]", "-c:a", "aac", "-b:a", "256k");
+    args.push(...enc, plain(out));
+  } else {
+    if (parts.length) {
+      args.push("-filter_complex", parts.join(";"), "-map", cur, "-map", "0:a?");
+    }
+    args.push(...enc, "-c:a", "copy", plain(out));
+  }
   const session = await ff.FFmpegKit.executeWithArguments(args);
   const rc = await session.getReturnCode();
   return ff.ReturnCode.isSuccess(rc) ? out : null;
