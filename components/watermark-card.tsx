@@ -3,7 +3,7 @@ import { Image, Text, View } from "react-native";
 import { captureRef } from "react-native-view-shot";
 
 /**
- * علامة ونس على المنزّل: شارة صغيرة على الفيديو + بطاقة نهاية 2 ثانية (شعار + اسم صاحب المحتوى).
+ * علامة ونس على المنزّل: شارة صغيرة على الفيديو + بطاقة نهاية 4 ثواني (شعار + اسم صاحب المحتوى).
  * بترجّع دالتين بيرجّعوا مسار PNG، وعناصر مخفية لازم تتحط جوه الشجرة (بره الشاشة) عشان تتصوّر.
  */
 export function useWanasMark(username: string | null | undefined) {

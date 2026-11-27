@@ -43,9 +43,9 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
   if (opts.badgePng) args.push("-i", plain(opts.badgePng));
   const useEnd = !!opts.endCardPng && w > 0 && h > 0;
   const endIdx = useEnd ? idx++ : -1;
-  if (useEnd) args.push("-loop", "1", "-t", "2", "-i", plain(opts.endCardPng as string));
+  if (useEnd) args.push("-loop", "1", "-t", "4", "-i", plain(opts.endCardPng as string));
   const silIdx = useEnd && hasAudio ? idx++ : -1;
-  if (silIdx >= 0) args.push("-f", "lavfi", "-t", "2", "-i", "anullsrc=r=44100:cl=stereo");
+  if (silIdx >= 0) args.push("-f", "lavfi", "-t", "4", "-i", "anullsrc=r=44100:cl=stereo");
 
   const parts: string[] = [];
   let cur = "[0:v]";
