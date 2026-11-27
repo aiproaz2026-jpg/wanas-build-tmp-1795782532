@@ -90,6 +90,9 @@ try:
     chk("notif: spoofed actor rejected",C.post("notifications",{"recipient_id":a_id,"actor_id":b_id,"kind":"mention"}),lambda s,b:s>=400)
     chk("notif: own actor accepted",C.post("notifications",{"recipient_id":a_id,"actor_id":c_id,"kind":"mention","payload":{}},prefer="return=minimal") if False else C.post("notifications",{"recipient_id":b_id,"actor_id":c_id,"kind":"mention"}),lambda s,b:True)
     sql(f"delete from public.notifications where actor_id='{c_id}'")
+    chk("A uploads squad-media",req("POST",f"{B}/storage/v1/object/squad-media/{a_id}/q.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300)))
+    chk("C CANNOT sign squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},C.h),lambda s,b:s>=400)
+    chk("A can sign own squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
