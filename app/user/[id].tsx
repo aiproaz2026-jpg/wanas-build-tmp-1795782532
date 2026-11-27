@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -264,10 +265,10 @@ export default function UserProfileScreen() {
             </View>
           )}
           {!hidden && <View style={styles.metaRow}>
-            {!!profile?.city && true && <Text style={styles.meta}>📍 {profile.city}</Text>}
-            {!!profile?.work && true && <Text style={styles.meta}>💼 {profile.work}</Text>}
-            {!!profile?.link_url && true && <Text style={styles.meta} numberOfLines={1}>🔗 {profile.link_url}</Text>}
-            <Text style={styles.meta}>📅 عضو من {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("ar-EG-u-nu-latn") : "—"}</Text>
+            {!!profile?.city && true && <IText style={styles.meta}>📍 {profile.city}</IText>}
+            {!!profile?.work && true && <IText style={styles.meta}>💼 {profile.work}</IText>}
+            {!!profile?.link_url && true && <IText style={styles.meta} numberOfLines={1}>🔗 {profile.link_url}</IText>}
+            <IText style={styles.meta}>📅 عضو من {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("ar-EG-u-nu-latn") : "—"}</IText>
           </View>}
 
           {!hidden && <View style={styles.counts}>

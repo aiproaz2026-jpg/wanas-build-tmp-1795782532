@@ -1,3 +1,4 @@
+import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -89,6 +90,7 @@ export default function VideoScreen() {
   const { t } = useLang();
   const router = useRouter();
   const [posts, setPosts] = useState<VideoPost[]>([]);
+  const [cat, setCat] = useState<VideoCategory | "all">("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,13 +122,13 @@ export default function VideoScreen() {
     void loadStories();
     try {
       setError(null);
-      const { data, error: err } = await supabase
+      const { data, error: err } = await applyVideoCategory(supabase
         .from("posts")
         .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(30), cat);
       if (err) throw err;
       setPosts((data ?? []) as unknown as VideoPost[]);
     } catch (e) {
@@ -135,13 +137,15 @@ export default function VideoScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [loadStories]);
+  }, [loadStories, cat]);
 
   useEffect(() => {
     // تأجيل التحميل لما بعد أول رسم (بدون setState متزامن داخل الـeffect)
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  const shown = posts;
 
   return (
     <ScreenShell>
@@ -156,6 +160,13 @@ export default function VideoScreen() {
           <Text style={styles.uploadText}>{t("video.upload")}</Text>
         </Pressable>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
+        {[{ key: "all" as const, label: "الكل" }, ...VIDEO_CATEGORIES].map((c) => (
+          <Pressable key={c.key} onPress={() => setCat(c.key)} style={[styles.catChip, cat === c.key && styles.catChipOn]} accessibilityLabel={c.label}>
+            <Text style={[styles.catText, cat === c.key && { color: colors.ink }]}>{c.label}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       {!!stories.length && (
         <View style={styles.storyRail}>
           <Text style={styles.railTitle}>حكايات العامة</Text>
@@ -186,7 +197,7 @@ export default function VideoScreen() {
         ref={listRef}
         onScroll={(e) => { offRef.current = e.nativeEvent.contentOffset.y; }}
         scrollEventThrottle={100}
-        data={posts}
+        data={shown}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: 14, gap: 14, paddingBottom: 40 }}
         refreshControl={
@@ -209,7 +220,8 @@ export default function VideoScreen() {
         }
         renderItem={({ item }) => <PostCard post={item as unknown as FeedPost} />}
       />
-      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)} />}
+      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)}
+        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) setClip({ uri: n.media_url, id: n.id, label: clip.label }); else setClip(null); }} />}
     </ScreenShell>
   );
 }
@@ -218,6 +230,9 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black", fontWeight: "900", flex: 1, textAlign: "right" },
+    catChip: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surface2 },
+    catChipOn: { backgroundColor: colors.gold },
+    catText: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_700Bold" },
     storiesBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
     storiesText: { color: colors.goldText, fontSize: 12 },
     storyRail: { paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },

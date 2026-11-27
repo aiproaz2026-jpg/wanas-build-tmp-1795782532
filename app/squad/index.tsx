@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -120,7 +121,7 @@ export default function SquadsScreen() {
       <Header title="الشّلة" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>👥</Text>
+          <IText style={styles.heroEmoji}>👥</IText>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>الشّلة — دايرتك الصغيرة</Text>
             <Text style={styles.heroSub}>
@@ -134,9 +135,9 @@ export default function SquadsScreen() {
             <Text style={styles.inviteTitle}>عندك {invites.length} دعوة شلّة</Text>
             {invites.map((inv) => (
               <View key={inv.id} style={styles.inviteRow}>
-                <Text style={styles.inviteName}>
+                <IText style={styles.inviteName}>
                   {inv.squads?.emoji ?? "👥"} {inv.squads?.name ?? "شلّة"}
-                </Text>
+                </IText>
                 <View style={styles.inviteActions}>
                   <Pressable style={styles.acceptBtn} onPress={() => respond(inv.id, inv.squad_id, true)}>
                     <Text style={styles.acceptText}>انضم</Text>
@@ -179,7 +180,7 @@ export default function SquadsScreen() {
             <View style={styles.chipRow}>
               {EMOJIS.map((e) => (
                 <Pressable key={e} onPress={() => setEmoji(e)} style={[styles.emojiChip, emoji === e && styles.chipActive]}>
-                  <Text style={{ fontSize: 18 }}>{e}</Text>
+                  <IText style={{ fontSize: 18 }}>{e}</IText>
                 </Pressable>
               ))}
             </View>
@@ -187,9 +188,9 @@ export default function SquadsScreen() {
             <View style={styles.chipRow}>
               {THEMES.map((t) => (
                 <Pressable key={t.key} onPress={() => setTheme(t.key)} style={[styles.chip, theme === t.key && styles.chipActive]}>
-                  <Text style={[styles.chipText, theme === t.key && { color: colors.ink }]}>
+                  <IText style={[styles.chipText, theme === t.key && { color: colors.ink }]}>
                     {t.emoji} {t.label}
-                  </Text>
+                  </IText>
                 </Pressable>
               ))}
             </View>
@@ -248,7 +249,7 @@ export default function SquadsScreen() {
               onPress={() => router.push({ pathname: "/squad/[id]", params: { id: s.id } })}
             >
               <View style={styles.squadEmojiWrap}>
-                <Text style={{ fontSize: 24 }}>{s.emoji}</Text>
+                <IText style={{ fontSize: 24 }}>{s.emoji}</IText>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.squadName}>{s.name}</Text>

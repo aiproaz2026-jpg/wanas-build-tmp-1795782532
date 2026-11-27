@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -91,7 +92,7 @@ export default function ThankCardScreen() {
       return;
     }
     if (userId === post.author_id) {
-      Alert.alert("ده منشورك 😄", "بطاقة الشكر لصاحب منشور تاني");
+      Alert.alert("ده منشورك", "بطاقة الشكر لصاحب منشور تاني");
       return;
     }
     setSending(true);
@@ -106,7 +107,7 @@ export default function ThankCardScreen() {
       });
       setMessage("");
       setAudio(null);
-      Alert.alert("وصلت بطاقتك 💌", `${post.author_name ?? "صاحب المنشور"} هيشوف شكرك على المنشور.`);
+      Alert.alert("وصلت بطاقتك", `${post.author_name ?? "صاحب المنشور"} هيشوف شكرك على المنشور.`);
       router.back();
     } catch (error) {
       Alert.alert("محصلش إرسال", error instanceof Error ? error.message : "");
@@ -132,7 +133,7 @@ export default function ThankCardScreen() {
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>💌 اكتب شكرك</Text>
+              <IText style={styles.cardTitle}>💌 اكتب شكرك</IText>
               <TextInput
                 value={message}
                 onChangeText={setMessage}
@@ -165,7 +166,7 @@ export default function ThankCardScreen() {
 
         {!postId && recipientId ? <Text style={styles.empty}>اختار منشور من الموجز عشان تبعت بطاقة شكر.</Text> : null}
 
-        <Text style={styles.sectionTitle}>بطاقات وصلتك 💌 ({inbox.length})</Text>
+        <IText style={styles.sectionTitle}>بطاقات وصلتك 💌 ({inbox.length})</IText>
         {loading ? (
           <ActivityIndicator color={colors.goldText} />
         ) : inbox.length === 0 ? (
@@ -179,7 +180,7 @@ export default function ThankCardScreen() {
                   <Text style={styles.receivedName}>{card.profiles?.display_name ?? card.profiles?.username ?? "صاحبك"}</Text>
                   <Text style={styles.receivedDate}>{new Date(card.created_at).toLocaleDateString("ar-EG-u-nu-latn")}</Text>
                 </View>
-                <Text style={{ fontSize: 18 }}>💌</Text>
+                <IText style={{ fontSize: 18 }}>💌</IText>
               </View>
               {card.message ? <Text style={styles.receivedMessage}>{card.message}</Text> : null}
               {card.audio_url ? <VoiceNote path={card.audio_url} label="شكر صوتي" /> : null}

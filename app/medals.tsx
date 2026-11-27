@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -69,7 +70,7 @@ export default function MedalsScreen() {
             return (
               <View key={k.key} style={styles.card}>
                 <View style={styles.cardHead}>
-                  <Text style={styles.emoji}>{k.emoji}</Text>
+                  <IText style={styles.emoji}>{k.emoji}</IText>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>{MEDAL_LABELS[k.key]}</Text>
                     <Text style={styles.cardDesc}>{k.desc}</Text>
@@ -82,9 +83,9 @@ export default function MedalsScreen() {
                 </View>
                 {winners.length > 0 ? (
                   winners.slice(0, 3).map((w, i) => (
-                    <Text key={`${w.name}-${i}`} style={styles.winner}>
+                    <IText key={`${w.name}-${i}`} style={styles.winner}>
                       {i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"} {w.name}
-                    </Text>
+                    </IText>
                   ))
                 ) : (
                   <Text style={styles.noWinner}>الوسام ده لسه ما اتحددش الأسبوع ده — التحديث كل جمعة.</Text>

@@ -1,3 +1,6 @@
+import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { formatLocal } from "@/lib/timezones";
+import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -109,6 +112,9 @@ export default function NewPostScreen() {
   const [allowComments, setAllowComments] = useState(true);
   const [commentsFriendsOnly, setCommentsFriendsOnly] = useState(false);
   const [aiMade, setAiMade] = useState(false);
+  const [sched, setSched] = useState<ScheduleValue>(defaultSchedule());
+  const schedIso = sched.enabled && sched.utc ? sched.utc.toISOString() : null;
+  const [vcat, setVcat] = useState<VideoCategory>("other");
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [specificIds, setSpecificIds] = useState<string[]>([]);
   const [expiry, setExpiry] = useState<Expiry>("none");
@@ -209,6 +215,7 @@ export default function NewPostScreen() {
       Alert.alert("المنشور فاضي", "اكتب حاجة أو ضيف مرفق الأول.");
       return;
     }
+    playUiSound("publish");
     if (!me) {
       Alert.alert("محتاج تسجيل دخول", "سجّل دخولك الأول عشان تنشر.");
       return;
@@ -266,19 +273,33 @@ export default function NewPostScreen() {
       }
       setStage("saving");
       setUploadStatus({ state: "saving", percent: 100 });
-      const { data: inserted, error: insertError } = await supabase
-        .from("posts")
-        .insert({
+      const row = {
           author_id: me.id,
           body: feeling ? `— بيحس إنه ${feeling} —\n${body.trim()}`.trim() : body.trim() || (remixOf ? remixCredit(remixHandle) : ""),
           media_url: mediaUrl,
           media_type: mediaType,
+          ...(mediaType === "video" ? { category: vcat } : {}),
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
           music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
-        })
+      };
+      if (schedIso) {
+        const { author_id: _a, ...payload } = row;
+        void _a;
+        const { error: sErr } = await supabase.rpc("schedule_item", { p_kind: "post", p_payload: payload as never, p_publish_at: schedIso, p_tz: sched.tz });
+        if (sErr) throw sErr;
+        void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined);
+        setStage("done");
+        setUploadStatus({ state: "done", percent: 100 });
+        Alert.alert("اتجدول", `هيتنشر ${formatLocal(schedIso)} بتوقيتك.`);
+        router.back();
+        return;
+      }
+      const { data: inserted, error: insertError } = await supabase
+        .from("posts")
+        .insert(row)
         .select("id")
         .single();
       if (insertError) throw insertError;
@@ -301,7 +322,7 @@ export default function NewPostScreen() {
       // إشعار على الموبايل بعد النشر الفعلي (مش قبل الحفظ)
       void Notifications.scheduleNotificationAsync({
         content: {
-          title: "تم النشر ✅",
+          title: "تم النشر",
           body: media
             ? media.mime.startsWith("video")
               ? "الفيديو اترفع وظهر أول حاجة في آخر الأخبار."
@@ -375,7 +396,7 @@ export default function NewPostScreen() {
           </Pressable>
           <Text style={styles.title}>منشور جديد</Text>
           <Pressable onPress={publish} disabled={busy} style={[styles.publishBtn, busy && { opacity: 0.6 }]}>
-            {busy ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.publishText}>انشر</Text>}
+            {busy ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.publishText}>{schedIso ? "جدوِل" : "انشر"}</Text>}
           </Pressable>
         </View>
 
@@ -431,27 +452,28 @@ export default function NewPostScreen() {
             editable={!busy}
           />
           <Text style={[styles.counter, remaining < 200 && { color: colors.red }]}>{remaining} حرف متبقي</Text>
+          <Text style={styles.groupLabel}>مساعدة للكتابة</Text>
           <View style={styles.extraRow}>
             <Pressable style={styles.extraChip} onPress={() => setTemplatesOpen((v) => !v)}>
-              <Ionicons name="albums-outline" size={15} color={colors.goldText} />
-              <Text style={styles.extraText}>أفكار للمنشور</Text>
+              <Ionicons name="albums-outline" size={20} color={colors.goldText} />
+              <Text style={styles.extraText} numberOfLines={2}>أفكار</Text>
             </Pressable>
             <Pressable style={styles.extraChip} onPress={() => setStudioOpen(true)} accessibilityLabel="قوالب كتابة">
-              <Ionicons name="color-palette-outline" size={15} color={colors.goldText} />
-              <Text style={styles.extraText}>قوالب كتابة</Text>
+              <Ionicons name="color-palette-outline" size={20} color={colors.goldText} />
+              <Text style={styles.extraText} numberOfLines={2}>قوالب كتابة</Text>
             </Pressable>
             <Pressable style={styles.extraChip} onPress={() => setAiOpen(true)} accessibilityLabel="اكتبلي كابشن">
-              <Ionicons name="sparkles-outline" size={15} color={colors.goldText} />
-              <Text style={styles.extraText}>اكتبلي كابشن</Text>
+              <Ionicons name="sparkles-outline" size={20} color={colors.goldText} />
+              <Text style={styles.extraText} numberOfLines={2}>كابشن ذكي</Text>
             </Pressable>
             <Pressable style={styles.extraChip} onPress={() => setMusicOpen(true)}>
-              <Ionicons name="musical-notes-outline" size={15} color={colors.goldText} />
-              <Text style={styles.extraText}>{music ? music.title.slice(0, 16) : "موسيقى للمنشور"}</Text>
+              <Ionicons name="musical-notes-outline" size={20} color={colors.goldText} />
+              <Text style={styles.extraText} numberOfLines={2}>{music ? music.title.slice(0, 16) : "موسيقى"}</Text>
             </Pressable>
             {!!music && (
               <Pressable style={styles.extraChip} onPress={() => setMusic(null)}>
-                <Ionicons name="close" size={14} color={colors.muted} />
-                <Text style={styles.extraText}>شيل الموسيقى</Text>
+                <Ionicons name="close" size={20} color={colors.muted} />
+                <Text style={styles.extraText} numberOfLines={2}>شيل الموسيقى</Text>
               </Pressable>
             )}
           </View>
@@ -481,6 +503,7 @@ export default function NewPostScreen() {
             </View>
           )}
 
+          <View style={{ marginHorizontal: 16, marginVertical: 8 }}><SchedulePicker value={sched} onChange={setSched} /></View>
           {!!media && (
             <View style={styles.mediaCard}>
               {media.mime.startsWith("image") ? (
@@ -538,13 +561,26 @@ export default function NewPostScreen() {
           )}
           {!!error && <Text style={styles.error}>{error}</Text>}
 
+          {!!media && mediaKind(media.mime) === "video" && (
+            <>
+              <Text style={styles.groupLabel}>قسم الفيديو</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", gap: 8 }}>
+                {VIDEO_CATEGORIES.map((c) => (
+                  <Pressable key={c.key} onPress={() => setVcat(c.key)} style={[styles.catPick, vcat === c.key && styles.catPickOn]} accessibilityLabel={c.label}>
+                    <Text style={[styles.catPickText, vcat === c.key && { color: colors.ink }]}>{c.label}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </>
+          )}
+          <Text style={styles.groupLabel}>أضف للمنشور</Text>
           <View style={styles.tools}>
             <Tool icon="image-outline" label="صورة" onPress={() => attach("image")} disabled={busy} />
             <Tool icon="videocam-outline" label="فيديو" onPress={() => attach("video")} disabled={busy} />
-            <Tool icon="document-outline" label="PDF/ملف" onPress={() => attach("file")} disabled={busy} />
-            <Tool icon="mic-outline" label="سجّل صوت" onPress={() => setRecOpen(true)} disabled={busy} />
-            <Tool icon="sparkles-outline" label={aiMade ? "ذكاء اصطناعي: نعم" : "اتعمل بالذكاء الاصطناعي؟"} onPress={() => setAiMade((v) => !v)} disabled={busy} />
-            <Tool icon="musical-notes-outline" label="صوت من الجهاز" onPress={() => attach("audio")} disabled={busy} />
+            <Tool icon="document-outline" label="ملف / PDF" onPress={() => attach("file")} disabled={busy} />
+            <Tool icon="mic-outline" label="سجّل صوتك" onPress={() => setRecOpen(true)} disabled={busy} />
+            <Tool icon="sparkles-outline" label={aiMade ? "ذكاء اصطناعي: نعم" : "اتعمل بـ AI؟"} onPress={() => setAiMade((v) => !v)} disabled={busy} />
+            <Tool icon="musical-notes-outline" label="صوت جاهز" onPress={() => attach("audio")} disabled={busy} />
             <Tool
               icon={allowComments ? "chatbubbles-outline" : "chatbubble-ellipses-outline"}
               label={!allowComments ? "التعليقات مقفولة" : commentsFriendsOnly ? "التعليقات للأصدقاء" : "التعليقات مفتوحة"}
@@ -650,7 +686,7 @@ function Tool({
   return (
     <Pressable style={[styles.tool, disabled && { opacity: 0.5 }]} onPress={onPress} disabled={disabled}>
       <Ionicons name={icon} size={20} color={active === false ? colors.muted : colors.goldText} />
-      <Text style={styles.toolText}>{label}</Text>
+      <Text style={[styles.toolText, active === false && { color: colors.muted }]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
 }
@@ -681,9 +717,13 @@ const styles = themedStyles(() =>
     progressTrack: { height: 7, borderRadius: 4, backgroundColor: colors.surface3, overflow: "hidden" },
     progressFill: { height: "100%", backgroundColor: colors.gold, borderRadius: 4 },
     error: { color: colors.red, fontSize: 12.5, textAlign: "right" },
-    tools: { flexDirection: "row-reverse", gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 14, flexWrap: "wrap" },
-    tool: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 11, paddingVertical: 9, borderWidth: 1, borderColor: colors.border },
-    toolText: { color: colors.text, fontSize: 12 },
+    tools: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap" },
+    catPick: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
+    catPickOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+    catPickText: { color: colors.text, fontSize: 12.5, fontFamily: "Cairo_600SemiBold" },
+    groupLabel: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "right", marginTop: 6 },
+    tool: { width: "22.8%", minHeight: 74, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 4, paddingVertical: 10, borderWidth: 1, borderColor: colors.border },
+    toolText: { color: colors.text, fontSize: 11, textAlign: "center", lineHeight: 15 },
     hint: { color: colors.muted, fontSize: 10.5, textAlign: "right", lineHeight: 16 },
     backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "flex-end" },
     sheet: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10 },
@@ -705,8 +745,8 @@ const styles = themedStyles(() =>
     feelingChip: { flexDirection: "row-reverse", alignItems: "center", gap: 8, alignSelf: "flex-end", backgroundColor: colors.background, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 8 },
     feelingText: { color: colors.goldText, fontSize: 12 },
     extraRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, marginTop: 6 },
-    extraChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 16, paddingHorizontal: 9, paddingVertical: 5 },
-    extraText: { color: colors.text, fontSize: 11.5 },
+    extraChip: { width: "22.8%", minHeight: 74, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 4, paddingVertical: 10, borderWidth: 1, borderColor: colors.border },
+    extraText: { color: colors.text, fontSize: 11, textAlign: "center", lineHeight: 15 },
     templatesBox: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, marginTop: 8 },
     templateCard: { width: "47%", backgroundColor: colors.background, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 9, gap: 3 },
     templateTitle: { color: colors.goldText, fontSize: 12, fontWeight: "800", textAlign: "right" },

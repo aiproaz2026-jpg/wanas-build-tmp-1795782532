@@ -173,6 +173,7 @@ chk("owner got remix notification",A.get("notifications","kind=eq.remix_request&
 chk("requester got decision notification",Bu.get("notifications","kind=eq.remix_approved&select=id"),lambda s,b:len(b)>=1)
 chk("A's remix settings read back",A.rpc("remix_settings_get",{}),lambda s,b:s==200 and b["allow"] is True and b["auto_approve"] is False)
 sql(f"delete from public.notifications where recipient_id in ('{a_id}','{b_id}') and kind like 'remix%'; delete from public.remix_requests where post_id in ('{vp2}','{vp3}','{vp4}'); delete from public.remix_settings where user_id='{a_id}'")
+sql(f"delete from public.majlis_rooms where host_id='{a_id}' and title in ('مجلس','voice-e2e')")
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)
 

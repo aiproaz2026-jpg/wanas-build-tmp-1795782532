@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { PrayerIcon } from "@/components/prayer-icon";
 import { searchWorldCities, type WorldCity } from "@/lib/world-cities";
 import { deviceTimezone } from "@/lib/timezones";
@@ -276,7 +277,7 @@ export default function PrayerScreen() {
       <Header title="هدوء الصلاة" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>🕌</Text>
+          <IText style={styles.heroEmoji}>🕌</IText>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>هدوء الصلاة</Text>
             <Text style={styles.heroSub}>
@@ -313,7 +314,7 @@ export default function PrayerScreen() {
 
         {quiet.active && (
           <View style={styles.quietBanner}>
-            <Text style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</Text>
+            <IText style={styles.quietTitle}>🌙 ونس في هدوء دلوقتي</IText>
             <Text style={styles.quietSub}>
               هدوء صلاة {PRAYERS.find((p) => p.key === quiet.key)?.label} — ينتهي{" "}
               {quiet.endsAt ? formatClock(quiet.endsAt, cityOffset(settings.city, settings.country, settings.timezone)) : ""}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { IText, AppIcon } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Image } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -141,7 +142,7 @@ export default function CapsuleScreen() {
       });
       reset();
       await load();
-      Alert.alert("اتقفلت الكبسولة 🎁", `هتفتح ${capsuleCountdown(openAt.toISOString())} — يوم ${openAt.toLocaleDateString("ar-EG-u-nu-latn")}`);
+      Alert.alert("اتقفلت الكبسولة", `هتفتح ${capsuleCountdown(openAt.toISOString())} — يوم ${openAt.toLocaleDateString("ar-EG-u-nu-latn")}`);
     } catch (error) {
       Alert.alert("محصلش حفظ", error instanceof Error ? error.message : "حاول تاني");
     } finally {
@@ -182,7 +183,7 @@ export default function CapsuleScreen() {
     return (
       <View key={capsule.id} style={styles.capsuleCard}>
         <View style={styles.capsuleTop}>
-          <Text style={styles.capsuleGift}>{ready ? (opened ? "📖" : "🎁") : "🔒"}</Text>
+          <AppIcon name={ready ? (opened ? "book" : "gift") : "lock"} size={34} />
           <View style={{ flex: 1 }}>
             <Text style={styles.capsuleTitle}>{capsule.title}</Text>
             <Text style={styles.capsuleMeta}>
@@ -225,7 +226,7 @@ export default function CapsuleScreen() {
       <Header title="كبسولة الذكرى" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>🎁</Text>
+          <AppIcon name="capsule" size={72} />
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>كبسولة ذكرى ترجع لك بعد سنة</Text>
             <Text style={styles.heroSub}>
@@ -332,7 +333,7 @@ export default function CapsuleScreen() {
 
             <View style={styles.row}>
               <Pressable style={[styles.submitBtn, saving && { opacity: 0.6 }]} onPress={submit} disabled={saving}>
-                {saving ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.submitText}>اقفل الكبسولة 🎁</Text>}
+                {saving ? <ActivityIndicator color={colors.ink} /> : <IText style={styles.submitText}>اقفل الكبسولة</IText>}
               </Pressable>
               <Pressable style={styles.cancelBtn} onPress={reset}>
                 <Text style={styles.cancelText}>إلغاء</Text>

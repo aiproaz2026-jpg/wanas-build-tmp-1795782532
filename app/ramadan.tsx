@@ -1,3 +1,4 @@
+import { AppIcon } from "@/components/app-icon";
 import React, { useEffect, useState } from "react";
 import { View, Text, Switch, StyleSheet } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -16,7 +17,8 @@ export default function RamadanSettings() {
   const step = (k: "suhoorMin" | "iftarMin", d: number) => set({ [k]: Math.max(5, Math.min(120, cfg[k] + d)) } as Partial<RamadanCfg>);
   return (
     <ScreenShell>
-      <Header title="رمضان 🌙" />
+      <Header title="رمضان" />
+      <View style={{ alignItems: "center", marginVertical: 8 }}><AppIcon name="ramadan" size={84} /></View>
       <View style={s.card}>
         <View style={s.row}><Switch value={cfg.enabled} onValueChange={(v) => set({ enabled: v })} /><Text style={s.tx}>تفعيل وضع رمضان</Text></View>
         <View style={s.row}><View style={s.steps}><Pressable onPress={() => step("suhoorMin", -5)}><Text style={s.btn}>−</Text></Pressable><Text style={s.tx}>{cfg.suhoorMin}</Text><Pressable onPress={() => step("suhoorMin", 5)}><Text style={s.btn}>+</Text></Pressable></View><Text style={s.tx}>تذكير السحور قبل الفجر (دقيقة)</Text></View>

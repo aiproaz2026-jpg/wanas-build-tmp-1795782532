@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { AppIcon } from "@/components/app-icon";
 import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -35,6 +36,15 @@ export const FEELING_GROUPS: Group[] = [
     ].map(([label, emoji]) => ({ label, emoji })),
   },
 ];
+
+const FEELING_ICON: Record<string, string> = {
+  "😄": "happy", "🤩": "excited", "😌": "calm", "🤗": "joy", "🙏": "calm", "🥳": "joy", "🥰": "love", "🌈": "happy", "😎": "cool", "🧘": "calm",
+  "🍀": "happy", "😁": "laugh", "⚡": "excited", "🛡️": "shield", "💡": "thinking", "😊": "happy", "✨": "effects", "💪": "proud",
+  "😔": "sad", "😰": "worried", "😟": "worried", "😣": "tired", "😠": "angry", "😞": "sad", "😩": "tired", "😢": "cry", "😬": "worried",
+  "🤒": "tired", "🥺": "sad", "😨": "shock", "💭": "thinking", "😑": "tired", "😓": "worried", "😳": "shock", "😱": "shock", "😤": "angry", "🕰️": "capsule",
+  "😴": "tired", "🍽️": "silly", "🤔": "thinking", "😵": "shock", "🤨": "thinking", "🚀": "excited", "😕": "worried", "🥱": "tired", "☕": "morning", "😲": "shock",
+};
+const feelingIcon = (e: string) => FEELING_ICON[e] ?? "happy";
 
 const USAGE_KEY = "wanas.feelings.usage";
 
@@ -76,7 +86,7 @@ export function FeelingsSheet({ visible, onClose, onSelect }: { visible: boolean
 
   const row = (f: Feeling) => (
     <Pressable key={f.label} style={styles.row} onPress={() => pick(f)} accessibilityRole="button" accessibilityLabel={f.label}>
-      <Text style={styles.emoji}>{f.emoji}</Text>
+      <AppIcon name={feelingIcon(f.emoji)} size={26} />
       <Text style={styles.label}>{f.label}</Text>
     </Pressable>
   );

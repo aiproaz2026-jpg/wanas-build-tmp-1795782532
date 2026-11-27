@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
 import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -253,7 +254,7 @@ export default function ProfileTab() {
             {!!profile?.bio && <Text style={styles.bio}>{profile.bio}</Text>}
             {!!profile?.link_url && (
               <Pressable onPress={() => router.push("/account")}>
-                <Text style={styles.link}>🔗 {profile.link_url}</Text>
+                <IText style={styles.link}>🔗 {profile.link_url}</IText>
               </Pressable>
             )}
           </View>

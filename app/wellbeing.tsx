@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText, AppIcon } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, Switch, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -82,7 +83,7 @@ export default function WellbeingScreen() {
       <Header title="حدود صحية" />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Text style={styles.heroEmoji}>🌿</Text>
+          <AppIcon name="health" size={72} />
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>خد بالك من نفسك</Text>
             <Text style={styles.heroSub}>
@@ -106,7 +107,7 @@ export default function WellbeingScreen() {
             <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: progress > 0.9 ? colors.red : colors.yellow }]} />
           </View>
           <Text style={styles.usageHint}>
-            من حد {settings.daily_limit_minutes} دقيقة{progress > 0.9 ? " — خد بريك واشرب ميه 💧" : ""}
+            من حد {settings.daily_limit_minutes} دقيقة{progress > 0.9 ? " — خد بريك واشرب ميه" : ""}
           </Text>
         </View>
 

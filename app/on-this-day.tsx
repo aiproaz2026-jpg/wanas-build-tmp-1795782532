@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -62,7 +63,7 @@ export default function OnThisDayScreen() {
           data={rows}
           keyExtractor={(m) => `${m.kind}:${m.id}`}
           contentContainerStyle={{ padding: 16, gap: 12 }}
-          ListEmptyComponent={<Text style={styles.empty}>{enabled ? "مفيش ذكريات من النهارده في السنين اللي فاتت. كمّل انشر وهتلاقيها السنة الجاية 💛" : "الذكريات متقفلة. شغّلها من فوق."}</Text>}
+          ListEmptyComponent={<IText style={styles.empty}>{enabled ? "مفيش ذكريات من النهارده في السنين اللي فاتت. كمّل انشر وهتلاقيها السنة الجاية 💛" : "الذكريات متقفلة. شغّلها من فوق."}</IText>}
           renderItem={({ item: m }) => (
             <View style={styles.card}>
               <Text style={styles.years}>{yearsLabel(m.years_ago)} · {m.kind === "story" ? "قصة" : "منشور"}</Text>

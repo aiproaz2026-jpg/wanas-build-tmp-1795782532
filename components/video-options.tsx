@@ -11,6 +11,7 @@ import { copyText as copyToClipboard } from "@/lib/copy-text";
 import { wanasWebLink } from "@/lib/links";
 import { errorMessage } from "@/lib/errors";
 import { processVideo } from "@/lib/video-process";
+import { RemixSheet } from "@/components/remix-sheet";
 import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import { PostActionsSheet } from "@/components/post-actions";
@@ -26,6 +27,7 @@ export type PlayerCtl = {
   loop: boolean; setLoop: (b: boolean) => void;
   dataSaver: boolean; setDataSaver: (b: boolean) => void;
   sleepMin: number; setSleepMin: (n: number) => void;
+  autoNext: boolean; setAutoNext: (b: boolean) => void; hasNext?: boolean;
   purity: () => void;
   onNotInterested: () => void;
   onClose: () => void;
@@ -56,6 +58,8 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   const [busy, setBusy] = useState<string | null>(null);
   const [remix, setRemix] = useState<RemixStatus>("none");
   const [wmOn, setWmOn] = useState(true);
+  const [remixOpen, setRemixOpen] = useState(false);
+  const [commentsOn, setCommentsOn] = useState(true);
   const mark = useWanasMark(post?.profiles?.username ?? null);
   const prefs = useMediaPrefs();
   // النسخ المضغوطة بتتخزن في music.rd وقت الرفع؛ الفيديوهات القديمة مفيهاش نسخ
@@ -74,6 +78,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         .maybeSingle();
       const p = (data as unknown as Post) ?? null;
       setPost(p);
+      setCommentsOn(!!p?.allow_comments);
       setWmOn(((p?.music ?? {}) as { wm?: number }).wm !== 0);
       if (p && p.author_id === uid) {
         const { data: i } = await supabase.rpc("get_post_insights", { p_post: postId });
@@ -204,6 +209,40 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     }
   }
 
+  async function interested() {
+    if (!me || !postId) return;
+    await supabase.from("post_prefs").delete().eq("user_id", me).eq("post_id", postId).eq("kind", "not_interested");
+    const { error } = await supabase.from("post_prefs").upsert({ post_id: postId, user_id: me, kind: "interested" }, { onConflict: "user_id,post_id,kind" });
+    Alert.alert(error ? "فشل" : "تمام", error ? errorMessage(error) : "هنعرض لك أكتر من الفيديوهات دي.");
+  }
+  async function why() {
+    if (!me || !post) return;
+    const reasons: string[] = [];
+    const [fr, fo, pr] = await Promise.all([
+      supabase.from("friends").select("user_a").or(`and(user_a.eq.${me},user_b.eq.${post.author_id}),and(user_a.eq.${post.author_id},user_b.eq.${me})`).limit(1),
+      supabase.from("follows").select("follower_id").eq("follower_id", me).eq("followed_id", post.author_id).limit(1),
+      supabase.from("posts").select("created_at, likes_count, comments_count, audience").eq("id", post.id).maybeSingle(),
+    ]);
+    if (fr.data?.length) reasons.push("صاحب الفيديو من أصدقائك.");
+    if (fo.data?.length) reasons.push("أنت بتتابع صاحب الفيديو.");
+    const d = pr.data as { created_at?: string; likes_count?: number | null; comments_count?: number | null; audience?: string | null } | null;
+    if (d?.audience === "public" && !reasons.length) reasons.push("الفيديو عام وبيظهر للكل.");
+    if ((d?.likes_count ?? 0) + (d?.comments_count ?? 0) >= 5) reasons.push("عليه تفاعل كبير من ناس كتير.");
+    if (d?.created_at && Date.now() - new Date(d.created_at).getTime() < 86400000) reasons.push("فيديو جديد من آخر 24 ساعة.");
+    Alert.alert("ليه ظهر لي ده؟", (reasons.length ? reasons.join("\n") : "ظهر ضمن الفيديوهات العامة.") + "\n\nاضغط «يهمني» أو «مش لي» عشان نضبط اللي بيظهر لك.");
+  }
+  async function techReport() {
+    if (!me || !postId) return;
+    const { error } = await supabase.from("content_reports").insert({ reporter_id: me, post_id: postId, reason: "تقرير فني: حصل خطأ ما في الفيديو" });
+    Alert.alert(error ? "التقرير فشل" : "وصلنا التقرير", error ? errorMessage(error) : "هنراجع المشكلة الفنية. شكرًا.");
+  }
+  async function toggleComments(next: boolean) {
+    if (!postId) return;
+    setCommentsOn(next);
+    const { error } = await supabase.from("posts").update({ allow_comments: next }).eq("id", postId);
+    if (error) { setCommentsOn(!next); Alert.alert("فشل", errorMessage(error)); }
+  }
+
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
     <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
       <Text style={[styles.chipText, on && { color: colors.ink }]}>{label}</Text>
@@ -219,6 +258,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       <View style={styles.chips}>{[0.5, 1, 1.5, 2].map((s) => <Chip key={s} on={ctl.speed === s} label={`${s}×`} onPress={() => ctl.setSpeed(s)} />)}</View>
       <View style={styles.chips}>
         <Chip on={ctl.loop} label={ctl.loop ? "تكرار شغّال" : "تكرار"} onPress={() => ctl.setLoop(!ctl.loop)} />
+        <Chip on={ctl.autoNext} label={ctl.autoNext ? "تشغيل التالي تلقائيًا: شغّال" : "تشغيل التالي تلقائيًا"} onPress={() => ctl.setAutoNext(!ctl.autoNext)} />
       </View>
       <Text style={styles.sub}>جودة العرض</Text>
       <View style={styles.chips}>
@@ -257,6 +297,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
           items: [
             { key: "stats", label: "إحصائيات الفيديو", icon: "stats-chart-outline", hint: ins ? `${ins.views} مشاهدة · ${ins.reach} وصول · ${ins.reactions} تفاعل` : undefined, onPress: () => undefined },
             { key: "cover", label: busy === "cover" ? "برفع الغلاف…" : "غيّر غلاف الفيديو", icon: "image-outline", onPress: () => void changeCover() },
+            { key: "comm", label: "التعليقات", icon: "chatbubble-outline", hint: commentsOn ? "مفتوحة" : "مقفولة", onPress: () => void toggleComments(!commentsOn), trailing: <Sw value={commentsOn} onChange={(v) => void toggleComments(v)} /> },
             { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك + شعار ونس + بطاقة نهاية 2 ثانية", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
             { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "مين يقدر يعمل ريميكس لفيديوهاتك", onPress: () => router.push("/remix" as never) },
             { key: "all", label: "كل خيارات المنشور", icon: "ellipsis-horizontal-circle-outline", hint: "خصوصية التنزيل · الجمهور · التعليقات · تثبيت · أرشفة · حذف", onPress: () => setPostOpen(true) },
@@ -269,9 +310,12 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
           key: "wanas",
           title: "ونس",
           items: [
-            { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => void doRemix(), busy: busy === "remix" },
+            { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => { onClose(); setTimeout(() => setRemixOpen(true), 250); } },
+            { key: "interested", label: "يهمني (أكتر من ده)", icon: "thumbs-up-outline", onPress: () => void interested() },
+            { key: "why", label: "ليه ظهر لي ده؟", icon: "help-circle-outline", onPress: () => void why() },
             { key: "notint", label: "مش مهتم بالنوع ده", icon: "thumbs-down-outline", onPress: () => void notInterested() },
             { key: "hideauthor", label: "ارتاح من صاحب الفيديو", icon: "moon-outline", onPress: () => void hideAuthor() },
+            { key: "tech", label: "حصل خطأ ما (تقرير فني)", icon: "bug-outline", onPress: () => void techReport() },
             { key: "all", label: "خيارات المنشور (بلاغ وحظر وغيره)", icon: "ellipsis-horizontal-circle-outline", onPress: () => setPostOpen(true) },
           ],
         },
@@ -285,6 +329,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   return (
     <>
       {mark.nodes}
+      <RemixSheet visible={remixOpen} postId={postId} authorName={post?.profiles?.display_name || handle} handle={handle} title={post?.body} onClose={() => setRemixOpen(false)} />
       <ActionSheet
         visible={visible}
         onClose={onClose}

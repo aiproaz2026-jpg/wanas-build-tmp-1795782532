@@ -91,7 +91,7 @@ export function IncomingCallListener() {
     setCall(null);
     void sendCallSignal(c.from, { type: "rejected", from: me, message: withMessage });
     if (withMessage) {
-      await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: c.from, body: "مش فاضي دلوقتي، هكلمك بعدين 🙏" }).then(() => undefined, () => undefined);
+      await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: c.from, body: "مش فاضي دلوقتي، هكلمك بعدين" }).then(() => undefined, () => undefined);
     }
   };
 

@@ -13,6 +13,6 @@ export async function copyText(text: string | null | undefined): Promise<boolean
   }
   playUiSound("done");
   if (Platform.OS === "android") ToastAndroid.show("اتنسخ النص ✓", ToastAndroid.SHORT);
-  else Alert.alert("اتنسخ النص ✓");
+  else Alert.alert("اتنسخ النص");
   return true;
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { Alert, Modal, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
@@ -53,7 +54,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
       <Pressable style={styles.back} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => undefined}>
           <Text style={styles.title}>مين يقدر ينزّل محتوى المنشور؟</Text>
-          <Text style={styles.note}>ده تقييد جوه ونس (الزر بيتقفل 🔒 لغيرك)، مش حماية كاملة من حد بيصوّر الشاشة.</Text>
+          <IText style={styles.note}>ده تقييد جوه ونس (الزر بيتقفل 🔒 لغيرك)، مش حماية كاملة من حد بيصوّر الشاشة.</IText>
           <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 20 }}>
             <View style={styles.chips}>{SCOPES.map(([k, l]) => <Chip key={k} on={general === k} label={l} onPress={() => void patch({ dl: k })} />)}</View>
             <Text style={styles.sub}>حسب نوع المحتوى (اختياري)</Text>
@@ -61,7 +62,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
               const cur = m.dlt?.[t] ?? null;
               return (
                 <View key={t} style={styles.typeRow}>
-                  <Text style={styles.typeLabel}>{label}</Text>
+                  <IText style={styles.typeLabel}>{label}</IText>
                   <View style={styles.chips}>
                     <Chip on={!cur} label="زي العام" onPress={() => setType(t, null)} />
                     {SCOPES.map(([k, l]) => <Chip key={k} on={cur === k} label={l} onPress={() => setType(t, k)} />)}
@@ -71,11 +72,11 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
             })}
             <View style={styles.sw}>
               <Switch value={m.wm !== 0} onValueChange={(v) => void patch({ wm: v ? 1 : 0 })} trackColor={{ true: colors.gold }} />
-              <Text style={styles.typeLabel}>💧 علامة مائية باسمي على الصور المنزّلة</Text>
+              <IText style={styles.typeLabel}>💧 علامة مائية باسمي على الصور المنزّلة</IText>
             </View>
             <View style={styles.sw}>
               <Switch value={asDefault} onValueChange={(v) => void toggleDefault(v)} trackColor={{ true: colors.gold }} />
-              <Text style={styles.typeLabel}>⚙ اجعل الدرجة دي الافتراضي لمنشوراتي الجديدة</Text>
+              <IText style={styles.typeLabel}>⚙ اجعل الدرجة دي الافتراضي لمنشوراتي الجديدة</IText>
             </View>
           </ScrollView>
         </Pressable>
