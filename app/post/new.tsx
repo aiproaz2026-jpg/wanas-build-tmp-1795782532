@@ -1,4 +1,5 @@
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { DrawnIcon } from "@/components/premium-ui";
 import { Switch as PollSwitch } from "react-native";
 import { formatLocal } from "@/lib/timezones";
 import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
@@ -702,7 +703,7 @@ function Tool({
 }) {
   return (
     <Pressable style={[styles.tool, disabled && { opacity: 0.5 }]} onPress={onPress} disabled={disabled}>
-      <Ionicons name={icon} size={20} color={active === false ? colors.muted : colors.goldText} />
+      <DrawnIcon name={icon} size={20} color={active === false ? colors.muted : colors.goldText} />
       <Text style={[styles.toolText, active === false && { color: colors.muted }]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );

@@ -1,7 +1,8 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Alert } from "react-native";
+import { View, Text, StyleSheet, Modal, Dimensions, Alert, Image } from "react-native";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -48,7 +49,9 @@ export function ClipPlayer({
   onNext,
   renditions,
   demoCounts,
+  author,
 }: {
+  author?: { name: string; avatar?: string | null };
   demoCounts?: { rx: number; comments: number };
   uri: string;
   visible: boolean;
@@ -110,6 +113,14 @@ export function ClipPlayer({
   const [dataSaver, setDataSaver] = useState(false);
   const [loopOn, setLoopOn] = useState(true);
   const [autoNext, setAutoNextState] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const sp = Number(await getContentPref("clips", "speed", "1"));
+      if ([1, 1.25, 1.5].includes(sp)) setSpeed(sp);
+      const lp = await getContentPref("clips", "loop", true);
+      setLoopOn(lp !== false);
+    })();
+  }, []);
   useEffect(() => { void AsyncStorage.getItem("wanas:clip-autonext").then((v) => setAutoNextState(v === "1")).catch(() => undefined); }, []);
   const setAutoNext = (b: boolean) => { setAutoNextState(b); void AsyncStorage.setItem("wanas:clip-autonext", b ? "1" : "0").catch(() => undefined); if (b) setLoopOn(false); };
   const [sleepMin, setSleepMin] = useState(0);
@@ -385,9 +396,11 @@ export function ClipPlayer({
                 <Pressable style={styles.action} onPress={() => setRemixOpen(true)} disabled={!postId} accessibilityLabel="ريميكس">
                   <Ionicons name="swap-horizontal" size={24} color="#fff" />
                 </Pressable>
+                <Text style={[styles.rxCount, { marginTop: -8 }]}>ريمكس</Text>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
                   <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
                 </Pressable>
+                <Text style={[styles.rxCount, { marginTop: -8 }]}>حفظ</Text>
                 <Pressable style={styles.action} onPress={() => setOptsOpen(true)} accessibilityLabel="خيارات الفيديو">
                   <Ionicons name="ellipsis-horizontal" size={24} color="#fff" />
                 </Pressable>
@@ -395,7 +408,15 @@ export function ClipPlayer({
 
               <View style={styles.bottomBox}>
               <View pointerEvents="none">
-                {!!label && <Text style={styles.caption}>{label}</Text>}
+                {!!author && (
+                  <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: colors.gold, backgroundColor: "#1d1b26", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                      {author.avatar ? <Image source={{ uri: author.avatar }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 16 }}>{author.name.slice(0, 1)}</Text>}
+                    </View>
+                    <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 15 }}>{author.name}</Text>
+                  </View>
+                )}
+                {!!label && <Text style={styles.caption} numberOfLines={2}>{label}</Text>}
                 
               </View>
               <View>
@@ -446,7 +467,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   iconLabel: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   speed: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   overlayGhost: { opacity: 0 },
-  centerPlay: { position: "absolute", top: "45%", alignSelf: "center", width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
+  centerPlay: { position: "absolute", top: "45%", alignSelf: "center", width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
   progressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginBottom: 8 },
   bar: { flex: 1, height: 22, justifyContent: "center" },
   barTrack: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.35)" },
@@ -458,7 +479,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
   bottomBox: { position: "absolute", left: 14, right: 14, bottom: 18 },
   rightActions: { position: "absolute", left: 12, bottom: 176, alignItems: "center", gap: 12 },
-  action: { width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(0,0,0,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
+  action: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(24,22,32,0.82)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
   moreText: { color: "#fff", fontSize: 13, textAlign: "right" },

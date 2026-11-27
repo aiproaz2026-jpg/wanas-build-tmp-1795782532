@@ -1,4 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { peekContentPref } from "@/lib/content-prefs";
+import { AppIcon } from "@/components/app-icon";
+import { DrawnIcon } from "@/components/premium-ui";
 import { PinSettingsRow } from "@/components/pin-lock";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Alert, Switch, Modal, Platform } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -169,7 +172,7 @@ export default function MessagesScreen() {
         return !meta[conversation.peer_id]?.archived && !meta[conversation.peer_id]?.locked;
       })
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
+      .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
   }, [blocked, conversations, held, localState?.conversations, onlineIds, search, section]);
   const requestCount = held.filter((h) => h.status === "pending").length;
 
@@ -379,7 +382,7 @@ export default function MessagesScreen() {
       <View style={styles.tabs}>
         {SECTION_TABS.map((tab) => (
           <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => setSection((current) => current === tab.key ? "inbox" : tab.key)}>
-            <Ionicons name={tab.icon} size={17} color={section === tab.key ? colors.ink : colors.muted} />
+            <DrawnIcon name={tab.icon} size={17} color={section === tab.key ? colors.ink : colors.muted} />
             <Text style={[styles.tabText, section === tab.key && styles.tabTextActive]}>{tab.label}{tab.key === "requests" && requestCount > 0 ? ` (${requestCount})` : ""}</Text>
           </Pressable>
         ))}
@@ -441,7 +444,7 @@ export default function MessagesScreen() {
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
               ListEmptyComponent={(
                 <View style={styles.emptyState}>
-                  <Ionicons name={section === "locked" ? "lock-closed-outline" : section === "archive" ? "archive-outline" : section === "active" ? "radio-outline" : "chatbubbles-outline"} size={36} color={colors.muted} />
+                  <AppIcon name={section === "locked" ? "lock" : section === "archive" ? "briefcase" : section === "active" ? "record" : "chat"} size={52} />
                   <Text style={styles.empty}>{section === "archive" ? "لا توجد محادثات مؤرشفة" : section === "locked" ? "مفيش محادثات مقفولة" : section === "active" ? "مفيش حد ظاهر نشط دلوقتي" : "مفيش ونسات لسه. ابدأ ونسة من صفحة أي صاحب."}</Text>
                   {section === "archive" && <Text style={styles.emptySub}>المحادثات المؤرشفة مش هتظهر في القائمة الرئيسية.</Text>}
                   {section === "locked" && <Text style={styles.emptySub}>المحادثات المقفولة بتتفتح ببصمة أو رمز قفل الجهاز.</Text>}

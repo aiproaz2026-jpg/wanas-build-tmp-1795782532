@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { DrawnIcon } from "@/components/premium-ui";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -68,7 +69,7 @@ export default function HelpScreen() {
           </Pressable>
         ))}
         <Pressable style={styles.row} onPress={() => router.push("/support?mode=bug")}>
-          <Ionicons name="flag-outline" size={20} color={colors.text} />
+          <DrawnIcon name="flag-outline" size={20} color={colors.text} />
           <Text style={styles.rowLabel}>لسه محتاج مساعدة؟ بلّغ عن مشكلة</Text>
           <Ionicons name="chevron-back" size={16} color={colors.muted} />
         </Pressable>

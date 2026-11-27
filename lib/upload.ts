@@ -1,4 +1,5 @@
 import * as FileSystem from "expo-file-system/legacy";
+import { beginUpload, progressUpload, endUpload } from "@/lib/upload-global";
 import { Platform } from "react-native";
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { BIG_THRESHOLD, bigStorageAvailable, mediaSize, uploadBig } from "@/lib/storage-big";
@@ -52,6 +53,20 @@ async function uploadOnWeb(url: string, blob: Blob, mime: string, token: string,
 
 /** نقطة الدخول: ملفات chat-media الكبيرة بتروح للسيرفر الكبير أوتوماتيك، وأي فشل في Supabase بيتحوّل ليه لو متاح. */
 export async function uploadWithProgress(
+  userId: string,
+  rawMedia: PickedMedia,
+  onProgress?: Progress,
+  bucket: string = BUCKET,
+): Promise<string> {
+  const gid = beginUpload();
+  try {
+    return await uploadWithProgressInner(userId, rawMedia, (p) => { progressUpload(gid, p); onProgress?.(p); }, bucket);
+  } finally {
+    endUpload(gid);
+  }
+}
+
+async function uploadWithProgressInner(
   userId: string,
   rawMedia: PickedMedia,
   onProgress?: Progress,

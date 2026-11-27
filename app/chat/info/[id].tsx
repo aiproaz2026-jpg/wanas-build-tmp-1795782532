@@ -1,4 +1,5 @@
 import { createAudioPlayer } from "expo-audio";
+import { SectionTitle, DrawnIcon } from "@/components/premium-ui";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -281,7 +282,7 @@ export default function ChatInfoScreen() {
           <Stat label="ملف" value={counts.files} />
         </View>
 
-        <Text style={styles.sectionTitle}>المحتوى</Text>
+        <SectionTitle icon="camera" title="المحتوى" />
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
         <Row icon="radio-button-on-outline" label={`حضوري: ${presenceOn ? "شغّال 🟢" : "مقفول"}`} onPress={() => void togglePresence()} />
         <Row icon="musical-notes-outline" label={`نغمة الرنين: ${RINGTONES.find((r) => r.key === preferences.ringtone)?.label ?? "نغمة ونس"}`} onPress={() => {
@@ -295,7 +296,7 @@ export default function ChatInfoScreen() {
         <Row icon="link-outline" label="الروابط" onPress={() => void openShared("links")} />
         <Row icon="document-text-outline" label="الملفات" onPress={() => void openShared("files")} />
 
-        <Text style={styles.sectionTitle}>تخصيص الونسة</Text>
+        <SectionTitle icon="sparkle" title="تخصيص الونسة" />
         <Row icon="pricetag-outline" label={preferences.nickname ? `اللقب: ${preferences.nickname}` : "لقب للطرف ده (عندك بس)"} onPress={() => setNick(preferences.nickname ?? "")} />
         <View style={{ flexDirection: "row-reverse", gap: 10, paddingVertical: 8, alignItems: "center" }}>
           <Text style={{ color: colors.muted, fontSize: 12 }}>تلوين</Text>
@@ -313,7 +314,7 @@ export default function ChatInfoScreen() {
         </View>
         <PreferenceRow label="تقييد" hint="كلامه بيوصلك بدون ما يعرف إنك شفته أو نشط أو بتكتب" value={preferences.restricted ?? false} onChange={(v) => void setRestricted(v)} />
 
-        <Text style={styles.sectionTitle}>الخصوصية</Text>
+        <SectionTitle icon="lock" title="الخصوصية" />
         <PreferenceRow label="إخفاء حالة النشاط" hint="لن يعرف الطرف الآخر إن كنت نشطًا الآن" value={preferences.hideActivity ?? false} onChange={(value) => void setConversationPreference("hideActivity", value)} />
         <PreferenceRow label="إخفاء الكتابة" hint="لن يظهر أنك تكتب" value={preferences.hideTyping ?? false} onChange={(value) => void setConversationPreference("hideTyping", value)} />
         <PreferenceRow label="حفظ الصور تلقائيًا" hint="الصور الواردة من الونسة دي تتحفظ في معرض الهاتف" value={preferences.autoSaveMedia ?? false} onChange={(value) => void setConversationPreference("autoSaveMedia", value)} />
@@ -400,7 +401,7 @@ function Row({
 }) {
   return (
     <Pressable style={styles.row} onPress={onPress}>
-      <Ionicons name={icon} size={20} color={danger ? colors.red : colors.text} />
+      <DrawnIcon name={icon} size={20} color={danger ? colors.red : colors.text} />
       <Text style={[styles.rowLabel, danger && { color: colors.red }]}>{label}</Text>
       <Ionicons name="chevron-back" size={16} color={colors.muted} />
     </Pressable>

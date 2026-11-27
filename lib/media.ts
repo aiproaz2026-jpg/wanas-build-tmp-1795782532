@@ -63,9 +63,8 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 
 export function validateMedia(m: PickedMedia): string | null {
   const nm = normalizeMime(m.mime, m.name);
-  if (m.size && /^(audio|video)\//.test(nm)) {
-    if (m.size > 300 * 1024 * 1024) return "الملف أكبر من 300 ميجا";
-  } else if (m.size && m.size > MAX_BYTES) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك.`;
+  // أي نوع ملف لحد 300 ميجا: أقل من حد التخزين الأساسي بيترفع عادي، وفوقه بيتوجّه تلقائيًا لتخزين الملفات الكبيرة (lib/upload.ts)
+  if (m.size && m.size > 300 * 1024 * 1024) return "الملف أكبر من 300 ميجا";
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }

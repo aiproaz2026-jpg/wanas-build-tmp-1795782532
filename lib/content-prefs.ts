@@ -23,6 +23,12 @@ export async function getContentPref(kind: ContentKind, key: string, fallback: b
   return (await load())[kind]?.[key] ?? fallback;
 }
 
+/** قراءة فورية من الكاش (بتبدأ التحميل لو لسه)، للفرز في أماكن مش async. */
+export function peekContentPref(kind: ContentKind, key: string, fallback: boolean | string) {
+  if (!cache) { void load(); return fallback; }
+  return cache[kind]?.[key] ?? fallback;
+}
+
 export function useContentPrefs(kind: ContentKind) {
   const [vals, setVals] = useState<PrefValues>({});
   useEffect(() => { void load().then((all) => setVals(all[kind] ?? {})); }, [kind]);

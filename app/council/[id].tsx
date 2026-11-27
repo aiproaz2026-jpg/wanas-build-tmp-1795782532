@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { DrawnIcon } from "@/components/premium-ui";
 import { IText, AppIcon } from "@/components/app-icon";
 import { areFriends } from "@/lib/social";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -608,7 +609,7 @@ export default function CouncilRoom() {
           <Text style={styles.voiceBannerText}>ادخل بالصوت</Text>
         </Pressable>)}
         <Pressable style={styles.linkBtn} onPress={copyLink} accessibilityLabel="نسخ رابط المجلس">
-          <Ionicons name="link-outline" size={18} color={colors.goldText} />
+          <DrawnIcon name="link-outline" size={18} color={colors.goldText} />
           <Text style={styles.voiceLink}>لينك المجلس — اضغط للنسخ</Text>
         </Pressable>
 
@@ -739,11 +740,11 @@ export default function CouncilRoom() {
         {isHost && room?.status === "ended" && (
           <>
             <Pressable style={styles.summaryBtn} onPress={() => setSummaryOpen(true)}>
-              <Ionicons name="document-text-outline" size={18} color={colors.ink} />
+              <DrawnIcon name="document-text-outline" size={18} color={colors.ink} />
               <Text style={styles.summaryBtnText}>اكتب ملخص المجلس</Text>
             </Pressable>
             <Pressable style={styles.deleteBtn} onPress={deleteRoom}>
-              <Ionicons name="trash-outline" size={17} color={colors.red} />
+              <DrawnIcon name="trash-outline" size={17} color={colors.red} />
               <Text style={styles.deleteBtnText}>حذف الغرفة نهائيًا</Text>
             </Pressable>
           </>
@@ -799,11 +800,11 @@ export default function CouncilRoom() {
         <Pressable style={styles.backdrop} onPress={() => setMenuOpen(false)}>
           <View style={[styles.menu, { marginTop: insets.top + 56 }]}>
             <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void copyLink(); }}>
-              <Ionicons name="link-outline" size={20} color={colors.text} />
+              <DrawnIcon name="link-outline" size={20} color={colors.text} />
               <Text style={styles.menuText}>نسخ الرابط</Text>
             </Pressable>
             <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); report(); }}>
-              <Ionicons name="flag-outline" size={20} color={colors.text} />
+              <DrawnIcon name="flag-outline" size={20} color={colors.text} />
               <Text style={styles.menuText}>إبلاغ</Text>
             </Pressable>
             {st.qa && room?.status !== "ended" && (
@@ -814,7 +815,7 @@ export default function CouncilRoom() {
             )}
             {(isHost || isMod) && room?.status === "live" && (
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void highlight(); }}>
-                <Ionicons name="sparkles-outline" size={20} color={colors.text} />
+                <DrawnIcon name="sparkles-outline" size={20} color={colors.text} />
                 <Text style={styles.menuText}>علّم لحظة</Text>
               </Pressable>
             )}
@@ -826,7 +827,7 @@ export default function CouncilRoom() {
             )}
             {isHost && room?.status === "scheduled" && (
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void startNow(); }}>
-                <Ionicons name="play-circle-outline" size={20} color={colors.text} />
+                <DrawnIcon name="play-circle-outline" size={20} color={colors.text} />
                 <Text style={styles.menuText}>ابدأ الآن</Text>
               </Pressable>
             )}
@@ -838,7 +839,7 @@ export default function CouncilRoom() {
             )}
             {isHost && room?.status !== "ended" && (
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void cycleSlots(); }}>
-                <Ionicons name="people-outline" size={20} color={colors.text} />
+                <DrawnIcon name="people-outline" size={20} color={colors.text} />
                 <Text style={styles.menuText}>عدد المتحدثين: {room?.speaker_slots ?? 4}</Text>
               </Pressable>
             )}
@@ -850,7 +851,7 @@ export default function CouncilRoom() {
             )}
             {isHost && (
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); deleteRoom(); }}>
-                <Ionicons name="trash-outline" size={20} color={colors.red} />
+                <DrawnIcon name="trash-outline" size={20} color={colors.red} />
                 <Text style={[styles.menuText, { color: colors.red }]}>حذف الغرفة</Text>
               </Pressable>
             )}

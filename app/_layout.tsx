@@ -1,4 +1,5 @@
 import { startQueueFlusher } from "@/lib/offline-queue";
+import { UploadOverlay } from "@/components/upload-overlay";
 import { initUiSounds } from "@/lib/ui-sounds";
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -203,6 +204,7 @@ export default function RootLayout() {
               </WellbeingGuard>
               </MfaGate>
             </AuthGate>
+            <UploadOverlay />
             </UpdateGate>
           </MessageLockGate>
           <DownloadBar />

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { ActivityIndicator, Alert, TextInput, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -106,7 +107,7 @@ export default function EarningsScreen() {
             ))}
           </View>
         )}
-        <Text style={styles.section}>سجل الأرباح</Text>
+        <SectionTitle icon="chart" title="سجل الأرباح" />
         {loading && <ActivityIndicator color={colors.goldText} />}
         {!loading && rows.length === 0 && (
           <Text style={styles.empty}>لسه مفيش أرباح — أول هدية توصلك هتظهر هنا فورًا.</Text>

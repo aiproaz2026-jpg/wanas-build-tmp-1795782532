@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { IText } from "@/components/app-icon";
+import { DrawnIcon } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -206,9 +208,9 @@ export default function AccountScreen() {
               maxLength={20}
             />
           </View>
-          <Text style={{ fontSize: 11.5, textAlign: "right", color: handleState === "ok" ? colors.goldText : handleState === "idle" ? colors.muted : handleState === "checking" ? colors.muted : colors.red }}>
+          <IText style={{ fontSize: 11.5, textAlign: "right", color: handleState === "ok" ? colors.goldText : handleState === "idle" ? colors.muted : handleState === "checking" ? colors.muted : colors.red }}>
             {handleState === "checking" ? "بنشوف لو متاح…" : handleState === "ok" ? "متاح ✓" : handleState === "taken" ? "محجوز — جرّب واحد تاني" : handleState === "reserved" ? "الاسم ده محجوز من ونس" : handleState === "format" ? "3-20 حرف إنجليزي وأرقام و _ و . (من غير مسافات)" : "تقدر تغيّره مرة كل 14 يوم."}
-          </Text>
+          </IText>
           <Text style={styles.fieldLabel}>الاسم الظاهر</Text>
           <TextInput
             value={shownName}
@@ -231,21 +233,21 @@ export default function AccountScreen() {
           </Pressable>
         </View>
         <Pressable style={styles.action} onPress={() => router.push("/profile-extras" as never)}>
-          <Ionicons name="mic-outline" size={22} color={colors.goldText} />
+          <DrawnIcon name="mic-outline" size={22} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.actionTitle}>بصمة صوتي وخصوصية البيانات</Text>
             <Text style={styles.actionSub}>سجّل مقطع صوتي، وحدّد مين يشوف مدينتك وشغلك ورابطك.</Text>
           </View>
         </Pressable>
         <Pressable style={styles.action} onPress={() => router.push("/settings-media" as never)}>
-          <Ionicons name="play-circle-outline" size={22} color={colors.goldText} />
+          <DrawnIcon name="play-circle-outline" size={22} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.actionTitle}>التشغيل والبيانات</Text>
             <Text style={styles.actionSub}>تشغيل تلقائي، واي فاي فقط، توفير البيانات، وجودة الصور والفيديو.</Text>
           </View>
         </Pressable>
         <Pressable style={styles.action} onPress={() => router.push("/two-factor" as never)}>
-          <Ionicons name="shield-checkmark-outline" size={22} color={colors.goldText} />
+          <DrawnIcon name="shield-checkmark-outline" size={22} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.actionTitle}>التحقق بخطوتين</Text>
             <Text style={styles.actionSub}>حماية حسابك بتطبيق مصادقة (Google Authenticator).</Text>
@@ -256,7 +258,7 @@ export default function AccountScreen() {
             <ActivityIndicator color={colors.goldText} />
           ) : (
             <>
-              <Ionicons name="cloud-download-outline" size={22} color={colors.goldText} />
+              <DrawnIcon name="cloud-download-outline" size={22} color={colors.goldText} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.actionTitle}>صدّر بياناتي</Text>
                 <Text style={styles.actionSub}>ملف JSON فيه منشوراتك وتعليقاتك وتفاعلاتك وقصصك ورسائلك.</Text>
@@ -266,7 +268,7 @@ export default function AccountScreen() {
         </Pressable>
 
         <Pressable style={[styles.action, styles.danger]} onPress={requestDeletion}>
-          <Ionicons name="trash-outline" size={22} color={colors.red} />
+          <DrawnIcon name="trash-outline" size={22} color={colors.red} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.actionTitle, { color: colors.red }]}>اطلب حذف الحساب</Text>
             <Text style={styles.actionSub}>بيتسجّل طلب حقيقي للمراجعة، مش حذف فوري.</Text>
