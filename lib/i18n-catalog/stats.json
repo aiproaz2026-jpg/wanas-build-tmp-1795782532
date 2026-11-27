@@ -9,8 +9,13 @@
   "total": 2932,
   "droppedPlaceholder": 0
  },
- "de": {
+ "cs": {
   "done": 2885,
+  "total": 2932,
+  "droppedPlaceholder": 0
+ },
+ "de": {
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
@@ -25,12 +30,12 @@
   "droppedPlaceholder": 0
  },
  "es": {
-  "done": 2884,
+  "done": 2931,
   "total": 2932,
   "droppedPlaceholder": 1
  },
  "fa": {
-  "done": 2882,
+  "done": 2929,
   "total": 2932,
   "droppedPlaceholder": 3
  },
@@ -50,22 +55,22 @@
   "droppedPlaceholder": 0
  },
  "hi": {
-  "done": 2883,
+  "done": 2930,
   "total": 2932,
   "droppedPlaceholder": 2
  },
  "id": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
  "it": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
  "ja": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
@@ -75,7 +80,7 @@
   "droppedPlaceholder": 0
  },
  "ko": {
-  "done": 2882,
+  "done": 2929,
   "total": 2932,
   "droppedPlaceholder": 3
  },
@@ -90,17 +95,17 @@
   "droppedPlaceholder": 0
  },
  "nl": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
  "pl": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
  "pt": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
@@ -110,7 +115,12 @@
   "droppedPlaceholder": 0
  },
  "ru": {
-  "done": 2885,
+  "done": 2932,
+  "total": 2932,
+  "droppedPlaceholder": 0
+ },
+ "sw": {
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
@@ -120,7 +130,7 @@
   "droppedPlaceholder": 0
  },
  "tr": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  },
@@ -130,7 +140,7 @@
   "droppedPlaceholder": 0
  },
  "ur": {
-  "done": 2884,
+  "done": 2931,
   "total": 2932,
   "droppedPlaceholder": 1
  },
@@ -140,7 +150,7 @@
   "droppedPlaceholder": 0
  },
  "zh": {
-  "done": 2885,
+  "done": 2932,
   "total": 2932,
   "droppedPlaceholder": 0
  }
