@@ -22,7 +22,17 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
       const mi = info.getMediaInformation();
       const streams = (mi?.getStreams?.() ?? []) as { getType: () => string; getWidth: () => number; getHeight: () => number }[];
       for (const st of streams) {
-        if (st.getType() === "video" && !w) { w = Number(st.getWidth()); h = Number(st.getHeight()); }
+        if (st.getType() === "video" && !w) {
+          w = Number(st.getWidth()); h = Number(st.getHeight());
+          // فيديو الموبايل الطولي غالبًا مخزّن أفقي مع rotation: ffmpeg بيلفّه فالمقاس الفعلي بيتبدّل
+          try {
+            const props = (st as unknown as { getAllProperties?: () => Record<string, unknown> }).getAllProperties?.() ?? {};
+            const tags = (props.tags ?? {}) as Record<string, string>;
+            const side = (props.side_data_list ?? []) as { rotation?: number }[];
+            const rot = Math.abs(Number(tags.rotate ?? side[0]?.rotation ?? 0)) % 180;
+            if (rot === 90) [w, h] = [h, w];
+          } catch { /* من غير rotation */ }
+        }
         if (st.getType() === "audio") hasAudio = true;
       }
     } catch { /* نكمّل من غير بطاقة النهاية */ }
@@ -46,8 +56,8 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
     const q = opts.quality === "original" ? 0 : Number(opts.quality);
     const oh = q && h > q ? q : h;
     const ow = Math.round((w * oh) / h / 2) * 2;
-    parts.push(`${cur}setsar=1,fps=30[mv]`);
-    parts.push(`[${endIdx}:v]scale=${ow}:${oh}:force_original_aspect_ratio=decrease,pad=${ow}:${oh}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30[ev]`);
+    parts.push(`${cur}setsar=1,fps=30,format=yuv420p[mv]`);
+    parts.push(`[${endIdx}:v]scale=${ow}:${oh}:force_original_aspect_ratio=decrease,pad=${ow}:${oh}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,format=yuv420p[ev]`);
     if (silIdx >= 0) {
       parts.push(`[0:a]aresample=44100,aformat=channel_layouts=stereo[a0]`);
       parts.push(`[mv][a0][ev][${silIdx}:a]concat=n=2:v=1:a=1[vo][ao]`);

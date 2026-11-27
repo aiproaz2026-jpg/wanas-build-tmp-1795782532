@@ -133,6 +133,11 @@ chk("turn off on_this_day",A.rpc("set_on_this_day",{"p_enabled":False}),lambda s
 chk("on_this_day empty when off",A.rpc("on_this_day",{"p_limit":20}),lambda s,b:s==200 and len(b)==0)
 chk("weekly recap",A.rpc("weekly_recap",{}),lambda s,b:s==200 and b["enabled"] and b["posts"]>=1)
 chk("weekly recap off",(A.rpc("set_weekly_recap",{"p_enabled":False}),A.rpc("weekly_recap",{}))[1],lambda s,b:s==200 and b["enabled"] is False)
+# stream C: profile-photo post flag + hide-from-profile via patch_post_music
+_pp=A.post("posts",{"author_id":a_id,"body":"e2e photo","audience":"public","music":{"profile_change":"avatar"}})[1][0]["id"]
+chk("hide profile photo post",A.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":True}}),lambda s,b:s==200 and b.get("hidden_profile") is True and b.get("profile_change")=="avatar")
+chk("unhide profile photo post",A.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":False}}),lambda s,b:s==200 and b.get("hidden_profile") is False)
+chk("other user cannot patch my post music",Bu.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":True}}),lambda s,b:s>=400)
 # stream B: council role escalation guard
 _r=A.post("majlis_rooms",{"host_id":a_id,"title":"e2e-roles","status":"live","is_live":True})[1][0]["id"]
 A.post("majlis_members",{"room_id":_r,"user_id":a_id,"role":"host"})

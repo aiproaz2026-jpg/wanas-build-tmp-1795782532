@@ -32,7 +32,7 @@ export function useVideoGuard(player: P, boxRef?: React.RefObject<View | null>, 
         current = player;
       } else if (current === player) current = null;
     });
-    return () => { sub.remove(); if (current === player) current = null; silence(player); };
+    return () => { try { sub.remove(); } catch { /* المشغّل اتحرر */ } if (current === player) current = null; silence(player); };
   }, [player]);
 
   useFocusEffect(React.useCallback(() => () => stop(), [stop]));

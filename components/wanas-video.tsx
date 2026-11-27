@@ -55,7 +55,7 @@ export function WanasVideo({
         const sz = ev.availableVideoTracks?.[0]?.size;
         if (sz && sz.width > 0 && sz.height > 0) setVRatio(Math.max(0.5, Math.min(1.9, sz.width / sz.height)));
       });
-    return () => sub.remove();
+    return () => { try { sub.remove(); } catch { /* المشغّل اتحرر */ } };
   }, [player]);
   useVideoGuard(player as never, guardBox);
   const [playing, setPlaying] = useState(false);
