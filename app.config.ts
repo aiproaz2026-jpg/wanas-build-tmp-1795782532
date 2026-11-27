@@ -62,7 +62,7 @@ const publicRuntime = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.1",
+  version: "1.0.2",
   // بيانات Supabase العامة (URL + مفتاح anon). المفتاح anon عام بطبيعته وبيتحمي بـ RLS،
   // وضمّه هنا ضروري لأن .env مستثنى من git فبناء EAS ماكانش هيوصله.
   owner: "abdallahzohair1",
@@ -88,7 +88,7 @@ const config: ExpoConfig = {
       }
   },
   android: {
-    versionCode: 2,
+    versionCode: 3,
     adaptiveIcon: {
       backgroundColor: "#000000",
       foregroundImage: "./assets/images/android-icon-foreground.png",
@@ -125,6 +125,7 @@ const config: ExpoConfig = {
     favicon: "./assets/images/favicon.png",
   },
   plugins: [
+    ["./plugins/with-crash-capture", { anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU" }],
     "expo-asset",
     ["expo-speech-recognition", { microphonePermission: "ونس محتاج الميكروفون للبحث الصوتي.", speechRecognitionPermission: "ونس بيستخدم التعرف على الكلام للبحث الصوتي." }],
     ["expo-camera", { cameraPermission: "ونس محتاج الكاميرا عشان تبث وتصوّر.", microphonePermission: "ونس محتاج الميكروفون للبث والمكالمات.", recordAudioAndroid: true }],
