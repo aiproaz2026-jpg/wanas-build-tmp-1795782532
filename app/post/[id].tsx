@@ -674,7 +674,14 @@ function CommentRow({
         {!!c.stickerSrc && <Image source={{ uri: c.stickerSrc }} style={styles.sticker} resizeMode="contain" />}
         {!!imageUrl && <Image source={{ uri: imageUrl }} style={styles.commentImage} resizeMode="cover" />}
         {!!videoUrl && <VideoComment url={videoUrl} />}
-        {!!c.gif_url && <Image source={{ uri: c.gif_url }} style={styles.commentGif} resizeMode="cover" />}
+        {!!c.gif_url && (
+          <View>
+            <Image source={{ uri: c.gif_url }} style={styles.commentGif} resizeMode="cover" />
+            <View style={{ position: "absolute", top: 16, left: 8, backgroundColor: "rgba(20,60,55,0.85)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold" }}>GIF</Text>
+            </View>
+          </View>
+        )}
         {!!c.audio_path && (
           <View style={{ marginTop: 6 }}>
             <VoiceNote path={c.audio_path} label="تعليق صوتي" />
