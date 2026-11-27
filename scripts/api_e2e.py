@@ -94,5 +94,13 @@ chk("owner deletes public story",A.patch("public_stories",f"id=eq.{psid}",{"dele
 sql(f"update public.profiles set is_verified=true, verification_tone='sky' where id='{b_id}'")
 chk("verified non-owner cannot pick primary red",Bu.rpc("set_my_badge_tone",{"p_tone":"red"}),lambda s,b:s>=400)
 chk("verified non-owner can pick soft mint",Bu.rpc("set_my_badge_tone",{"p_tone":"mint"}))
+
+# --- Stream C: views + insights ---
+vp=chk("A video post",A.post("posts",{"author_id":a_id,"body":"v","media_type":"video","media_url":f"{a_id}/v.mp4","music":{"dl":"friends"}}))[0]["id"]
+chk("B records view",Bu.rpc("record_post_view",{"p_post":vp}),lambda s,b:s in (200,204))
+chk("B records view twice",Bu.rpc("record_post_view",{"p_post":vp}),lambda s,b:s in (200,204))
+chk("owner insights views=2 reach=1",A.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s==200 and b["views"]==2 and b["reach"]==1)
+chk("non-owner insights denied",Bu.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s>=400)
+chk("owner updates cover (music.vc)",A.patch("posts",f"id=eq.{vp}",{"music":{"dl":"me","vc":f"{a_id}/c.jpg"}}),lambda s,b:s==200 and b[0]["music"]["vc"])
 print(f"\n{sum(1 for _,g in res if g)}/{len(res)} passed");print("FAILED:",[n for n,g in res if not g])
 sys.exit(0 if all(g for _,g in res) else 1)

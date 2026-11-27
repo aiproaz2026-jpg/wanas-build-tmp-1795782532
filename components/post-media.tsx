@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Image, Linking, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Dimensions, Image, Linking, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -7,6 +7,8 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { WanasVideo } from "@/components/wanas-video";
 import { publicMediaUrl } from "@/lib/media";
+import { autoplayAllowed, useMediaPrefs } from "@/lib/media-prefs";
+import { claimManual, dropVideo, reportVisibility, subscribeActive } from "@/lib/autoplay-registry";
 
 export type PostMediaProps = {
   /** المسار المخزّن في posts.media_url (مسار داخل bucket أو رابط كامل). */
@@ -21,13 +23,56 @@ export type PostMediaProps = {
   cover?: string | null;
 };
 
-/** مشغّل الفيديو داخل الكارت — بيتحمّل أول ما المستخدم يدوس عليه. */
+let vidSeq = 0;
+/**
+ * مشغّل الفيديو داخل الكارت. مفيش مشغّل بيتبني غير لواحد بس في نفس الوقت (OOM في الملف/تبويب الفيديو):
+ * - تشغيل تلقائي (لو مفعّل + واي فاي فقط لو مختار + مش توفير بيانات): الفيديو الأكثر ظهورًا بس بيشتغل كتم، والباقي غلاف.
+ * - الضغط على الغلاف/الفيديو = تشغيل بالصوت (ولو كان تلقائي بيفتح الصوت)، وكبّر للشاشة الكاملة من زر ملء الشاشة.
+ */
 function VideoAttachment({ url, cover }: { url: string; cover?: string | null }) {
-  const [started, setStarted] = React.useState(false);
-  // المشغّل ما يتبنيش غير بالضغط: صفحة فيها عشرات الفيديوهات (الملف الشخصي) كانت بتخلّص الذاكرة (OutOfMemory في الـsweep).
-  if (!started) {
+  const idRef = React.useRef(`v${++vidSeq}`);
+  const boxRef = React.useRef<View>(null);
+  const prefs = useMediaPrefs();
+  const [allowed, setAllowed] = React.useState(false);
+  const [active, setActive] = React.useState(false);
+  const [manual, setManual] = React.useState(false);
+  const id = idRef.current;
+
+  React.useEffect(() => {
+    let alive = true;
+    void autoplayAllowed(prefs).then((ok) => alive && setAllowed(ok));
+    return () => { alive = false; };
+  }, [prefs]);
+
+  React.useEffect(() => subscribeActive((a) => setActive(a === id)), [id]);
+  React.useEffect(() => () => dropVideo(id), [id]);
+
+  React.useEffect(() => {
+    if (!allowed) { dropVideo(id); return; }
+    const h = Dimensions.get("window").height;
+    const t = setInterval(() => {
+      boxRef.current?.measureInWindow((_x, y, _w, ht) => {
+        if (!ht) return;
+        const vis = Math.max(0, Math.min(y + ht, h) - Math.max(y, 0)) / ht;
+        reportVisibility(id, vis);
+      });
+    }, 700);
+    return () => clearInterval(t);
+  }, [allowed, id]);
+
+  // لو مشغّل تاني خد الدور، نرجع للغلاف
+  React.useEffect(() => { if (manual && !active) setManual(false); }, [manual, active]);
+
+  const playing = manual || (allowed && active);
+  if (!playing) {
     return (
-      <Pressable style={styles.videoBox} onPress={() => { setStarted(true); }} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو">
+      <Pressable
+        ref={boxRef as never}
+        style={styles.videoBox}
+        onPress={() => { claimManual(id); setManual(true); }}
+        accessibilityRole="button"
+        accessibilityLabel="تشغيل الفيديو"
+      >
         {cover ? <Image source={{ uri: cover }} style={styles.video} resizeMode="cover" /> : <View style={[styles.video, { backgroundColor: "#000" }]} />}
         <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="play" size={26} color="#fff" />
@@ -35,7 +80,32 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
       </Pressable>
     );
   }
-  return <WanasVideo url={url} autoPlay />;
+  return (
+    <View ref={boxRef} collapsable={false}>
+      <WanasVideo url={url} autoPlay autoMuted={!manual} />
+    </View>
+  );
+}
+
+/** صورة المنشور: في توفير البيانات / الجودة الموفّرة بتتحمّل بضغطة («حمّل الأصلية»). */
+function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () => void; onFail: () => void }) {
+  const prefs = useMediaPrefs();
+  const [loadOriginal, setLoadOriginal] = useState(false);
+  const lazy = (prefs.dataSaver || prefs.quality === "light") && !loadOriginal;
+  if (lazy) {
+    return (
+      <Pressable onPress={() => setLoadOriginal(true)} style={[styles.image, { alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="حمّل الصورة الأصلية">
+        <Ionicons name="image-outline" size={34} color={colors.goldText} />
+        <Text style={{ color: colors.text, fontSize: 13, fontFamily: "Cairo_700Bold" }}>اضغط لتحميل الصورة الأصلية</Text>
+        <Text style={{ color: colors.muted, fontSize: 11 }}>توفير البيانات شغّال</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable onPress={onPress} accessibilityRole="imagebutton" accessibilityLabel="افتح صورة المنشور">
+      <Image source={{ uri: url }} style={styles.image} resizeMode="cover" onError={onFail} />
+    </Pressable>
+  );
 }
 
 /** مشغّل الصوت (منشور صوتي / تسجيل مباشر). */
@@ -111,16 +181,7 @@ export function PostMedia({ path, type, autoPlay, onPress, cover }: PostMediaPro
   if (imageFailed) {
     return <FileAttachment url={url} label="مرفق" />;
   }
-  return (
-    <Pressable onPress={onPress} accessibilityRole="imagebutton" accessibilityLabel="افتح صورة المنشور">
-      <Image
-        source={{ uri: url }}
-        style={styles.image}
-        resizeMode="cover"
-        onError={() => setImageFailed(true)}
-      />
-    </Pressable>
-  );
+  return <PhotoAttachment url={url} onPress={onPress} onFail={() => setImageFailed(true)} />;
 }
 
 /**

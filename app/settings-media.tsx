@@ -1,0 +1,84 @@
+import React from "react";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable } from "@/components/sound-pressable";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { ScreenShell } from "@/components/wanas-ui";
+import { colors } from "@/constants/wanas";
+import { setMediaPrefs, useMediaPrefs } from "@/lib/media-prefs";
+import { themedStyles } from "@/lib/theme-runtime";
+import { useThemeContext } from "@/lib/theme-provider";
+
+/** إعدادات التشغيل والبيانات: تشغيل تلقائي (مفتاح رئيسي + واي فاي فقط)، توفير البيانات، جودة الصور والفيديو. */
+export default function MediaSettingsScreen() {
+  useThemeContext();
+  const router = useRouter();
+  const p = useMediaPrefs();
+  const Sw = ({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) => (
+    <Switch value={value} disabled={disabled} onValueChange={onChange} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={value ? colors.ink : colors.text} />
+  );
+  return (
+    <ScreenShell>
+      <View style={styles.top}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={12}>
+          <Ionicons name="arrow-forward" size={24} color={colors.text} />
+        </Pressable>
+        <Text style={styles.title}>التشغيل والبيانات</Text>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }}>
+        <Text style={styles.sec}>التشغيل التلقائي</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>تشغيل الفيديو تلقائيًا</Text>
+              <Text style={styles.hint}>بيشتغل كتم، والفيديو الأكثر ظهورًا بس، وضغطة = صوت أو ملء الشاشة.</Text>
+            </View>
+            <Sw value={p.autoplay && !p.dataSaver} disabled={p.dataSaver} onChange={(v) => void setMediaPrefs({ autoplay: v })} />
+          </View>
+          <View style={[styles.row, styles.sub, !p.autoplay && { opacity: 0.45 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>على الواي فاي بس</Text>
+              <Text style={styles.hint}>مش هيشتغل تلقائي على بيانات الموبايل.</Text>
+            </View>
+            <Sw value={p.wifiOnly} disabled={!p.autoplay || p.dataSaver} onChange={(v) => void setMediaPrefs({ wifiOnly: v })} />
+          </View>
+        </View>
+        <Text style={styles.sec}>توفير البيانات</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>وضع توفير البيانات</Text>
+              <Text style={styles.hint}>من غير تشغيل تلقائي ولا تحميل مسبق، والصور بتتحمّل بضغطة «حمّل الأصلية». مفيش ضغط للجودة.</Text>
+            </View>
+            <Sw value={p.dataSaver} onChange={(v) => void setMediaPrefs({ dataSaver: v })} />
+          </View>
+        </View>
+        <Text style={styles.sec}>جودة الصور والفيديو</Text>
+        <View style={styles.card}>
+          {([["original", "الأصلية (الافتراضي)", "الصور بتتحمّل كاملة بجودتها."], ["light", "موفّرة للعرض", "الصور بتستنى ضغطتك. الملف الأصلي بيفضل محفوظ زي ما هو."]] as const).map(([k, l, h]) => (
+            <Pressable key={k} style={styles.row} onPress={() => void setMediaPrefs({ quality: k })} accessibilityRole="radio" accessibilityState={{ selected: p.quality === k }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.label}>{l}</Text>
+                <Text style={styles.hint}>{h}</Text>
+              </View>
+              <Ionicons name={p.quality === k ? "radio-button-on" : "radio-button-off"} size={22} color={colors.goldText} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </ScreenShell>
+  );
+}
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    top: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+    title: { color: colors.text, fontSize: 19, fontFamily: "Cairo_700Bold", flex: 1, textAlign: "right" },
+    sec: { color: colors.muted, fontSize: 12, textAlign: "right" },
+    card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 6 },
+    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, padding: 12 },
+    sub: { borderTopWidth: 0.5, borderTopColor: colors.border },
+    label: { color: colors.text, fontSize: 14, textAlign: "right", fontFamily: "Cairo_700Bold" },
+    hint: { color: colors.muted, fontSize: 11.5, textAlign: "right", lineHeight: 17 },
+  }),
+);
