@@ -66,8 +66,19 @@ export default function VerificationScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const PRIMARY = ["red", "orange", "green", "blue", "yellow", "purple"];
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) return;
+      const { data } = await supabase.rpc("is_owner_admin", { p_uid: uid });
+      setIsOwner(data === true);
+    })();
+  }, []);
   async function pickTone(t: string) {
     if (!profile?.is_verified) return;
+    if (PRIMARY.includes(t) && !isOwner) { setError("الألوان الأساسية الستة لصاحب التطبيق والفئة المدفوعة بس. اختار لون من الباقي."); return; }
     const { error: err } = await supabase.rpc("set_my_badge_tone", { p_tone: t });
     if (err) { setError(err.message); return; }
     setProfile({ ...profile, verification_tone: t });
@@ -144,14 +155,14 @@ export default function VerificationScreen() {
           </Text>
           {GROUPS.map(([title, tones]) => (
             <View key={title} style={styles.card}>
-              <Text style={styles.groupTitle}>{title}</Text>
+              <Text style={styles.groupTitle}>{title}{title === "الألوان الأساسية" && !isOwner ? "  (للمالك والفئة المدفوعة)" : ""}</Text>
               <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", rowGap: 12 }}>
                 {tones.map((t) => (
                   <Pressable
                     key={t}
-                    disabled={!profile?.is_verified}
+                    disabled={!profile?.is_verified || (PRIMARY.includes(t) && !isOwner)}
                     onPress={() => void pickTone(t)}
-                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
+                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: PRIMARY.includes(t) && !isOwner ? 0.35 : profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
                   >
                     <VerificationBadge tone={t} size={36} />
                     <Text style={[styles.toneText, profile?.verification_tone === t && { color: colors.goldText }]}>{BADGE_LABELS[t as keyof typeof BADGE_LABELS]}</Text>
