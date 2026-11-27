@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
+import { WanasVideo } from "@/components/wanas-video";
 import { publicMediaUrl } from "@/lib/media";
 
 export type PostMediaProps = {
@@ -23,12 +24,9 @@ export type PostMediaProps = {
 /** مشغّل الفيديو داخل الكارت — بيتحمّل أول ما المستخدم يدوس عليه. */
 function VideoAttachment({ url, cover }: { url: string; cover?: string | null }) {
   const [started, setStarted] = React.useState(!cover);
-  const player = useVideoPlayer(url, (p) => {
-    p.loop = false;
-  });
   if (!started && cover) {
     return (
-      <Pressable style={styles.videoBox} onPress={() => { setStarted(true); player.play(); }} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو">
+      <Pressable style={styles.videoBox} onPress={() => { setStarted(true); }} accessibilityRole="button" accessibilityLabel="تشغيل الفيديو">
         <Image source={{ uri: cover }} style={styles.video} resizeMode="cover" />
         <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="play" size={26} color="#fff" />
@@ -36,52 +34,7 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
       </Pressable>
     );
   }
-  return <VideoControls player={player} />;
-}
-
-/** مشغّل ونس: لمسة = تشغيل/إيقاف، شريط تقدّم رفيع، كتم، وملء الشاشة. بدون طبقات ملوّنة. */
-function VideoControls({ player }: { player: ReturnType<typeof useVideoPlayer> }) {
-  const ref = React.useRef<VideoView>(null);
-  const [playing, setPlaying] = React.useState(false);
-  const [muted, setMuted] = React.useState(false);
-  const [pos, setPos] = React.useState(0);
-  const [dur, setDur] = React.useState(0);
-  React.useEffect(() => {
-    const t = setInterval(() => {
-      try {
-        setPlaying(player.playing);
-        setPos(player.currentTime ?? 0);
-        setDur(player.duration ?? 0);
-      } catch {
-        /* اللاعب اتقفل */
-      }
-    }, 300);
-    return () => clearInterval(t);
-  }, [player]);
-  const pct = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
-  return (
-    <View style={styles.videoBox}>
-      <VideoView ref={ref} player={player} style={styles.video} contentFit="cover" nativeControls={false} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={() => (player.playing ? player.pause() : player.play())} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
-        {!playing && (
-          <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="play" size={28} color="#fff" />
-          </View>
-        )}
-      </Pressable>
-      <View style={{ position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 8 }}>
-        <Pressable onPress={() => { player.muted = !muted; setMuted(!muted); }} hitSlop={8} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" }} accessibilityLabel="كتم الصوت">
-          <Ionicons name={muted ? "volume-mute" : "volume-high"} size={17} color="#fff" />
-        </Pressable>
-        <Pressable onPress={() => void ref.current?.enterFullscreen()} hitSlop={8} style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" }} accessibilityLabel="ملء الشاشة">
-          <Ionicons name="expand" size={16} color="#fff" />
-        </Pressable>
-      </View>
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, backgroundColor: "rgba(255,255,255,0.25)" }}>
-        <View style={{ width: `${pct}%`, height: 3, backgroundColor: colors.gold }} />
-      </View>
-    </View>
-  );
+  return <WanasVideo url={url} autoPlay={!!cover} />;
 }
 
 /** مشغّل الصوت (منشور صوتي / تسجيل مباشر). */
