@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { createSquad, inviteToSquad } from "@/lib/excellence";
 import { RINGTONES, loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
 type Peer = {
   id: string;
@@ -132,6 +133,18 @@ export default function ChatInfoScreen() {
 
   async function setRestricted(on: boolean) {
     await patchPref(on ? { restricted: true, hideActivity: true, hideTyping: true, readReceipts: false } : { restricted: false, hideActivity: false, hideTyping: false, readReceipts: true });
+  }
+
+  async function startGroup() {
+    if (!me) return;
+    try {
+      const label = (typeof name === "string" && name) || "صاحبك";
+      const sid = await createSquad({ name: `ونسة مع ${label}`, emoji: "💬", theme: "masri", max: 20 });
+      await inviteToSquad(sid, me, [peerId as string]);
+      router.push({ pathname: "/squad/[id]", params: { id: sid } });
+    } catch (e) {
+      Alert.alert("تعذّر عمل الونسة الجماعية", e instanceof Error ? e.message : "");
+    }
   }
 
   async function showPinned() {
@@ -277,6 +290,7 @@ export default function ChatInfoScreen() {
           void patchPref({ ringtone: next.key });
           try { const pl = createAudioPlayer(next.src); pl.play(); setTimeout(() => { try { pl.remove(); } catch { /* */ } }, 3000); } catch { /* */ }
         }} />
+        <Row icon="people-circle-outline" label="ونسة جماعية معاه (شلّة جديدة)" onPress={() => void startGroup()} />
         <Row icon="pin-outline" label="الرسائل المثبتة" onPress={() => void showPinned()} />
         <Row icon="link-outline" label="الروابط" onPress={() => void openShared("links")} />
         <Row icon="document-text-outline" label="الملفات" onPress={() => void openShared("files")} />
