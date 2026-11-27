@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -80,7 +81,7 @@ export default function CreatorScreen() {
             <Card icon="people-outline" label="متابعين" value={cards.followers} />
             <Card icon="cash-outline" label="أرباح (جنيه)" value={Number(cards.earnings.toFixed(2))} />
           </View>
-          <Text style={styles.section}>أحدث منشوراتك</Text>
+          <SectionTitle icon="pencil" title="أحدث منشوراتك" />
           {rows.length === 0 && <Text style={styles.empty}>لسه مفيش منشورات — انشر أول حاجة وارجع هنا تشوف الأرقام.</Text>}
           {rows.map((r) => (
             <Pressable key={r.id} style={styles.row} onPress={() => router.push(`/post/${r.id}`)}>

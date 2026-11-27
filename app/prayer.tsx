@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { PrayerIcon } from "@/components/prayer-icon";
 import { searchWorldCities, type WorldCity } from "@/lib/world-cities";
@@ -327,7 +328,7 @@ export default function PrayerScreen() {
           </View>
         )}
 
-        <Text style={styles.sectionTitle}>مواقيت اليوم</Text>
+        <SectionTitle icon="mosque" title="مواقيت اليوم" />
         <View style={styles.timesCard}>
           {loading ? (
             <ActivityIndicator color={colors.goldText} style={{ paddingVertical: 20 }} />
@@ -351,7 +352,7 @@ export default function PrayerScreen() {
           </Text>
         </View>
 
-        <Text style={styles.sectionTitle}>مدينتك</Text>
+        <SectionTitle icon="pin" title="مدينتك" />
         <View style={styles.card}>
           <Pressable style={styles.locationBtn} onPress={useMyLocation} disabled={locating}>
             {locating ? (
@@ -411,7 +412,7 @@ export default function PrayerScreen() {
           )}
         </View>
 
-        <Text style={styles.sectionTitle}>مدة الهدوء</Text>
+        <SectionTitle icon="moon" title="مدة الهدوء" />
         <View style={styles.card}>
           <Text style={styles.cardHint}>بعد الأذان، ونس يهدأ لمدة:</Text>
           <View style={styles.chipRow}>
@@ -427,7 +428,7 @@ export default function PrayerScreen() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>الصلوات اللي تهدأ فيها</Text>
+        <SectionTitle icon="bell" title="الصلوات اللي تهدأ فيها" />
         <View style={styles.card}>
           {PRAYERS.map((p) => (
             <View key={p.key} style={styles.switchRow}>
@@ -444,7 +445,7 @@ export default function PrayerScreen() {
           ))}
         </View>
 
-        <Text style={styles.sectionTitle}>طريقة الحساب</Text>
+        <SectionTitle icon="gear" title="طريقة الحساب" />
         <View style={styles.card}>
           {METHODS.map((m) => {
             const active = settings.method === ID_BY_METHOD[m.key];
