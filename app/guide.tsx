@@ -229,6 +229,10 @@ export default function GuideScreen() {
             <MenuItem icon="key-outline" label="التحقق بخطوتين" onPress={() => router.push("/two-factor")} />
             <MenuItem icon="notifications-outline" label="الإشعارات" onPress={() => router.push("/notifications")} />
             <MenuItem icon="play-circle-outline" label="التشغيل والجودة وتوفير البيانات" onPress={() => router.push("/settings-media")} />
+            <MenuItem icon="chatbubbles-outline" label="إعدادات الرسائل" onPress={() => router.push("/content-settings?kind=messages")} />
+            <MenuItem icon="newspaper-outline" label="إعدادات المنشورات" onPress={() => router.push("/content-settings?kind=posts")} />
+            <MenuItem icon="people-circle-outline" label="إعدادات المجلس" onPress={() => router.push("/content-settings?kind=majlis")} />
+            <MenuItem icon="film-outline" label="إعدادات الكليبات" onPress={() => router.push("/content-settings?kind=clips")} />
             <MenuItem icon="moon-outline" label="الوضع الهادئ" onPress={() => router.push("/quiet-mode")} />
             <MenuItem icon="eye-off-outline" label="كلمات مكتومة" onPress={() => router.push("/muted-words")} />
             <MenuItem icon="document-text-outline" label="الشروط والخصوصية" onPress={() => router.push("/legal")} />
