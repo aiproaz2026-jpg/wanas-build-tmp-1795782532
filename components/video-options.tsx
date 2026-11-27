@@ -71,7 +71,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   async function copyLink() { await copyToClipboard(link); }
   async function copyText() { await copyToClipboard(post?.body); }
   async function download() {
-    try { if (!postId || !post?.media_url) throw new Error("مفيش ملف"); const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`); if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح"); Alert.alert("اتحمّل", "الفيديو اتحفظ على جهازك."); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }
+    try { if (!postId || !post?.media_url) throw new Error("مفيش ملف"); const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`); if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح"); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }
   }
   async function setDlScope(k: "all" | "friends" | "me") {
     if (!postId) return;

@@ -172,11 +172,8 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         if (processed) finalUri = processed;
         else if (!mineP) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
       }
-      const canShare = await Sharing.isAvailableAsync();
-      Alert.alert("تم الحفظ ✓", "الملف جاهز. اضغط «افتح» لحفظه في المعرض/الملفات أو فتحه بأي تطبيق.", [
-        { text: "تمام", style: "cancel" },
-        ...(canShare ? [{ text: "افتح", onPress: () => { void Sharing.shareAsync(finalUri); } }] : []),
-      ]);
+      // التقدّم والحفظ والفتح بيظهروا في DownloadBar (بايتات حقيقية)
+      if (finalUri !== res.uri) await Sharing.shareAsync(finalUri).catch(() => undefined);
     } catch (e) {
       Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
