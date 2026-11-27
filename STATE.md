@@ -57,3 +57,10 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 Parked: none.
 ## 19:11 parent asks (A): (1) app_releases notes at ship time, accurate; (2) refresh docs/PDF_CHECKLIST.md at freeze; (3) owner: verified red, request flow hidden, subscription card hidden for owner/paid: DONE; (4) email-code login test: Brevo SMTP configured (rate_limit_email_sent=30/h); my test hit 429 at 19:10 from earlier signups, retest after the hourly window, read code from mailinator public inbox; Google sign-in verified only by config (external_google_enabled=true), emulator check needs real Google account => parked, report; (5) extend emu_sweep to cover 4:47-5:30 complaints at freeze.
 Parked: Gemini Gmail (D), Google sign-in on emulator (needs real Google login).
+
+## Parked (stream-b)
+- Voice-message transcription: edge fn `transcribe` deployed, "تفريغ لنص" button wired, but the Gemini key has no free quota (429). Needs a key with free quota (secret GEMINI_API_KEY).
+- Server-enforced temporary mute: mute is client-local (chat-preferences muteUntil); needs the push pipeline owner to read a server table.
+- Legacy DM media and squad media still live in the public `chat-media` bucket (new DM media uses private `dm-media`).
+- No Android emulator: UI verified by tsc + e2e scripts + headless voice rooms only. Screen capture protection / PIN / hidden-chat notification text moved to stream D.
+- Profiles columns (bio/city) of locked accounts are readable via API; UI hides them.

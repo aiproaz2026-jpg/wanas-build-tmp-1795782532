@@ -141,9 +141,14 @@ export async function uploadDmMedia(userId: string, media: PickedMedia): Promise
   return `dm-media/${await uploadMedia(userId, media, "dm-media")}`;
 }
 
+export async function uploadSquadMedia(userId: string, media: PickedMedia): Promise<string> {
+  return `squad-media/${await uploadMedia(userId, media, "squad-media")}`;
+}
+
 /** Splits a stored media reference into bucket + path (legacy refs live in chat-media). */
 export function parseMediaRef(raw: string): { bucket: string; path: string } {
   if (raw.startsWith("dm-media/")) return { bucket: "dm-media", path: raw.slice("dm-media/".length) };
+  if (raw.startsWith("squad-media/")) return { bucket: "squad-media", path: raw.slice("squad-media/".length) };
   if (raw.startsWith("chat-media/")) return { bucket: "chat-media", path: raw.slice("chat-media/".length) };
   return { bucket: "chat-media", path: raw };
 }

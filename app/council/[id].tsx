@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { JitsiRoom } from "@/components/jitsi-room";
+import { escapeLike } from "@/lib/dm-errors";
 import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -65,6 +66,8 @@ type Request = { user_id: string; status: string };
  * المرسح (المتحدثون) / المدرّج (المستمعون)، كريس الكلام ⏱،
  * طلبات الدور، تصفيق صوتي، تعليق مثبت، ملخص نصي، وإبلاغ من جوّه.
  */
+let mentionSeq = 0;
+
 export default function CouncilRoom() {
   useThemeContext();
   const { id: roomId, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -225,7 +228,9 @@ export default function CouncilRoom() {
         const { error: be } = await supabase.from("majlis_bans").upsert({ room_id: roomId, user_id: m.user_id, banned_by: me }, { onConflict: "room_id,user_id" });
         if (be) Alert.alert("الحظر مش اتسجّل", `${be.message} — شغّل migration 20261108000100`);
       }
-      await supabase.from("majlis_members").update({ left_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", m.user_id);
+      // الطرد من السيرفر: بيشيل الشخص من LiveKit فورًا ويسجّل left_at/banned_by
+      const { error: ke } = await supabase.functions.invoke("voice-token", { body: { kind: "council", id: roomId, action: "kick", target: m.user_id } });
+      if (ke) await supabase.from("majlis_members").update({ left_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", m.user_id);
       await load();
     };
     const nm = names[m.user_id] ?? "العضو";
@@ -807,12 +812,14 @@ export default function CouncilRoom() {
               setMentionList([]);
               return;
             }
+            const seq = ++mentionSeq;
             setTimeout(async () => {
               const { data } = await supabase
                 .from("profiles")
                 .select("id, username, display_name")
-                .or(`username.ilike.${m[1]}%,display_name.ilike.${m[1]}%`)
+                .or(`username.ilike.${escapeLike(m[1])}%,display_name.ilike.${escapeLike(m[1])}%`)
                 .limit(5);
+              if (seq !== mentionSeq) return;
               setMentionList((data ?? []) as { id: string; username: string | null; display_name: string | null }[]);
             }, 250);
           }}

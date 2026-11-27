@@ -43,7 +43,7 @@ import { VoiceNote } from "@/components/voice-note";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
-import { friendlyDmError } from "@/lib/dm-errors";
+import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { reportCrash } from "@/lib/crash-report";
 type DM = {
   id: string;
@@ -61,6 +61,7 @@ type DM = {
   disappear_after: string | null;
   unlock_at: string | null;
   viewed_once: boolean;
+  view_seconds?: number | null;
   viewed_at: string | null;
   reaction: string | null;
 };
@@ -70,6 +71,8 @@ function wallClockMs() {
 }
 
 const REACTION_MAP = Object.fromEntries(reactions.map((r) => [r.type, r]));
+
+let mentionSeq = 0;
 
 export default function ChatScreen() {
   const { colorScheme } = useThemeContext();
@@ -86,6 +89,18 @@ export default function ChatScreen() {
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [transcripts, setTranscripts] = useState<Record<string, string>>({});
+  async function transcribeMessage(id: string, path: string) {
+    setTranscripts((c) => ({ ...c, [id]: "..." }));
+    const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
+    const text = (data as { text?: string } | null)?.text;
+    if (error || !text) {
+      setTranscripts((c) => { const n = { ...c }; delete n[id]; return n; });
+      setToast("التفريغ مش متاح دلوقتي، جرّب بعدين");
+      return;
+    }
+    setTranscripts((c) => ({ ...c, [id]: text }));
+  }
   const [bagOpen, setBagOpen] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
   const [mentionList, setMentionList] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
@@ -98,6 +113,18 @@ export default function ChatScreen() {
   const [showMoreReactions, setShowMoreReactions] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState<DM | null>(null);
   const [onceMessage, setOnceMessage] = useState<DM | null>(null);
+  const [onceLeft, setOnceLeft] = useState(0);
+  useEffect(() => {
+    if (!onceMessage) return;
+    let left = onceMessage.view_seconds ?? 60;
+    setOnceLeft(left);
+    const t = setInterval(() => {
+      left -= 1;
+      setOnceLeft(left);
+      if (left <= 0) { clearInterval(t); setOnceMessage(null); }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [onceMessage]);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
@@ -627,6 +654,7 @@ export default function ChatScreen() {
         media_type: mediaType,
         media_url: mediaUrl,
         viewed_once: payload.onceView ?? false,
+        view_seconds: payload.onceView ? payload.onceSeconds ?? 15 : null,
         disappear_after: payload.disappearAfter ?? null,
         reply_to: replyTo?.id ?? null,
       });
@@ -789,6 +817,11 @@ export default function ChatScreen() {
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
                 void supabase.from("direct_messages").update({ played_at: at }).eq("id", m.id).then(() => undefined, () => undefined);
               }} />}
+              {m.media_type === "audio" && !!m.media_url && (transcripts[m.id] ? (
+                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بفرّغ الصوت…" : transcripts[m.id]}</Text>
+              ) : (
+                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
+              ))}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>
                   <Ionicons name="document-text-outline" size={22} color={colors.goldText} />
@@ -803,7 +836,8 @@ export default function ChatScreen() {
                   <Text style={styles.body}>📍 افتح الموقع المرسل</Text>
                 </Pressable>
               )}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
+              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>📞 رنّ تاني</Text></Pressable>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
               {!!translated[m.id] && <Text style={styles.translated}>🌐 {translated[m.id]}</Text>}
               {!!m.body && m.body.trim().length > 1 && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
@@ -978,8 +1012,10 @@ export default function ChatScreen() {
               setMentionList([]);
               return;
             }
+            const seq = ++mentionSeq;
             setTimeout(async () => {
-              const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.${m[1]}%,display_name.ilike.${m[1]}%`).limit(5);
+              const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.${escapeLike(m[1])}%,display_name.ilike.${escapeLike(m[1])}%`).limit(5);
+              if (seq !== mentionSeq) return;
               setMentionList((data ?? []) as { id: string; username: string; display_name: string | null }[]);
             }, 250);
           }}
@@ -1076,7 +1112,7 @@ export default function ChatScreen() {
       <Modal visible={!!onceMessage} transparent animationType="fade" onRequestClose={() => setOnceMessage(null)}>
         <View style={styles.onceBackdrop}>
           <View style={styles.onceCard}>
-            <Text style={styles.sheetTitle}>رسالة لمرة واحدة</Text>
+            <Text style={styles.sheetTitle}>رسالة لمرة واحدة · {onceLeft}ث</Text>
             {onceMessage?.media_type?.startsWith("image") && !!mediaUrls[onceMessage.id] && <Image source={{ uri: mediaUrls[onceMessage.id] }} style={styles.onceImage} resizeMode="contain" />}
             {onceMessage?.media_type?.startsWith("video") && <Pressable style={styles.onceOpenVideo} onPress={() => { setPlaying(mediaUrls[onceMessage.id]); setOnceMessage(null); }}><Ionicons name="play-circle" size={32} color={colors.ink} /><Text style={styles.onceOpenVideoText}>شغّل الفيديو</Text></Pressable>}
             {!!onceMessage?.body && onceMessage.media_type !== "audio" && <Text style={styles.onceBody}>{onceMessage.body}</Text>}

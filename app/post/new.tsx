@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
+import { AudiencePicker, expiryToIso, saveAudienceMembers, type Expiry } from "@/components/audience-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
@@ -33,6 +34,7 @@ const AUDIENCES = [
   { key: "close_friends", label: "الدائرة القريبة", icon: "heart-circle-outline" },
   { key: "friends_of_friends", label: "أصدقاء الأصدقاء", icon: "git-network-outline" },
   { key: "except_friends", label: "الجميع ما عدا الأصدقاء", icon: "person-remove-outline" },
+  { key: "specific", label: "ناس معيّنين", icon: "person-add-outline" },
   { key: "private", label: "أنا بس", icon: "lock-closed-outline" },
 ] as const;
 type AudienceKey = (typeof AUDIENCES)[number]["key"];
@@ -88,6 +90,9 @@ export default function NewPostScreen() {
   const [commentsFriendsOnly, setCommentsFriendsOnly] = useState(false);
   const [aiMade, setAiMade] = useState(false);
   const [audienceOpen, setAudienceOpen] = useState(false);
+  const [specificIds, setSpecificIds] = useState<string[]>([]);
+  const [expiry, setExpiry] = useState<Expiry>("none");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [stage, setStage] = useState<Stage>("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -207,6 +212,7 @@ export default function NewPostScreen() {
           media_url: mediaUrl,
           media_type: mediaType,
           audience,
+          expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
           music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly ? { ...(music ?? {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
@@ -215,6 +221,7 @@ export default function NewPostScreen() {
         .single();
       if (insertError) throw insertError;
       if (!inserted?.id) throw new Error("المنشور مش اتسجل");
+      if (audience === "specific") await saveAudienceMembers("post_audience_members", "post_id", inserted.id, specificIds);
       if (mentioned.length) {
         // إشعار لكل شخص اتعمله منشن في العنوان
         await supabase.from("notifications").insert(
@@ -476,6 +483,7 @@ export default function NewPostScreen() {
 
       {/* اختيار الجمهور */}
       <MusicPicker visible={musicOpen} onClose={() => setMusicOpen(false)} onPick={(t) => { setMusic(t); setMusicOpen(false); }} />
+      <AudiencePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} selected={specificIds} onChange={setSpecificIds} expiry={expiry} onExpiry={setExpiry} />
       <Modal visible={audienceOpen} transparent animationType="fade" onRequestClose={() => setAudienceOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setAudienceOpen(false)}>
           <View style={styles.sheet}>
@@ -487,6 +495,7 @@ export default function NewPostScreen() {
                 onPress={() => {
                   setAudience(a.key);
                   setAudienceOpen(false);
+                  if (a.key === "specific") setPickerOpen(true);
                 }}
               >
                 <Ionicons name={a.icon} size={20} color={audience === a.key ? colors.ink : colors.text} />

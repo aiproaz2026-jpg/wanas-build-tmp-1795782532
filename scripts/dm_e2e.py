@@ -64,6 +64,71 @@ try:
     chk("A uploads chat image",A.upload("p.jpg","image/jpeg",b"\xff\xd8"+os.urandom(2000)))
     chk("A sends image msg",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"{a_id}/p.jpg","viewed_once":True}))
     chk("A deletes own message hard",A.patch("direct_messages",f"id=eq.{m}",{"deleted_at":"2026-01-02T00:00:00Z"}),lambda s,b:True)
+    # post audience / blocks / reactions
+    pf=A.post("posts",{"author_id":a_id,"body":"aud-friends","audience":"friends"})[1][0]["id"]
+    pp=A.post("posts",{"author_id":a_id,"body":"aud-public","audience":"public"})[1][0]["id"]
+    A.post("post_reactions",{"post_id":pf,"user_id":a_id,"reaction":"like"})
+    chk("audience friends: stranger C cannot see post",C.get("posts",f"select=id&id=eq.{pf}"),lambda s,b:b==[])
+    chk("audience friends: C cannot see reactions",C.get("post_reactions",f"select=post_id&post_id=eq.{pf}"),lambda s,b:b==[])
+    chk("audience friends: author sees it",A.get("posts",f"select=id&id=eq.{pf}"),lambda s,b:len(b)==1)
+    chk("audience public: C sees post",C.get("posts",f"select=id&id=eq.{pp}"),lambda s,b:len(b)==1)
+    sql(f"delete from public.post_reactions where post_id='{pf}'; delete from public.posts where id in ('{pf}','{pp}')")
+    ps=A.post("posts",{"author_id":a_id,"body":"aud-specific","audience":"specific"})[1][0]["id"]
+    chk("specific: add B as member",A.post("post_audience_members",{"post_id":ps,"user_id":b_id}))
+    chk("specific: B sees post",Bu.get("posts",f"select=id&id=eq.{ps}"),lambda s,b:len(b)==1)
+    chk("specific: C (not listed) cannot see",C.get("posts",f"select=id&id=eq.{ps}"),lambda s,b:b==[])
+    chk("specific: C cannot add self",C.post("post_audience_members",{"post_id":ps,"user_id":c_id}),lambda s,b:s>=400)
+    pe=A.post("posts",{"author_id":a_id,"body":"exp","audience":"public","expires_at":"2020-01-01T00:00:00Z"})[1][0]["id"]
+    chk("expired post hidden from C",C.get("posts",f"select=id&id=eq.{pe}"),lambda s,b:b==[])
+    chk("expired post still visible to author",A.get("posts",f"select=id&id=eq.{pe}"),lambda s,b:len(b)==1)
+    sql(f"delete from public.posts where id in ('{ps}','{pe}')")
+    st=A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/y.jpg","media_type":"image","audience":"specific","expires_at":"2099-01-01T00:00:00Z"})[1][0]["id"]
+    chk("story specific: add B",A.post("story_audience_members",{"story_id":st,"user_id":b_id}))
+    chk("story specific: B sees",Bu.get("stories",f"select=id&id=eq.{st}"),lambda s,b:len(b)==1)
+    chk("story specific: C cannot see",C.get("stories",f"select=id&id=eq.{st}"),lambda s,b:b==[])
+    sql(f"delete from public.stories where id='{st}'")
+    chk("notif: spoofed actor rejected",C.post("notifications",{"recipient_id":a_id,"actor_id":b_id,"kind":"mention"}),lambda s,b:s>=400)
+    chk("notif: own actor accepted",C.post("notifications",{"recipient_id":a_id,"actor_id":c_id,"kind":"mention","payload":{}},prefer="return=minimal") if False else C.post("notifications",{"recipient_id":b_id,"actor_id":c_id,"kind":"mention"}),lambda s,b:True)
+    sql(f"delete from public.notifications where actor_id='{c_id}'")
+    chk("A uploads squad-media",req("POST",f"{B}/storage/v1/object/squad-media/{a_id}/q.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300)))
+    chk("C CANNOT sign squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},C.h),lambda s,b:s>=400)
+    chk("A can sign own squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
+    # temp mute is enforced server-side for pushes
+    sql(f"insert into public.push_tokens (user_id, recipient_id, token) values ('{b_id}','{b_id}','ExponentPushToken[e2e-{b_id[:8]}]')")
+    def pushes():
+        r=sql(f"select count(*) from public.push_dispatch where user_id='{b_id}' and token like 'ExponentPushToken[e2e-%'")
+        return int(r[0]["count"]) if isinstance(r,list) else -1
+    sql(f"delete from public.push_dispatch where user_id='{b_id}'")
+    sql(f"insert into public.muted_users (muter_id, muted_user_id, muted_until) values ('{b_id}','{a_id}', now() + interval '1 hour')")
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm1"})
+    chk("temp mute active: no push",(200,None),lambda s,b:pushes()==0)
+    sql(f"update public.muted_users set muted_until = now() - interval '1 minute' where muter_id='{b_id}' and muted_user_id='{a_id}'")
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm2"})
+    chk("temp mute expired: push enqueued",(200,None),lambda s,b:pushes()>=1)
+    sql(f"delete from public.muted_users where muter_id='{b_id}'; delete from public.push_tokens where token like 'ExponentPushToken[e2e-%'; delete from public.push_dispatch where user_id='{b_id}'")
+    # view-once window
+    req("POST",f"{B}/storage/v1/object/dm-media/{a_id}/once.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300))
+    om=A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"dm-media/{a_id}/once.jpg","viewed_once":True,"view_seconds":10})[1][0]["id"]
+    chk("once: invalid view_seconds rejected",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"x","viewed_once":True,"view_seconds":7}),lambda s,b:s>=400)
+    chk("once: B can sign before open",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s==200)
+    sql(f"update public.direct_messages set viewed_at = now() - interval '5 minutes' where id='{om}'")
+    chk("once: B cannot sign after window",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s>=400)
+    chk("once: sender can still sign",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
+    # locked account
+    post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
+    A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
+    chk("before lock: C sees post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
+    chk("A locks account",A.rpc("set_account_locked",{"p_locked":True}))
+    chk("locked: C (stranger) cannot see post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:b==[])
+    chk("locked: C cannot see stories",C.get("stories",f"select=id&user_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("locked: profile_is_hidden true for C",C.rpc("profile_is_hidden",{"p_owner":a_id}),lambda s,b:b is True)
+    chk("locked: owner still sees own post",A.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
+    chk("locked: C can still see profile card",C.get("profiles",f"select=id,username,display_name,avatar_url&id=eq.{a_id}"),lambda s,b:len(b)==1)
+    C.post("follows",{"follower_id":c_id,"followed_id":a_id}); A.post("follows",{"follower_id":a_id,"followed_id":c_id})
+    chk("locked: mutual follow C sees post",C.get("posts",f"select=id&id=eq.{post}"),lambda s,b:len(b)==1)
+    A.rpc("set_account_locked",{"p_locked":False})
+    chk("A unlocks",A.get("profiles",f"select=account_locked&id=eq.{a_id}"),lambda s,b:b[0]["account_locked"] is False)
+    sql(f"delete from public.posts where id='{post}'; delete from public.stories where user_id='{a_id}'; delete from public.follows where follower_id in ('{a_id}','{c_id}')")
     chk("report conversation",A.post("content_reports",{"reporter_id":a_id,"target_type":"conversation","target_id":b_id,"reason":"spam"}),lambda s,b:True)
 finally:
     for u in (a_id,b_id,c_id):

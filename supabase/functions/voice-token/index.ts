@@ -14,11 +14,31 @@ const b64url = (b: ArrayBuffer | string) => {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
-async function livekitToken(identity: string, name: string, room: string, canPublish: boolean, role = "speaker") {
-  const url = Deno.env.get("LIVEKIT_URL");
-  const key = Deno.env.get("LIVEKIT_API_KEY");
-  const secret = Deno.env.get("LIVEKIT_API_SECRET");
-  if (!url || !key || !secret) return null;
+// مجموعة سيرفرات LiveKit: LIVEKIT_URL/KEY/SECRET ثم LIVEKIT_URL_2/KEY_2/SECRET_2 ... لحد 8.
+// الغرفة بتتوزع على سيرفر ثابت بالـ hash عشان كل اللي فيها يبقوا على نفس السيرفر، ولو وقع بنحوّل للتالي.
+type Srv = { name: string; url: string; key: string; secret: string };
+function servers(): Srv[] {
+  const out: Srv[] = [];
+  for (let i = 1; i <= 8; i++) {
+    const sfx = i === 1 ? "" : `_${i}`;
+    const url = Deno.env.get(`LIVEKIT_URL${sfx}`), key = Deno.env.get(`LIVEKIT_API_KEY${sfx}`), secret = Deno.env.get(`LIVEKIT_API_SECRET${sfx}`);
+    if (url && key && secret) out.push({ name: i === 1 ? "livekit" : `livekit${i}`, url, key, secret });
+  }
+  return out;
+}
+function orderedFor(room: string): Srv[] {
+  const all = servers();
+  if (!all.length) return [];
+  let h = 0;
+  for (const c of room) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const start = h % all.length;
+  return [...all.slice(start), ...all.slice(0, start)];
+}
+
+async function livekitToken(identity: string, name: string, room: string, canPublish: boolean, role = "speaker", skip: string[] = []) {
+  const srv = orderedFor(room).find((x) => !skip.includes(x.name));
+  if (!srv) return null;
+  const { url, key, secret } = srv;
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64url(JSON.stringify({
@@ -27,12 +47,10 @@ async function livekitToken(identity: string, name: string, room: string, canPub
   }));
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${head}.${body}`));
-  return { provider: "livekit", url, token: `${head}.${body}.${b64url(sig)}` };
+  return { provider: srv.name, url, token: `${head}.${body}.${b64url(sig)}` };
 }
 
-async function signJwt(video: Record<string, unknown>, identity: string) {
-  const key = Deno.env.get("LIVEKIT_API_KEY")!;
-  const secret = Deno.env.get("LIVEKIT_API_SECRET")!;
+async function signJwt(video: Record<string, unknown>, identity: string, key: string, secret: string) {
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64url(JSON.stringify({ iss: key, sub: identity, nbf: now - 10, exp: now + 300, video }));
@@ -43,8 +61,17 @@ async function signJwt(video: Record<string, unknown>, identity: string) {
 
 /** LiveKit server API (Twirp) — admin token scoped to one room. */
 async function lk(method: string, room: string, payload: Record<string, unknown>) {
-  const base = (Deno.env.get("LIVEKIT_URL") ?? "").replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/$/, "");
-  const jwt = await signJwt({ roomAdmin: true, room, roomList: true }, "wanas-admin");
+  // الإجراء بيتنفذ على كل سيرفر فيه الغرفة (الأساسي والبديل)، ونجاحه على واحد كفاية
+  let last: unknown = null, ok: unknown = null;
+  for (const srv of orderedFor(room)) {
+    try { ok = await lkOne(srv, method, room, payload); break; } catch (e) { last = e; }
+  }
+  if (ok === null) throw last ?? new Error("no livekit server");
+  return ok;
+}
+async function lkOne(srv: Srv, method: string, room: string, payload: Record<string, unknown>) {
+  const base = srv.url.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/$/, "");
+  const jwt = await signJwt({ roomAdmin: true, room, roomList: true }, "wanas-admin", srv.key, srv.secret);
   const r = await fetch(`${base}/twirp/livekit.RoomService/${method}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
@@ -122,7 +149,7 @@ Deno.serve(async (req) => {
   const name = p?.display_name ?? p?.username ?? "ونس";
   const skip: string[] = Array.isArray(exclude) ? exclude : [];
   const providers: Array<() => Promise<{ provider: string; url: string; token: string } | null>> = [
-    () => (skip.includes("livekit") ? Promise.resolve(null) : livekitToken(u.user.id, name, room, role !== "listener", role)),
+    () => (livekitToken(u.user.id, name, room, role !== "listener", role, skip)),
   ];
   for (const make of providers) {
     const s = await make();

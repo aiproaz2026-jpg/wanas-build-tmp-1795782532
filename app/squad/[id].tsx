@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScreenShell, Header, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
-import { pickImage, pickVideo, signedMediaUrl, uploadMedia } from "@/lib/media";
+import { pickImage, pickVideo, signedMediaUrl, uploadSquadMedia, parseMediaRef } from "@/lib/media";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import {
@@ -164,7 +164,7 @@ export default function SquadScreen() {
     if (!picked) return;
     setUploading(true);
     try {
-      const path = await uploadMedia(userId, picked);
+      const path = await uploadSquadMedia(userId, picked);
       const { error } = await supabase.from("group_messages").insert({
         conversation_id: squad.conversation_id,
         sender_id: userId,
@@ -173,7 +173,7 @@ export default function SquadScreen() {
         media_type: kind,
       });
       if (error) {
-        await supabase.storage.from("chat-media").remove([path]);
+        { const ref = parseMediaRef(path); await supabase.storage.from(ref.bucket).remove([ref.path]); }
         throw new Error(error.message);
       }
       await load();

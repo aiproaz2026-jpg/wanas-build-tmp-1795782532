@@ -53,10 +53,15 @@ export default function UserProfileScreen() {
     return v === "followers" && following;
   }
   const [blocked, setBlocked] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [muted, setMuted] = useState(false);
   const [followers, setFollowers] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!id) return;
+    void supabase.rpc("profile_is_hidden", { p_owner: id }).then(({ data }) => setHidden(data === true));
+  }, [id, following]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -241,27 +246,34 @@ export default function UserProfileScreen() {
             {profile?.is_verified && <VerificationBadge tone="yellow" small />}
           </View>
           <Text style={styles.handle}>@{profile?.username ?? "—"}</Text>
-          {!!profile?.status_text && (!profile.status_expires_at || new Date(profile.status_expires_at) > new Date()) && <Text style={styles.status}>{profile.status_text}</Text>}
-          {!!profile?.bio && <Text style={styles.bio}>{profile.bio}</Text>}
-          {!!voiceUrl && (
+          {!hidden && !!profile?.status_text && (!profile.status_expires_at || new Date(profile.status_expires_at) > new Date()) && <Text style={styles.status}>{profile.status_text}</Text>}
+          {!hidden && !!profile?.bio && <Text style={styles.bio}>{profile.bio}</Text>}
+          {!hidden && !!voiceUrl && (
             <Pressable onPress={() => { voicePlayer.seekTo(0); voicePlayer.play(); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 }}>
               <Ionicons name="play-circle" size={28} color={colors.goldText} />
               <Text style={styles.meta}>اسمع بصمة صوتي</Text>
             </Pressable>
           )}
 
-          <View style={styles.metaRow}>
+          {hidden && (
+            <View style={{ alignItems: "center", gap: 6, paddingVertical: 14 }}>
+              <Ionicons name="lock-closed-outline" size={26} color={colors.goldText} />
+              <Text style={styles.name}>الحساب مقفول</Text>
+              <Text style={styles.meta}>تابعه أو ابعتله طلب صداقة عشان تشوف المنشورات والتفاصيل.</Text>
+            </View>
+          )}
+          {!hidden && <View style={styles.metaRow}>
             {!!profile?.city && true && <Text style={styles.meta}>📍 {profile.city}</Text>}
             {!!profile?.work && true && <Text style={styles.meta}>💼 {profile.work}</Text>}
             {!!profile?.link_url && true && <Text style={styles.meta} numberOfLines={1}>🔗 {profile.link_url}</Text>}
             <Text style={styles.meta}>📅 عضو من {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("ar-EG-u-nu-latn") : "—"}</Text>
-          </View>
+          </View>}
 
-          <View style={styles.counts}>
+          {!hidden && <View style={styles.counts}>
             <Text style={styles.count}><Text style={styles.countNum}>{followingCount}</Text> يتابع</Text>
             <Text style={styles.count}><Text style={styles.countNum}>{followers}</Text> متابع</Text>
             <Text style={styles.count}><Text style={styles.countNum}>{posts.length}</Text> منشور</Text>
-          </View>
+          </View>}
 
           {!!id && <HighlightsStrip ownerId={id} />}
 
@@ -288,13 +300,13 @@ export default function UserProfileScreen() {
           {blocked && <Text style={styles.blockNote}>انت حاظر الحساب ده — مش بيظهر لك محتواه.</Text>}
         </View>
 
-        <View style={{ padding: 16, gap: 12 }}>
+        {!hidden && <View style={{ padding: 16, gap: 12 }}>
           <Text style={styles.section}>منشوراته</Text>
           {posts.length === 0 && <Text style={styles.empty}>مفيش منشورات ظاهرة.</Text>}
           {posts.map((p) => (
             <PostCard key={p.id} post={p} />
           ))}
-        </View>
+        </View>}
       </ScrollView>
     </ScreenShell>
   );

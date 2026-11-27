@@ -114,6 +114,7 @@ export default function ChatInfoScreen() {
 
   async function muteFor(ms: number | null) {
     await toggleMute(true);
+    if (me) await supabase.from("muted_users").update({ muted_until: ms ? new Date(Date.now() + ms).toISOString() : null }).eq("muter_id", me).eq("muted_user_id", peerId);
     await patchPref({ muted: true, muteUntil: ms ? Date.now() + ms : undefined });
   }
 
@@ -172,6 +173,8 @@ export default function ChatInfoScreen() {
       if (err && !err.message.includes("duplicate")) {
         setMuted(false);
         Alert.alert("تعذّر الكتم", err.message);
+      } else {
+        await supabase.from("muted_users").update({ muted_until: null }).eq("muter_id", me).eq("muted_user_id", peerId);
       }
     } else {
       await supabase.from("muted_users").delete().eq("muter_id", me).eq("muted_user_id", peerId);
