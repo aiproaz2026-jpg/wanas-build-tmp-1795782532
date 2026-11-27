@@ -1,5 +1,6 @@
 // مولَّد بـscripts/build-i18n-dicts.mjs — لا تعدّله يدويًا
 export const CATALOG: Record<string, Record<string, string>> = {
+  "af": require("./dict/af.json"),
   "am": require("./dict/am.json"),
   "az": require("./dict/az.json"),
   "bg": require("./dict/bg.json"),
