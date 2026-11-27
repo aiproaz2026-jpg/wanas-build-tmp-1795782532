@@ -3075,5 +3075,16 @@
 "ختمتي:": "Mijn khatma:",
 "سبّح": "Prijs",
 "مسبحة وختمة": "Tasbih en khatma",
-"من 30 جزء": "van 30 djoez"
+"من 30 جزء": "van 30 djoez",
+"{0} بعد {1}:{2}:{3}": "{0} over {1}:{2}:{3}",
+"+ مجموعة": "+ Collectie",
+"اسم المجموعة": "Naam van de collectie",
+"اعمل مجموعة الأول من فوق.": "Maak bovenaan je eerste collectie.",
+"المجموعة: {0}": "Collectie: {0}",
+"حطه في مجموعة": "In een collectie plaatsen",
+"شيله من المجموعة": "Uit collectie verwijderen",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Je bent hier aangekomen, dit zijn berichten die je al gezien hebt",
+"+ اختيار تاني": "+ Nog een optie",
+"أضف استطلاع رأي": "Peiling toevoegen",
+"الاختيار {0}": "Optie {0}"
 }
