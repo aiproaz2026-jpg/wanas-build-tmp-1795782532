@@ -302,7 +302,7 @@ export default function SquadScreen() {
             </View>
             {members.map((m) => (
               <Pressable key={m.user_id} style={styles.memberRow} onPress={() => memberActions(m)}>
-                <Avatar initial={(m.profiles?.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={38} />
+                <Avatar initial={(m.profiles?.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={38} userId={m.user_id} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.memberName}>
                     {m.profiles?.display_name ?? m.profiles?.username ?? "عضو"}
@@ -370,7 +370,7 @@ export default function SquadScreen() {
                   const already = members.some((m) => m.user_id === f.user_id);
                   return (
                     <View key={f.user_id} style={styles.memberRow}>
-                      <Avatar initial={(f.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={34} />
+                      <Avatar initial={(f.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={34} userId={f.user_id} />
                       <Text style={[styles.memberName, { flex: 1 }]}>{f.display_name ?? f.username ?? "صاحبك"}</Text>
                       <Pressable
                         style={[styles.smallBtn, (already || busy) && { opacity: 0.4 }]}

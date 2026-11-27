@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, type VerificationTone } from '@/constants/wanas';
 import { VerificationBadge as StarBadge } from '@/components/verification-badge';
 
+import { cachedAvatar, loadAvatar } from "@/lib/avatar-cache";
 import { themedStyles } from "@/lib/theme-runtime";
 // --- الهوية البصرية (Brand Identity) ---
 export function BrandMark({ compact = false }: { compact?: boolean }) {
@@ -25,10 +26,26 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
 }
 
 // --- المكونات الأساسية (Core Components) ---
-export function Avatar({ initial, color, size = 44 }: { initial: string; color: string; size?: number }) {
+export function Avatar({ initial, color, size = 44, userId, uri }: { initial: string; color: string; size?: number; userId?: string | null; uri?: string | null }) {
+  const [fetched, setFetched] = React.useState<string | null>(userId ? cachedAvatar(userId) ?? null : null);
+  const [failed, setFailed] = React.useState(false);
+  React.useEffect(() => {
+    let alive = true;
+    setFailed(false);
+    if (uri || !userId) return;
+    void loadAvatar(userId).then((u) => alive && setFetched(u));
+    return () => {
+      alive = false;
+    };
+  }, [userId, uri]);
+  const src = uri ?? fetched;
   return (
-    <View style={[styles.avatar, { backgroundColor: color, width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>{initial}</Text>
+    <View style={[styles.avatar, { backgroundColor: color, width: size, height: size, borderRadius: size / 2, overflow: "hidden" }]}>
+      {src && !failed ? (
+        <Image source={{ uri: src }} style={{ width: size, height: size }} resizeMode="cover" onError={() => setFailed(true)} />
+      ) : (
+        <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>{initial}</Text>
+      )}
     </View>
   );
 }

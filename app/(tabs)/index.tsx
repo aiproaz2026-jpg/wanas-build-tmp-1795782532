@@ -1,3 +1,4 @@
+import { reportCrash } from "@/lib/crash-report";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, DeviceEventEmitter, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -100,7 +101,9 @@ export default function HomeScreen() {
         setUnread(count ?? 0);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الموجز");
+      const detail = e instanceof Error ? e.message : (e as { message?: string } | null)?.message;
+      void reportCrash({ phase: "js-error", message: `feed-load-failed: ${detail ?? "unknown"}` });
+      setError(detail ? `تعذّر تحميل الموجز (${detail})` : "تعذّر تحميل الموجز");
     } finally {
       setLoading(false);
       setRefreshing(false);

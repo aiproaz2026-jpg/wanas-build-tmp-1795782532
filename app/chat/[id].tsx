@@ -824,7 +824,7 @@ export default function ChatScreen() {
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Ionicons name="arrow-forward" size={26} color={colors.text} />
         </Pressable>
-        <Avatar initial={(name ?? "؟")[0]} color={colors.surface3} size={40} />
+        <Avatar initial={(name ?? "؟")[0]} color={colors.surface3} size={40} userId={peerId} />
         <Pressable
           style={{ flex: 1 }}
           onPress={() => router.push({ pathname: "/chat/info/[id]", params: { id: peerId, name: name ?? "" } })}

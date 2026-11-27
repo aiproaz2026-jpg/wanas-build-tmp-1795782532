@@ -31,6 +31,7 @@ type Comment = {
   video_url: string | null;
   gif_url: string | null;
   created_at: string;
+  edited_at?: string | null;
   profiles?: { username: string; display_name: string | null; is_verified: boolean | null } | null;
   stickerSrc?: string | null;
 };
@@ -68,6 +69,7 @@ export default function PostDetailScreen() {
   const [me, setMe] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [editing, setEditing] = useState<Comment | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +103,7 @@ export default function PostDetailScreen() {
 
       const { data: c, error: ce } = await supabase
         .from("comments")
-        .select("id, post_id, parent_id, author_id, body, audio_path, sticker_url, image_url, video_url, gif_url, created_at, profiles!comments_author_id_fkey(username, display_name, is_verified)")
+        .select("id, post_id, parent_id, author_id, body, audio_path, sticker_url, image_url, video_url, gif_url, created_at, edited_at, profiles!comments_author_id_fkey(username, display_name, is_verified)")
         .eq("post_id", id)
         .order("created_at", { ascending: true })
         .limit(300);
@@ -203,6 +205,23 @@ export default function PostDetailScreen() {
 
   async function send() {
     const body = draft.trim();
+    if (editing) {
+      if (!body || sending) return;
+      setSending(true);
+      try {
+        const editedAt = new Date().toISOString();
+        const { error: err } = await supabase.from("comments").update({ body, edited_at: editedAt }).eq("id", editing.id);
+        if (err) throw err;
+        setComments((prev) => prev.map((x) => (x.id === editing.id ? { ...x, body, edited_at: editedAt } : x)));
+        setEditing(null);
+        setDraft("");
+      } catch (e) {
+        Alert.alert("التعديل مش تم", e instanceof Error ? e.message : "جرّب تاني");
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     if ((!body && !pickedMedia) || sending) return;
     if (pickedMedia) {
       setSending(true);
@@ -275,6 +294,15 @@ export default function PostDetailScreen() {
     } finally {
       setGiftBusy(null);
     }
+  }
+
+  function manage(c: Comment) {
+    const canEdit = !!c.body && !c.audio_path && !c.image_url && !c.video_url && !c.gif_url && !c.sticker_url;
+    Alert.alert("التعليق", undefined, [
+      ...(canEdit ? [{ text: "تعديل", onPress: () => { setReplyTo(null); setEditing(c); setDraft(c.body ?? ""); } }] : []),
+      { text: "حذف", style: "destructive" as const, onPress: () => remove(c) },
+      { text: "إلغاء", style: "cancel" as const },
+    ]);
   }
 
   function remove(c: Comment) {
@@ -372,7 +400,7 @@ export default function PostDetailScreen() {
                 highlight={highlightId === c.id}
                 mine={me}
                 onReply={() => setReplyTo(c)}
-                onLongPress={() => c.author_id === me && remove(c)}
+                onLongPress={() => c.author_id === me && manage(c)}
                 onAuthor={() => router.push({ pathname: "/user/[id]", params: { id: c.author_id } })}
               />
               {repliesOf(c.id).map((r) => (
@@ -382,7 +410,7 @@ export default function PostDetailScreen() {
                     highlight={highlightId === r.id}
                     mine={me}
                     onReply={() => setReplyTo(c)}
-                    onLongPress={() => r.author_id === me && remove(r)}
+                    onLongPress={() => r.author_id === me && manage(r)}
                     onAuthor={() => router.push({ pathname: "/user/[id]", params: { id: r.author_id } })}
                   />
                 </View>
@@ -393,6 +421,14 @@ export default function PostDetailScreen() {
 
         {!locked && (
           <View style={styles.composerWrap}>
+            {!!editing && (
+              <View style={styles.replyBar}>
+                <Text style={styles.replyText} numberOfLines={1}>بتعدّل تعليقك</Text>
+                <Pressable onPress={() => { setEditing(null); setDraft(""); }} hitSlop={8}>
+                  <Ionicons name="close" size={16} color={colors.muted} />
+                </Pressable>
+              </View>
+            )}
             {!!replyTo && (
               <View style={styles.replyBar}>
                 <Text style={styles.replyText} numberOfLines={1}>
@@ -407,7 +443,7 @@ export default function PostDetailScreen() {
               <View style={styles.mentionBox}>
                 {mentions.map((u) => (
                   <Pressable key={u.id} style={styles.mentionRow} onPress={() => insertMention(u)}>
-                    <Avatar initial={(u.display_name ?? u.username)[0]} color={colors.surface3} size={24} />
+                    <Avatar initial={(u.display_name ?? u.username)[0]} color={colors.surface3} size={24} userId={u.id} />
                     <Text style={styles.mentionName}>{u.display_name ?? u.username}</Text>
                     <Text style={styles.mentionHandle}>@{u.username}</Text>
                   </Pressable>
@@ -530,7 +566,7 @@ function CommentRow({
   return (
     <Pressable style={[styles.comment, highlight && { borderColor: colors.goldText, backgroundColor: colors.goldSoft }]} onLongPress={onLongPress}>
       <Pressable onPress={onAuthor} hitSlop={6}>
-        <Avatar initial={(c.profiles?.display_name ?? c.profiles?.username ?? "و")[0]} color={colors.surface3} size={34} />
+        <Avatar initial={(c.profiles?.display_name ?? c.profiles?.username ?? "و")[0]} color={colors.surface3} size={34} userId={c.author_id} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <View style={styles.nameRow}>
@@ -538,7 +574,7 @@ function CommentRow({
             {c.profiles?.display_name ?? c.profiles?.username ?? "مستخدم"}
           </Text>
           {c.profiles?.is_verified && <VerificationBadge tone="yellow" small />}
-          <Text style={styles.time}>{new Date(c.created_at).toLocaleString("ar-EG-u-nu-latn")}</Text>
+          <Text style={styles.time}>{new Date(c.created_at).toLocaleString("ar-EG-u-nu-latn")}{c.edited_at ? " · تم التعديل" : ""}</Text>
         </View>
         {!!c.body && <MentionText text={c.body} />}
         {!!c.stickerSrc && <Image source={{ uri: c.stickerSrc }} style={styles.sticker} resizeMode="contain" />}

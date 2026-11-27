@@ -287,7 +287,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   return (
     <View style={styles.card}>
       <Pressable style={styles.header} onPress={() => (onPressAuthor ? onPressAuthor() : router.push({ pathname: "/user/[id]", params: { id: post.author_id } }))}>
-        <Avatar initial={(author?.display_name ?? author?.username ?? "و")[0]} color={colors.surface3} size={42} />
+        <Avatar initial={(author?.display_name ?? author?.username ?? "و")[0]} color={colors.surface3} size={42} userId={post.author_id} />
         <View style={{ flex: 1 }}>
           <View style={styles.nameRow}>
             <Text style={styles.authorName}>{author?.display_name ?? author?.username ?? "مستخدم ونس"}</Text>

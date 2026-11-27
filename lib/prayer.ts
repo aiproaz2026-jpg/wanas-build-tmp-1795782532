@@ -252,7 +252,7 @@ export function prayerTimes(
   };
 
   // مرجع الظهر الفلكي: منتصف نهار UTC لهذا اليوم مع تصحيح خط الطول
-  const jd = jd0 + 0.5 - lng / (15 * 24);
+  const jd = jd0 - lng / (15 * 24);
   const dhuhrJd = midDay(jd) + 1 / (24 * 60); // دقيقة احتياطية بعد الزوال
   const { decl } = sunPosition(jd);
   const shadow = asrHanafi ? 2 : 1;
@@ -270,7 +270,7 @@ export function prayerTimes(
   // تحويل اليولياني إلى وقت UTC ثم إلى التوقيت المحلي
   const toDate = (j: number) => {
     // لحظة حقيقية (UTC) محفوظة كما هي؛ العرض بيستخدم displayClock() بتوقيت المدينة
-    return new Date((j - 2440587.0) * 86400000);
+    return new Date((j - 2440587.5) * 86400000);
   };
   void sunriseJd;
 
@@ -296,6 +296,22 @@ export function nextPrayer(
     }
   }
   return null;
+}
+
+/**
+ * الصلاة الجاية مع الانتقال ليوم بكرة: بعد العشاء بتبقى «الجاية» هي فجر بكرة (مش فجر النهارده).
+ * العداد وشاشة المواقيت والتنبيهات كلهم بيستخدموا نفس المنطق ده.
+ */
+export function nextPrayerRolling(
+  today: PrayerTimes,
+  tomorrow: PrayerTimes,
+  enabled: Record<PrayerKey, boolean>,
+  now: Date = new Date(),
+): { key: PrayerKey; at: Date; label: string; emoji: string; isTomorrow: boolean } | null {
+  const t = nextPrayer(today, enabled, now);
+  if (t) return { ...t, isTomorrow: false };
+  const n = nextPrayer(tomorrow, enabled, now);
+  return n ? { ...n, isTomorrow: true } : null;
 }
 
 /** ساعة/دقيقة بتوقيت المدينة (مش توقيت الجهاز). */

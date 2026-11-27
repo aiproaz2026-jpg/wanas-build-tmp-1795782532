@@ -567,7 +567,7 @@ export default function CouncilRoom() {
           {stage.map((m) => (
             <Pressable key={m.user_id} style={styles.speakerWrap} onPress={() => manageMember(m)} disabled={!(isHost || isMod) || m.role === "host"}>
               <View style={styles.speakerRing}>
-                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={72} />
+                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={72} userId={m.user_id} />
               </View>
               <Text style={styles.speakerRole} numberOfLines={1}>{names[m.user_id] ?? (m.role === "host" ? "المضيف" : "متحدث")}{m.role === "host" ? " 👑" : m.role === "moderator" ? " 🛡" : ""}</Text>
               {m.role !== "host" && (
@@ -583,7 +583,7 @@ export default function CouncilRoom() {
         <View style={styles.audience}>
           {audience.slice(0, 24).map((m) => (
             <Pressable key={m.user_id} onPress={() => manageMember(m)} disabled={!(isHost || isMod)}>
-              <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} />
+              <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} userId={m.user_id} />
             </Pressable>
           ))}
           {audience.length === 0 && <Text style={styles.empty}>لسه محدش دخل المدرّج</Text>}

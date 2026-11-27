@@ -253,6 +253,19 @@ export default function NewPostScreen() {
   const audienceLabel = AUDIENCES.find((a) => a.key === audience)?.label ?? "الكل";
   const busy = stage === "uploading" || stage === "saving";
 
+  // مسودة: بنحفظ النص لو المستخدم قفل وفيه محتوى، ونرجّعه أول ما يفتح الشاشة
+  useEffect(() => {
+    void AsyncStorage.getItem("wanas.postDraft").then((d) => { if (d) setBody((b) => b || d); }).catch(() => undefined);
+  }, []);
+  const closeWithDraft = useCallback(() => {
+    if (!body.trim() && !media) return router.back();
+    Alert.alert("تحفظ كمسودة؟", "فيه محتوى لسه ما اتنشرش.", [
+      { text: "إكمال الكتابة", style: "cancel" },
+      { text: "تجاهل", style: "destructive", onPress: () => { void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined); router.back(); } },
+      { text: "حفظ كمسودة", onPress: () => { void AsyncStorage.setItem("wanas.postDraft", body).catch(() => undefined); router.back(); } },
+    ]);
+  }, [body, media, router]);
+
   if (stage === "done") {
     return (
       <ScreenShell>
@@ -280,19 +293,6 @@ export default function NewPostScreen() {
     );
   }
 
-  // مسودة: بنحفظ النص لو المستخدم قفل وفيه محتوى، ونرجّعه أول ما يفتح الشاشة
-  useEffect(() => {
-    void AsyncStorage.getItem("wanas.postDraft").then((d) => { if (d) setBody((b) => b || d); }).catch(() => undefined);
-  }, []);
-  const closeWithDraft = useCallback(() => {
-    if (!body.trim() && !media) return router.back();
-    Alert.alert("تحفظ كمسودة؟", "فيه محتوى لسه ما اتنشرش.", [
-      { text: "إكمال الكتابة", style: "cancel" },
-      { text: "تجاهل", style: "destructive", onPress: () => { void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined); router.back(); } },
-      { text: "حفظ كمسودة", onPress: () => { void AsyncStorage.setItem("wanas.postDraft", body).catch(() => undefined); router.back(); } },
-    ]);
-  }, [body, media, router]);
-
   return (
     <ScreenShell>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -308,7 +308,7 @@ export default function NewPostScreen() {
 
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <View style={styles.authorRow}>
-            <Avatar initial={(me?.name ?? "و")[0]} color={colors.surface3} size={40} />
+            <Avatar initial={(me?.name ?? "و")[0]} color={colors.surface3} size={40} userId={me?.id} />
             <View style={{ flex: 1 }}>
               <Text style={styles.authorName}>{me?.name ?? "—"}</Text>
               <Pressable style={styles.audienceBtn} onPress={() => setAudienceOpen(true)}>

@@ -233,7 +233,7 @@ export default function UserProfileScreen() {
 
         <View style={styles.head}>
           <View style={styles.avatarWrap}>
-            <Avatar initial={(profile?.display_name ?? profile?.username ?? "و")[0]} color={colors.surface3} size={84} />
+            <Avatar initial={(profile?.display_name ?? profile?.username ?? "و")[0]} color={colors.surface3} size={84} userId={id} />
           </View>
           <View style={styles.nameRow}>
             <Text style={styles.name}>{profile?.display_name ?? profile?.username ?? "—"}</Text>

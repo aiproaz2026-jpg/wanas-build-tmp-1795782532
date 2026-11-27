@@ -60,7 +60,7 @@ export default function PeopleList() {
           ListEmptyComponent={<Text style={styles.empty}>{q ? "مفيش نتايج" : "لسه فاضية"}</Text>}
           renderItem={({ item }) => (
             <Pressable style={styles.row} onPress={() => router.push({ pathname: "/user/[id]", params: { id: item.id } })} accessibilityRole="button">
-              <Avatar initial={(item.display_name ?? item.username ?? "؟")[0]} color={colors.surface3} size={44} />
+              <Avatar initial={(item.display_name ?? item.username ?? "؟")[0]} color={colors.surface3} size={44} userId={item.id} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.display_name ?? item.username}</Text>
                 {!!item.username && <Text style={styles.user}>@{item.username}</Text>}

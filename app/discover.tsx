@@ -302,7 +302,7 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
 
   return (
     <Pressable style={styles.personRow} onPress={onOpen}>
-      <Avatar initial={(person.display_name ?? person.username)[0]} color={colors.surface3} size={44} />
+      <Avatar initial={(person.display_name ?? person.username)[0]} color={colors.surface3} size={44} userId={person.id} />
       <View style={{ flex: 1 }}>
         <View style={styles.nameRow}>
           <Text style={styles.personName}>{person.display_name ?? person.username}</Text>

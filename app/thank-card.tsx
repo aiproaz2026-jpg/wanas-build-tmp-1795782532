@@ -174,7 +174,7 @@ export default function ThankCardScreen() {
           inbox.map((card) => (
             <View key={card.id} style={styles.receivedCard}>
               <View style={styles.receivedTop}>
-                <Avatar initial={(card.profiles?.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={34} />
+                <Avatar initial={(card.profiles?.display_name ?? "و").slice(0, 1)} color={colors.surface3} size={34} userId={card.sender_id} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.receivedName}>{card.profiles?.display_name ?? card.profiles?.username ?? "صاحبك"}</Text>
                   <Text style={styles.receivedDate}>{new Date(card.created_at).toLocaleDateString("ar-EG-u-nu-latn")}</Text>
