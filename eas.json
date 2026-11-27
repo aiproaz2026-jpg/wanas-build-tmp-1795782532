@@ -19,7 +19,7 @@
         "gradleCommand": ":app:assembleRelease"
       },
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://ycqvqcbejzzbxsnkqkxk.supabase.co"
+        "EXPO_PUBLIC_SUPABASE_URL": "https://jsahypfghttityckdkpu.supabase.co"
       }
     },
     "production": {
