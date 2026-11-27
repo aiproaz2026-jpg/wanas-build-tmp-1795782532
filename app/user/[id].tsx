@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { HighlightsStrip } from "@/components/highlights-strip";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -261,6 +262,8 @@ export default function UserProfileScreen() {
             <Text style={styles.count}><Text style={styles.countNum}>{followers}</Text> متابع</Text>
             <Text style={styles.count}><Text style={styles.countNum}>{posts.length}</Text> منشور</Text>
           </View>
+
+          {!!id && <HighlightsStrip ownerId={id} />}
 
           {me !== id && (
             <View style={styles.actions}>

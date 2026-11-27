@@ -354,7 +354,7 @@ export default function MessagesScreen() {
               <GlobalSwitch label="قفل التطبيق" hint="ببصمة أو رمز قفل الجهاز عند الرجوع للتطبيق" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
               <GlobalSwitch
                 label="جودة أصلية للميديا"
-                hint="لو اتقفل (الافتراضي) الصور بتتضغط قبل الرفع — أخف وأسرع على الشبكة الضعيفة"
+                hint="الصور والفيديو بتترفع بجودتها الأصلية دايمًا — مفيش ضغط"
                 value={fullQualityDefault}
                 onChange={(v) => {
                   setFullQualityDefault(v);

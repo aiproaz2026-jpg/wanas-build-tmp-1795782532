@@ -39,6 +39,19 @@ export default function AccountScreen() {
   const [bio, setBio] = useState("");
   const [loadedProfile, setLoadedProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [origHandle, setOrigHandle] = useState("");
+  const [handleState, setHandleState] = useState<"idle" | "checking" | "ok" | "taken" | "reserved" | "format">("idle");
+  React.useEffect(() => {
+    const h = handle.trim().replace(/^@/, "").toLowerCase();
+    if (!loadedProfile || !h || h === origHandle.toLowerCase()) { setHandleState("idle"); return; }
+    setHandleState("checking");
+    const t = setTimeout(async () => {
+      const { data } = await supabase.rpc("username_check", { p_username: h });
+      const r = data as { ok?: boolean; reason?: string } | null;
+      setHandleState(!r ? "idle" : r.ok ? "ok" : r.reason === "taken" ? "taken" : r.reason === "reserved" ? "reserved" : "format");
+    }, 450);
+    return () => clearTimeout(t);
+  }, [handle, origHandle, loadedProfile]);
 
   React.useEffect(() => {
     const t = setTimeout(async () => {
@@ -47,6 +60,7 @@ export default function AccountScreen() {
       if (!uid) return;
       const { data } = await supabase.from("profiles").select("username, display_name, bio").eq("id", uid).maybeSingle();
       setHandle(data?.username ?? "");
+      setOrigHandle(data?.username ?? "");
       setShownName(data?.display_name ?? "");
       setBio(data?.bio ?? "");
       setLoadedProfile(true);
@@ -58,8 +72,12 @@ export default function AccountScreen() {
   async function saveProfile() {
     if (savingProfile) return;
     const cleanHandle = handle.trim().replace(/^@/, "");
-    if (!/^[a-zA-Z0-9_]{3,30}$/.test(cleanHandle)) {
-      Alert.alert("اليوزر نيم غلط", "من 3 لـ30 حرف، حروف إنجليزي وأرقام و _ بس (من غير @).");
+    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(cleanHandle)) {
+      Alert.alert("اليوزر نيم غلط", "من 3 لـ20 حرف: إنجليزي وأرقام و _ و . بس (من غير @ ومن غير مسافات).");
+      return;
+    }
+    if (handleState === "taken" || handleState === "reserved") {
+      Alert.alert("اليوزر نيم مش متاح", handleState === "taken" ? "اليوزر نيم ده محجوز — جرّب واحد تاني." : "الاسم ده محجوز من ونس.");
       return;
     }
     setSavingProfile(true);
@@ -68,10 +86,14 @@ export default function AccountScreen() {
       const uid = auth.user?.id;
       if (!uid) throw new Error("محتاج تسجيل دخول");
       // نعدّل نفس صف الحساب (بالـ id) ونتأكد إن الصف اتغيّر فعلاً — مش بنعمل حساب جديد أبدًا
-      const patch = { username: cleanHandle, display_name: shownName.trim() || cleanHandle, bio: bio.trim() || null };
+      const patch = { username: cleanHandle.toLowerCase(), display_name: shownName.trim() || cleanHandle, bio: bio.trim() || null };
       const { data: updated, error } = await supabase.from("profiles").update(patch).eq("id", uid).select("id, username");
       if (error) {
         if (error.code === "23505") throw new Error("اليوزر نيم ده محجوز — جرّب واحد تاني");
+        const m = /username_rate_limited:(\d+)/.exec(error.message ?? "");
+        if (m) throw new Error(`تقدر تغيّر اليوزر نيم مرة كل 14 يوم — فاضل ${m[1]} يوم.`);
+        if (/username_taken/.test(error.message ?? "")) throw new Error("اليوزر نيم ده محجوز — جرّب واحد تاني");
+        if (/username_(format|reserved)/.test(error.message ?? "")) throw new Error("اليوزر نيم مش مقبول (3-20 حرف إنجليزي وأرقام و _ و .).");
         throw new Error(errorMessage(error));
       }
       if (!updated?.length) {
@@ -81,7 +103,8 @@ export default function AccountScreen() {
         const { error: insertError } = await supabase.from("profiles").insert({ id: uid, ...patch });
         if (insertError) throw new Error(errorMessage(insertError));
       }
-      setHandle(cleanHandle);
+      setHandle(cleanHandle.toLowerCase());
+      setOrigHandle(cleanHandle.toLowerCase());
       Alert.alert("اتحفظ", `اليوزر نيم بتاعك بقى @${cleanHandle} — هيظهر في البحث والمنشن.`);
     } catch (e) {
       Alert.alert("مش اتحفظ", errorMessage(e));
@@ -180,8 +203,12 @@ export default function AccountScreen() {
               placeholderTextColor={colors.muted}
               style={styles.input}
               editable={loadedProfile}
+              maxLength={20}
             />
           </View>
+          <Text style={{ fontSize: 11.5, textAlign: "right", color: handleState === "ok" ? colors.goldText : handleState === "idle" ? colors.muted : handleState === "checking" ? colors.muted : colors.red }}>
+            {handleState === "checking" ? "بنشوف لو متاح…" : handleState === "ok" ? "متاح ✓" : handleState === "taken" ? "محجوز — جرّب واحد تاني" : handleState === "reserved" ? "الاسم ده محجوز من ونس" : handleState === "format" ? "3-20 حرف إنجليزي وأرقام و _ و . (من غير مسافات)" : "تقدر تغيّره مرة كل 14 يوم."}
+          </Text>
           <Text style={styles.fieldLabel}>الاسم الظاهر</Text>
           <TextInput
             value={shownName}

@@ -421,30 +421,7 @@ export default function NewPostScreen() {
               {(media.mime.startsWith("image") || media.mime.startsWith("video")) && (
                 <View style={{ padding: 10, gap: 10 }}>
                   <FilterPicker uri={media.mime.startsWith("image") ? media.uri : (cover ?? null)} value={mediaFilter} strength={filterStrength} onChange={setMediaFilter} onStrength={setFilterStrength} />
-                  <Pressable
-                    onPress={() => {
-                      const next = !fullQuality;
-                      setFullQualityState(next);
-                      setFullQualityOverride(next);
-                    }}
-                    style={{
-                      flexDirection: "row-reverse",
-                      alignItems: "center",
-                      gap: 8,
-                      alignSelf: "flex-end",
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 999,
-                      borderWidth: 1,
-                      borderColor: fullQuality ? colors.goldText : colors.border,
-                      backgroundColor: colors.surface,
-                    }}
-                  >
-                    <Ionicons name={fullQuality ? "checkmark-circle" : "ellipse-outline"} size={16} color={colors.goldText} />
-                    <Text style={{ color: colors.text, fontSize: 12 }}>
-                      {fullQuality ? "هيترفع بجودة أصلية" : "جودة أصلية (من غير ضغط)"}
-                    </Text>
-                  </Pressable>
+                  <Text style={{ color: colors.muted, fontSize: 11.5, textAlign: "right" }}>الصور والفيديو بتترفع بجودتها الأصلية دايمًا، من غير أي ضغط.</Text>
                 </View>
               )}
               {!busy && (
