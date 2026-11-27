@@ -3,9 +3,6 @@ project_id = "jsahypfghttityckdkpu"
 [functions.push-drain]
 verify_jwt = false
 
-[functions.purge-media]
-verify_jwt = false
-
 [functions.voice-token]
 verify_jwt = true
 

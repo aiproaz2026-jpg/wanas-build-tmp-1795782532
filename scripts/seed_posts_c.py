@@ -11,7 +11,7 @@ if "--clean" in _argv:
     sql(f"delete from public.posts where author_id='{qa_id}' and body like '{TAG}%'")
     print("cleaned"); sys.exit(0)
 count = int(_argv[_argv.index("--count") + 1]) if "--count" in _argv else 60
-s, r = req("POST", B + "/auth/v1/token?grant_type=password", {"email": "wanas.qa@mailinator.com", "password": "Wanas!Qa2026"}, {"apikey": ANON})
+s, r = req("POST", B + "/auth/v1/token?grant_type=password", {"email": "wanas.qa@mailinator.com", "password": os.environ.get("WANAS_QA_PASSWORD", "")}, {"apikey": ANON})
 Q = U(qa_id, r["access_token"])
 d = tempfile.mkdtemp()
 subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", "testsrc=size=480x640:rate=15:duration=3", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", f"{d}/v.mp4"], capture_output=True)

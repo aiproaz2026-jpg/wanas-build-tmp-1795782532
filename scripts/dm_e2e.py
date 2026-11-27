@@ -90,6 +90,54 @@ try:
     chk("notif: spoofed actor rejected",C.post("notifications",{"recipient_id":a_id,"actor_id":b_id,"kind":"mention"}),lambda s,b:s>=400)
     chk("notif: own actor accepted",C.post("notifications",{"recipient_id":a_id,"actor_id":c_id,"kind":"mention","payload":{}},prefer="return=minimal") if False else C.post("notifications",{"recipient_id":b_id,"actor_id":c_id,"kind":"mention"}),lambda s,b:True)
     sql(f"delete from public.notifications where actor_id='{c_id}'")
+    chk("A uploads squad-media",req("POST",f"{B}/storage/v1/object/squad-media/{a_id}/q.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300)))
+    chk("C CANNOT sign squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},C.h),lambda s,b:s>=400)
+    chk("A can sign own squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
+    # temp mute is enforced server-side for pushes
+    sql(f"insert into public.push_tokens (user_id, recipient_id, token) values ('{b_id}','{b_id}','ExponentPushToken[e2e-{b_id[:8]}]')")
+    def pushes():
+        r=sql(f"select count(*) from public.push_dispatch where user_id='{b_id}' and token like 'ExponentPushToken[e2e-%'")
+        return int(r[0]["count"]) if isinstance(r,list) else -1
+    sql(f"delete from public.push_dispatch where user_id='{b_id}'")
+    sql(f"insert into public.muted_users (muter_id, muted_user_id, muted_until) values ('{b_id}','{a_id}', now() + interval '1 hour')")
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm1"})
+    chk("temp mute active: no push",(200,None),lambda s,b:pushes()==0)
+    sql(f"update public.muted_users set muted_until = now() - interval '1 minute' where muter_id='{b_id}' and muted_user_id='{a_id}'")
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm2"})
+    chk("temp mute expired: push enqueued",(200,None),lambda s,b:pushes()>=1)
+    sql(f"delete from public.muted_users where muter_id='{b_id}'; delete from public.push_tokens where token like 'ExponentPushToken[e2e-%'; delete from public.push_dispatch where user_id='{b_id}'")
+    # view-once window
+    req("POST",f"{B}/storage/v1/object/dm-media/{a_id}/once.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300))
+    om=A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"","media_type":"image","media_url":f"dm-media/{a_id}/once.jpg","viewed_once":True,"view_seconds":10})[1][0]["id"]
+    chk("once: invalid view_seconds rejected",A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"x","viewed_once":True,"view_seconds":7}),lambda s,b:s>=400)
+    chk("once: B can sign before open",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s==200)
+    sql(f"update public.direct_messages set viewed_at = now() - interval '5 minutes' where id='{om}'")
+    chk("once: B cannot sign after window",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},Bu.h),lambda s,b:s>=400)
+    chk("once: sender can still sign",req("POST",f"{B}/storage/v1/object/sign/dm-media/{a_id}/once.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
+    # adversarial: stranger C probes
+    mm=A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"secret-adv"})[1][0]["id"]
+    chk("adv: C cannot read A-B DMs",C.get("direct_messages",f"select=id&id=eq.{mm}"),lambda s,b:b==[])
+    chk("adv: C cannot send as A",C.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"spoof"}),lambda s,b:s>=400)
+    chk("adv: C cannot edit A-B DM",C.patch("direct_messages",f"id=eq.{mm}",{"body":"hacked"}),lambda s,b:True)
+    chk("adv: DM body unchanged",A.get("direct_messages",f"select=body&id=eq.{mm}"),lambda s,b:b[0]["body"]=="secret-adv")
+    chk("adv: C cannot read A message_settings",C.get("message_settings",f"select=user_id&user_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot read A message_requests",C.get("message_requests",f"select=sender_id&recipient_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot set A account_locked",C.patch("profiles",f"id=eq.{a_id}",{"account_locked":True}),lambda s,b:True)
+    chk("adv: A still unlocked",A.get("profiles",f"select=account_locked&id=eq.{a_id}"),lambda s,b:b[0]["account_locked"] is False)
+    chk("adv: C cannot read A notifications",C.get("notifications",f"select=id&recipient_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot read A muted_users",C.get("muted_users",f"select=id&muter_id=eq.{a_id}"),lambda s,b:b==[])
+    chk("adv: C cannot add self to A room-like audience",C.post("post_audience_members",{"post_id":mm,"user_id":c_id}),lambda s,b:s>=400)
+    chk("adv: C cannot insert story member for A story",C.post("story_audience_members",{"story_id":mm,"user_id":c_id}),lambda s,b:s>=400)
+    sql(f"delete from public.direct_messages where id='{mm}'")
+    # private council room isolation
+    rid=sql(f"insert into public.majlis_rooms (host_id,title,kind,status,visibility) values ('{a_id}','adv-private','private','live','private') returning id")[0]["id"]
+    sql(f"insert into public.majlis_members (room_id,user_id,role) values ('{rid}','{a_id}','host')")
+    sql(f"insert into public.majlis_messages (room_id,sender_id,body) values ('{rid}','{a_id}','adv-secret')")
+    chk("private room: host reads messages",A.get("majlis_messages",f"select=id&room_id=eq.{rid}"),lambda s,b:len(b)==1)
+    chk("private room: stranger cannot read messages",C.get("majlis_messages",f"select=id&room_id=eq.{rid}"),lambda s,b:b==[])
+    chk("private room: stranger cannot see room",C.get("majlis_rooms",f"select=id&id=eq.{rid}"),lambda s,b:b==[])
+    chk("private room: stranger cannot see members",C.get("majlis_members",f"select=user_id&room_id=eq.{rid}"),lambda s,b:b==[])
+    sql(f"delete from public.majlis_messages where room_id='{rid}'; delete from public.majlis_members where room_id='{rid}'; delete from public.majlis_rooms where id='{rid}'")
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})

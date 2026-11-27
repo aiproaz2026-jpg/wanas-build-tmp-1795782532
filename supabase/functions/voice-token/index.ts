@@ -14,11 +14,31 @@ const b64url = (b: ArrayBuffer | string) => {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
-async function livekitToken(identity: string, name: string, room: string, canPublish: boolean, role = "speaker") {
-  const url = Deno.env.get("LIVEKIT_URL");
-  const key = Deno.env.get("LIVEKIT_API_KEY");
-  const secret = Deno.env.get("LIVEKIT_API_SECRET");
-  if (!url || !key || !secret) return null;
+// مجموعة سيرفرات LiveKit: LIVEKIT_URL/KEY/SECRET ثم LIVEKIT_URL_2/KEY_2/SECRET_2 ... لحد 8.
+// الغرفة بتتوزع على سيرفر ثابت بالـ hash عشان كل اللي فيها يبقوا على نفس السيرفر، ولو وقع بنحوّل للتالي.
+type Srv = { name: string; url: string; key: string; secret: string };
+function servers(): Srv[] {
+  const out: Srv[] = [];
+  for (let i = 1; i <= 8; i++) {
+    const sfx = i === 1 ? "" : `_${i}`;
+    const url = Deno.env.get(`LIVEKIT_URL${sfx}`), key = Deno.env.get(`LIVEKIT_API_KEY${sfx}`), secret = Deno.env.get(`LIVEKIT_API_SECRET${sfx}`);
+    if (url && key && secret) out.push({ name: i === 1 ? "livekit" : `livekit${i}`, url, key, secret });
+  }
+  return out;
+}
+function orderedFor(room: string): Srv[] {
+  const all = servers();
+  if (!all.length) return [];
+  let h = 0;
+  for (const c of room) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const start = h % all.length;
+  return [...all.slice(start), ...all.slice(0, start)];
+}
+
+async function livekitToken(identity: string, name: string, room: string, canPublish: boolean, role = "speaker", skip: string[] = []) {
+  const srv = orderedFor(room).find((x) => !skip.includes(x.name));
+  if (!srv) return null;
+  const { url, key, secret } = srv;
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64url(JSON.stringify({
@@ -27,12 +47,10 @@ async function livekitToken(identity: string, name: string, room: string, canPub
   }));
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${head}.${body}`));
-  return { provider: "livekit", url, token: `${head}.${body}.${b64url(sig)}` };
+  return { provider: srv.name, url, token: `${head}.${body}.${b64url(sig)}` };
 }
 
-async function signJwt(video: Record<string, unknown>, identity: string) {
-  const key = Deno.env.get("LIVEKIT_API_KEY")!;
-  const secret = Deno.env.get("LIVEKIT_API_SECRET")!;
+async function signJwt(video: Record<string, unknown>, identity: string, key: string, secret: string) {
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64url(JSON.stringify({ iss: key, sub: identity, nbf: now - 10, exp: now + 300, video }));
@@ -43,8 +61,17 @@ async function signJwt(video: Record<string, unknown>, identity: string) {
 
 /** LiveKit server API (Twirp) — admin token scoped to one room. */
 async function lk(method: string, room: string, payload: Record<string, unknown>) {
-  const base = (Deno.env.get("LIVEKIT_URL") ?? "").replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/$/, "");
-  const jwt = await signJwt({ roomAdmin: true, room, roomList: true }, "wanas-admin");
+  // الإجراء بيتنفذ على كل سيرفر فيه الغرفة (الأساسي والبديل)، ونجاحه على واحد كفاية
+  let last: unknown = null, ok: unknown = null;
+  for (const srv of orderedFor(room)) {
+    try { ok = await lkOne(srv, method, room, payload); break; } catch (e) { last = e; }
+  }
+  if (ok === null) throw last ?? new Error("no livekit server");
+  return ok;
+}
+async function lkOne(srv: Srv, method: string, room: string, payload: Record<string, unknown>) {
+  const base = srv.url.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/$/, "");
+  const jwt = await signJwt({ roomAdmin: true, room, roomList: true }, "wanas-admin", srv.key, srv.secret);
   const r = await fetch(`${base}/twirp/livekit.RoomService/${method}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
@@ -67,6 +94,7 @@ Deno.serve(async (req) => {
   // دور المستخدم في المجلس (من قاعدة البيانات): المضيف/المشرف/المتحدث بيتكلموا، المستمع بيسمع بس.
   let role = "speaker";
   let isStaff = false;
+  let mutedByMod = false;
   const uid = u.user.id;
   if (kind === "call") {
     // غرفة المكالمة = معرّفا الطرفين مرتبين؛ لازم تكون أحدهم، ومفيش حظر بينكم.
@@ -81,17 +109,39 @@ Deno.serve(async (req) => {
     if (!sm || !sm.length) return J({ error: "مش عضو في الشلة دي" }, 403);
   }
   if (kind === "council") {
-    const { data: rm } = await sb.from("majlis_rooms").select("host_id").eq("id", id).maybeSingle();
+    const { data: rm } = await sb.from("majlis_rooms").select("host_id,status,ended_at,deleted_at").eq("id", id).maybeSingle();
     if (!rm) return J({ error: "المجلس مش موجود" }, 404);
-    const { data: mem } = await sb.from("majlis_members").select("role,left_at,banned_by").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
+    if (rm.status === "ended" || rm.ended_at || rm.deleted_at) return J({ error: "المجلس انتهى" }, 410);
+    const { data: mem } = await sb.from("majlis_members").select("role,left_at,banned_by,muted_by_mod").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
     if (mem?.banned_by && rm.host_id !== u.user.id) return J({ error: "اتطردت من المجلس ده" }, 403);
     const { data: rv } = await sb.from("majlis_rooms").select("visibility").eq("id", id).maybeSingle();
     if (rv?.visibility === "private" && rm.host_id !== u.user.id && !mem) return J({ error: "المجلس ده خاص" }, 403);
     if (rm.host_id === u.user.id) role = "host";
     else role = (mem?.role as string) ?? "listener";
+    mutedByMod = !!mem?.muted_by_mod && rm.host_id !== u.user.id;
     isStaff = role === "host" || role === "moderator";
     const { data: ban } = await sb.from("majlis_bans").select("user_id").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
     if (ban) return J({ error: "تم منعك من المجلس ده" }, 403);
+  }
+  if (action === "sync" && kind === "council") {
+    // majlis-sync: بعد أي تغيير دور/كتم (RPC) بنعيد قراءة قاعدة البيانات ونحدّث صلاحيات LiveKit للعضو فورًا (بدون إعادة دخول)
+    const who = typeof target === "string" && target ? target : uid;
+    if (who !== uid && !isStaff) return J({ error: "الإجراء ده للمضيف أو المشرف بس" }, 403);
+    const { data: rm3 } = await sb.from("majlis_rooms").select("host_id").eq("id", id).maybeSingle();
+    const { data: m3 } = await sb.from("majlis_members").select("role,left_at,banned_by,muted_by_mod").eq("room_id", id).eq("user_id", who).maybeSingle();
+    const roomName3 = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
+    try {
+      if (!m3 || m3.left_at || m3.banned_by) { await lk("RemoveParticipant", roomName3, { identity: who }).catch(() => ({})); return J({ ok: true, removed: true }); }
+      const r3 = rm3?.host_id === who ? "host" : String(m3.role);
+      const can = r3 !== "listener" && (!m3.muted_by_mod || r3 === "host");
+      await lk("UpdateParticipant", roomName3, { identity: who, metadata: JSON.stringify({ role: r3 }), permission: { can_subscribe: true, can_publish: can, can_publish_data: true } }).catch(() => ({}));
+      if (!can) {
+        const lp = await lk("ListParticipants", roomName3, {}).catch(() => ({ participants: [] }));
+        const part = (lp.participants ?? []).find((x: { identity: string }) => x.identity === who);
+        for (const t of part?.tracks ?? []) if (t.type === "AUDIO" || t.type === 0) await lk("MutePublishedTrack", roomName3, { identity: who, track_sid: t.sid, muted: true }).catch(() => ({}));
+      }
+      return J({ ok: true, role: r3, canPublish: can });
+    } catch (e) { return J({ error: String((e as Error).message) }, 502); }
   }
   if (action) {
     if (kind !== "council" || !isStaff) return J({ error: "الإجراء ده للمضيف أو المشرف بس" }, 403);
@@ -122,7 +172,7 @@ Deno.serve(async (req) => {
   const name = p?.display_name ?? p?.username ?? "ونس";
   const skip: string[] = Array.isArray(exclude) ? exclude : [];
   const providers: Array<() => Promise<{ provider: string; url: string; token: string } | null>> = [
-    () => (skip.includes("livekit") ? Promise.resolve(null) : livekitToken(u.user.id, name, room, role !== "listener", role)),
+    () => (livekitToken(u.user.id, name, room, role !== "listener" && !mutedByMod, role, skip)),
   ];
   for (const make of providers) {
     const s = await make();

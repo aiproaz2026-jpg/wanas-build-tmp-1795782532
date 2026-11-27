@@ -72,7 +72,7 @@ const config: ExpoConfig = {
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || "https://jsahypfghttityckdkpu.supabase.co",
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpzYWh5cGZnaHR0aXR5Y2tka3B1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwOTkxNjcsImV4cCI6MjEwODY3NTE2N30.gtEkiOxG38KM0SKfzgvXEHRub77LoxkSGbFGsZCDHAU",
     // Giphy public client key for GIF search in messages and comments.
-    giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY || "2FYRGZ6RTUhoQFCT6YSiHcdiuZbU4ZUF",
+    giphyApiKey: process.env.EXPO_PUBLIC_GIPHY_API_KEY || "",
   },
   orientation: "portrait",
   icon: "./assets/images/icon.png",

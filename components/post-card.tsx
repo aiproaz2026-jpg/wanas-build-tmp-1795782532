@@ -1,4 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
+import { QuickVoiceComment } from "@/components/quick-voice-comment";
 import { SeeMoreText } from "@/components/see-more-text";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
@@ -20,7 +21,7 @@ import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
 import { playReactionSound } from "@/lib/reactions";
-import { translateText } from "@/lib/translate";
+import { translateText, getAutoSuggest, getTargetLang, sameScriptAsTarget } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
 import { FilterLayers } from "@/components/media-filters";
@@ -69,6 +70,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
   const [translating, setTranslating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [wmSrc, setWmSrc] = useState<string | null>(null);
   const wmRef = useRef<View>(null);
   const badgeRef = useRef<View>(null);
@@ -285,6 +287,18 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
     }
   }
 
+  const [suggestTr, setSuggestTr] = useState(false);
+  useEffect(() => {
+    if (!post.body) return;
+    let on = true;
+    void (async () => {
+      if (!(await getAutoSuggest())) return;
+      const target = await getTargetLang();
+      if (on) setSuggestTr(!sameScriptAsTarget(post.body ?? "", target));
+    })();
+    return () => { on = false; };
+  }, [post.body]);
+
   async function toggleTranslate() {
     if (!post.body) return;
     if (translated) {
@@ -370,6 +384,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           router.push({ pathname: "/post/[id]", params: { id: post.id } });
         }}
       />
+      <QuickVoiceComment visible={voiceOpen} postId={post.id} onClose={() => setVoiceOpen(false)} />
       {!!post.music?.ai && (
         <Text style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>✦ المحتوى ده اتعمل بالذكاء الاصطناعي</Text>
       )}
@@ -445,7 +460,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           )}
           {total > 0 && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
         </Pressable>
-        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات">
+        <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} onLongPress={() => setVoiceOpen(true)} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات (ضغطة طويلة لتعليق صوتي)">
           <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
           {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
@@ -470,7 +485,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
             ) : (
               <>
                 <Ionicons name="language-outline" size={14} color={colors.goldText} />
-                <Text style={styles.translateText}>{translated ? "الأصل" : "ترجمة"}</Text>
+                <Text style={[styles.translateText, suggestTr && !translated && { fontWeight: "700" }]}>{translated ? "الأصل" : suggestTr ? "ترجمة ✨" : "ترجمة"}</Text>
               </>
             )}
           </Pressable>

@@ -1,6 +1,10 @@
+import { setRuntimeLang, installRuntimeI18n } from "./i18n-runtime";
+import { applyCachedPack, refreshPack } from "./i18n-packs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Alert, I18nManager, Platform } from "react-native";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { WORLD_LANGS } from "@/lib/i18n-world";
 import { EXTRA_DICTS, EXTRA_LANGS } from "@/lib/i18n-extra";
 
 /**
@@ -9,16 +13,36 @@ import { EXTRA_DICTS, EXTRA_LANGS } from "@/lib/i18n-extra";
  * - `t("key")` بترجع النص بلغة الواجهة، ولو المفتاح مش موجود بترجع العربي أو المفتاح نفسه.
  * - `dir` بترجع اتجاه الواجهة، والعربي هو الوحيد RTL.
  */
-export type UiLang = "ar" | "en" | "fr" | "de" | "es" | "pt" | "it" | "tr" | "ru" | "nl" | "id" | "hi" | "ur" | "fa" | "zh" | "ja" | "ko" | "pl";
-const RTL_LANGS: string[] = ["ar", "ur", "fa"];
+export type UiLang = string;
+export const RTL_LANGS: string[] = ["ar", "ur", "fa", "ckb", "he", "ps", "sd", "ug", "yi", "dv"];
 
-export const UI_LANGS: { code: UiLang; label: string; native: string }[] = [
+/** يضبط اتجاه التخطيط الأصلي حسب اللغة. بيرجّع true لو لازم التطبيق يتفتح تاني. */
+export function applyDirection(lang: string): boolean {
+  if (Platform.OS === "web") return false;
+  try {
+    const rtl = RTL_LANGS.includes(lang);
+    I18nManager.allowRTL(rtl);
+    if (I18nManager.isRTL === rtl) return false;
+    I18nManager.forceRTL(rtl);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// المنتقي بيعرض بس اللغات اللي ترجمتها الطبيعية كاملة (≥97% من الكتالوج حسب stats.json). ar/en/fr كاملين دايمًا.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const CATALOG_STATS: Record<string, { done: number; total: number }> = require("./i18n-catalog/stats.json");
+const isComplete = (code: string) => { const s = CATALOG_STATS[code]; return code === "ar" || (!!s && s.done / s.total >= 0.97); };
+const ALL_UI_LANGS: { code: UiLang; label: string; native: string }[] = [
   { code: "ar", label: "العربي", native: "العربية" },
   { code: "en", label: "الإنجليزي", native: "English" },
   { code: "fr", label: "الفرنسي", native: "Français" },
   { code: "de", label: "الألماني", native: "Deutsch" },
   ...(EXTRA_LANGS.map((l) => ({ code: l.code as UiLang, label: l.label, native: l.native }))),
+  ...WORLD_LANGS.map((l) => ({ code: l.code, label: l.label, native: l.native })),
 ];
+export const UI_LANGS = ALL_UI_LANGS.filter((l) => isComplete(l.code));
 
 type Dict = Record<string, string>;
 
@@ -274,7 +298,7 @@ const de: Dict = {
   "account.saveEdits": "Änderungen speichern",
 };
 
-const DICTS = { ar, en, fr, de, ...EXTRA_DICTS } as Record<UiLang, Dict>;
+const DICTS = { ar, en, fr, de, ...EXTRA_DICTS } as Record<string, Dict>;
 const STORAGE_KEY = "wanas.ui.lang";
 
 type Ctx = {
@@ -299,13 +323,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const t = setTimeout(async () => {
       const stored = (await AsyncStorage.getItem(STORAGE_KEY).catch(() => null)) as UiLang | null;
-      if (stored && DICTS[stored]) setLangState(stored);
+      if (stored) applyDirection(stored);
+      if (stored && UI_LANGS.some((x) => x.code === stored)) setLangState(stored);
     }, 0);
     return () => clearTimeout(t);
   }, []);
 
   const setLang = useCallback(async (next: UiLang) => {
     setLangState(next);
+    if (applyDirection(next)) {
+      Alert.alert("Language", "Please close and reopen the app to apply the layout direction.");
+    }
     await AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
     // بنزامن الاختيار مع الملف الشخصي (profiles.lang) لو المستخدم مسجل دخول
     try {
@@ -317,18 +345,35 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const [packRev, setPackRev] = useState(0);
+  useEffect(() => {
+    let on = true;
+    void (async () => {
+      // الحزمة المخزنة أولًا، وبعدها تحديث من الشبكة في الخلفية. فشل الشبكة مش بيأثر على الواجهة.
+      const have = await applyCachedPack(lang);
+      if (!on) return;
+      if (have) setPackRev((n) => n + 1);
+      if (await refreshPack(lang, have).catch(() => false)) if (on) setPackRev((n) => n + 1);
+    })();
+    return () => { on = false; };
+  }, [lang]);
+  setRuntimeLang(lang);
+  installRuntimeI18n();
+
   const value = useMemo<Ctx>(
     () => ({
       lang,
       dir: RTL_LANGS.includes(lang) ? "rtl" : "ltr",
       isRTL: RTL_LANGS.includes(lang),
       setLang,
-      t: (key: string, fallback?: string) => DICTS[lang][key] ?? DICTS.ar[key] ?? fallback ?? key,
+      t: (key: string, fallback?: string) => DICTS[lang]?.[key] ?? DICTS.en?.[key] ?? DICTS.ar[key] ?? fallback ?? key,
     }),
     [lang, setLang],
   );
 
-  return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
+  return <LangContext.Provider value={value}>
+      <React.Fragment key={`${lang}:${packRev}`}>{children}</React.Fragment>
+    </LangContext.Provider>;
 }
 
 export function useLang() {

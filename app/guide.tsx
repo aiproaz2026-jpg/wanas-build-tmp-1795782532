@@ -106,6 +106,7 @@ export default function GuideScreen() {
   ];
   const extras: { icon: IconName; label: string; sub: string; route: string }[] = [
     { icon: "moon-outline", label: "هدوء الصلاة", sub: "مواقيت اليوم والتقويم الهجري", route: "/prayer" },
+    { icon: "moon-outline", label: "رمضان", sub: "تذكير السحور والإفطار", route: "/ramadan" },
     { icon: "gift-outline", label: "كبسولة الذكرى", sub: "رسالة لنفسك بعد سنة", route: "/capsule" },
     { icon: "heart-outline", label: "بطاقة شكر", sub: "شكر صوتي قصير لصاحب منشور", route: "/thank-card" },
     { icon: "leaf-outline", label: "حدود صحية", sub: "«ارتاح شوية» بلطف", route: "/wellbeing" },

@@ -25,6 +25,7 @@ jobs:
     env:
       # اختياري: لو مضفتهمش كـ Secrets بيتاخدوا من app.config.ts
       NODE_ENV: production
+      EXPO_PUBLIC_GIPHY_API_KEY: ${{ secrets.GIPHY_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,14 +65,18 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: ffmpeg for big-file test
+        run: sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WANAS_QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); echo done"
+          script: bash -c "adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); echo done"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

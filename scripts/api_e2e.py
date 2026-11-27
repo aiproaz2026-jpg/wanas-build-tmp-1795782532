@@ -3,6 +3,8 @@
 import json,os,re,sys,random,urllib.request,urllib.error,datetime
 B="https://jsahypfghttityckdkpu.supabase.co"
 ANON=re.search(r'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9[A-Za-z0-9._-]*',open(os.path.join(os.path.dirname(__file__),'..','app.config.ts')).read()).group(0)
+import secrets
+QA_PW=os.environ.get("WANAS_QA_PASSWORD") or ("Wq1!"+secrets.token_urlsafe(12))  # عشوائية لكل تشغيل
 PAT=open('/home/sandbox/.vault/supabase-access-token-c30c6f/password').read().strip()
 def req(method,url,body=None,headers=None,raw=None):
     h={"content-type":"application/json"};h.update(headers or {})
@@ -25,9 +27,9 @@ def newuser(tag):
     # admin create (email already confirmed) so test runs don't hit the signup email rate limit
     e=f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
     k=_service_key()
-    s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":"Wanas!Qa2026","email_confirm":True,"user_metadata":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":k,"authorization":"Bearer "+k})
+    s,r=req("POST",B+"/auth/v1/admin/users",{"email":e,"password":QA_PW,"email_confirm":True,"user_metadata":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":k,"authorization":"Bearer "+k})
     uid=r["id"]
-    s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":"Wanas!Qa2026"},{"apikey":ANON})
+    s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":QA_PW},{"apikey":ANON})
     return uid,r["access_token"]
 class U:
     def __init__(s,uid,tok): s.uid=uid;s.h={"apikey":ANON,"authorization":"Bearer "+tok,"prefer":"return=representation"};s.tok=tok
@@ -110,6 +112,16 @@ chk("B records view twice",Bu.rpc("record_post_view",{"p_post":vp}),lambda s,b:s
 chk("owner insights views=1 reach=1 (author skipped, throttled)",A.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s==200 and b["views"]==1 and b["reach"]==1)
 chk("non-owner insights denied",Bu.rpc("get_post_insights",{"p_post":vp}),lambda s,b:s>=400)
 chk("owner updates cover (music.vc)",A.patch("posts",f"id=eq.{vp}",{"music":{"dl":"me","vc":f"{a_id}/c.jpg"}}),lambda s,b:s==200 and b[0]["music"]["vc"])
+# stream B: council role escalation guard
+_r=A.post("majlis_rooms",{"host_id":a_id,"title":"e2e-roles","status":"live","is_live":True})[1][0]["id"]
+A.post("majlis_members",{"room_id":_r,"user_id":a_id,"role":"host"})
+Bu.post("majlis_members",{"room_id":_r,"user_id":b_id,"role":"speaker"})
+chk("member insert cannot self-assign speaker",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b and b[0]["role"]=="listener")
+Bu.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"host"})
+chk("member cannot self-promote to host",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b[0]["role"]=="listener")
+chk("host promotes member to speaker",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"speaker"}),lambda s,b:s==200 and len(b)==1)
+chk("host kicks member (left_at)",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"left_at":now.isoformat()+"Z"}),lambda s,b:s==200 and len(b)==1)
+sql(f"delete from public.majlis_rooms where id='{_r}'")
 
 # --- Stream C: username change ---
 nu=f"abdo_{random.randint(10000,99999)}"
@@ -138,16 +150,6 @@ _pp=A.post("posts",{"author_id":a_id,"body":"e2e photo","audience":"public","mus
 chk("hide profile photo post",A.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":True}}),lambda s,b:s==200 and b.get("hidden_profile") is True and b.get("profile_change")=="avatar")
 chk("unhide profile photo post",A.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":False}}),lambda s,b:s==200 and b.get("hidden_profile") is False)
 chk("other user cannot patch my post music",Bu.rpc("patch_post_music",{"p_post":_pp,"p_patch":{"hidden_profile":True}}),lambda s,b:s>=400)
-# stream B: council role escalation guard
-_r=A.post("majlis_rooms",{"host_id":a_id,"title":"e2e-roles","status":"live","is_live":True})[1][0]["id"]
-A.post("majlis_members",{"room_id":_r,"user_id":a_id,"role":"host"})
-Bu.post("majlis_members",{"room_id":_r,"user_id":b_id,"role":"speaker"})
-chk("member insert cannot self-assign speaker",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b and b[0]["role"]=="listener")
-Bu.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"host"})
-chk("member cannot self-promote to host",A.get("majlis_members",f"select=role&room_id=eq.{_r}&user_id=eq.{b_id}"),lambda s,b:b[0]["role"]=="listener")
-chk("host promotes member to speaker",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"role":"speaker"}),lambda s,b:s==200 and len(b)==1)
-chk("host kicks member (left_at)",A.patch("majlis_members",f"room_id=eq.{_r}&user_id=eq.{b_id}",{"left_at":now.isoformat()+"Z"}),lambda s,b:s==200 and len(b)==1)
-sql(f"delete from public.majlis_rooms where id='{_r}'")
 # --- Stream E: remix approvals (طلب موافقة صاحب الفيديو) ---
 vp2=chk("A posts video for remix",A.post("posts",{"author_id":a_id,"body":"remix me","media_type":"video","media_url":f"{a_id}/r.mp4","audience":"public"}))[0]["id"]
 chk("B asks to remix A video",Bu.rpc("request_remix",{"p_post":vp2}),lambda s,b:s==200 and b["status"]=="pending")

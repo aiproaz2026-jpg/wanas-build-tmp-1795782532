@@ -6,6 +6,7 @@ import { dlStart, dlUpdate, dlDismiss } from "@/lib/download-progress";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
+import { bigRefUrl } from "@/lib/storage-big";
 
 export type BagKind =
   | "image" | "camera" | "video" | "file"
@@ -55,7 +56,10 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 }
 
 export function validateMedia(m: PickedMedia): string | null {
-  if (m.size && m.size > MAX_BYTES) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك، فقصّ الفيديو أو قسّمه وجرّب تاني.`;
+  const nm = normalizeMime(m.mime, m.name);
+  if (m.size && /^(audio|video)\//.test(nm)) {
+    if (m.size > 300 * 1024 * 1024) return "الملف أكبر من 300 ميجا";
+  } else if (m.size && m.size > MAX_BYTES) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك.`;
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }
@@ -142,15 +146,22 @@ export async function uploadDmMedia(userId: string, media: PickedMedia): Promise
   return `dm-media/${await uploadMedia(userId, media, "dm-media")}`;
 }
 
+export async function uploadSquadMedia(userId: string, media: PickedMedia): Promise<string> {
+  return `squad-media/${await uploadMedia(userId, media, "squad-media")}`;
+}
+
 /** Splits a stored media reference into bucket + path (legacy refs live in chat-media). */
 export function parseMediaRef(raw: string): { bucket: string; path: string } {
   if (raw.startsWith("dm-media/")) return { bucket: "dm-media", path: raw.slice("dm-media/".length) };
+  if (raw.startsWith("squad-media/")) return { bucket: "squad-media", path: raw.slice("squad-media/".length) };
+  if (raw.startsWith("b2/")) return { bucket: "b2", path: raw };
   if (raw.startsWith("chat-media/")) return { bucket: "chat-media", path: raw.slice("chat-media/".length) };
   return { bucket: "chat-media", path: raw };
 }
 
 /** Creates a short-lived signed URL to display/download a private object. */
 export async function signedMediaUrl(path: string, seconds = 3600): Promise<string | null> {
+  if (path.startsWith("b2/")) return bigRefUrl(path);
   const ref = parseMediaRef(path);
   const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, seconds);
   if (error) return null;
@@ -165,6 +176,7 @@ export async function signedMediaUrl(path: string, seconds = 3600): Promise<stri
 export function publicMediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith("b2/")) return bigRefUrl(path);
   const { data } = supabase.storage.from("chat-media").getPublicUrl(path);
   return data.publicUrl;
 }

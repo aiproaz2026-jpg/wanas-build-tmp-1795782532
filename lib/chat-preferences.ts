@@ -19,9 +19,21 @@ export type ConversationPreference = {
   tint?: string;
   /** وقت انتهاء الكتم المؤقت (ms). */
   muteUntil?: number;
+  /** نغمة رنين خاصة بالشخص ده (مفتاح من RINGTONES). */
+  ringtone?: string;
   /** تقييد: كلامه بيوصلك بدون ما يشوف نشاطك أو الكتابة أو القراءة. */
   restricted?: boolean;
 };
+
+// نغمات الرنين المتاحة (ملفات مجانية جوه التطبيق)
+export const RINGTONES: { key: string; label: string; src: number }[] = [
+  { key: "ring", label: "نغمة ونس", src: require("../assets/sounds/ring.wav") },
+  { key: "abkani", label: "أبكاني", src: require("../assets/sounds/abkani.wav") },
+  { key: "adaamo", label: "أضعامو", src: require("../assets/sounds/adaamo.wav") },
+  { key: "mobhir", label: "مبهر", src: require("../assets/sounds/mobhir.wav") },
+  { key: "wrood", label: "ورود", src: require("../assets/sounds/wrood.wav") },
+  { key: "wansatni", label: "ونستني", src: require("../assets/sounds/wansatni.wav") },
+];
 
 export type MessageGlobalPreferences = {
   hideActivity: boolean;
@@ -134,6 +146,7 @@ export async function updateMessageState(
       ]);
     }
     void pushUserState("chat_conversations", { conversations: value.conversations });
+    void pushUserState("chat_lock", { appLock: value.global.appLock }); // السيرفر يخفي نص الإشعارات لو القفل شغال
     DeviceEventEmitter.emit("wanas:messaging-state", { userId });
     return value;
   });

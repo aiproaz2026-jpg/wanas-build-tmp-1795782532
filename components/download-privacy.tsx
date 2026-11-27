@@ -41,7 +41,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
   }
   async function toggleDefault(v: boolean) {
     setAsDefault(v);
-    if (v) await AsyncStorage.setItem(DL_DEFAULT_KEY, general).catch(() => undefined);
+    if (v) await AsyncStorage.setItem(DL_DEFAULT_KEY, JSON.stringify({ dl: general, dlt: m.dlt ?? {}, wm: m.wm ? 1 : 0 })).catch(() => undefined);
     else await AsyncStorage.removeItem(DL_DEFAULT_KEY).catch(() => undefined);
   }
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (

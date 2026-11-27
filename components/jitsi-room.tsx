@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { reportCrash } from "@/lib/crash-report";
 import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
 import { isUiSoundsEnabled, isUiSoundQuiet } from "@/lib/ui-sounds";
+import { setPresence, clearPresence } from "@/lib/room-presence";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
@@ -36,6 +37,7 @@ export function JitsiRoom({
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const tried = useRef<string[]>([]);
+  const autoRetries = useRef(0);
 
   // صلاحية الميكروفون من النظام الأول، وبعدها توكن الغرفة من السيرفر (مزوّد مجاني بدون تسجيل دخول للمستخدم)
   useEffect(() => {
@@ -58,6 +60,7 @@ export function JitsiRoom({
         const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: isUiSoundsEnabled() && !isUiSoundQuiet() });
         if (!dead) setHtml(page);
       } catch (e) {
+        tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
         void reportCrash({ phase: "launch", message: e instanceof Error ? e.message : "voice-token failed" });
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
@@ -66,11 +69,13 @@ export function JitsiRoom({
       dead = true;
     };
   }, [kind, id, video, recorded, displayName, attempt]);
+  useEffect(() => () => clearPresence(), []);
 
   function onMessage(e: { nativeEvent: { data: string } }) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string };
-      if (m.t === "leave") onClose();
+      if (m.t === "presence") { const pr = m as unknown as { speaking: string[]; muted: string[] }; if (kind === "council") setPresence({ speaking: pr.speaking ?? [], muted: pr.muted ?? [] }); }
+      else if (m.t === "leave") { clearPresence(); onClose(); }
       else if (m.t === "state") setLoaded(true);
       else if (m.t === "admin") {
         const a = m as unknown as { action: string; target: string };
@@ -83,6 +88,13 @@ export function JitsiRoom({
         setLoaded(true);
         void reportCrash({ phase: "launch", message: String(m.message ?? "room error") });
         // فشل مع المزوّد الحالي: نجرّب المزوّد التالي لو فيه، وإلا نعرض الخطأ
+        if (autoRetries.current < 3) {
+          // السيرفر ده فشل أو وصل للحد: نبدّل لسيرفر الصوت التالي تلقائيًا (الأساسي مستبعد)
+          autoRetries.current += 1;
+          setLoaded(false);
+          setAttempt((n) => n + 1);
+          return;
+        }
         setError(m.message ?? "مقدرناش ندخل الغرفة");
       }
     } catch {

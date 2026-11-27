@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ScreenGuard } from "@/components/screen-guard";
 import { PanResponder } from "react-native";
 import * as Haptics from "expo-haptics";
 import {
@@ -29,14 +30,14 @@ import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
 import { Avatar } from "@/components/wanas-ui";
 import { AttachmentBag, type BagPayload } from "@/components/attachment-bag";
-import { uploadDmMedia, parseMediaRef } from "@/lib/media";
+import { uploadDmMedia, uploadMedia, parseMediaRef, signedMediaUrl } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { StickerPicker } from "@/components/sticker-picker";
 import { GifPicker } from "@/components/gif-picker";
 import { useThemeContext } from "@/lib/theme-provider";
-import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
+import { createAudioPlayer, useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
 import * as LocalAuthentication from "expo-local-authentication";
 import { VoiceNote } from "@/components/voice-note";
@@ -61,6 +62,7 @@ type DM = {
   disappear_after: string | null;
   unlock_at: string | null;
   viewed_once: boolean;
+  view_seconds?: number | null;
   viewed_at: string | null;
   reaction: string | null;
 };
@@ -112,6 +114,18 @@ export default function ChatScreen() {
   const [showMoreReactions, setShowMoreReactions] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState<DM | null>(null);
   const [onceMessage, setOnceMessage] = useState<DM | null>(null);
+  const [onceLeft, setOnceLeft] = useState(0);
+  useEffect(() => {
+    if (!onceMessage) return;
+    let left = onceMessage.view_seconds ?? 60;
+    setOnceLeft(left);
+    const t = setInterval(() => {
+      left -= 1;
+      setOnceLeft(left);
+      if (left <= 0) { clearInterval(t); setOnceMessage(null); }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [onceMessage]);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [forwardOpen, setForwardOpen] = useState(false);
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
@@ -641,6 +655,7 @@ export default function ChatScreen() {
         media_type: mediaType,
         media_url: mediaUrl,
         viewed_once: payload.onceView ?? false,
+        view_seconds: payload.onceView ? payload.onceSeconds ?? 15 : null,
         disappear_after: payload.disappearAfter ?? null,
         reply_to: replyTo?.id ?? null,
       });
@@ -654,6 +669,32 @@ export default function ChatScreen() {
       throw e;
     } finally {
       setSending(false);
+    }
+  }
+
+  async function playStampSoundFor(imagePath: string) {
+    try {
+      const { data } = await supabase.from("stamps").select("sound_url").eq("image_url", imagePath).not("sound_url", "is", null).limit(1).maybeSingle();
+      const sp = (data as { sound_url?: string } | null)?.sound_url;
+      if (!sp) return;
+      const url = await signedMediaUrl(sp, 600);
+      if (!url) return;
+      const pl = createAudioPlayer({ uri: url });
+      pl.play();
+      setTimeout(() => { try { pl.remove(); } catch { /* */ } }, 4000);
+    } catch { /* الصوت اختياري */ }
+  }
+
+  async function stampFromMessage(m: DM) {
+    const uri = mediaUrls[m.id];
+    if (!uri || !me) { setToast("الصورة لسه بتتحمّل، جرّب تاني"); return; }
+    try {
+      const path = await uploadMedia(me, { uri, name: `stamp-${Date.now()}.jpg`, mime: "image/jpeg", kind: "stamp" as never });
+      const { error } = await supabase.from("stamps").insert({ owner_id: me, name: "ختم من ونستك", image_url: path, pack: "mine", is_public: false });
+      if (error) throw error;
+      setToast("اتحفظ في «أختامي» ✓ (غيّر الاسم من صفحة الأختام)");
+    } catch {
+      setToast("تعذّر عمل الختم");
     }
   }
 
@@ -783,7 +824,9 @@ export default function ChatScreen() {
           ) : (
             <>
               {!!mediaUrls[m.id] && m.media_type === "sticker" && (
-                <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 110, height: 110 }} resizeMode="contain" />
+                <Pressable onPress={() => void playStampSoundFor(m.media_url as string)}>
+                  <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 110, height: 110 }} resizeMode="contain" />
+                </Pressable>
               )}
               {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && /giphy|media\d*\.giphy/.test(mediaUrls[m.id]) && (
                 <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 200, height: 150, borderRadius: 12 }} resizeMode="cover" />
@@ -822,6 +865,7 @@ export default function ChatScreen() {
                   <Text style={styles.body}>📍 افتح الموقع المرسل</Text>
                 </Pressable>
               )}
+              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>📞 رنّ تاني</Text></Pressable>}
               {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
               {!!translated[m.id] && <Text style={styles.translated}>🌐 {translated[m.id]}</Text>}
               {!!m.body && m.body.trim().length > 1 && (
@@ -857,6 +901,7 @@ export default function ChatScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+      <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
       />
@@ -1076,6 +1121,9 @@ export default function ChatScreen() {
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>🌐 ترجمة</Text></Pressable>
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
+              {!!selectedMessage?.media_type?.startsWith("image") && !selectedMessage.viewed_once && (
+                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><Text style={styles.actionText}>🏷 اختم الصورة</Text></Pressable>
+              )}
               <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
             </View>
           </Pressable>
@@ -1097,7 +1145,7 @@ export default function ChatScreen() {
       <Modal visible={!!onceMessage} transparent animationType="fade" onRequestClose={() => setOnceMessage(null)}>
         <View style={styles.onceBackdrop}>
           <View style={styles.onceCard}>
-            <Text style={styles.sheetTitle}>رسالة لمرة واحدة</Text>
+            <Text style={styles.sheetTitle}>رسالة لمرة واحدة · {onceLeft}ث</Text>
             {onceMessage?.media_type?.startsWith("image") && !!mediaUrls[onceMessage.id] && <Image source={{ uri: mediaUrls[onceMessage.id] }} style={styles.onceImage} resizeMode="contain" />}
             {onceMessage?.media_type?.startsWith("video") && <Pressable style={styles.onceOpenVideo} onPress={() => { setPlaying(mediaUrls[onceMessage.id]); setOnceMessage(null); }}><Ionicons name="play-circle" size={32} color={colors.ink} /><Text style={styles.onceOpenVideoText}>شغّل الفيديو</Text></Pressable>}
             {!!onceMessage?.body && onceMessage.media_type !== "audio" && <Text style={styles.onceBody}>{onceMessage.body}</Text>}

@@ -11,6 +11,8 @@ import { ScreenShell, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
+import { bigStorageAvailable } from "@/lib/storage-big";
+import { fitAudio } from "@/lib/audio-fit";
 import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/lib/media";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
@@ -79,7 +81,17 @@ export default function NewPostScreen() {
   const remixHandle = typeof params.remixHandle === "string" && params.remixHandle ? params.remixHandle : null;
   const remixName = typeof params.remixName === "string" && params.remixName ? params.remixName : null;
   const [dlScope, setDlScope] = useState<"all" | "friends" | "me">("all");
-  useEffect(() => { void AsyncStorage.getItem("wanas.dlDefault").then((d) => { if (d === "friends" || d === "me") setDlScope(d); }).catch(() => undefined); }, []);
+  const [dlExtra, setDlExtra] = useState<{ dlt?: Record<string, string>; wm?: number }>({});
+  useEffect(() => {
+    void AsyncStorage.getItem("wanas.dlDefault").then((d) => {
+      if (d === "friends" || d === "me") { setDlScope(d); return; }
+      try { // الافتراضي الجديد: JSON فيه الدرجة العامة + استثناءات الأنواع + العلامة المائية
+        const j = JSON.parse(d ?? "null") as { dl?: string; dlt?: Record<string, string>; wm?: number } | null;
+        if (j?.dl === "friends" || j?.dl === "me" || j?.dl === "all") setDlScope(j.dl);
+        if (j) setDlExtra({ dlt: j.dlt && Object.keys(j.dlt).length ? j.dlt : undefined, wm: j.wm ? 1 : undefined });
+      } catch { /* قيمة قديمة/تالفة: نتجاهل */ }
+    }).catch(() => undefined);
+  }, []);
   const [cardStyle, setCardStyle] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<string | null>(null);
   const [filterStrength, setFilterStrength] = useState<FilterStrength>(2);
@@ -162,6 +174,16 @@ export default function NewPostScreen() {
       return;
     }
     setError(null);
+    if (kind === "audio" && (picked.size ?? 0) > 48 * 1024 * 1024 && !(await bigStorageAvailable())) {
+      setStage("uploading");
+      setError("ملف كبير: بنضغطه على الجهاز عشان يتبعت… 0%");
+      const r = await fitAudio(picked, (p) => setError(`ملف كبير: بنضغطه على الجهاز عشان يتبعت… ${p}%`));
+      setStage("idle");
+      if ("error" in r) { setError(r.error); return; }
+      setError("اتضغط الصوت لـAAC عشان يدخل تحت 48 ميجا (الجودة أقل من الأصل شوية).");
+      setMedia(r.media);
+      return;
+    }
     setMedia(picked);
   }
 
@@ -258,7 +280,7 @@ export default function NewPostScreen() {
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && dlScope !== "all") || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
         })
         .select("id")

@@ -53,6 +53,19 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - (18:15 تبسيط) التشغيل التلقائي: مفتاح تشغيل/إيقاف واضح في الأعلى + تحته خيار 'واي فاي فقط' (الافتراضي: واي فاي فقط مفعّل).
 - (18:15) توفير بيانات في الإعدادات: لما يكون شغّال: لا تشغيل تلقائي، وتحميل أخف افتراضيًا (صور مصغّرة/بدون preload) مع 'حمّل الأصلي' بلمسة؛ لا ضغط للمرفوع أبدًا؛ يتربط بإعدادات الجودة (أصلي افتراضي).
 - قاعدة (18:17): أي خطوة تتعطّل (Gmail/هاتف/مزوّد): تتأجّل وتتسجّل هنا، والشغل يكمل على الباقي؛ بلاغ سطر واحد للأب؛ ممنوع الانتظار على المستخدم.
+## 18:22 stream split: workers B/C/D on branches stream-b/c/d (docs/WORKER_BRIEF.md). Stream A (me): first-100 DONE, subscription screen DONE (app/subscription.tsx, owner approves inside it). Merge + single build + sweep are mine. Local branch main = stream A (remote main has old unrelated history, not overwritten).
+Parked: none.
+## 19:11 parent asks (A): (1) app_releases notes at ship time, accurate; (2) refresh docs/PDF_CHECKLIST.md at freeze; (3) owner: verified red, request flow hidden, subscription card hidden for owner/paid: DONE; (4) email-code login test: Brevo SMTP configured (rate_limit_email_sent=30/h); my test hit 429 at 19:10 from earlier signups, retest after the hourly window, read code from mailinator public inbox; Google sign-in verified only by config (external_google_enabled=true), emulator check needs real Google account => parked, report; (5) extend emu_sweep to cover 4:47-5:30 complaints at freeze.
+Parked: Gemini Gmail (D), Google sign-in on emulator (needs real Google login).
+
+## Parked (stream-b)
+- Voice-message transcription: edge fn `transcribe` deployed, "تفريغ لنص" button wired, but the Gemini key has no free quota (429). Needs a key with free quota (secret GEMINI_API_KEY).
+- Server-enforced temporary mute: mute is client-local (chat-preferences muteUntil); needs the push pipeline owner to read a server table.
+- Legacy DM media and squad media still live in the public `chat-media` bucket (new DM media uses private `dm-media`).
+- No Android emulator: UI verified by tsc + e2e scripts + headless voice rooms only. Screen capture protection / PIN / hidden-chat notification text moved to stream D.
+- Profiles columns (bio/city) of locked accounts are readable via API; UI hides them.
+- Voice capacity (parked): extra free LiveKit Cloud project not created (needs a human sign-up). Code is ready: set Supabase function secrets LIVEKIT_URL_2, LIVEKIT_API_KEY_2, LIVEKIT_API_SECRET_2 (and _3.._8 for more); rooms shard by hash and clients auto-fail over. Each project adds its own free minutes.
+- Not built from the PDF audit: stamps maker extras (cutout, free crop, overlays, sound, pack sharing; only "اختم الصورة" full-stamp save exists), حضوري toggle, per-person ringtone, call PiP window, group call from the info page.
 
 ## 20:37 stream-e (E): share sheet v2 · post/video "..." menus · remix
 - ShareSheet (components/share-sheet.tsx): tiles (صفحتي · قصتي · ابعت لصاحب · انسخ الرابط · خيارات تانية) + search + multi-select friends/squads + batch send (direct_messages/group_messages + shares row) + preview + real link row.

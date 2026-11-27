@@ -3,7 +3,8 @@
 import subprocess, time, re, os, sys, xml.etree.ElementTree as ET
 PKG = "space.manus.wanas.t236350328582319"
 OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
-EMAIL, PW = "wanas.qa@mailinator.com", "Wanas!Qa2026"
+import os
+EMAIL, PW = "wanas.qa@mailinator.com", os.environ.get("WANAS_QA_PASSWORD", "")
 def sh(*a, **k):
     return subprocess.run(["adb", *a], capture_output=True, **k)
 def shot(name):

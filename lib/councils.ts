@@ -73,20 +73,14 @@ export async function createCouncil(input: {
 
 /** Joins a public council as a listener. */
 export async function joinCouncil(roomId: string, userId: string): Promise<void> {
-  const { error } = await supabase
-    .from("majlis_members")
-    .upsert({ room_id: roomId, user_id: userId, role: "listener", left_at: null }, {
-      onConflict: "room_id,user_id",
-    });
+  void userId;
+  const { error } = await supabase.rpc("join_room", { p_room: roomId });
   if (error) throw new Error(error.message);
 }
 
 export async function leaveCouncil(roomId: string, userId: string): Promise<void> {
-  const { error } = await supabase
-    .from("majlis_members")
-    .update({ left_at: new Date().toISOString() })
-    .eq("room_id", roomId)
-    .eq("user_id", userId);
+  void userId;
+  const { error } = await supabase.rpc("leave_room", { p_room: roomId });
   if (error) throw new Error(error.message);
 }
 
@@ -106,22 +100,8 @@ export async function respondToHand(
   userId: string,
   approve: boolean
 ): Promise<void> {
-  const status = approve ? "approved" : "declined";
-  const { error } = await supabase
-    .from("majlis_speaking_requests")
-    .update({ status, responded_at: new Date().toISOString() })
-    .eq("room_id", roomId)
-    .eq("user_id", userId);
+  const { error } = await supabase.rpc(approve ? "approve_hand" : "decline_hand", { p_room: roomId, p_target: userId });
   if (error) throw new Error(error.message);
-
-  if (approve) {
-    const { error: memberError } = await supabase
-      .from("majlis_members")
-      .update({ role: "speaker" })
-      .eq("room_id", roomId)
-      .eq("user_id", userId);
-    if (memberError) throw new Error(memberError.message);
-  }
 }
 
 /**
@@ -150,4 +130,18 @@ export async function endCouncilAudio(roomId: string, hostId: string): Promise<v
     .eq("id", roomId)
     .eq("host_id", hostId);
   if (error) throw new Error(error.message);
+}
+
+// ---- Majlis extras (migration 1518): invites, Q&A, highlights ----
+import { supabase as _sbx } from './supabase';
+export type MajlisQuestion = { id: string; room_id: string; author_id: string; body: string; votes: number; picked_at: string | null; answered_at: string | null; created_at: string };
+export const inviteToRoom = (room: string, target: string) => _sbx.rpc('invite_to_room', { p_room: room, p_target: target });
+export const askQuestion = (room: string, body: string) => _sbx.rpc('ask_question', { p_room: room, p_body: body });
+export const voteQuestion = (id: string) => _sbx.rpc('vote_question', { p_question: id });
+export const pickQuestion = (id: string, on = true) => _sbx.rpc('pick_question', { p_question: id, p_on: on });
+export const finishQuestion = (id: string, hide = false) => _sbx.rpc('finish_question', { p_question: id, p_hide: hide });
+export const markHighlight = (room: string, label?: string) => _sbx.rpc('mark_highlight', { p_room: room, p_label: label ?? null });
+export async function listQuestions(room: string): Promise<MajlisQuestion[]> {
+  const { data } = await _sbx.from('majlis_questions').select('*').eq('room_id', room).is('answered_at', null).order('votes', { ascending: false }).order('created_at').limit(100);
+  return (data as MajlisQuestion[]) ?? [];
 }
