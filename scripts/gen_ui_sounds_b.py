@@ -3,17 +3,18 @@ Generates: ui/nav.wav (soft tab tap), ui/react-*.wav (one soft rising sound per 
 refresh.wav is NOT touched."""
 import numpy as np, wave, os
 SR = 44100
+LEVEL = 0.26  # refresh.wav peaks ~0.25 FS; keep the same loudness
 OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "sounds", "ui")
 
-def tone(f0, f1, dur, vol=1.0, harm=(1, .25, .08)):
+def tone(f0, f1, dur, vol=1.0, harm=(1, .06)):
     n = int(SR * dur); t = np.arange(n) / SR
     f = f0 + (f1 - f0) * (t / dur) ** 1.5
     ph = 2 * np.pi * np.cumsum(f) / SR
     y = sum(a * np.sin((i + 1) * ph) for i, a in enumerate(harm))
-    a = int(SR * .006); r = int(SR * min(.09, dur * .6))
+    a = int(SR * .014); r = int(SR * min(.12, dur * .7))
     env = np.ones(n); env[:a] = np.linspace(0, 1, a)
     env[-r:] *= np.linspace(1, 0, r) ** 2
-    env *= np.exp(-t * (2.2 / dur))
+    env *= np.exp(-t * (3.2 / dur))
     return vol * y * env
 
 def mix(parts, total):
@@ -21,7 +22,7 @@ def mix(parts, total):
     for start, s in parts:
         i = int(SR * start); y[i:i + len(s)] += s[:len(y) - i]
     m = np.max(np.abs(y)) or 1
-    return y / m * 0.8
+    return y / m * LEVEL
 
 def save(name, y):
     with wave.open(os.path.join(OUT, name), "wb") as w:
@@ -29,7 +30,7 @@ def save(name, y):
         w.writeframes((np.clip(y, -1, 1) * 32767).astype("<i2").tobytes())
 
 # soft tab tap: short low "pop" with tiny upward chirp, airy and quiet
-save("nav.wav", mix([(0, tone(420, 560, .09, 1, (1, .12))), (0.004, tone(840, 900, .05, .18, (1,)))], .11))
+save("nav.wav", mix([(0, tone(500, 560, .10, 1, (1, .04)))], .12))
 
 # reactions: soft rising 2-3 note motifs, each with its own interval/colour (Hz)
 R = {
@@ -46,6 +47,6 @@ R = {
 for k, notes in R.items():
     parts = []; t0 = 0
     for a, b in notes:
-        parts.append((t0, tone(a, b, .2, 1, (1, .3, .1)))); t0 += .085
-    save(f"react-{k}.wav", mix(parts, t0 + .25))
+        parts.append((t0, tone(a, b, .16, 1, (1, .05)))); t0 += .075
+    save(f"react-{k}.wav", mix(parts, t0 + .2))
 print("ok")
