@@ -73,6 +73,15 @@ try:
     chk("audience friends: author sees it",A.get("posts",f"select=id&id=eq.{pf}"),lambda s,b:len(b)==1)
     chk("audience public: C sees post",C.get("posts",f"select=id&id=eq.{pp}"),lambda s,b:len(b)==1)
     sql(f"delete from public.post_reactions where post_id='{pf}'; delete from public.posts where id in ('{pf}','{pp}')")
+    ps=A.post("posts",{"author_id":a_id,"body":"aud-specific","audience":"specific"})[1][0]["id"]
+    chk("specific: add B as member",A.post("post_audience_members",{"post_id":ps,"user_id":b_id}))
+    chk("specific: B sees post",Bu.get("posts",f"select=id&id=eq.{ps}"),lambda s,b:len(b)==1)
+    chk("specific: C (not listed) cannot see",C.get("posts",f"select=id&id=eq.{ps}"),lambda s,b:b==[])
+    chk("specific: C cannot add self",C.post("post_audience_members",{"post_id":ps,"user_id":c_id}),lambda s,b:s>=400)
+    pe=A.post("posts",{"author_id":a_id,"body":"exp","audience":"public","expires_at":"2020-01-01T00:00:00Z"})[1][0]["id"]
+    chk("expired post hidden from C",C.get("posts",f"select=id&id=eq.{pe}"),lambda s,b:b==[])
+    chk("expired post still visible to author",A.get("posts",f"select=id&id=eq.{pe}"),lambda s,b:len(b)==1)
+    sql(f"delete from public.posts where id in ('{ps}','{pe}')")
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
