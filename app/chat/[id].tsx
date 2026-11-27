@@ -836,6 +836,7 @@ export default function ChatScreen() {
                   <Text style={styles.body}>📍 افتح الموقع المرسل</Text>
                 </Pressable>
               )}
+              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>📞 رنّ تاني</Text></Pressable>}
               {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <Text style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</Text>}
               {!!translated[m.id] && <Text style={styles.translated}>🌐 {translated[m.id]}</Text>}
               {!!m.body && m.body.trim().length > 1 && (
