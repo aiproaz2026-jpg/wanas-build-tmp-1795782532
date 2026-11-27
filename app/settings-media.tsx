@@ -1,4 +1,5 @@
 import React from "react";
+import { useContentPrefs } from "@/lib/content-prefs";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +16,8 @@ export default function MediaSettingsScreen() {
   useThemeContext();
   const router = useRouter();
   const p = useMediaPrefs();
+  const cm = useContentPrefs("messages");
+  const ps = useContentPrefs("posts");
   const [wr, setWr] = React.useState(true);
   const [otd, setOtd] = React.useState(true);
   React.useEffect(() => {
@@ -107,6 +110,14 @@ export default function MediaSettingsScreen() {
           <View style={[styles.row, styles.sub]}>
             <View style={{ flex: 1 }}><Text style={styles.label}>في مثل هذا اليوم</Text><Text style={styles.hint}>ذكريات منشوراتك وقصصك من نفس التاريخ.</Text></View>
             <Sw value={otd} onChange={(v) => { setOtd(v); void supabase.rpc("set_on_this_day", { p_enabled: v }); }} />
+          </View>
+          <View style={[styles.row, styles.sub]}>
+            <View style={{ flex: 1 }}><Text style={styles.label}>أهم الونسات فوق</Text><Text style={styles.hint}>الونسات اللي فيها رسايل جديدة تطلع الأول (بعد المثبّتة).</Text></View>
+            <Sw value={!!cm.vals.topChats} onChange={(v) => cm.set("topChats", v)} />
+          </View>
+          <View style={[styles.row, styles.sub]}>
+            <View style={{ flex: 1 }}><Text style={styles.label}>أهم القصص الأول</Text><Text style={styles.hint}>الأصحاب اللي نازلين قصص أكتر يطلعوا الأول وسط الجديد.</Text></View>
+            <Sw value={!!ps.vals.topStories} onChange={(v) => ps.set("topStories", v)} />
           </View>
         </View>
         <Text style={styles.hint}>ونس مفيهوش إعلانات خالص، لا في الأخبار ولا في أي مكان تاني.</Text>

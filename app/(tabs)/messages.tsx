@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { peekContentPref } from "@/lib/content-prefs";
 import { AppIcon } from "@/components/app-icon";
 import { DrawnIcon } from "@/components/premium-ui";
 import { PinSettingsRow } from "@/components/pin-lock";
@@ -171,7 +172,7 @@ export default function MessagesScreen() {
         return !meta[conversation.peer_id]?.archived && !meta[conversation.peer_id]?.locked;
       })
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
+      .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
   }, [blocked, conversations, held, localState?.conversations, onlineIds, search, section]);
   const requestCount = held.filter((h) => h.status === "pending").length;
 
