@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { supabase } from "@/lib/supabase";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
@@ -305,7 +306,7 @@ export function ClipPlayer({
                 <Pressable style={styles.action} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="إعجاب (اضغط مطوّلاً لباقي التفاعلات)">
                   <View ref={heartRef} collapsable={false}>
                     {mineR && mineR !== "أحببته" ? (
-                      <Text style={{ fontSize: 24 }}>{REACTIONS.find((r) => r.type === mineR)?.emoji ?? "❤️"}</Text>
+                      <ReactionIcon type={mineR} size={28} pop />
                     ) : (
                       <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? colors.red : "#fff"} />
                     )}

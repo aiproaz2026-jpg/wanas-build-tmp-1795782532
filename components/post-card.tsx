@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
 import { colors, reactions, type ReactionType } from "@/constants/wanas";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { ShareSheet } from "@/components/share-sheet";
 import { supabase } from "@/lib/supabase";
 import { areFriends } from "@/lib/social";
@@ -374,9 +375,10 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         <View style={styles.chips}>
           {chips.map((c) => (
             <Pressable key={c.type} onPress={() => void showWho(c.type)} accessibilityRole="button" accessibilityLabel={`مين تفاعل بـ ${c.type}`} hitSlop={8}>
-              <Text style={styles.chip}>
-                {c.emoji} {counts[c.type]}
-              </Text>
+              <View style={[styles.chip, { flexDirection: "row", alignItems: "center", gap: 4 }]}>
+                <ReactionIcon type={c.type} size={16} />
+                <Text style={{ color: colors.text, fontSize: 12, fontFamily: "Cairo_600SemiBold" }}>{counts[c.type]}</Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -416,7 +418,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
       <Modal visible={!!whoOpen} transparent animationType="fade" onRequestClose={() => setWhoOpen(null)}>
         <Pressable style={styles.whoBackdrop} onPress={() => setWhoOpen(null)}>
           <View style={styles.whoSheet}>
-            <Text style={styles.whoTitle}>{whoOpen ? `${reactions.find((r) => r.type === whoOpen)?.emoji ?? ""} ${whoOpen}` : ""}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{!!whoOpen && <ReactionIcon type={whoOpen} size={22} />}<Text style={styles.whoTitle}>{whoOpen ?? ""}</Text></View>
             <FlatList data={whoList} keyExtractor={(i) => i.id} ListEmptyComponent={<ActivityIndicator color={colors.gold} />} renderItem={({ item }) => <Text style={styles.whoName}>{item.name}</Text>} />
           </View>
         </Pressable>
@@ -440,7 +442,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
           accessibilityHint="اضغط مطولًا لاختيار تفاعل"
         >
           {mineMeta ? (
-            <Text style={styles.actionEmoji}>{mineMeta.emoji}</Text>
+            <ReactionIcon type={mineMeta.type} size={26} pop />
           ) : (
             <Ionicons name="heart-outline" size={22} color={colors.muted} />
           )}
