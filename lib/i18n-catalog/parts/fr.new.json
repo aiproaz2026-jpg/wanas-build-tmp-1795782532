@@ -1444,5 +1444,9 @@
 "Envoi du fichier",
 "Titre de la publication (changement de photo de couverture)",
 "Titre de la publication (changement de photo de profil)",
-"Texte de la publication copié."
+"Texte de la publication copié.",
+"Les stories principales d'abord",
+"Les discussions principales en haut",
+"Les amis qui publient plus de stories apparaissent en premier parmi les nouvelles.",
+"Les discussions avec de nouveaux messages apparaissent en premier (après celles épinglées)."
 ]
