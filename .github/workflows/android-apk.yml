@@ -74,7 +74,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); echo done"
+          script: bash -c "adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); echo done"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
