@@ -1,7 +1,8 @@
 import { AppIcon } from "@/components/app-icon";
 import React, { useEffect, useState } from "react";
-import { View, Text, Switch, StyleSheet } from "react-native";
+import { View, Text, Switch, StyleSheet, ScrollView } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
+import { RamadanHome } from "@/components/ramadan-home";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -18,7 +19,8 @@ export default function RamadanSettings() {
   return (
     <ScreenShell>
       <Header title="رمضان" />
-      <View style={{ alignItems: "center", marginVertical: 8 }}><AppIcon name="ramadan" size={84} /></View>
+      <ScrollView showsVerticalScrollIndicator={false}>
+      <RamadanHome />
       <View style={s.card}>
         <View style={s.row}><Switch value={cfg.enabled} onValueChange={(v) => set({ enabled: v })} /><Text style={s.tx}>تفعيل وضع رمضان</Text></View>
         <View style={s.row}><View style={s.steps}><Pressable onPress={() => step("suhoorMin", -5)}><Text style={s.btn}>−</Text></Pressable><Text style={s.tx}>{cfg.suhoorMin}</Text><Pressable onPress={() => step("suhoorMin", 5)}><Text style={s.btn}>+</Text></Pressable></View><Text style={s.tx}>تذكير السحور قبل الفجر (دقيقة)</Text></View>
@@ -28,6 +30,7 @@ export default function RamadanSettings() {
         </View><Text style={s.tx}>تعديل بداية رمضان (يوم)</Text></View>
         <Text style={s.note}>المواقيت بتتحسب على الجهاز من موقعك أو مدينتك في «هدوء الصلاة» بطريقة الهيئة المصرية، من غير إنترنت.</Text>
       </View>
+      </ScrollView>
     </ScreenShell>
   );
 }

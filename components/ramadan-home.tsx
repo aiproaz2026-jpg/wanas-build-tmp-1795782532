@@ -1,0 +1,188 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { Pressable } from "@/components/sound-pressable";
+import { AppIcon } from "@/components/app-icon";
+import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
+import { supabase } from "@/lib/supabase";
+import { hijriDate, formatClock, methodForCountry, prayerTimes, cityTzOffset, type MethodKey } from "@/lib/prayer";
+import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type RamadanCfg } from "@/lib/ramadan";
+import { RamadanTools } from "@/components/ramadan-tools";
+import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
+
+const CATS: { key: Hadith["cat"]; label: string }[] = [
+  { key: "ramadan", label: "رمضان والصيام" },
+  { key: "prayer", label: "الصلاة" },
+  { key: "zakat", label: "الزكاة والصدقة" },
+  { key: "quran", label: "القرآن" },
+  { key: "dua", label: "الدعاء والذكر" },
+  { key: "adab", label: "الأخلاق" },
+];
+
+/** عدد الأيام لحد أول رمضان الجاي (حساب هجري أوفلاين + تعديل اليوم). */
+function daysToRamadan(from: Date, off: -1 | 0 | 1): number {
+  for (let i = 1; i < 400; i++) {
+    const d = new Date(from.getTime() + i * 86400000 + off * 86400000);
+    const h = hijriDate(d);
+    if (h.month === 9 && h.day === 1) return i;
+  }
+  return 0;
+}
+
+function vRef(keys: string[]): string {
+  const first = VERSE[keys[0]]?.ref ?? "";
+  if (keys.length === 1) return `سورة ${first}`;
+  const same = keys.every((k) => VERSE[k].ref.split(" ")[0] === first.split(" ")[0]);
+  return same ? `سورة ${first.split(" ")[0]} ${keys.map((k) => VERSE[k].ref.split(" ").slice(1).join(" ")).join(" - ")}` : keys.map((k) => `سورة ${VERSE[k].ref}`).join(" · ");
+}
+
+function pad(n: number) { return String(n).padStart(2, "0"); }
+
+/** صفحة رمضان: عدّاد، الأيام المتبقية، السحور والإفطار، ومكتبة أحاديث صحيحة مع آيات. */
+export function RamadanHome() {
+  const [cfg, setCfg] = useState<RamadanCfg>(RAMADAN_DEFAULTS);
+  const [now, setNow] = useState(new Date());
+  const [loc, setLoc] = useState<{ lat: number; lng: number; country: string; method: MethodKey; hanafi: boolean } | null>(null);
+  const [cat, setCat] = useState<Hadith["cat"]>("ramadan");
+  useEffect(() => { void loadRamadanCfg().then(setCfg); const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    (async () => {
+      let lat = 30.0444, lng = 31.2357, country = "مصر", method: MethodKey = methodForCountry("مصر"), hanafi = false;
+      try {
+        const { data: u } = await supabase.auth.getUser();
+        if (u.user) {
+          const { data: ps } = await supabase.from("prayer_settings").select("*").eq("user_id", u.user.id).maybeSingle();
+          if (ps) { lat = Number(ps.latitude ?? lat); lng = Number(ps.longitude ?? lng); country = String(ps.country ?? country); method = (ps.method as MethodKey | undefined) ?? methodForCountry(country); hanafi = Number(ps.asr_madhab) === 1; }
+        }
+      } catch { /* الافتراضي القاهرة */ }
+      setLoc({ lat, lng, country, method, hanafi });
+    })();
+  }, []);
+
+  const info = ramadanInfo(now, cfg.dayOffset);
+  const toStart = useMemo(() => (info.active ? 0 : daysToRamadan(now, cfg.dayOffset)), [info.active, cfg.dayOffset, now.getDate()]);
+  const midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
+  const left = Math.max(0, midnight.getTime() - now.getTime());
+  const hh = Math.floor(left / 3600000), mm = Math.floor((left % 3600000) / 60000), ss = Math.floor((left % 60000) / 1000);
+  const today = loc ? ramadanTimes(now, loc.lat, loc.lng, loc.country, loc.method, loc.hanafi, cfg) : null;
+  const tz = loc ? cityTzOffset(loc.country, now) : 2;
+  const five = loc ? prayerTimes(now, loc.lat, loc.lng, loc.method, loc.hanafi, tz) : null;
+  // الحدث الجاي: السحور (الفجر) أو الإفطار (المغرب)
+  const nxt = today ? (now < today.suhoor ? { name: "نهاية السحور (الفجر)", at: today.suhoor } : now < today.iftar ? { name: "الإفطار", at: today.iftar } : null) : null;
+  const rem = nxt ? Math.max(0, nxt.at.getTime() - now.getTime()) : 0;
+  const rh = Math.floor(rem / 3600000), rm = Math.floor((rem % 3600000) / 60000), rs = Math.floor((rem % 60000) / 1000);
+  const startDate = info.active ? new Date(now.getTime() - (info.day - 1) * 86400000) : new Date(now.getTime() + toStart * 86400000);
+  const sched = loc ? Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(startDate.getTime() + i * 86400000);
+    const t = ramadanTimes(d, loc.lat, loc.lng, loc.country, loc.method, loc.hanafi, cfg);
+    return { n: i + 1, date: d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" }), suhoor: formatClock(t.suhoor), iftar: formatClock(t.iftar), cur: info.active && info.day === i + 1 };
+  }) : [];
+  const list = HADITH.filter((h) => h.cat === cat);
+
+  return (
+    <View style={s.wrap}>
+      <View style={s.hero}>
+        <AppIcon name="lantern" size={64} />
+        <Text style={s.heroTitle}>{info.active ? `اليوم ${info.day} من رمضان` : "رمضان جاي"}</Text>
+        {info.active ? (
+          <Text style={s.heroSub}>باقي {info.daysLeft} يوم على نهاية الشهر</Text>
+        ) : (
+          <Text style={s.heroSub}>باقي {toStart} يوم تقريبًا على أول رمضان · {pad(hh)}:{pad(mm)}:{pad(ss)} لحد بكرة</Text>
+        )}
+        {nxt && info.active && (
+          <View style={s.countBox}>
+            <Text style={s.timeLbl}>باقي على {nxt.name}</Text>
+            <Text style={s.count}>{pad(rh)}:{pad(rm)}:{pad(rs)}</Text>
+          </View>
+        )}
+        <View style={s.timesRow}>
+          <View style={s.timeBox}><AppIcon name="fajr" size={30} /><Text style={s.timeLbl}>السحور</Text><Text style={s.timeVal}>{today ? formatClock(today.suhoor) : "—"}</Text></View>
+          <View style={s.timeBox}><AppIcon name="sunset" size={30} /><Text style={s.timeLbl}>الإفطار</Text><Text style={s.timeVal}>{today ? formatClock(today.iftar) : "—"}</Text></View>
+        </View>
+      </View>
+
+      <Text style={s.sec}>مواقيت الصلاة النهارده</Text>
+      {five && (
+        <View style={s.card}>
+          {([["الفجر", five.fajr], ["الظهر", five.dhuhr], ["العصر", five.asr], ["المغرب", five.maghrib], ["العشاء", five.isha]] as [string, Date][]).map(([n, d]) => (
+            <View key={n} style={s.pRow}><Text style={s.pTime}>{formatClock(d)}</Text><Text style={s.pName}>{n}</Text></View>
+          ))}
+        </View>
+      )}
+
+      <Text style={s.sec}>إمساكية رمضان</Text>
+      <View style={s.card}>
+        <View style={s.pRow}><Text style={s.sHead}>الإفطار</Text><Text style={s.sHead}>السحور</Text><Text style={s.sHead}>التاريخ</Text><Text style={s.sHeadN}>اليوم</Text></View>
+        {sched.map((r) => (
+          <View key={r.n} style={[s.pRow, r.cur && s.curRow]}><Text style={s.sCell}>{r.iftar}</Text><Text style={s.sCell}>{r.suhoor}</Text><Text style={s.sCell}>{r.date}</Text><Text style={s.sCellN}>{r.n}</Text></View>
+        ))}
+      </View>
+
+      <Text style={s.sec}>مسبحة وختمة</Text>
+      <RamadanTools />
+
+      <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
+      <Text style={s.note}>أحاديث صحيحة أو حسنة بس من صحيح البخاري ومسلم وأبي داود (بتصحيح الألباني)، متحقق منها في الدرر السنية مع الحكم.</Text>
+      <View style={s.tabs}>
+        {CATS.map((c) => (
+          <Pressable key={c.key} onPress={() => setCat(c.key)} style={[s.tab, cat === c.key && s.tabOn]}>
+            <Text style={[s.tabTx, cat === c.key && { color: colors.ink }]}>{c.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {list.map((h) => (
+        <View key={h.src + h.num} style={s.card}>
+          <Text style={s.hText}>«{h.text}»</Text>
+          <Text style={s.meta}>الراوي: {h.rawi}</Text>
+          {h.verses.length > 0 && (
+            <View style={s.vBox}>
+              <Text style={s.vText}>{h.verses.map((k) => VERSE[k]?.text).filter(Boolean).join(" ")}</Text>
+              <Text style={s.src}>{vRef(h.verses)}</Text>
+            </View>
+          )}
+          <View style={s.srcRow}>
+            <View style={s.grade}><Text style={s.gradeTx}>{h.grade}</Text></View>
+            <Text style={s.src}>{h.src} · رقم {h.num}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const s = themedStyles(() => StyleSheet.create({
+  wrap: { padding: 16, gap: 10 },
+  hero: { alignItems: "center", gap: 6, padding: 18, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.gold },
+  heroTitle: { color: colors.text, fontFamily: "Cairo_900Black", fontSize: 22 },
+  heroSub: { color: colors.muted, fontFamily: "Cairo_600SemiBold", fontSize: 13, textAlign: "center" },
+  countBox: { alignSelf: "stretch", alignItems: "center", padding: 10, borderRadius: 18, backgroundColor: colors.surface2 },
+  count: { color: colors.goldText, fontFamily: "Cairo_900Black", fontSize: 34 },
+  pRow: { flexDirection: "row-reverse", justifyContent: "space-between", paddingVertical: 6, borderRadius: 10, paddingHorizontal: 6 },
+  curRow: { backgroundColor: colors.goldSoft },
+  pName: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 14 },
+  pTime: { color: colors.goldText, fontFamily: "Cairo_700Bold", fontSize: 14 },
+  sHead: { flex: 1, color: colors.muted, fontSize: 12, textAlign: "center", fontFamily: "Cairo_700Bold" },
+  sHeadN: { width: 40, color: colors.muted, fontSize: 12, textAlign: "center", fontFamily: "Cairo_700Bold" },
+  sCell: { flex: 1, color: colors.text, fontSize: 12.5, textAlign: "center" },
+  sCellN: { width: 40, color: colors.goldText, fontSize: 13, textAlign: "center", fontFamily: "Cairo_700Bold" },
+  timesRow: { flexDirection: "row-reverse", gap: 12, marginTop: 8, alignSelf: "stretch" },
+  timeBox: { flex: 1, alignItems: "center", gap: 2, padding: 12, borderRadius: 18, backgroundColor: colors.surface2 },
+  timeLbl: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold" },
+  timeVal: { color: colors.goldText, fontSize: 20, fontFamily: "Cairo_800ExtraBold" },
+  sec: { color: colors.text, fontFamily: "Cairo_800ExtraBold", fontSize: 17, textAlign: "right", marginTop: 8 },
+  note: { color: colors.muted, fontSize: 12, textAlign: "right", lineHeight: 20 },
+  tabs: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+  tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: colors.surface2 },
+  tabOn: { backgroundColor: colors.gold },
+  tabTx: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 13 },
+  card: { gap: 8, padding: 14, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  hText: { color: colors.text, fontSize: 16, lineHeight: 28, textAlign: "right", fontFamily: "Cairo_600SemiBold" },
+  meta: { color: colors.muted, fontSize: 12, textAlign: "right" },
+  srcRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  grade: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10, backgroundColor: "#2E9C6A" },
+  gradeTx: { color: "#fff", fontSize: 11.5, fontFamily: "Cairo_700Bold" },
+  src: { color: colors.goldText, fontSize: 12.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  vBox: { gap: 4, padding: 10, borderRadius: 14, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.gold },
+  verse: { borderColor: colors.gold },
+  vText: { color: colors.text, fontSize: 18, lineHeight: 34, textAlign: "center", fontFamily: "Cairo_600SemiBold" },
+}));

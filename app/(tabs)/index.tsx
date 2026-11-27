@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { loadMutedWords, hasMutedWord } from "@/lib/muted-words";
 import { IText, AppIcon } from "@/components/app-icon";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
@@ -101,6 +102,10 @@ export default function HomeScreen() {
           if (hide.size) list = list.filter((p) => !hide.has(p.id));
         } catch { /* اختياري */ }
       }
+      try {
+        const muted = await loadMutedWords();
+        if (muted.length) list = list.filter((p) => !hasMutedWord(p.body, muted));
+      } catch { /* اختياري */ }
       if (getMediaPrefs().feedOrder === "suggested") {
         const now = Date.now();
         const score = (p: FeedPost) => ((p.likes_count ?? 0) + 2 * (p.comments_count ?? 0) + 1) / Math.pow((now - new Date(p.created_at).getTime()) / 3600000 + 2, 1.3);
@@ -317,9 +322,6 @@ export default function HomeScreen() {
           </View>
         </Pressable>
       )}
-      <Pressable style={[styles.fab, { bottom: 24 }]} onPress={() => setFabOpen((v) => !v)} accessibilityLabel="إنشاء">
-        <Ionicons name={fabOpen ? "close" : "add"} size={30} color={colors.ink} />
-      </Pressable>
     </View>
   );
 }

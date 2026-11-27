@@ -2,6 +2,7 @@
 """Stream C: اختبار OOM على الإيميوليتر بعد emu_sweep.py (نفس الجلسة، مسجّل دخول): ٦٠ منشور في الملف الشخصي وتبويب الفيديو.
 بيشترط: python3 scripts/seed_posts_c.py الأول. النتيجة في sweep/results_c.txt"""
 import os, re, subprocess, time
+import anr_guard; anr_guard.start()
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def alive(): return bool(sh("shell", "pidof", PKG).stdout.strip())
