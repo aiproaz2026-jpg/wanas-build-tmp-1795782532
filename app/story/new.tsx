@@ -1,5 +1,5 @@
-import { ScheduleField, type ScheduleValue } from "@/components/schedule-field";
-import { deviceTimeZone, formatLocal } from "@/lib/timezones";
+import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { formatLocal } from "@/lib/timezones";
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, Image, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -44,7 +44,8 @@ export default function NewStoryScreen() {
   const [media, setMedia] = useState<PickedMedia | null>(null);
   const [caption, setCaption] = useState("");
   const [duration, setDuration] = useState<StoryDuration>(24);
-  const [sched, setSched] = useState<ScheduleValue>({ iso: null, tz: deviceTimeZone() });
+  const [sched, setSched] = useState<ScheduleValue>(defaultSchedule());
+  const schedIso = sched.enabled && sched.utc ? sched.utc.toISOString() : null;
   const [audience, setAudience] = useState<StoryAudience>("friends");
   const [specificIds, setSpecificIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -137,13 +138,13 @@ export default function NewStoryScreen() {
         music: (music ? { ...music, filter, strength } : filter ? { filter, strength } : null) as unknown as never,
         mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
       };
-      if (sched.iso) {
+      if (schedIso) {
         const { user_id: _u, expires_at: _e, ...rest } = fullRow as Record<string, unknown>;
         void _u; void _e;
         const payload = { ...rest, duration_hours: duration }; // الانتهاء بيتحسب وقت النشر الفعلي
-        const { error: sErr } = await supabase.rpc("schedule_item", { p_kind: "story", p_payload: payload as never, p_publish_at: sched.iso, p_tz: sched.tz });
+        const { error: sErr } = await supabase.rpc("schedule_item", { p_kind: "story", p_payload: payload as never, p_publish_at: schedIso, p_tz: sched.tz });
         if (sErr) throw sErr;
-        Alert.alert("القصة اتجدولت ✅", `هتتنشر ${formatLocal(sched.iso)} بتوقيتك.`);
+        Alert.alert("القصة اتجدولت", `هتتنشر ${formatLocal(schedIso)} بتوقيتك.`);
         router.replace("/(tabs)/stories");
         return;
       }
@@ -265,7 +266,7 @@ export default function NewStoryScreen() {
             maxLength={280}
           />
 
-          <ScheduleField value={sched} onChange={setSched} label="جدولة القصة" />
+          <SchedulePicker value={sched} onChange={setSched} />
           <Text style={styles.label}>مدة البقاء</Text>
           <View style={styles.chips}>
             {DURATIONS.map((d) => (

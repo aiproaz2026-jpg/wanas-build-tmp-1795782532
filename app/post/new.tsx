@@ -1,5 +1,5 @@
-import { ScheduleField, type ScheduleValue } from "@/components/schedule-field";
-import { deviceTimeZone, formatLocal } from "@/lib/timezones";
+import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
+import { formatLocal } from "@/lib/timezones";
 import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -112,7 +112,8 @@ export default function NewPostScreen() {
   const [allowComments, setAllowComments] = useState(true);
   const [commentsFriendsOnly, setCommentsFriendsOnly] = useState(false);
   const [aiMade, setAiMade] = useState(false);
-  const [sched, setSched] = useState<ScheduleValue>({ iso: null, tz: deviceTimeZone() });
+  const [sched, setSched] = useState<ScheduleValue>(defaultSchedule());
+  const schedIso = sched.enabled && sched.utc ? sched.utc.toISOString() : null;
   const [vcat, setVcat] = useState<VideoCategory>("other");
   const [audienceOpen, setAudienceOpen] = useState(false);
   const [specificIds, setSpecificIds] = useState<string[]>([]);
@@ -284,15 +285,15 @@ export default function NewPostScreen() {
           music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
       };
-      if (sched.iso) {
+      if (schedIso) {
         const { author_id: _a, ...payload } = row;
         void _a;
-        const { error: sErr } = await supabase.rpc("schedule_item", { p_kind: "post", p_payload: payload as never, p_publish_at: sched.iso, p_tz: sched.tz });
+        const { error: sErr } = await supabase.rpc("schedule_item", { p_kind: "post", p_payload: payload as never, p_publish_at: schedIso, p_tz: sched.tz });
         if (sErr) throw sErr;
         void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined);
         setStage("done");
         setUploadStatus({ state: "done", percent: 100 });
-        Alert.alert("اتجدول ✅", `هيتنشر ${formatLocal(sched.iso)} بتوقيتك.`);
+        Alert.alert("اتجدول", `هيتنشر ${formatLocal(schedIso)} بتوقيتك.`);
         router.back();
         return;
       }
@@ -321,7 +322,7 @@ export default function NewPostScreen() {
       // إشعار على الموبايل بعد النشر الفعلي (مش قبل الحفظ)
       void Notifications.scheduleNotificationAsync({
         content: {
-          title: "تم النشر ✅",
+          title: "تم النشر",
           body: media
             ? media.mime.startsWith("video")
               ? "الفيديو اترفع وظهر أول حاجة في آخر الأخبار."
@@ -395,7 +396,7 @@ export default function NewPostScreen() {
           </Pressable>
           <Text style={styles.title}>منشور جديد</Text>
           <Pressable onPress={publish} disabled={busy} style={[styles.publishBtn, busy && { opacity: 0.6 }]}>
-            {busy ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.publishText}>{sched.iso ? "جدوِل" : "انشر"}</Text>}
+            {busy ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.publishText}>{schedIso ? "جدوِل" : "انشر"}</Text>}
           </Pressable>
         </View>
 
@@ -502,7 +503,7 @@ export default function NewPostScreen() {
             </View>
           )}
 
-          <View style={{ marginHorizontal: 16, marginVertical: 8 }}><ScheduleField value={sched} onChange={setSched} /></View>
+          <View style={{ marginHorizontal: 16, marginVertical: 8 }}><SchedulePicker value={sched} onChange={setSched} /></View>
           {!!media && (
             <View style={styles.mediaCard}>
               {media.mime.startsWith("image") ? (
