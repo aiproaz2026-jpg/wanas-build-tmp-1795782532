@@ -12,7 +12,7 @@ import { colors } from "@/constants/wanas";
 const OUTER = "M50 3C70 1 92 12 96 36 100 62 95 92 74 108 60 118 36 118 24 108 6 94 0 62 4 36 8 14 30 5 50 3Z";
 const MID = "M50 16C65 15 82 24 84 41 87 62 83 85 67 96 56 104 39 104 31 96 17 85 14 62 16 43 18 28 35 17 50 16Z";
 const PERIM = 333;
-const GREY = "#8a8a93";
+const GREY = "#5a5a64";
 
 export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, plus, icon, id }: {
   size?: number; uri?: string | null; initial?: string; count?: number; seenCount?: number; plus?: boolean; icon?: "mic" | "play"; id: string;
@@ -20,6 +20,8 @@ export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, 
   const h = Math.round(size * 1.2);
   const cid = `trunk-${id}`;
   const hasNew = count > 0 && seenCount < count;
+  const TINTS = ["#5B6FD6", "#7B45B8", "#2E9C94", "#D9776A", "#C98B2B", "#4F8F5B"];
+  const tint = TINTS[Array.from(id).reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
   const gap = count > 1 ? 7 : 0;
   const segLen = count > 0 ? PERIM / count - gap : PERIM;
   return (
@@ -34,16 +36,16 @@ export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, 
             d={OUTER}
             fill="none"
             stroke={k < seenCount ? GREY : colors.gold}
-            strokeOpacity={k < seenCount ? 0.6 : 1}
-            strokeWidth={k < seenCount ? 2.4 : 3.6}
+            strokeOpacity={k < seenCount ? 0.95 : 1}
+            strokeWidth={k < seenCount ? 3.2 : 3.6}
             strokeLinecap="round"
             strokeDasharray={count === 1 ? undefined : [segLen, PERIM - segLen]}
             strokeDashoffset={-(k * PERIM / count)}
           />
         ))}
-        <Rect x="0" y="0" width="100" height="120" fill={colors.surface3} clipPath={`url(#${cid})`} />
+        <Rect x="0" y="0" width="100" height="120" fill={!uri && !icon && initial ? tint : colors.surface3} clipPath={`url(#${cid})`} />
         {!!uri && <SvgImage x="0" y="0" width="100" height="120" href={{ uri }} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${cid})`} />}
-        {!uri && !icon && !!initial && <SvgText x="50" y="76" fontSize="38" fontWeight="bold" fill={colors.text} textAnchor="middle">{initial}</SvgText>}
+        {!uri && !icon && !!initial && <SvgText x="50" y="76" fontSize="38" fontWeight="bold" fill="#fff" textAnchor="middle">{initial}</SvgText>}
         <Path d={MID} fill="none" stroke={colors.gold} strokeWidth={1} opacity={0.35} />
         {hasNew && (
           <G transform="translate(70 -4) rotate(25)">

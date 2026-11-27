@@ -47,7 +47,9 @@ export function ClipPlayer({
   postId,
   onNext,
   renditions,
+  demoCounts,
 }: {
+  demoCounts?: { rx: number; comments: number };
   uri: string;
   visible: boolean;
   onClose: () => void;
@@ -64,9 +66,11 @@ export function ClipPlayer({
   const liked = mineR !== null;
   const [whoOpen, setWhoOpen] = useState(false);
   const [remixOpen, setRemixOpen] = useState(false);
-  const [rxCount, setRxCount] = useState(0);
+  const [rxCount, setRxCount] = useState(demoCounts?.rx ?? 0);
+  const [cmCount, setCmCount] = useState(demoCounts?.comments ?? 0);
   useEffect(() => {
-    if (!postId || !visible) return;
+    if (!postId || !visible || demoCounts) return;
+    void supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setCmCount(count ?? 0), () => undefined);
     void supabase.from("post_reactions").select("post_id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setRxCount(count ?? 0), () => undefined);
   }, [postId, visible, mineR]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -371,14 +375,15 @@ export function ClipPlayer({
                 </Pressable>
                 {rxCount > 0 && (
                   <Pressable onPress={() => setWhoOpen(true)} hitSlop={8} accessibilityLabel="مين تفاعل" style={{ marginTop: -8 }}>
-                    <Text style={styles.rxCount}>{rxCount}</Text>
+                    <Text style={styles.rxCount}>{rxCount >= 1000 ? (rxCount / 1000).toFixed(1) + "K" : rxCount}</Text>
                   </Pressable>
                 )}
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
-                  <Ionicons name="chatbubble-ellipses" size={24} color="#fff" />
+                  <Ionicons name="chatbubble-outline" size={24} color="#fff" />
                 </Pressable>
+                {cmCount > 0 && <Text style={[styles.rxCount, { marginTop: -8 }]}>{cmCount}</Text>}
                 <Pressable style={styles.action} onPress={() => setRemixOpen(true)} disabled={!postId} accessibilityLabel="ريميكس">
-                  <Ionicons name="git-compare-outline" size={24} color="#fff" />
+                  <Ionicons name="swap-horizontal" size={24} color="#fff" />
                 </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
                   <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
