@@ -1,35 +1,83 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// ترجمة ونس: Gemini (طبقة مجانية) — بتفهم العامية المصرية وبتحافظ على المنشن والإيموجي.
+// ترجمة ونس: Gemini (طبقة مجانية) مع كاش في جدول ai_cache وتحويل تلقائي بين المفاتيح.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const NAMES: Record<string, string> = { ar: "Arabic", en: "English", fr: "French", es: "Spanish", de: "German", tr: "Turkish", ur: "Urdu", hi: "Hindi", ru: "Russian", id: "Indonesian" };
-const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-flash-latest", "gemini-2.5-flash"];
+const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"].filter((m, i, a) => a.indexOf(m) === i);
+
+// ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
+// ترتيب المفاتيح: GEMINI_API_KEY_PRIMARY (الجديد) ثم GEMINI_API_KEY (القديم كاحتياطي تلقائي).
+const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY_PRIMARY"), Deno.env.get("GEMINI_API_KEY")]
+  .filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const RETRYABLE = new Set([429, 500, 503, 504]);
+type GRes = { ok: true; text: string } | { ok: false; status: number; busy: boolean; trace: string[] };
+
+/** يجرّب كل مفتاح × كل موديل. على 429/503: إعادة محاولة بتأخير تصاعدي، وبعدها المفتاح/الموديل التالي. */
+async function geminiGenerate(models: string[], body: Record<string, unknown>, timeoutMs = 20000): Promise<GRes> {
+  let busy = false, status = 502; const trace: string[] = [];
+  let withStore = true; // store:false = Google ما يخزّنش الطلب في سجلات المشروع (لو الحقل مش مدعوم بنرجع من غيره)
+  for (const key of GEMINI_KEYS) {
+    for (const model of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let r: Response;
+        try {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" },
+            body: JSON.stringify(withStore ? { ...body, store: false } : body), signal: AbortSignal.timeout(timeoutMs),
+          });
+        } catch { status = 504; busy = true; trace.push(`${model}:timeout`); break; }
+        if (r.ok) {
+          const d = await r.json().catch(() => ({}));
+          const text = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+          if (text) return { ok: true, text };
+          break; // رد فاضي: جرّب الموديل التالي
+        }
+        if (r.status === 400 && withStore) { withStore = false; trace.push("store-unsupported"); attempt--; continue; }
+        status = r.status; trace.push(`k${GEMINI_KEYS.indexOf(key)}:${model}:${r.status}`);
+        if (RETRYABLE.has(r.status)) { busy = true; if (attempt === 0) { await sleep(600 + Math.random() * 400); continue; } }
+        break; // 400/403/404: مفتاح أو موديل غلط، انتقل للتالي
+      }
+    }
+  }
+  return { ok: false, status, busy, trace };
+}
+const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة 🙏";
+const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
+
+async function sha(s: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return J({ ok: false, error: "سجّل دخولك الأول" }, 401);
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return J({ ok: false, error: "no key" }, 503);
   const { text, target } = await req.json().catch(() => ({}));
   const to = NAMES[target as string];
   if (!text || typeof text !== "string" || !to) return J({ ok: false, error: "bad request" }, 400);
-  const prompt = `Translate the following text to ${to}. Keep @mentions, hashtags, links and emojis unchanged. If it is already in ${to}, return it unchanged. Return ONLY the translation.\n\n${text.slice(0, 3000)}`;
-  const errs: string[] = [];
-  for (const m of MODELS) {
-    let r: Response;
-    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 1500, thinkingConfig: { thinkingBudget: 0 } } }),
-      signal: AbortSignal.timeout(8000),
-    }); } catch (e) { errs.push(m + ":" + String(e).slice(0, 60)); continue; }
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) errs.push(m + ":" + r.status + " " + (d?.error?.message ?? "").slice(0, 80));
-    const out = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-    if (r.ok && out) return J({ ok: true, text: out });
+  const clean = text.slice(0, 3000);
+
+  // الكاش: نفس النص + نفس اللغة = من غير ما نلمس حصة Gemini.
+  const admin = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+    ? createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!) : null;
+  const ckey = await sha(`${target}\n${clean}`);
+  if (admin) {
+    const { data: hit } = await admin.from("ai_cache").select("value").eq("key", ckey).maybeSingle();
+    if (hit?.value) return J({ ok: true, text: hit.value, cached: true });
   }
-  return J({ ok: false, error: "translate failed", detail: errs }, 502);
+  if (!GEMINI_KEYS.length) return J({ ok: false, error: "no key" }, 503);
+
+  const prompt = `Translate the following text to ${to}. Keep @mentions, hashtags, links and emojis unchanged. If it is already in ${to}, return it unchanged. Return ONLY the translation.\n\n${clean}`;
+  const res = await geminiGenerate(MODELS, {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.1, maxOutputTokens: 1500 },
+  }, 8000);
+  if (!res.ok) return J({ ok: false, error: res.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, busy: res.busy, trace: res.trace }, res.busy ? 503 : 502);
+  if (admin) await admin.from("ai_cache").upsert({ key: ckey, kind: "translate", value: res.text }).then(() => {}, () => {});
+  return J({ ok: true, text: res.text });
 });

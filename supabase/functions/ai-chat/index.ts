@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// Secrets: GEMINI_API_KEY (المفضّل — طبقة مجانية) أو ANTHROPIC_API_KEY (بديل)، وGEMINI_MODEL اختياري.
+// Secrets: GEMINI_API_KEY_PRIMARY (الأساسي) ثم GEMINI_API_KEY (احتياطي تلقائي) — طبقة مجانية أو ANTHROPIC_API_KEY (بديل)، وGEMINI_MODEL اختياري.
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -10,38 +10,62 @@ const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANA
 type Msg = { role: "user" | "assistant"; content: string };
 type Result = { ok: true; text: string } | { ok: false; error: string; status: number };
 
+
+// ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
+// ترتيب المفاتيح: GEMINI_API_KEY_PRIMARY (الجديد) ثم GEMINI_API_KEY (القديم كاحتياطي تلقائي).
+const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY_PRIMARY"), Deno.env.get("GEMINI_API_KEY")]
+  .filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const RETRYABLE = new Set([429, 500, 503, 504]);
+type GRes = { ok: true; text: string } | { ok: false; status: number; busy: boolean; trace: string[] };
+
+/** يجرّب كل مفتاح × كل موديل. على 429/503: إعادة محاولة بتأخير تصاعدي، وبعدها المفتاح/الموديل التالي. */
+async function geminiGenerate(models: string[], body: Record<string, unknown>, timeoutMs = 20000): Promise<GRes> {
+  let busy = false, status = 502; const trace: string[] = [];
+  let withStore = true; // store:false = Google ما يخزّنش الطلب في سجلات المشروع (لو الحقل مش مدعوم بنرجع من غيره)
+  for (const key of GEMINI_KEYS) {
+    for (const model of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let r: Response;
+        try {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" },
+            body: JSON.stringify(withStore ? { ...body, store: false } : body), signal: AbortSignal.timeout(timeoutMs),
+          });
+        } catch { status = 504; busy = true; trace.push(`${model}:timeout`); break; }
+        if (r.ok) {
+          const d = await r.json().catch(() => ({}));
+          const text = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+          if (text) return { ok: true, text };
+          break; // رد فاضي: جرّب الموديل التالي
+        }
+        if (r.status === 400 && withStore) { withStore = false; trace.push("store-unsupported"); attempt--; continue; }
+        status = r.status; trace.push(`k${GEMINI_KEYS.indexOf(key)}:${model}:${r.status}`);
+        if (RETRYABLE.has(r.status)) { busy = true; if (attempt === 0) { await sleep(600 + Math.random() * 400); continue; } }
+        break; // 400/403/404: مفتاح أو موديل غلط، انتقل للتالي
+      }
+    }
+  }
+  return { ok: false, status, busy, trace };
+}
+const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة 🙏";
+const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
+
 // أسماء موديلات Gemini بتتغير — بنجرّب بالترتيب لحد ما واحد يرد.
 const GEMINI_MODELS: string[] = [
   Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash",
   "gemini-3-flash-preview",
   "gemini-flash-latest",
-];
+].filter((m, i, a) => a.indexOf(m) === i);
 
-async function askGeminiModel(key: string, msgs: Msg[], model: string): Promise<Result> {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": key, "content-type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
-      contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
-    }),
+async function askGemini(msgs: Msg[]): Promise<Result> {
+  const r = await geminiGenerate(GEMINI_MODELS, {
+    systemInstruction: { parts: [{ text: SYSTEM }] },
+    contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
   });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) return { ok: false, error: d?.error?.message ?? "فشل الاتصال بـGemini", status: 502 };
-  const parts = d?.candidates?.[0]?.content?.parts ?? [];
-  const text = parts.map((p: { text?: string }) => p.text ?? "").join("").trim();
-  if (!text) return { ok: false, error: "مفيش رد من الموديل", status: 502 };
-  return { ok: true, text };
-}
-
-async function askGemini(key: string, msgs: Msg[]): Promise<Result> {
-  let last: Result = { ok: false, error: "مفيش موديل متاح", status: 502 };
-  for (const model of GEMINI_MODELS) {
-    last = await askGeminiModel(key, msgs, model);
-    if (last.ok) return last;
-  }
-  return last;
+  if (r.ok) return r;
+  return { ok: false, error: r.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, status: r.busy ? 503 : 502 };
 }
 
 async function askAnthropic(key: string, msgs: Msg[]): Promise<Result> {
@@ -63,7 +87,7 @@ Deno.serve(async (req) => {
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return J({ error: "سجّل دخولك الأول" }, 401);
 
-  const gemini = Deno.env.get("GEMINI_API_KEY");
+  const gemini = GEMINI_KEYS.length > 0;
   const anthropic = Deno.env.get("ANTHROPIC_API_KEY");
   if (!gemini && !anthropic) return J({ error: "مفتاح الذكاء الاصطناعي مش متضبط على السيرفر" }, 503);
 
@@ -73,7 +97,7 @@ Deno.serve(async (req) => {
     .map((m: { role: string; content: string }) => ({ role: m.role as "user" | "assistant", content: m.content.slice(0, 4000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return J({ error: "رسالة فاضية" }, 400);
 
-  const result = gemini ? await askGemini(gemini, msgs) : await askAnthropic(anthropic!, msgs);
+  const result = gemini ? await askGemini(msgs) : await askAnthropic(anthropic!, msgs);
   if (!result.ok) return J({ error: result.error }, result.status);
   return J({ reply: result.text, provider: gemini ? "gemini" : "anthropic" });
 });
