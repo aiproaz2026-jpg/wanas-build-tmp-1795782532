@@ -130,7 +130,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
             </View>
             <Text style={styles.sub}>ارتاح شوية (مؤقّت النوم)</Text>
             <View style={styles.chips}>{[0, 5, 15, 30].map((m) => <Chip key={m} on={ctl.sleepMin === m} label={m ? `${m} د` : "بدون"} onPress={() => ctl.setSleepMin(m)} />)}</View>
-            <Row icon="sparkles-outline" label="وضع الصفاء (إخفاء الأزرار)" onPress={() => { onClose(); ctl.purity(); }} />
+            <Row icon="sparkles-outline" label="عرض من غير كتابة (يخفّي الأزرار والعنوان والوصف)" onPress={() => { onClose(); ctl.purity(); }} />
 
             {!!postId && (<>
               <Text style={styles.sec}>شارك واحفظ</Text>

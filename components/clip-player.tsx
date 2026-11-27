@@ -68,6 +68,13 @@ export function ClipPlayer({
   const screen = Dimensions.get("window");
   const [portrait, setPortrait] = useState(true);
   const [purity, setPurity] = useState(false);
+  const [purityHintOn, setPurityHintOn] = useState(false);
+  useEffect(() => {
+    if (!purity) { setPurityHintOn(false); return; }
+    setPurityHintOn(true);
+    const tm = setTimeout(() => setPurityHintOn(false), 2200);
+    return () => clearTimeout(tm);
+  }, [purity]);
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(false);
   // تجربة مشغّل زي FB/IG: ضغطة تشغّل/توقف، أزرار بتختفي لوحدها، شريط تقدم بيتسحب، تقديم/تأخير ١٠ ثواني.
@@ -260,6 +267,11 @@ export function ClipPlayer({
             allowsPictureInPicture={false}
           />
 
+          {purity && purityHintOn && (
+            <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center" }}>
+              <Text style={{ color: "#fff", backgroundColor: "rgba(0,0,0,0.5)", paddingHorizontal: 16, paddingVertical: 6, borderRadius: 16, overflow: "hidden", fontSize: 11.5, fontFamily: "Cairo_600SemiBold" }}>اضغط في أي مكان لإظهار الأزرار</Text>
+            </View>
+          )}
           {!purity && (
             <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents="box-none">
               <View style={styles.topRow}>
