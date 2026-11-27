@@ -3075,5 +3075,16 @@
 "ختمتي:": "Il mio khatma:",
 "سبّح": "Glorifica",
 "مسبحة وختمة": "Tasbih e khatma",
-"من 30 جزء": "su 30 juz"
+"من 30 جزء": "su 30 juz",
+"{0} بعد {1}:{2}:{3}": "{0} tra {1}:{2}:{3}",
+"+ مجموعة": "+ Raccolta",
+"اسم المجموعة": "Nome della raccolta",
+"اعمل مجموعة الأول من فوق.": "Crea la tua prima raccolta dall'alto.",
+"المجموعة: {0}": "Raccolta: {0}",
+"حطه في مجموعة": "Aggiungi a una raccolta",
+"شيله من المجموعة": "Rimuovi dalla raccolta",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Sei arrivato fin qui, questi sono post che hai già visto",
+"+ اختيار تاني": "+ Altra opzione",
+"أضف استطلاع رأي": "Aggiungi un sondaggio",
+"الاختيار {0}": "Opzione {0}"
 }

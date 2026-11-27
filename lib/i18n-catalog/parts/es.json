@@ -3325,5 +3325,16 @@
 "ختمتي:": "Mi khatma:",
 "سبّح": "Glorificar",
 "مسبحة وختمة": "Tasbih y khatma",
-"من 30 جزء": "de 30 yuz"
+"من 30 جزء": "de 30 yuz",
+"{0} بعد {1}:{2}:{3}": "{0} en {1}:{2}:{3}",
+"+ مجموعة": "+ Colección",
+"اسم المجموعة": "Nombre de la colección",
+"اعمل مجموعة الأول من فوق.": "Crea tu primera colección desde arriba.",
+"المجموعة: {0}": "Colección: {0}",
+"حطه في مجموعة": "Añadir a una colección",
+"شيله من المجموعة": "Quitar de la colección",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Llegaste hasta aquí, estas son publicaciones que ya viste",
+"+ اختيار تاني": "+ Otra opción",
+"أضف استطلاع رأي": "Añadir una encuesta",
+"الاختيار {0}": "Opción {0}"
 }

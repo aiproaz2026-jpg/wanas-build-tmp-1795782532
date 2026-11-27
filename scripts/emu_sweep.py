@@ -76,8 +76,7 @@ for _ in range(2):
     shot("02b-rules-bottom")
     if "قرأت وموافق" in screen_text():
         pass
-    tap_f(0.5, 0.80); time.sleep(3)
-    tap_f(0.5, 0.74); time.sleep(3)
+    tap_f(0.5, 0.852); time.sleep(4)
     shot("02c-after-rules")
 home = screen_text()
 rec("home-no-error", not any(b in home for b in BAD), "")

@@ -3325,5 +3325,16 @@
 "ختمتي:": "Oma khatmani:",
 "سبّح": "Ylistä",
 "مسبحة وختمة": "Tasbih ja khatma",
-"من 30 جزء": "/ 30 juzia"
+"من 30 جزء": "/ 30 juzia",
+"{0} بعد {1}:{2}:{3}": "{0} {1}:{2}:{3} kuluttua",
+"+ مجموعة": "+ Kokoelma",
+"اسم المجموعة": "Kokoelman nimi",
+"اعمل مجموعة الأول من فوق.": "Luo ensimmäinen kokoelmasi ylhäältä.",
+"المجموعة: {0}": "Kokoelma: {0}",
+"حطه في مجموعة": "Lisää kokoelmaan",
+"شيله من المجموعة": "Poista kokoelmasta",
+"وصلت لحد هنا، دي منشورات شفتها قبل كده": "Pääsit tänne asti, nämä ovat julkaisuja, jotka olet jo nähnyt",
+"+ اختيار تاني": "+ Toinen vaihtoehto",
+"أضف استطلاع رأي": "Lisää kysely",
+"الاختيار {0}": "Vaihtoehto {0}"
 }
