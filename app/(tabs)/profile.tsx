@@ -235,6 +235,15 @@ export default function ProfileTab() {
           <Ionicons name="chevron-back" size={16} color={colors.muted} />
         </Pressable>
 
+        <Pressable style={styles.row} onPress={() => router.push("/on-this-day" as never)}>
+          <Ionicons name="time-outline" size={20} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>في مثل هذا اليوم</Text>
+            <Text style={styles.rowSub}>منشوراتك وقصصك من نفس التاريخ في السنين اللي فاتت</Text>
+          </View>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+        </Pressable>
+
         {/* التوثيق */}
         <Pressable style={styles.row} onPress={() => (profile?.is_verified ? router.push("/verification") : setVerifyOpen(true))}>
           <Ionicons name="shield-checkmark-outline" size={20} color={colors.goldText} />

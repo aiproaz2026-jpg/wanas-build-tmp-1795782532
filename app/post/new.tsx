@@ -66,7 +66,7 @@ const POST_TEMPLATES: { key: string; title: string; body: string }[] = [
 export default function NewPostScreen() {
   useThemeContext();
   const router = useRouter();
-  const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string }>();
+  const params = useLocalSearchParams<{ media?: string; mode?: string; focus?: string; prefill?: string }>();
   const [dlScope, setDlScope] = useState<"all" | "friends" | "me">("all");
   const [cardStyle, setCardStyle] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<string | null>(null);
@@ -122,6 +122,7 @@ export default function NewPostScreen() {
       if (params.mode === "live") {
         router.replace("/live/new" as never);
       }
+      if (params.prefill) setBody(params.prefill);
       if (params.focus === "mention") setBody((b) => (b ? `${b} @` : "@"));
       if (params.focus === "feeling") {
         setFeelingsOpen(true);
@@ -129,7 +130,7 @@ export default function NewPostScreen() {
     }, 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.media, params.mode, params.focus]);
+  }, [params.media, params.mode, params.focus, params.prefill]);
   async function attach(kind: "image" | "video" | "file" | "audio") {
     const picked =
       kind === "image" ? await pickImage()

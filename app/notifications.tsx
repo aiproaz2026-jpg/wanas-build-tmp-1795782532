@@ -5,6 +5,7 @@ import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { OnThisDayCard } from "@/components/on-this-day-card";
 import { pushUserState, pullUserState } from "@/lib/user-state";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ScreenShell } from "@/components/wanas-ui";
@@ -689,6 +690,7 @@ export default function NotificationsScreen() {
           />
         }
       >
+        <OnThisDayCard />
         {quiet && (
           <View style={styles.quietBanner}>
             <Ionicons name="moon" size={16} color={colors.goldText} />
