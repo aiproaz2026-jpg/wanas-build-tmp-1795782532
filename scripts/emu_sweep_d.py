@@ -116,6 +116,35 @@ check("verification screen (owner/user)", ["التوثيق", "شارات"], lamb
 check("notifications opens", ["الإشعارات", "تنبيه", "إشعار"], lambda: go("notifications"), "d-notifications")
 check("profile + cover area", ["الملف", "منشورات", "متابع"], lambda: go("profile"), "d-profile")
 
+
+# --- لقطات الميزات الجديدة (للتقرير) ---
+for route, names, shotn in [("remix", ["الريميكس"], "s-remix-settings"), ("language", ["اللغة", "English"], "s-language-list"),
+                            ("stamps", ["ختم", "أختام", "الأختام"], "s-stamps-maker"), ("dialect", ["ترجم", "ترجمة", "لهجة"], "s-translate"),
+                            ("sounds", ["صوت", "الأصوات"], "s-sounds"), ("settings", ["الإعدادات"], "s-settings"),
+                            ("call-settings", ["مكالم", "رنة"], "s-call-settings"), ("saved", ["محفوظ"], "s-saved")]:
+    check("screen " + route, names, lambda r=route: go(r), shotn)
+def chat_screens():
+    go("messages", 8)
+    shot("s-messages-list")
+    # أول محادثة
+    ns = [n for n in nodes() if n.get("clickable") == "true" and n.get("bounds")]
+    cand = [n for n in ns if 300 < int(re.findall(r"\d+", n.get("bounds"))[1]) < 1500]
+    if cand: tap_node(cand[0]); time.sleep(5); shot("s-chat-open")
+    tap("معلومات") or tap("ركن الونسة"); time.sleep(3); shot("s-chat-info")
+check("messages tab + chat + info (screenshots)", ["الونسة", "رسائل", "معلومات", "كتب", "اكتب"], chat_screens)
+back(); back()
+def message_requests():
+    go("messages", 8)
+    tap("طلبات") or tap("طلبات الرسائل") or tap("رسائل جديدة")
+check("message requests entry", ["طلبات", "رسائل جديدة", "الونسة"], message_requests, "s-message-requests")
+def theme_dark_light():
+    sh("shell", "cmd", "uimode", "night", "yes"); time.sleep(3); go("", 6); shot("s-theme-dark")
+    sh("shell", "cmd", "uimode", "night", "no"); time.sleep(3); go("", 6); shot("s-theme-light")
+check("theme follows device dark/light", ["ونس", "الرئيسية", "منشور"], theme_dark_light)
+def own_profile_cover():
+    go("profile", 8); tap("تغيير") or tap("الغلاف") or tap("صورة الملف")
+check("profile/cover change dialog", ["الغلاف", "صورة", "تغيير", "كاميرا", "المعرض"], own_profile_cover, "s-profile-cover-dialog")
+
 # --- رابط المشاركة على الويب ---
 import urllib.request
 def http(u):
