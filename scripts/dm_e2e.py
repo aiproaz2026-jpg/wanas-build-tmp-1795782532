@@ -93,6 +93,19 @@ try:
     chk("A uploads squad-media",req("POST",f"{B}/storage/v1/object/squad-media/{a_id}/q.jpg",None,{**A.h,"content-type":"image/jpeg","x-upsert":"false"},raw=b"\xff\xd8"+os.urandom(300)))
     chk("C CANNOT sign squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},C.h),lambda s,b:s>=400)
     chk("A can sign own squad-media",req("POST",f"{B}/storage/v1/object/sign/squad-media/{a_id}/q.jpg",{"expiresIn":60},A.h),lambda s,b:s==200)
+    # temp mute is enforced server-side for pushes
+    sql(f"insert into public.push_tokens (user_id, recipient_id, token) values ('{b_id}','{b_id}','ExponentPushToken[e2e-{b_id[:8]}]')")
+    def pushes():
+        r=sql(f"select count(*) from public.push_dispatch where user_id='{b_id}' and token like 'ExponentPushToken[e2e-%'")
+        return int(r[0]["count"]) if isinstance(r,list) else -1
+    sql(f"delete from public.push_dispatch where user_id='{b_id}'")
+    sql(f"insert into public.muted_users (muter_id, muted_user_id, muted_until) values ('{b_id}','{a_id}', now() + interval '1 hour')")
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm1"})
+    chk("temp mute active: no push",(200,None),lambda s,b:pushes()==0)
+    sql(f"update public.muted_users set muted_until = now() - interval '1 minute' where muter_id='{b_id}' and muted_user_id='{a_id}'")
+    A.post("direct_messages",{"sender_id":a_id,"recipient_id":b_id,"body":"tm2"})
+    chk("temp mute expired: push enqueued",(200,None),lambda s,b:pushes()>=1)
+    sql(f"delete from public.muted_users where muter_id='{b_id}'; delete from public.push_tokens where token like 'ExponentPushToken[e2e-%'; delete from public.push_dispatch where user_id='{b_id}'")
     # locked account
     post=A.post("posts",{"author_id":a_id,"body":"locked-test","audience":"public"})[1][0]["id"]
     A.post("stories",{"user_id":a_id,"media_url":f"{a_id}/x.jpg","media_type":"image","expires_at":"2099-01-01T00:00:00Z"})
