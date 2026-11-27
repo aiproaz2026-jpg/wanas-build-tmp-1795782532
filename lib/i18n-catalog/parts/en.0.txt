@@ -1,0 +1,247 @@
+(You)
++ Another option
+. If you can't find it in your inbox, check "Spam" and the "Promotions" or "Updates" tab.
+1 · Opens once
+1 point = EGP 0.05, credited to the post's author instantly in the earnings system.
+10 min
+3 min
+5 min
+8 hours
+PDF/File
+WANAS v1.0 · A safe space for company
+WANAS · Wanas Space · Last updated 2026
+WANAS — Wanas Space
+[WANAS] Notification registration skipped:
+[WANAS] Couldn't install the notification handler:
+[WANAS] Failed to load the Cairo font:
+[Contact]
+[Issue]
+{0} {1} {2} AH
+{0} min
+{0} hr
+{0} results
+{0} WANAS points reached the post's author.
+{0} will see your thanks on the post.
+{0} d
+{0} — run migration 20261107000100
+{0} — run migration 20261107000200
+{0} — run migration 20261108000100
+{0}/10 posts
+"Take a break" after
+"Take a break" gently
+"Wanas isn't talk… it's someone listening to you."
+"You've reached the limit you set for yourself. Close WANAS for a bit and come back later."
+"WANAS has been with you for two hours… want to take a break and grab a drink?"
+· {0} present
+· Recording
+· Disappears after 24 hours
+· Account
+· Joining WANAS
+· Until
+· To reach out: {0}
+· Post
+?
+آ
+Your recent searches
+Others
+أ
+Made me cry
+White · Soft colors
+Black and white
+Moved me
+Loved it
+Your latest posts
+Red · Official verification
+WANAS Badges
+My badges
+Green · Public figure
+I support it
+Earnings (EGP)
+Urdu
+Archive (not delete)
+Archive chat
+Blue · Organization
+Aswan
+Black · Soft colors
+Asyut
+Today I feel a mix of excitement and tiredness, but I'm grateful for everything I've been through.
+You're friends now ✓
+My friends
+Friends of friends
+My friends
+My friends ({0})
+Yellow · Featured WANAS
+Original
+Voices
+Add a comment…
+New ideas for WANAS
+Movies
+Max count (
+Max number of speakers
+Less
+Less of this type
+Most posts and reactions
+Talks to new people the most
+Confirm your email
+Games
+German
+Germany
+More soft, earthy colors
+Umm al-Qura — Makkah
+USA
+Yesterday
+Just me
+Only me
+You're the owner
+Create the page
+Create a circle
+Create a page on WANAS
+Welcome back
+Highlights from the majlis…
+Or
+Or enter the key manually:
+WANAS Badges
+WANAS Badges ({0})
+WANAS Badges — you haven't earned a badge this week yet
+First post
+First 10 friends
+Any report goes to the reports center and is reviewed by a person. Violating content is removed, and violating accounts may be restricted or banned, with the option to appeal.
+Days in a row
+Sent:
+إ
+Report
+Report the majlis
+Post stats
+Hide notification
+Hide typing
+Hide post
+Hide activity status
+Hide the hidden list
+Send
+How do I delete my account?
+How do I upload audio or a PDF?
+How do I earn on WANAS?
+How do you earn?
+Spanish
+Istanbul
+Mention
+Read receipts
+Notification from WANAS
+Notifications from the last 24 hours (shown grouped)
+Post notifications
+Bug fixes and speed improvements 🐞
+Add
+Add a photo
+Show reduced types (
+Like
+Email setup on the server isn't configured, so we couldn't send the message. Contact us once the email provider is set up, then try again.
+Connection settings are missing (Supabase URL) — check .env or app.config.ts
+Live stream settings
+Room settings
+Call settings
+Your settings
+Close
+Close search
+Close menu
+Finish typing
+Cancel
+Unarchive
+Unregister
+Unblock
+Unsave
+Unfriend
+Cancel request
+Unmute
+Unfollow
+Unpin notification
+Unlock chat
+Unmute chat
+You're on {0} · Update size {1} MB
+You're on the latest version ({0})
+You're on the latest version ✓
+My achievements
+English
+Bring down from the stage
+Create
+Create account and request a confirmation code
+Sign up with Google
+End
+End session
+Positive
+Stop
+Turn off two-step verification
+Turn off two-step verification?
+Mute audio
+Stop music
+Stop new members from joining (lock the room)
+Stop and save
+Emoji
+Email to reply to (optional)
+What's new
+What happened?
+How are you feeling?
+ا
+ابتثجحخدذرزسشصضطظعغفقكلمنهوي
+Search by name
+Search by name or @username
+Search for an emoji…
+Search for a feeling
+Search notifications
+Start now
+Start streaming now
+Start recording
+Start talking — the first comment kicks off the chat
+Start the chat…
+Start ringing
+Start face to face
+Send
+Send the card
+Send the report
+Send the audio
+Send the request
+Send a message
+Resend code in {0} seconds
+Send the call link to your friend
+Send WANAS points as a gift to the post's author
+Archived
+Check your internet and try again.
+Friend request sent to {0}
+Invite sent
+Message sent
+Voice message sent
+Gift sent 🎁
+Sent it
+Pinned
+The backup file is ready and Android sharing is open; pick a safe place to save it
+Deleted
+The message was deleted for everyone, but the file itself still needs to be cleaned from storage
+The chat was deleted, along with the messages permissions allowed us to delete
+Blocked
+Saved
+Setting saved on the device
+File saved on the device.
+Saved temporarily on screen only — the device doesn't allow secure storage.
+Saved
+Saved on the device to send {0} {1}
+Saved to message bookmarks on the device
+Resolved
+Message forwarded
+Hidden
+Take action
+Downloaded ✅
+Request recorded
+Shared
+Unpinned
+Unblocked
+Removed from saved items on the device
+Connection dropped during upload
+Edited
+{0} notifications marked as read
+Made with AI?
+Created in
+Changed
+Session closed. Permanent deletion: {0}
+The capsule is locked 🎁
+Locked but not erased
+This post was muted.
+Speak in the majlis… and @ to mention
