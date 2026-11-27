@@ -4,7 +4,7 @@ import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { WanasVideo } from "@/components/wanas-video";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -40,10 +40,6 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
   useThemeContext();
   const [url, setUrl] = useState<string | null>(post.media_url?.startsWith("http") ? post.media_url : null);
   const [failed, setFailed] = useState(false);
-  const player = useVideoPlayer(url, (p) => {
-    p.loop = true;
-    p.muted = true;
-  });
 
   useEffect(() => {
     // الرابط العام بيتحسب مرة واحدة بعد التركيب (بدون setState متزامن جوه الـ effect)
@@ -60,7 +56,7 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
       <View style={styles.playerBox}>
         {url && !failed ? (
           <>
-            <VideoView player={player} style={styles.player} nativeControls contentFit="contain" />
+            <WanasVideo url={url} postId={post.id} onMore={() => onOpen?.(url)} />
             <Pressable onPress={() => onOpen?.(url)} hitSlop={8} style={styles.fullBtn} accessibilityLabel="فتح في مشغّل اللقطات">
               <Ionicons name="expand-outline" size={18} color="#fff" />
             </Pressable>

@@ -1,3 +1,4 @@
+import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { areFriends } from "@/lib/social";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal, Switch } from "react-native";
@@ -491,7 +492,7 @@ export default function CouncilRoom() {
   /** نسخ فعلي للرابط + رسالة «تم نسخ الرابط ✔» — من غير Alert ولا رابط خارجي. */
   async function copyLink() {
     if (!roomId) return;
-    const url = ExpoLinking.createURL(`/council/${roomId}`);
+    const url = wanasWebLink(`/council/${roomId}`);
     await Clipboard.setStringAsync(url);
     setToast("تم نسخ الرابط ✔");
     setTimeout(() => setToast(null), 2000);

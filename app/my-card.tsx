@@ -1,3 +1,4 @@
+import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -29,7 +30,7 @@ export default function MyCardScreen() {
     })();
   }, []);
 
-  const link = uid ? ExpoLinking.createURL(`/user/${uid}`) : "";
+  const link = uid ? wanasWebLink(`/user/${uid}`) : "";
   const modules = useMemo(() => {
     if (!link) return null;
     try {

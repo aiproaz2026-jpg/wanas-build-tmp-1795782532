@@ -1,3 +1,4 @@
+import { wanasWebLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -61,7 +62,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
     const { error } = await supabase.from("story_comments").update({ deleted_at: new Date().toISOString() }).eq("id", id);
     if (error) Alert.alert("المسح فشل", errorMessage(error)); else void loadComments();
   }
-  const link = `https://wanas.app/${story.kind === "public" ? "public-story" : "story"}/${story.id}`;
+  const link = `${wanasWebLink(`/${story.kind === "public" ? "public-stories" : "stories"}`)}`;
   async function openShare() {
     setSOpen(true);
     if (!me) return;

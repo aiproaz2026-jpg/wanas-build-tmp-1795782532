@@ -1,3 +1,4 @@
+import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -104,7 +105,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
 
   /** مشاركة المنشور برا ونس (قائمة المشاركة بتاعة النظام). */
   async function sharePost() {
-    const link = ExpoLinking.createURL(`/post/${post.id}`);
+    const link = wanasWebLink(`/post/${post.id}`) + "\nلو معاك تطبيق ونس: " + wanasAppLink(`/post/${post.id}`);
     const snippet = post.body ? `${post.body.slice(0, 120)}${post.body.length > 120 ? "…" : ""}\n` : "";
     try {
       await shareWanas({ message: `${snippet}${link}` });

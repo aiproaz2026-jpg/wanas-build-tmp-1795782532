@@ -34,3 +34,5 @@ alter table public.story_comments enable row level security;
 create policy sc_read on public.story_comments for select to authenticated using (deleted_at is null);
 create policy sc_ins on public.story_comments for insert to authenticated with check (user_id=auth.uid() and (story_kind='home' or exists(select 1 from public.public_stories s where s.id=story_id and s.allow_comments)));
 create policy sc_upd on public.story_comments for update to authenticated using (user_id=auth.uid() or owner_id=auth.uid());
+drop policy if exists sc_read on public.story_comments;
+create policy sc_read on public.story_comments for select to authenticated using (deleted_at is null or user_id=auth.uid() or owner_id=auth.uid());

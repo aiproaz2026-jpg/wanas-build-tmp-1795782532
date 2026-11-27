@@ -1,3 +1,4 @@
+import { wanasWebLink } from "@/lib/links";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Modal, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { shareWanas } from "@/lib/share";
@@ -75,7 +76,7 @@ export function PostActionsSheet({
 
   async function shareOutside() {
     if (!post) return;
-    const url = `https://wanas.app/post/${post.id}`;
+    const url = wanasWebLink(`/post/${post.id}`);
     try {
       await shareWanas({ message: `${post.body ?? "منشور ونس"}\n${url}` });
     } catch {
