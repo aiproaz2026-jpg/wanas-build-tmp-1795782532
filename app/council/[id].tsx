@@ -1,0 +1,961 @@
+import { areFriends } from "@/lib/social";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal, Switch } from "react-native";
+import { Pressable } from "@/components/sound-pressable";
+import * as Clipboard from "expo-clipboard";
+import * as ExpoLinking from "expo-linking";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Avatar } from "@/components/wanas-ui";
+import { colors } from "@/constants/wanas";
+import { JitsiRoom } from "@/components/jitsi-room";
+import { supabase } from "@/lib/supabase";
+
+import { themedStyles } from "@/lib/theme-runtime";
+import { useThemeContext } from "@/lib/theme-provider";
+import { startActiveCall } from "@/lib/active-call";
+type Room = {
+  id: string;
+  host_id: string;
+  title: string;
+  topic: string | null;
+  description: string | null;
+  kind: string;
+  status: string;
+  speak_policy: string;
+  is_live: boolean;
+  is_recorded: boolean;
+  speaker_slots: number | null;
+  settings?: Partial<RoomSettings> | null;
+  created_at?: string | null;
+  scheduled_at?: string | null;
+  ended_at?: string | null;
+};
+
+/** إعدادات الغرفة (تتخزن في majlis_rooms.settings) */
+export type RoomSettings = {
+  handPolicy: "all" | "followers" | "friends" | "none";
+  autoAccept: boolean;
+  reactions: boolean;
+  comments: "open" | "speakers" | "closed";
+  maxAttendees: number; // 0 = بدون حد
+  locked: boolean;
+  tags: string[];
+  /** مدة كرسي الكلام بالدقايق للمتحدث (0 = بدون حد) */
+  speakerLimit: number;
+};
+const DEFAULT_SETTINGS: RoomSettings = { handPolicy: "all", autoAccept: false, reactions: true, comments: "open", maxAttendees: 0, locked: false, speakerLimit: 0, tags: [] };
+
+type Member = { user_id: string; role: string; left_at: string | null };
+type Msg = {
+  id: string;
+  sender_id: string;
+  body: string;
+  pinned: boolean;
+  applause_count: number;
+  is_summary: boolean;
+  created_at: string;
+};
+type Request = { user_id: string; status: string };
+
+/**
+ * جوّه المجلس — القسم 23.
+ * المرسح (المتحدثون) / المدرّج (المستمعون)، كريس الكلام ⏱،
+ * طلبات الدور، تصفيق صوتي، تعليق مثبت، ملخص نصي، وإبلاغ من جوّه.
+ */
+export default function CouncilRoom() {
+  useThemeContext();
+  const { id: roomId, name } = useLocalSearchParams<{ id: string; name?: string }>();
+  const router = useRouter();
+  const [room, setRoom] = useState<Room | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [audioOpen, setAudioOpen] = useState(false);
+  const [requests, setRequests] = useState<Request[]>([]);
+  const [me, setMe] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [speakingSeconds, setSpeakingSeconds] = useState(0);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  // المجالس صوت بس — الفيديو واللايف من النشر فقط (بند 7)
+  const [floaters, setFloaters] = useState<{ id: number; emoji: string; x: number }[]>([]);
+  const [mentionList, setMentionList] = useState<{ id: string; username: string | null; display_name: string | null }[]>([]);
+  const [summaryText, setSummaryText] = useState("");
+  const insets = useSafeAreaInsets();
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [reactOpen, setReactOpen] = useState(false);
+  const [attended, setAttended] = useState<number | null>(null);
+  const [lastEmoji, setLastEmoji] = useState("👏");
+  const [toast, setToast] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const st: RoomSettings = { ...DEFAULT_SETTINGS, ...(room?.settings ?? {}) };
+  const rejectSeen = useRef<Record<string, number>>({});
+  const isHost = !!me && room?.host_id === me;
+  const isMod = !isHost && members.some((m) => m.user_id === me && m.role === "moderator");
+
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      const { data: auth } = await supabase.auth.getUser();
+      setMe(auth.user?.id ?? null);
+
+      const cols = "id, host_id, title, topic, description, kind, status, speak_policy, is_live, is_recorded, speaker_slots, created_at, ended_at, scheduled_at";
+      let { data: r, error: rerr } = await supabase.from("majlis_rooms").select(`${cols}, settings`).eq("id", roomId).single();
+      // لو عمود settings لسه مش موجود (المايجريشن ما اتشغلتش) نرجع للأعمدة القديمة
+      if (rerr) ({ data: r, error: rerr } = await supabase.from("majlis_rooms").select(cols).eq("id", roomId).single());
+      if (rerr) throw rerr;
+      setRoom(r as unknown as Room);
+
+      const { data: mem } = await supabase
+        .from("majlis_members")
+        .select("user_id, role, left_at")
+        .eq("room_id", roomId)
+        .is("left_at", null);
+      setMembers((mem ?? []) as Member[]);
+      const memberIds = Array.from(new Set((mem ?? []).map((m) => m.user_id as string)));
+      if (memberIds.length) {
+        const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", memberIds);
+        setNames(Object.fromEntries((profs ?? []).map((p) => [p.id as string, (p.display_name ?? p.username ?? "عضو") as string])));
+      }
+
+      const { data: msgs } = await supabase
+        .from("majlis_messages")
+        .select("id, sender_id, body, pinned, applause_count, is_summary, created_at")
+        .eq("room_id", roomId)
+        .order("created_at", { ascending: true })
+        .limit(200);
+      setMessages((msgs ?? []) as Msg[]);
+
+      const { data: reqs } = await supabase
+        .from("majlis_requests")
+        .select("user_id, status")
+        .eq("room_id", roomId);
+      setRequests((reqs ?? []) as Request[]);
+      const myReq = (reqs ?? []).find((q: { user_id: string }) => q.user_id === auth.user?.id) as Request | undefined;
+      if (auth.user?.id && myReq?.status === "declined" && !rejectSeen.current[auth.user.id]) rejectSeen.current[auth.user.id] = Date.now();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذّر تحميل المجلس");
+    } finally {
+      setLoading(false);
+    }
+  }, [roomId]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      if (active) await load();
+    })();
+    return () => {
+      active = false;
+    };
+  }, [load]);
+
+  // join the room as listener (idempotent)
+  useEffect(() => {
+    if (!me || !room) return;
+    let active = true;
+    (async () => {
+      const already = members.some((m) => m.user_id === me);
+      if (already) return;
+      if (!isHost) {
+        // محظور؟ الغرفة مقفولة؟ العدد مكتمل؟
+        try {
+          const { data: ban } = await supabase.from("majlis_bans").select("user_id").eq("room_id", room.id).eq("user_id", me).maybeSingle();
+          if (ban) { Alert.alert("مش مسموح", "تم منعك من دخول المجلس ده."); router.back(); return; }
+        } catch { /* الجدول لسه مش موجود */ }
+        const cfg = { ...DEFAULT_SETTINGS, ...(room.settings ?? {}) };
+        if (cfg.locked) { Alert.alert("الغرفة مقفولة", "المضيف أوقف دخول أعضاء جدد دلوقتي."); router.back(); return; }
+        if (cfg.maxAttendees > 0 && members.length >= cfg.maxAttendees) { Alert.alert("الغرفة مكتملة", `الحد الأقصى ${cfg.maxAttendees} حاضر.`); router.back(); return; }
+      }
+      await supabase.from("majlis_members").insert({
+        room_id: room.id,
+        user_id: me,
+        role: isHost ? "host" : "listener",
+      });
+      if (active) await load();
+    })();
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, room?.id]);
+
+  // speaking timer for the host / approved speaker
+  useEffect(() => {
+    const myRole = members.find((m) => m.user_id === me)?.role;
+    const canSpeak = isHost || myRole === "speaker";
+    if (canSpeak && room?.status === "live") {
+      timerRef.current = setInterval(() => setSpeakingSeconds((s) => s + 1), 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [me, members, isHost, room?.status]);
+
+  // كرسي الكلام: تنبيه قبل 30 ثانية وتنزيل المتحدث للمدرّج عند انتهاء المدة
+  useEffect(() => {
+    const limit = (st.speakerLimit ?? 0) * 60;
+    const myRole = members.find((m) => m.user_id === me)?.role;
+    if (!limit || isHost || myRole !== "speaker" || room?.status !== "live") return;
+    if (speakingSeconds === limit - 30) showToast("باقي 30 ثانية على وقتك");
+    if (speakingSeconds >= limit) {
+      showToast("انتهى وقتك — رجعناك للمدرّج");
+      setSpeakingSeconds(0);
+      void supabase.from("majlis_members").update({ role: "listener" }).eq("room_id", roomId).eq("user_id", me!);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speakingSeconds]);
+
+  /** المضيف يدير الأدوار: مشرف / متحدث / مستمع. */
+  function manageMember(m: Member) {
+    if (!(isHost || isMod) || m.role === "host" || m.user_id === me) return;
+    if (isMod && m.role === "moderator") return;
+    const setRole = async (role: string) => {
+      await supabase.from("majlis_members").update({ role }).eq("room_id", roomId).eq("user_id", m.user_id);
+      await load();
+    };
+    const kick = async (ban: boolean) => {
+      if (ban) {
+        const { error: be } = await supabase.from("majlis_bans").upsert({ room_id: roomId, user_id: m.user_id, banned_by: me }, { onConflict: "room_id,user_id" });
+        if (be) Alert.alert("الحظر مش اتسجّل", `${be.message} — شغّل migration 20261108000100`);
+      }
+      await supabase.from("majlis_members").update({ left_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", m.user_id);
+      await load();
+    };
+    const nm = names[m.user_id] ?? "العضو";
+    Alert.alert(nm, "اختار إجراء", [
+      ...(isHost && m.role !== "moderator" ? [{ text: "🛡 تعيين مشرف", onPress: () => void setRole("moderator") }] : []),
+      ...(m.role === "listener" ? [{ text: "🎤 رفع للمسرح", onPress: () => void setRole("speaker") }] : []),
+      ...(m.role !== "listener" ? [{ text: "إنزال للمدرّج", onPress: () => void setRole("listener") }] : []),
+      { text: "طرد من الغرفة", style: "destructive" as const, onPress: () => void kick(false) },
+      { text: "حظر من الغرفة", style: "destructive" as const, onPress: () => void kick(true) },
+      { text: "إلغاء", style: "cancel" as const },
+    ]);
+  }
+
+  async function saveSettings(patch: Partial<RoomSettings>) {
+    const next = { ...st, ...patch };
+    setRoom((r) => (r ? { ...r, settings: next } : r));
+    const { error: err } = await supabase.from("majlis_rooms").update({ settings: next }).eq("id", roomId);
+    if (err) Alert.alert("الإعداد مش اتحفظ", `${err.message} — شغّل migration 20261108000100`);
+  }
+
+  async function startNow() {
+    await supabase.from("majlis_rooms").update({ status: "live", is_live: true }).eq("id", roomId);
+    await load();
+  }
+
+  async function cycleSlots() {
+    const order = [2, 4, 6, 8];
+    const cur = room?.speaker_slots ?? 4;
+    const next = order[(order.indexOf(cur) + 1) % order.length] ?? 4;
+    const { error: err } = await supabase.from("majlis_rooms").update({ speaker_slots: next }).eq("id", roomId);
+    if (err) Alert.alert("مش اتغير", err.message);
+    else await load();
+  }
+
+  // ملخص الإحصائيات بعد الانتهاء
+  useEffect(() => {
+    if (room?.status !== "ended" || !roomId) return;
+    void supabase.from("majlis_members").select("user_id", { count: "exact", head: true }).eq("room_id", roomId).then(({ count }) => setAttended(count ?? 0));
+  }, [room?.status, roomId]);
+
+  // قبول تلقائي لطلبات الكلام (بيشتغل طول ما المضيف جوه الغرفة)
+  useEffect(() => {
+    if (!isHost || !st.autoAccept) return;
+    const next = requests.find((r) => r.status === "pending");
+    if (next) void approve(next.user_id, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests, st.autoAccept, isHost]);
+
+  // تفاعلات حية داخل الغرفة (بث لحظي)
+  const reactChan = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  useEffect(() => {
+    if (!roomId) return;
+    const ch = supabase.channel(`wanas-room-react-${roomId}`, { config: { broadcast: { self: true } } });
+    ch.on("broadcast", { event: "react" }, ({ payload }) => {
+      const id = Date.now() + Math.random();
+      setFloaters((f) => [...f.slice(-14), { id, emoji: String(payload?.emoji ?? "❤️"), x: Math.random() * 70 }]);
+      setTimeout(() => setFloaters((f) => f.filter((x) => x.id !== id)), 2600);
+    }).subscribe();
+    reactChan.current = ch;
+    return () => { void supabase.removeChannel(ch); reactChan.current = null; };
+  }, [roomId]);
+  const lastReactions = useRef<number[]>([]);
+  function sendReaction(emoji: string) {
+    if (!st.reactions && !isHost) return;
+    setLastEmoji(emoji);
+    const now = Date.now();
+    lastReactions.current = lastReactions.current.filter((t) => now - t < 1000);
+    if (lastReactions.current.length >= 5) return; // حد أقصى 5 تفاعلات/ثانية
+    lastReactions.current.push(now);
+    void reactChan.current?.send({ type: "broadcast", event: "react", payload: { emoji } });
+  }
+
+  async function raiseHand() {
+    if (!me) return;
+    const mine = requests.find((r) => r.user_id === me);
+    if (mine?.status === "declined") {
+      const seen = (rejectSeen.current[me] ??= Date.now());
+      if (Date.now() - seen < 120000) return Alert.alert("المضيف مش جاهز دلوقتي", "تقدر تطلب تاني بعد دقيقتين.");
+    }
+    if (st.handPolicy === "none") return Alert.alert("الطلبات مقفولة", "المضيف قفل طلبات الكلام.");
+    if (room && room.host_id !== me && (st.handPolicy === "followers" || st.handPolicy === "friends")) {
+      const ok = st.handPolicy === "friends"
+        ? await areFriends(me, room.host_id)
+        : !!(await supabase.from("follows").select("follower_id").eq("follower_id", me).eq("followed_id", room.host_id).maybeSingle()).data;
+      if (!ok) return Alert.alert("مش متاح ليك", st.handPolicy === "friends" ? "الطلب للأصدقاء بس." : "الطلب للمتابعين بس.");
+    }
+    delete rejectSeen.current[me];
+    const { error: err } = await supabase
+      .from("majlis_requests")
+      .upsert({ room_id: roomId, user_id: me, status: "pending" }, { onConflict: "room_id,user_id" });
+    if (err) Alert.alert("تعذّر رفع اليد", err.message);
+    else await load();
+  }
+
+  async function cancelHand() {
+    if (!me) return;
+    await supabase.from("majlis_requests").delete().eq("room_id", roomId).eq("user_id", me);
+    await load();
+  }
+
+  async function approve(userId: string, approve: boolean) {
+    await supabase
+      .from("majlis_requests")
+      .update({ status: approve ? "approved" : "declined" })
+      .eq("room_id", roomId)
+      .eq("user_id", userId);
+    if (approve) {
+      const slots = room?.speaker_slots ?? 4;
+      if (members.filter((m) => m.role === "host" || m.role === "speaker").length >= slots) {
+        Alert.alert("المسرح كامل", `عدد المتحدثين الأقصى ${slots}. زوّد العدد من قائمة المزيد.`);
+        return;
+      }
+      await supabase
+        .from("majlis_members")
+        .update({ role: "speaker" })
+        .eq("room_id", roomId)
+        .eq("user_id", userId);
+    }
+    await load();
+  }
+
+  async function sendComment() {
+    if (!me || draft.trim().length < 1) return;
+    const myRole = members.find((m) => m.user_id === me)?.role;
+    const staff = isHost || myRole === "moderator" || myRole === "speaker";
+    if (st.comments === "closed" && !isHost) return Alert.alert("التعليقات مقفولة", "المضيف قفل التعليقات.");
+    if (st.comments === "speakers" && !staff) return Alert.alert("للمتحدثين بس", "التعليقات متاحة للمتحدثين فقط.");
+    const body = draft.trim();
+    setDraft("");
+    const { error: err } = await supabase
+      .from("majlis_messages")
+      .insert({ room_id: roomId, sender_id: me, body });
+    if (err) setDraft(body);
+    else {
+      // المنشن شغال لأي شخص (جوه الغرفة أو بره) — بنبعتله إشعار mention
+      const handles = Array.from(body.matchAll(/@([A-Za-z0-9_]{3,30})/g)).map((m) => m[1]);
+      if (handles.length) {
+        const { data: users } = await supabase.from("profiles").select("id, username").in("username", handles);
+        const rows = (users ?? []).filter((u: { id: string }) => u.id !== me).map((u: { id: string }) => ({
+          recipient_id: u.id,
+          actor_id: me,
+          kind: "mention",
+          payload: { council: roomId, title: room?.title ?? "", text: body.slice(0, 120) },
+        }));
+        if (rows.length) await supabase.from("notifications").insert(rows);
+      }
+      await load();
+    }
+  }
+
+  function pickMention(u: { username: string | null }) {
+    if (!u.username) return;
+    setDraft((d) => `${d.replace(/@([A-Za-z0-9_]{0,30})$/, "")}@${u.username} `);
+    setMentionList([]);
+  }
+
+  async function applause(msg: Msg) {
+    await supabase
+      .from("majlis_messages")
+      .update({ applause_count: msg.applause_count + 1 })
+      .eq("id", msg.id);
+    await load();
+  }
+
+  async function pin(msg: Msg) {
+    if (!isHost) return;
+    await supabase.from("majlis_messages").update({ pinned: !msg.pinned }).eq("id", msg.id);
+    await load();
+  }
+
+  async function endCouncil() {
+    Alert.alert("اقفل المجلس؟", "هيتقفل المجلس للمستمعين وتقدر تنشر ملخص.", [
+      { text: "إلغاء", style: "cancel" },
+      {
+        text: "اقفل",
+        onPress: async () => {
+          await supabase
+            .from("majlis_rooms")
+            .update({ status: "ended", is_live: false, ended_at: new Date().toISOString() })
+            .eq("id", roomId);
+          await load();
+        },
+      },
+    ]);
+  }
+
+  /** حذف الغرفة نهائيًا (للمضيف) — بيقفل الجلسة ويمسح الغرفة وقوائمها. */
+  async function deleteRoom() {
+    if (!roomId || !isHost) return;
+    Alert.alert("تحذف الغرفة؟", "هتقفل الجلسة وتتشال الغرفة من المجالس. الخطوة دي مش بترجع.", [
+      { text: "إلغاء", style: "cancel" },
+      {
+        text: "احذف",
+        style: "destructive",
+        onPress: async () => {
+          const now = new Date().toISOString();
+          const { error: endErr } = await supabase
+            .from("majlis_rooms")
+            .update({ status: "ended", is_live: false, ended_at: now })
+            .eq("id", roomId);
+          if (endErr) {
+            Alert.alert("مش اتحذفت", endErr.message);
+            return;
+          }
+          const { error: delErr } = await supabase
+            .from("majlis_rooms")
+            .update({ deleted_at: now })
+            .eq("id", roomId)
+            .eq("host_id", me);
+          if (delErr) {
+            // لو مفيش عمود deleted_at، بنمسح الصف نفسه (RLS بتسمح للمضيف بس)
+            const { error: hardErr } = await supabase.from("majlis_rooms").delete().eq("id", roomId).eq("host_id", me);
+            if (hardErr) {
+              Alert.alert("اتقفلت بس مش اتمسحت", `اتقفلت الجلسة. الحذف النهائي: ${hardErr.message}`);
+              await load();
+              return;
+            }
+          }
+          Alert.alert("اتمسحت الغرفة", "المجلس اتقفل والغرفة اتشالت.");
+          router.replace("/(tabs)/councils");
+        },
+      },
+    ]);
+  }
+  async function publishSummary() {
+    if (!me || summaryText.trim().length < 5) return;
+    const { error: err } = await supabase.from("majlis_messages").insert({
+      room_id: roomId,
+      sender_id: me,
+      body: summaryText.trim(),
+      is_summary: true,
+    });
+    if (err) {
+      Alert.alert("تعذّر النشر", err.message);
+      return;
+    }
+    await supabase.from("majlis_rooms").update({ summary: summaryText.trim() }).eq("id", roomId);
+    setSummaryOpen(false);
+    setSummaryText("");
+    await load();
+  }
+
+  function report() {
+    Alert.alert("إبلاغ عن المجلس", "هنراجع المجلس ونبلّغك بالنتيجة.", [
+      { text: "إلغاء", style: "cancel" },
+      {
+        text: "إبلاغ",
+        onPress: async () => {
+          if (!me) return;
+          const { error: err } = await supabase.from("majlis_reports").insert({
+            room_id: roomId,
+            reporter_id: me,
+            reason: "بلاغ من جوّه المجلس",
+          });
+          Alert.alert(err ? "تعذّر الإرسال" : "تم الإرسال", err?.message ?? "هنراجع البلاغ قريباً");
+        },
+      },
+    ]);
+  }
+
+  const stage = members.filter((m) => m.role === "host" || m.role === "moderator" || m.role === "speaker");
+  const audience = members.filter((m) => m.role === "listener");
+
+  /** نسخ فعلي للرابط + رسالة «تم نسخ الرابط ✔» — من غير Alert ولا رابط خارجي. */
+  async function copyLink() {
+    if (!roomId) return;
+    const url = ExpoLinking.createURL(`/council/${roomId}`);
+    await Clipboard.setStringAsync(url);
+    setToast("تم نسخ الرابط ✔");
+    setTimeout(() => setToast(null), 2000);
+  }
+  function showToast(t: string) {
+    setToast(t);
+    setTimeout(() => setToast(null), 2500);
+  }
+  const pinnedMsg = messages.find((m) => m.pinned);
+  const pending = requests.filter((r) => r.status === "pending");
+  const limitSec = (st.speakerLimit ?? 0) * 60;
+  const shown = !isHost && limitSec > 0 ? Math.max(0, limitSec - speakingSeconds) : speakingSeconds;
+  const mm = String(Math.floor(shown / 60)).padStart(2, "0");
+  const ss = String(shown % 60).padStart(2, "0");
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.goldText} />
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
+      {audioOpen && (
+        <View style={styles.audioOverlay}>
+          <JitsiRoom kind="council" id={roomId} displayName={room?.title ?? "مجلس ونس"} onClose={() => setAudioOpen(false)} />
+        </View>
+      )}
+      {/* Header — الشريط العلوي يبدأ تحت insets.top (Safe Area) وكل زر 48dp على الأقل */}
+      <View style={[styles.topBar, { paddingTop: insets.top + 6, minHeight: 56 + insets.top }]}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel="رجوع">
+          <Ionicons name="arrow-forward" size={24} color={colors.text} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title} numberOfLines={1}>{room?.title ?? name}</Text>
+          <Text style={styles.sub}>
+            {room?.status === "live" ? "● مباشر" : room?.status === "scheduled" ? "مجدول" : "منتهي"}
+            {room?.is_recorded ? " · بيتسجل" : ""}
+            {` · ${members.length} حاضر`}
+          </Text>
+        </View>
+        <Pressable onPress={() => setMenuOpen(true)} style={styles.iconBtn} accessibilityLabel="المزيد">
+          <Ionicons name="ellipsis-horizontal" size={24} color={colors.text} />
+        </Pressable>
+      </View>
+      {room?.status === "scheduled" && (
+        <View style={{ marginHorizontal: 16, marginTop: 8, padding: 14, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }} accessibilityLiveRegion="polite">
+          <Text style={{ color: colors.goldText, fontFamily: "Cairo_700Bold", fontSize: 14, textAlign: "right" }}>🕰 غرفة الانتظار</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, textAlign: "right" }}>
+            {room.scheduled_at ? `المجلس هيبدأ ${new Date(room.scheduled_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", hour: "numeric", minute: "2-digit" })}. ` : ""}لما المضيف يبدأ هتقدر تدخل البث من هنا.
+          </Text>
+        </View>
+      )}
+
+      {!!error && <Text style={styles.error}>{error}</Text>}
+
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 30 + insets.bottom }}>
+        {/* الصوت جوه ونس — زر الدخول الكبير 56dp */}
+        <Pressable style={styles.voiceBanner} onPress={() => roomId && startActiveCall({ kind: "council", room: String(roomId), name: room?.title ?? "مجلس", video: false })} accessibilityLabel="انضم بالصوت">
+          <Ionicons name="mic" size={20} color={colors.ink} />
+          <Text style={styles.voiceBannerText}>ادخل بالصوت</Text>
+        </Pressable>
+        <Pressable style={styles.linkBtn} onPress={copyLink} accessibilityLabel="نسخ رابط المجلس">
+          <Ionicons name="link-outline" size={18} color={colors.goldText} />
+          <Text style={styles.voiceLink}>لينك المجلس — اضغط للنسخ</Text>
+        </Pressable>
+
+        {/* Stage */}
+        <Text style={styles.sectionLabel}>المرسح</Text>
+        <View style={styles.stage}>
+          {stage.map((m) => (
+            <Pressable key={m.user_id} style={styles.speakerWrap} onPress={() => manageMember(m)} disabled={!(isHost || isMod) || m.role === "host"}>
+              <View style={styles.speakerRing}>
+                <Avatar initial={(names[m.user_id] ?? "و").slice(0, 1)} color={colors.surface3} size={72} />
+              </View>
+              <Text style={styles.speakerRole} numberOfLines={1}>{names[m.user_id] ?? (m.role === "host" ? "المضيف" : "متحدث")}{m.role === "host" ? " 👑" : m.role === "moderator" ? " 🛡" : ""}</Text>
+              {m.role !== "host" && (
+                <Text style={styles.timer}>⏱ {mm}:{ss}</Text>
+              )}
+            </Pressable>
+          ))}
+          {stage.length === 0 && <Text style={styles.empty}>مفيش متحدثين على المرسح لسه</Text>}
+        </View>
+
+        {/* Audience */}
+        <Text style={styles.sectionLabel}>المدرّج ({audience.length})</Text>
+        <View style={styles.audience}>
+          {audience.slice(0, 24).map((m) => (
+            <Pressable key={m.user_id} onPress={() => manageMember(m)} disabled={!(isHost || isMod)}>
+              <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} />
+            </Pressable>
+          ))}
+          {audience.length === 0 && <Text style={styles.empty}>لسه محدش دخل المدرّج</Text>}
+        </View>
+
+        {/* صوت المجلس الحقيقي: غرفة Jitsi داخل التطبيق بميكروفون (مجانية) */}
+        <Pressable style={styles.voiceEntry} onPress={() => setAudioOpen(true)}>
+          <Ionicons name="mic" size={20} color={colors.ink} />
+          <Text style={styles.voiceEntryText}>{room?.is_live ? "ادخل صوت المجلس" : "افتح الصوت واتكلم"}</Text>
+        </Pressable>
+
+        {/* صوت المجلس الحقيقي: غرفة Jitsi داخل التطبيق بميكروفون (مجانية) */}
+        <Pressable style={styles.voiceEntry} onPress={() => setAudioOpen(true)}>
+          <Ionicons name="mic" size={20} color={colors.ink} />
+          <Text style={styles.voiceEntryText}>{room?.is_live ? "ادخل صوت المجلس" : "افتح الصوت واتكلم"}</Text>
+        </Pressable>
+
+        {/* Hand raise / host approvals */}
+        {!isHost && !isMod && (() => {
+          const mine = requests.find((r) => r.user_id === me);
+          const waiting = mine?.status === "pending";
+          return (
+            <Pressable style={[styles.raiseBtn, waiting && { opacity: 0.85 }]} onPress={waiting ? cancelHand : raiseHand}>
+              <Ionicons name={waiting ? "close-circle-outline" : "hand-left-outline"} size={20} color={colors.ink} />
+              <Text style={styles.raiseText}>{waiting ? "إلغاء الطلب" : mine?.status === "declined" ? "اطلب تاني" : "ارفع إيدك للكلام"}</Text>
+            </Pressable>
+          );
+        })()}
+
+        {(isHost || isMod) && pending.length > 0 && (
+          <View style={styles.requestsBox}>
+            <Text style={styles.sectionLabel}>طلبات الكلام ({pending.length})</Text>
+            {pending.map((r) => (
+              <View key={r.user_id} style={styles.requestRow}>
+                <Text style={styles.requestName}>{names[r.user_id] ?? "عضو"} ✋</Text>
+                <Pressable style={styles.approveBtn} onPress={() => approve(r.user_id, true)}>
+                  <Text style={styles.approveText}>اسمح</Text>
+                </Pressable>
+                <Pressable style={styles.declineBtn} onPress={() => approve(r.user_id, false)}>
+                  <Text style={styles.declineText}>اعتذر</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Pinned comment */}
+        {pinnedMsg && (
+          <View style={styles.pinnedBox}>
+            <Text style={styles.pinnedLabel}>📌 مثبت</Text>
+            <Text style={styles.pinnedBody}>{pinnedMsg.body}</Text>
+          </View>
+        )}
+
+        {/* Comments */}
+        <Text style={styles.sectionLabel}>التعليقات</Text>
+        {messages.filter((m) => !m.is_summary).length === 0 && (
+          <Text style={styles.empty}>ابدأ الكلام — أول تعليق بيفتح الونس</Text>
+        )}
+        {messages
+          .filter((m) => !m.is_summary)
+          .map((m) => (
+            <Pressable key={m.id} onLongPress={() => pin(m)} style={styles.comment}>
+              <Text style={styles.commentBody}>{m.body}</Text>
+              <View style={styles.commentMeta}>
+                <Pressable onPress={() => applause(m)} style={styles.applauseBtn}>
+                  <Text style={styles.applauseText}>👏 {m.applause_count}</Text>
+                </Pressable>
+                {m.pinned && <Text style={styles.pinnedTag}>مثبت</Text>}
+              </View>
+            </Pressable>
+          ))}
+
+        {messages
+          .filter((m) => m.is_summary)
+          .map((m) => (
+            <View key={m.id} style={styles.summaryCard}>
+              <Text style={styles.summaryLabel}>ملخص المجلس</Text>
+              <Text style={styles.summaryBody}>{m.body}</Text>
+            </View>
+          ))}
+
+        {room?.status === "ended" && (() => {
+          const mins = room.created_at && room.ended_at ? Math.max(1, Math.round((new Date(room.ended_at).getTime() - new Date(room.created_at).getTime()) / 60000)) : null;
+          const claps = messages.reduce((n, m) => n + (m.applause_count ?? 0), 0);
+          return (
+            <View style={styles.statsBox}>
+              <Text style={styles.sectionLabel}>ملخص المجلس</Text>
+              <View style={styles.statsRow}>
+                <View style={styles.stat}><Text style={styles.statNum}>{mins ?? "—"}</Text><Text style={styles.statLbl}>دقيقة</Text></View>
+                <View style={styles.stat}><Text style={styles.statNum}>{attended ?? "—"}</Text><Text style={styles.statLbl}>حضور</Text></View>
+                <View style={styles.stat}><Text style={styles.statNum}>{messages.length}</Text><Text style={styles.statLbl}>تعليق</Text></View>
+                <View style={styles.stat}><Text style={styles.statNum}>{claps}</Text><Text style={styles.statLbl}>تصفيق</Text></View>
+              </View>
+            </View>
+          );
+        })()}
+
+        {isHost && room?.status === "ended" && (
+          <>
+            <Pressable style={styles.summaryBtn} onPress={() => setSummaryOpen(true)}>
+              <Ionicons name="document-text-outline" size={18} color={colors.ink} />
+              <Text style={styles.summaryBtnText}>اكتب ملخص المجلس</Text>
+            </Pressable>
+            <Pressable style={styles.deleteBtn} onPress={deleteRoom}>
+              <Ionicons name="trash-outline" size={17} color={colors.red} />
+              <Text style={styles.deleteBtnText}>حذف الغرفة نهائيًا</Text>
+            </Pressable>
+          </>
+        )}
+      </ScrollView>
+
+      {(st.reactions || isHost) && room?.status !== "ended" && (
+        <View style={styles.reactBar} pointerEvents="box-none">
+          {reactOpen &&
+            ["👏", "❤️", "😂", "🔥", "💯", "🌹", "🤩", "🥺", "🤝", "😍"].map((e) => (
+              <Pressable key={e} onPress={() => sendReaction(e)} style={styles.reactBtn} accessibilityLabel={`تفاعل ${e}`}>
+                <Text style={{ fontSize: 20 }}>{e}</Text>
+              </Pressable>
+            ))}
+          <Pressable
+            onPress={() => (reactOpen ? setReactOpen(false) : sendReaction(lastEmoji))}
+            onLongPress={() => setReactOpen(true)}
+            style={[styles.reactBtn, { backgroundColor: colors.gold }]}
+            accessibilityLabel="تفاعل — ضغطة = آخر تفاعل، ضغطة مطوّلة = كل التفاعلات"
+          >
+            <Text style={{ fontSize: 22 }}>{reactOpen ? "✕" : lastEmoji}</Text>
+          </Pressable>
+        </View>
+      )}
+      {floaters.map((f) => (
+        <Text key={f.id} style={[styles.floater, { left: `${10 + f.x}%` }]} pointerEvents="none">{f.emoji}</Text>
+      ))}
+      {toast && (
+        <View style={[styles.toast, { bottom: 24 + insets.bottom }]} pointerEvents="none">
+          <Text style={styles.toastText}>{toast}</Text>
+        </View>
+      )}
+
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setMenuOpen(false)}>
+          <View style={[styles.menu, { marginTop: insets.top + 56 }]}>
+            <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void copyLink(); }}>
+              <Ionicons name="link-outline" size={20} color={colors.text} />
+              <Text style={styles.menuText}>نسخ الرابط</Text>
+            </Pressable>
+            <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); report(); }}>
+              <Ionicons name="flag-outline" size={20} color={colors.text} />
+              <Text style={styles.menuText}>إبلاغ</Text>
+            </Pressable>
+            {isHost && room?.status === "scheduled" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void startNow(); }}>
+                <Ionicons name="play-circle-outline" size={20} color={colors.text} />
+                <Text style={styles.menuText}>ابدأ الآن</Text>
+              </Pressable>
+            )}
+            {(isHost || isMod) && room?.status !== "ended" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setSettingsOpen(true); }}>
+                <Ionicons name="settings-outline" size={20} color={colors.text} />
+                <Text style={styles.menuText}>إعدادات الغرفة</Text>
+              </Pressable>
+            )}
+            {isHost && room?.status !== "ended" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void cycleSlots(); }}>
+                <Ionicons name="people-outline" size={20} color={colors.text} />
+                <Text style={styles.menuText}>عدد المتحدثين: {room?.speaker_slots ?? 4}</Text>
+              </Pressable>
+            )}
+            {isHost && room?.status !== "ended" && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); endCouncil(); }}>
+                <Ionicons name="stop-circle-outline" size={20} color={colors.red} />
+                <Text style={[styles.menuText, { color: colors.red }]}>إنهاء الجلسة</Text>
+              </Pressable>
+            )}
+            {isHost && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); deleteRoom(); }}>
+                <Ionicons name="trash-outline" size={20} color={colors.red} />
+                <Text style={[styles.menuText, { color: colors.red }]}>حذف الغرفة</Text>
+              </Pressable>
+            )}
+          </View>
+        </Pressable>
+      </Modal>
+      <Modal visible={settingsOpen} transparent animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setSettingsOpen(false)}>
+          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => undefined}>
+            <Text style={styles.sheetTitle}>إعدادات الغرفة</Text>
+            <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 14 }}>
+              <SettingChips label="مين يطلب الكلام" value={st.handPolicy} options={[["all", "الكل"], ["followers", "المتابعين"], ["friends", "الأصدقاء"], ["none", "مغلق"]]} onChange={(v) => void saveSettings({ handPolicy: v as RoomSettings["handPolicy"] })} />
+              <SettingChips label="التعليقات" value={st.comments} options={[["open", "مفتوحة"], ["speakers", "للمتحدثين"], ["closed", "مقفولة"]]} onChange={(v) => void saveSettings({ comments: v as RoomSettings["comments"] })} />
+              <SettingChips label="الحد الأقصى للحضور" value={String(st.maxAttendees)} options={[["0", "بدون حد"], ["50", "50"], ["100", "100"], ["500", "500"]]} onChange={(v) => void saveSettings({ maxAttendees: Number(v) })} />
+              <SettingChips label="مدة كرسي الكلام" value={String(st.speakerLimit ?? 0)} options={[["0", "بدون حد"], ["3", "3 د"], ["5", "5 د"], ["10", "10 د"]]} onChange={(v) => void saveSettings({ speakerLimit: Number(v) })} />
+              <SettingChips label="أقصى عدد متحدثين" value={String(room?.speaker_slots ?? 4)} options={[["2", "2"], ["4", "4"], ["8", "8"], ["12", "12"], ["20", "20"]]} onChange={(v) => { void supabase.from("majlis_rooms").update({ speaker_slots: Number(v) }).eq("id", roomId).then(() => load()); }} />
+              <SettingSwitch label="قبول طلبات الكلام تلقائيًا" value={st.autoAccept} onChange={(v) => void saveSettings({ autoAccept: v })} />
+              <SettingSwitch label="التفاعلات (إيموجي)" value={st.reactions} onChange={(v) => void saveSettings({ reactions: v })} />
+              <SettingSwitch label="إيقاف دخول أعضاء جدد (قفل الغرفة)" value={st.locked} onChange={(v) => void saveSettings({ locked: v })} />
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Composer */}
+      {!!mentionList.length && (
+        <View style={styles.mentionBox}>
+          {mentionList.map((u) => (
+            <Pressable key={u.id} style={styles.mentionRow} onPress={() => pickMention(u)}>
+              <Text style={styles.mentionName}>{u.display_name ?? u.username}</Text>
+              <Text style={styles.mentionHandle}>@{u.username}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <View style={styles.composer}>
+        <TextInput
+          value={draft}
+          onChangeText={(t) => {
+            setDraft(t);
+            const m = t.match(/@([A-Za-z0-9_]{0,30})$/);
+            if (!m) {
+              setMentionList([]);
+              return;
+            }
+            setTimeout(async () => {
+              const { data } = await supabase
+                .from("profiles")
+                .select("id, username, display_name")
+                .or(`username.ilike.${m[1]}%,display_name.ilike.${m[1]}%`)
+                .limit(5);
+              setMentionList((data ?? []) as { id: string; username: string | null; display_name: string | null }[]);
+            }, 250);
+          }}
+          placeholder="اتكلم في المجلس… و @ لمنشن"
+          placeholderTextColor={colors.muted}
+          style={styles.input}
+          multiline
+        />
+        <Pressable onPress={sendComment} style={styles.sendBtn}>
+          <Ionicons name="send" size={18} color={colors.ink} />
+        </Pressable>
+      </View>
+
+      {/* Summary modal */}
+      {summaryOpen && (
+        <View style={styles.summaryBackdrop}>
+          <View style={styles.summarySheet}>
+            <Text style={styles.sheetTitle}>ملخص المجلس</Text>
+            <TextInput
+              value={summaryText}
+              onChangeText={setSummaryText}
+              placeholder="أهم اللي اتقال في المجلس…"
+              placeholderTextColor={colors.muted}
+              style={[styles.input, { minHeight: 110, textAlignVertical: "top" }]}
+              multiline
+            />
+            <Pressable style={styles.summaryBtn} onPress={publishSummary}>
+              <Text style={styles.summaryBtnText}>انشر الملخص</Text>
+            </Pressable>
+            <Pressable onPress={() => setSummaryOpen(false)}>
+              <Text style={styles.cancel}>إلغاء</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+const reactStyles = {
+  reactBar: { position: "absolute" as const, right: 10, bottom: 90, gap: 6, alignItems: "center" as const },
+  reactBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center" as const, justifyContent: "center" as const, backgroundColor: "rgba(0,0,0,0.45)" },
+  floater: { position: "absolute" as const, bottom: 140, fontSize: 30 },
+};
+function SettingChips({ label, value, options, onChange }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.sectionLabel}>{label}</Text>
+      <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 }}>
+        {options.map(([k, t]) => (
+          <Pressable key={k} onPress={() => onChange(k)} style={[styles.setChip, value === k && styles.setChipOn]}>
+            <Text style={[styles.setChipText, value === k && { color: colors.ink, fontWeight: "bold" }]}>{t}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+function SettingSwitch({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.setRow}>
+      <Switch value={value} onValueChange={onChange} />
+      <Text style={styles.setLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = themedStyles(() => (StyleSheet.create({
+  audioOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, backgroundColor: "#000" },
+  voiceEntry: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.goldText, borderRadius: 999, paddingVertical: 12, marginTop: 10 },
+  voiceEntryText: { color: colors.ink, fontSize: 13.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  ...reactStyles,
+  screen: { flex: 1, backgroundColor: colors.background },
+  center: { flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" },
+  iconBtn: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  linkBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48 },
+  toast: { position: "absolute", alignSelf: "center", backgroundColor: colors.gold, paddingHorizontal: 18, minHeight: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", zIndex: 30 },
+  toastText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 13 },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "flex-start", paddingHorizontal: 16 },
+  menu: { backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, minWidth: 220, paddingVertical: 6 },
+  menuItem: { flexDirection: "row-reverse", alignItems: "center", gap: 12, minHeight: 52, paddingHorizontal: 16 },
+  sheetBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, gap: 12 },
+  setChip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
+  setChipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  setChipText: { color: colors.text, fontSize: 13 },
+  setRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", minHeight: 56 },
+  setLabel: { color: colors.text, fontSize: 15, flex: 1, textAlign: "right" },
+  statsBox: { backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: colors.border },
+  statsRow: { flexDirection: "row-reverse", justifyContent: "space-between" },
+  stat: { alignItems: "center", flex: 1 },
+  statNum: { color: colors.goldText, fontSize: 22, fontWeight: "800" },
+  statLbl: { color: colors.muted, fontSize: 12 },
+  menuText: { color: colors.text, fontSize: 15, fontFamily: "Cairo_600SemiBold", textAlign: "right", flex: 1 },
+  topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, padding: 16, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  title: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+  sub: { color: colors.red, fontSize: 11, textAlign: "right" },
+  sectionLabel: { color: colors.muted, fontSize: 12, textAlign: "right" },
+  stage: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 14, backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border, minHeight: 100 },
+  speakerWrap: { alignItems: "center", gap: 4 },
+  speakerRing: { borderWidth: 2, borderColor: colors.goldText, borderRadius: 40, padding: 3 },
+  speakerRole: { color: colors.text, fontSize: 10 },
+  timer: { color: colors.goldText, fontSize: 10, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  audience: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, backgroundColor: colors.surface, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: colors.border },
+  raiseBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, minHeight: 56, borderRadius: 999 },
+  raiseText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 14 },
+  requestsBox: { backgroundColor: colors.surface, borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: colors.border },
+  requestRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  requestName: { color: colors.text, fontSize: 12, flex: 1, textAlign: "right" },
+  approveBtn: { backgroundColor: colors.gold, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  approveText: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  declineBtn: { backgroundColor: colors.surface3, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
+  declineText: { color: colors.muted, fontSize: 11 },
+  pinnedBox: { backgroundColor: colors.surface2, borderRadius: 14, padding: 12, borderLeftWidth: 3, borderLeftColor: colors.goldText, gap: 4 },
+  pinnedLabel: { color: colors.goldText, fontSize: 11, textAlign: "right" },
+  pinnedBody: { color: colors.text, fontSize: 13, textAlign: "right" },
+  comment: { backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6, borderWidth: 1, borderColor: colors.border },
+  commentBody: { color: colors.text, fontSize: 16, textAlign: "right" },
+  commentMeta: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  applauseBtn: { backgroundColor: colors.surface3, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  applauseText: { color: colors.text, fontSize: 11 },
+  pinnedTag: { color: colors.goldText, fontSize: 10 },
+  summaryCard: { backgroundColor: "rgba(240,201,90,0.12)", borderRadius: 16, padding: 14, gap: 6, borderWidth: 1, borderColor: colors.goldText },
+  summaryLabel: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+  summaryBody: { color: colors.text, fontSize: 16, textAlign: "right" },
+  summaryBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, height: 48, borderRadius: 999 },
+  summaryBtnText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  composer: { flexDirection: "row-reverse", alignItems: "center", gap: 8, padding: 12, borderTopWidth: 0.5, borderTopColor: colors.border },
+  input: { flex: 1, backgroundColor: colors.surface2, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, color: colors.text, textAlign: "right" },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  summaryBackdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.8)", justifyContent: "center", padding: 24 },
+  summarySheet: { backgroundColor: colors.surface2, borderRadius: 22, padding: 20, gap: 12 },
+  sheetTitle: { color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+  cancel: { color: colors.muted, textAlign: "center", fontSize: 13 },
+  empty: { color: colors.muted, fontSize: 12, textAlign: "center", flex: 1 },
+  error: { color: colors.red, fontSize: 12, textAlign: "center", padding: 8 },
+  voiceBanner: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, borderRadius: 14, minHeight: 56 },
+  voiceBannerText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 13.5 },
+  voiceLink: { color: colors.goldText, fontSize: 11.5, textAlign: "center" },
+  deleteBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 12, borderWidth: 1, borderColor: colors.red, paddingVertical: 10, marginTop: 8 },
+  deleteBtnText: { color: colors.red, fontSize: 12.5, fontWeight: "800" },
+  mentionBox: { backgroundColor: colors.surface, marginHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden", marginBottom: 4 },
+  mentionRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 9 },
+  mentionName: { color: colors.text, fontSize: 12.5, flex: 1, textAlign: "right" },
+  mentionHandle: { color: colors.muted, fontSize: 11 },
+})));
+
