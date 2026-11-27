@@ -44,6 +44,7 @@ import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
 import { friendlyDmError } from "@/lib/dm-errors";
+import { reportCrash } from "@/lib/crash-report";
 type DM = {
   id: string;
   sender_id: string;
@@ -104,6 +105,7 @@ export default function ChatScreen() {
   const [forwardSearch, setForwardSearch] = useState("");
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [reqState, setReqState] = useState<"none" | "waiting" | "incoming">("none");
   const [recording, setRecording] = useState(false);
   const [cancelRecording, setCancelRecording] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -185,14 +187,17 @@ export default function ChatScreen() {
     setLoading(false);
 
     // إيصالات القراءة اختيارية حسب إعداد المستخدم.
-    const unread = localState?.global.readReceipts === false
-      ? []
-      : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
+    const chatMeta = localState?.conversations[peerId ?? ""];
+    const { data: heldRows } = await supabase.rpc("held_message_peers");
+    const isHeld = ((heldRows ?? []) as { peer_id: string }[]).some((h) => h.peer_id === peerId);
+    const noReceipts = localState?.global.readReceipts === false || chatMeta?.readReceipts === false || chatMeta?.restricted || isHeld;
+    const unread = noReceipts ? [] : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
     if (unread.length) {
-      await supabase
+      const { error: readErr } = await supabase
         .from("direct_messages")
         .update({ read_at: new Date().toISOString(), delivered_at: new Date().toISOString() })
         .in("id", unread.map((m) => m.id));
+      if (readErr) void reportCrash({ phase: "launch", message: `read receipt: ${readErr.message}` });
     }
   }, [accessChecked, localState, me, peerId]);
 
@@ -460,6 +465,21 @@ export default function ChatScreen() {
       });
     }
   }
+  async function loadReqState() {
+    if (!peerId || !me) return;
+    const { data: heldRows } = await supabase.rpc("held_message_peers");
+    if (((heldRows ?? []) as { peer_id: string; status: string }[]).some((h) => h.peer_id === peerId && h.status === "pending")) { setReqState("incoming"); return; }
+    const { data: st } = await supabase.rpc("message_request_status", { p_peer: peerId });
+    setReqState(st === "pending" ? "waiting" : "none");
+  }
+  async function answerReq(accept: boolean) {
+    const { error: err } = await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: accept });
+    if (err) { setToast(err.message); return; }
+    setReqState("none");
+    if (!accept) router.back();
+  }
+  useEffect(() => { void loadReqState(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peerId, me, messages.length]);
   async function togglePin(m: DM) {
     const { error } = await supabase
       .from("direct_messages")
@@ -855,6 +875,20 @@ export default function ChatScreen() {
       </View>
 
       {/* Pinned message strip */}
+      {reqState === "waiting" && (
+        <View style={{ backgroundColor: colors.surface2, padding: 10 }}>
+          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>⏳ في انتظار القبول — رسائلك هتظهر عنده في «طلبات الونسة» لحد ما يقبل.</Text>
+        </View>
+      )}
+      {reqState === "incoming" && (
+        <View style={{ backgroundColor: colors.surface2, padding: 10, gap: 8 }}>
+          <Text style={{ color: colors.text, fontSize: 13, textAlign: "center" }}>الشخص ده مش في أصدقائك. تقبل الونسة معاه؟</Text>
+          <View style={{ flexDirection: "row-reverse", gap: 8 }}>
+            <Pressable style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(true)}><Text style={{ color: "#1a1a1a", fontWeight: "700" }}>قبول</Text></Pressable>
+            <Pressable style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(false)}><Text style={{ color: colors.text, fontWeight: "700" }}>رفض</Text></Pressable>
+          </View>
+        </View>
+      )}
       {pinned.length > 0 && (
         <View style={styles.pinnedStrip}>
           <Text style={styles.pinnedText}>📌 {pinned[0].body}</Text>
