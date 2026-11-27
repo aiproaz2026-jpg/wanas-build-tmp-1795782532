@@ -160,11 +160,6 @@ export default function CouncilsScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.goldText} />
         }
       >
-        <Pressable style={styles.createBtn} onPress={() => setCreateVisible(true)}>
-          <Ionicons name="mic" size={20} color={colors.ink} />
-          <Text style={styles.createText}>افتح مجلس</Text>
-        </Pressable>
-
         {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} />}
         {error && <Text style={styles.error}>{error}</Text>}
 
@@ -172,46 +167,48 @@ export default function CouncilsScreen() {
           <Text style={styles.empty}>مفيش مجالس مفتوحة دلوقتي. افتح مجلسك وأجمع الونس.</Text>
         )}
 
-        {[...rooms].sort((a, b) => rank(a) - rank(b)).map((room, idx, rooms) => {
-          const extra = room as CouncilRoom & {
-            kind?: string;
-            status?: string;
-            topic?: string;
-            speaker_slots?: number;
-            settings?: { tags?: string[] } | null;
-          };
-          const isLive = extra.status === "live" || room.is_live;
-          const isScheduled = extra.status === "scheduled";
-          const section = isLive ? "مباشرة الآن" : isScheduled ? "قريبًا" : "متاحة";
-          const prev = idx > 0 ? rooms[idx - 1] : null;
-          const prevX = prev as (CouncilRoom & { status?: string }) | null;
-          const prevSection = prevX ? (prevX.status === "live" || prevX.is_live ? "مباشرة الآن" : prevX.status === "scheduled" ? "قريبًا" : "متاحة") : null;
+        {(() => {
+          const sorted = [...rooms].sort((a, b) => rank(a) - rank(b));
+          const isLiveRoom = (r: CouncilRoom) => (r as CouncilRoom & { status?: string }).status === "live" || r.is_live;
+          const hero = sorted.find(isLiveRoom);
+          const rest = sorted.filter((r) => r !== hero);
           return (
-            <React.Fragment key={room.id}>
-              {section !== prevSection && <Text style={styles.sectionLabel}>{section}</Text>}
-            <Pressable
-              style={styles.card}
-              onPress={() => router.push({ pathname: "/council/[id]", params: { id: room.id, name: room.title } })}
-            >
-              <View style={styles.cardHeader}>
-                <Text style={styles.cardTitle} numberOfLines={1}>{room.title}</Text>
-                <View style={[styles.statusPill, { backgroundColor: isLive ? colors.red : colors.surface3 }]}>
-                  <Text style={styles.statusText}>{isLive ? "LIVE" : isScheduled ? "مجدول" : "متاح"}</Text>
-                </View>
-              </View>
-              {!!extra.topic && <Text style={styles.cardTopic} numberOfLines={1}>{extra.topic}</Text>}
-              {!!extra.settings?.tags?.length && <Text style={styles.cardTopic} numberOfLines={1}>{extra.settings.tags.map((t) => `#${t}`).join("  ")}</Text>}
-              {!!room.description && <Text style={styles.cardDesc} numberOfLines={2}>{room.description}</Text>}
-              <Text style={styles.cardMeta}>
-                {extra.kind === "private" ? "مجلس خاص" : "مجلس عام"}
-                {room.is_recorded ? " · بيتسجل" : ""}
-                {isScheduled && room.scheduled_at ? ` · ${new Date(room.scheduled_at).toLocaleString("ar-EG-u-nu-latn")}` : ""}
-              </Text>
-            </Pressable>
-            </React.Fragment>
+            <>
+              {!!hero && (
+                <Pressable style={styles.hero} onPress={() => router.push({ pathname: "/council/[id]", params: { id: hero.id, name: hero.title } })}>
+                  <View style={styles.heroGlow} />
+                  <View style={styles.heroLive}><View style={styles.liveDot} /><Text style={styles.heroLiveTx}>مباشر الآن</Text></View>
+                  <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
+                  <View style={styles.heroBtn}><Text style={styles.heroBtnTx}>انضم</Text></View>
+                </Pressable>
+              )}
+              {rest.length > 0 && (
+                <View style={styles.secRow}><Text style={styles.secTitle}>{rest.some((r) => (r as CouncilRoom & { status?: string }).status === "scheduled") ? "مجالس قادمة" : "مجالس متاحة"}</Text></View>
+              )}
+              {rest.map((room) => {
+                const extra = room as CouncilRoom & { kind?: string; status?: string; topic?: string; settings?: { tags?: string[] } | null };
+                const isScheduled = extra.status === "scheduled";
+                const when = isScheduled && room.scheduled_at ? new Date(room.scheduled_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", hour: "numeric", minute: "2-digit" }) : extra.kind === "private" ? "مجلس خاص" : "مجلس عام";
+                return (
+                  <Pressable key={room.id} style={styles.card} onPress={() => router.push({ pathname: "/council/[id]", params: { id: room.id, name: room.title } })}>
+                    <View style={styles.micBox}><Ionicons name="mic" size={24} color={colors.gold} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle} numberOfLines={1}>{room.title}</Text>
+                      <Text style={styles.cardMeta} numberOfLines={1}>{when}{room.is_recorded ? " · بيتسجل" : ""}</Text>
+                      {!!extra.settings?.tags?.length && <Text style={styles.cardTopic} numberOfLines={1}>{extra.settings.tags.map((x) => `#${x}`).join("  ")}</Text>}
+                    </View>
+                    <Text style={styles.cardAction}>{isScheduled ? "تذكير" : "ادخل"}</Text>
+                  </Pressable>
+                );
+              })}
+            </>
           );
-        })}
+        })()}
       </ScrollView>
+      <Pressable style={styles.fabPill} onPress={() => setCreateVisible(true)} accessibilityLabel="ابدأ مجلس">
+        <Ionicons name="add" size={24} color={colors.ink} />
+        <Text style={styles.fabTx}>ابدأ مجلس</Text>
+      </Pressable>
 
       <Modal visible={createVisible} transparent animationType="slide" onRequestClose={() => setCreateVisible(false)}>
         <View style={styles.backdrop}>
@@ -322,7 +319,21 @@ const styles = themedStyles(() => (StyleSheet.create({
   createText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 16 },
   empty: { color: colors.muted, textAlign: "center", marginTop: 30, fontSize: 14 },
   error: { color: colors.red, textAlign: "center", marginTop: 16, fontSize: 13 },
-  card: { backgroundColor: colors.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: colors.border, gap: 6 },
+  hero: { backgroundColor: "#4B2A8C", borderRadius: 28, padding: 20, gap: 12, overflow: "hidden", minHeight: 150 },
+  heroGlow: { position: "absolute", right: -40, bottom: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(150,90,255,0.45)" },
+  heroLive: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D6D" },
+  heroLiveTx: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold" },
+  heroTitle: { color: "#fff", fontSize: 21, fontFamily: "Cairo_700Bold", textAlign: "right", lineHeight: 30 },
+  heroBtn: { alignSelf: "flex-start", backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 26, paddingVertical: 9 },
+  heroBtnTx: { color: colors.ink, fontSize: 15, fontFamily: "Cairo_700Bold" },
+  secRow: { flexDirection: "row-reverse", justifyContent: "space-between", marginTop: 6 },
+  secTitle: { color: colors.text, fontSize: 19, fontFamily: "Cairo_700Bold" },
+  micBox: { width: 62, height: 62, borderRadius: 20, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+  cardAction: { color: colors.goldText, fontSize: 13, fontFamily: "Cairo_700Bold" },
+  fabPill: { position: "absolute", left: 18, bottom: 22, flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: colors.gold, height: 54, paddingHorizontal: 22, borderRadius: 999, shadowColor: colors.gold, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  fabTx: { color: colors.ink, fontSize: 16, fontFamily: "Cairo_700Bold" },
+  card: { flexDirection: "row-reverse", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: 24, padding: 14, borderWidth: 1, borderColor: colors.border },
   cardHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", gap: 10 },
   cardTitle: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", fontWeight: "bold", flex: 1, textAlign: "right" },
   cardTopic: { color: colors.goldText, fontSize: 12, textAlign: "right" },
