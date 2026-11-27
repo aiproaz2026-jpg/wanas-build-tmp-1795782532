@@ -47,6 +47,7 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "sd": require("./dict/sd.json"),
   "si": require("./dict/si.json"),
   "sk": require("./dict/sk.json"),
+  "so": require("./dict/so.json"),
   "sr": require("./dict/sr.json"),
   "sv": require("./dict/sv.json"),
   "sw": require("./dict/sw.json"),

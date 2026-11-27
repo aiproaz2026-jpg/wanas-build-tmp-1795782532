@@ -1,4 +1,5 @@
 import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
+import { GradientFill } from "@/components/gradient-box";
 import { AppIcon } from "@/components/app-icon";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -147,7 +148,8 @@ export default function VideoScreen() {
   }, [load]);
 
   const shown = posts;
-  const hue = ["#7B45D6", "#2FA595", "#E08A55", "#C45C86"];
+  const hue = ["#8E55E8", "#3CC2AE", "#F0A060", "#D86A98"];
+  const hue2 = ["#3A1D78", "#1A5A66", "#B65A55", "#5B3C9C"];
   const fmtN = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
   const open = (p: VideoPost) => {
     const u = publicMediaUrl(p.media_url);
@@ -158,6 +160,7 @@ export default function VideoScreen() {
   const gridItems = shown.slice(1);
   const tile = (p: VideoPost, i: number, big?: boolean) => (
     <Pressable key={p.id} onPress={() => open(p)} style={[big ? styles.feat : styles.gridTile, { backgroundColor: hue[i % hue.length] }]} accessibilityLabel={p.body || "فيديو"}>
+      <GradientFill colors={[hue[i % hue.length], hue2[i % hue2.length]]} angle={160} />
       <View style={styles.tileShade} />
       {big ? (
         <>
@@ -189,6 +192,7 @@ export default function VideoScreen() {
             const nm = st.profiles?.display_name ?? st.profiles?.username ?? "ونس";
             return (
               <Pressable key={st.id} onPress={() => router.push("/public-stories")} style={[styles.storyCard, { backgroundColor: hue[i % hue.length] }]}>
+                <GradientFill colors={[hue[i % hue.length], hue2[i % hue2.length]]} angle={160} />
                 {!!uri && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
                 <View style={styles.tileShade} />
                 <View style={styles.storyAv}><Text style={styles.storyAvTx}>{nm.slice(0, 1)}</Text></View>
@@ -241,7 +245,7 @@ const styles = themedStyles(() =>
     gridTile: { width: "31.8%", aspectRatio: 0.77, borderRadius: 18, overflow: "hidden" },
     tileViews: { position: "absolute", top: 8, right: 8, flexDirection: "row-reverse", alignItems: "center", gap: 4 },
     tileViewsTx: { color: "#fff", fontSize: 11.5 },
-    fab: { position: "absolute", left: 16, bottom: 18, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    fab: { overflow: "hidden", position: "absolute", left: 16, bottom: 18, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black", fontWeight: "900", flex: 1, textAlign: "right" },
     catChip: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surface2 },

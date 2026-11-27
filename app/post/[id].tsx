@@ -662,6 +662,7 @@ function CommentRow({
         <Avatar initial={(c.profiles?.display_name ?? c.profiles?.username ?? "و")[0]} color={colors.surface3} size={34} userId={c.author_id} />
       </Pressable>
       <View style={{ flex: 1 }}>
+        <View style={styles.commentCard}>
         <View style={styles.nameRow}>
           <Text style={styles.author} onPress={onAuthor}>
             {c.profiles?.display_name ?? c.profiles?.username ?? "مستخدم"}
@@ -673,13 +674,21 @@ function CommentRow({
         {!!c.stickerSrc && <Image source={{ uri: c.stickerSrc }} style={styles.sticker} resizeMode="contain" />}
         {!!imageUrl && <Image source={{ uri: imageUrl }} style={styles.commentImage} resizeMode="cover" />}
         {!!videoUrl && <VideoComment url={videoUrl} />}
-        {!!c.gif_url && <Image source={{ uri: c.gif_url }} style={styles.commentGif} resizeMode="cover" />}
+        {!!c.gif_url && (
+          <View>
+            <Image source={{ uri: c.gif_url }} style={styles.commentGif} resizeMode="cover" />
+            <View style={{ position: "absolute", top: 16, left: 8, backgroundColor: "rgba(20,60,55,0.85)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold" }}>GIF</Text>
+            </View>
+          </View>
+        )}
         {!!c.audio_path && (
           <View style={{ marginTop: 6 }}>
             <VoiceNote path={c.audio_path} label="تعليق صوتي" />
           </View>
         )}
-        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 16, marginTop: 4 }}>
+        </View>
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 16, marginTop: 6, paddingHorizontal: 6 }}>
           <Pressable onPress={onReply} hitSlop={6}>
             <Text style={styles.replyAction}>رد</Text>
           </Pressable>
@@ -731,15 +740,16 @@ const styles = themedStyles(() =>
     title: { color: colors.text, fontSize: 19, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     section: { color: colors.muted, fontSize: 12, textAlign: "right" },
     locked: { color: colors.muted, fontSize: 12, textAlign: "center" },
-    comment: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 10, backgroundColor: colors.surface, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: colors.border },
+    comment: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 10, paddingVertical: 4 },
+    commentCard: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, borderWidth: 1, borderColor: colors.border },
     nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, flexWrap: "wrap" },
     author: { color: colors.text, fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     time: { color: colors.muted, fontSize: 9.5 },
     body: { color: colors.text, fontSize: 13.5, textAlign: "right", marginTop: 3, lineHeight: 20 },
     mention: { color: colors.goldText, fontFamily: "Cairo_700Bold" },
     sticker: { width: 96, height: 96, marginTop: 6, alignSelf: "flex-end" },
-    commentImage: { width: "100%", height: 180, borderRadius: 12, marginTop: 6 },
-    commentGif: { width: 200, height: 150, borderRadius: 12, marginTop: 6, alignSelf: "flex-end" },
+    commentImage: { width: "100%", height: 180, borderRadius: 16, marginTop: 8 },
+    commentGif: { width: "100%", height: 150, borderRadius: 16, marginTop: 8 },
     commentVideoBox: { width: "100%", aspectRatio: 16 / 10, borderRadius: 12, overflow: "hidden", marginTop: 6, backgroundColor: "#000" },
     commentVideo: { width: "100%", height: "100%" },
     replyAction: { color: colors.goldText, fontSize: 11 },
