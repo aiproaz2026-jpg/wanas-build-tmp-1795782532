@@ -78,6 +78,30 @@ Deno.serve(async (request: Request) => {
     for (const r of rows) if (mutedBy.get(r.user_id)?.has(kindOf.get(r.notification_id) ?? "")) mutedIds.add(r.id);
   } catch { /* لو التفضيلات مش متاحة نبعت عادي */ }
 
+  // نص عام للمحادثات المقفولة وقفل التطبيق: السيرفر ما يبعتش اسم المرسل ولا نص الرسالة على شاشة القفل.
+  const genericIds = new Set<string>();
+  try {
+    const nids = rows.map((r) => r.notification_id).filter(Boolean);
+    const uids = [...new Set(rows.map((r) => r.user_id))];
+    const [{ data: notes }, { data: st }] = await Promise.all([
+      admin.from("notifications").select("id, kind, actor_id").in("id", nids),
+      admin.from("user_state").select("user_id, key, value").in("key", ["chat_conversations", "chat_lock"]).in("user_id", uids),
+    ]);
+    const info = new Map((notes ?? []).map((n: { id: string; kind: string; actor_id: string | null }) => [n.id, n]));
+    const convBy = new Map<string, Record<string, { locked?: boolean }>>();
+    const lockBy = new Set<string>();
+    for (const x of (st ?? []) as Array<{ user_id: string; key: string; value: any }>) {
+      if (x.key === "chat_conversations") convBy.set(x.user_id, x.value?.conversations ?? {});
+      else if (x.value?.appLock === true) lockBy.add(x.user_id);
+    }
+    const MSG_KINDS = new Set(["message", "dm", "chat_message", "chat", "voice_message"]);
+    for (const r of rows) {
+      const n = info.get(r.notification_id);
+      const peerLocked = !!(n?.actor_id && convBy.get(r.user_id)?.[n.actor_id]?.locked);
+      if (peerLocked || (lockBy.has(r.user_id) && MSG_KINDS.has(n?.kind ?? ""))) genericIds.add(r.id);
+    }
+  } catch { /* لو فشل نكمل بالنص الأصلي */ }
+
   // وقت الهدوء (قمر يدوي / جدول ليلي / هدوء الصلاة): الإشعار يوصل صامت (قناة wanas-quiet من غير صوت) بدل ما يضيع.
   const silentIds = new Set<string>();
   try {
@@ -150,12 +174,12 @@ Deno.serve(async (request: Request) => {
       },
       body: JSON.stringify(valid.map((row) => ({
         to: row.token,
-        title: row.title,
-        body: row.body,
+        title: genericIds.has(row.id) ? "ونس" : row.title,
+        body: genericIds.has(row.id) ? "عندك رسالة جديدة" : row.body,
         sound: silentIds.has(row.id) ? null : "default",
         priority: silentIds.has(row.id) ? "normal" : "high",
         channelId: silentIds.has(row.id) ? "wanas-quiet" : "wanas",
-        data: row.data ?? {},
+        data: genericIds.has(row.id) ? { notification_id: row.notification_id, kind: "message" } : (row.data ?? {}),
       }))),
     });
     const payload = await response.json().catch(() => ({})) as { data?: ExpoTicket[] };
