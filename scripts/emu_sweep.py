@@ -42,6 +42,8 @@ def rec(name, ok, note=""):
     res.append(f"{'PASS' if ok else 'FAIL'} {name} {note}"); print(res[-1], flush=True)
 
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")  # launcher ANR dialogs on CI emulator hid the app
+sh("shell", "settings", "put", "global", "auto_time_zone", "0")
+sh("shell", "cmd", "time_zone_detector", "set_manual_time_zone", "Africa/Cairo")  # الجهاز الحقيقي بتوقيت القاهرة، المحاكي UTC
 sh("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(40)
