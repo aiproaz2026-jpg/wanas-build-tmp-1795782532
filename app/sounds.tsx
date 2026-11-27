@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { AppIcon } from "@/components/app-icon";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -84,7 +85,7 @@ export default function SoundsScreen() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }}>
         <View style={styles.hero}>
-          <Ionicons name="musical-notes" size={32} color={colors.goldText} />
+          <AppIcon name="music" size={40} />
           <Text style={styles.heroTitle}>صوت ونس، مش صوت أي برنامج تاني</Text>
           <Text style={styles.heroSub}>
             عيلة أصوات واحدة مخصوصة للتطبيق: نقرة دافية على كل زرار، ونغمات قصيرة للإرسال والوصول والشير

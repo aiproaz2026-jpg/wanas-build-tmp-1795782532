@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { AppIcon } from "@/components/app-icon";
 import { StoryEngage } from "@/components/story-engage";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Modal, Image } from "react-native";
@@ -142,7 +143,7 @@ export default function StoriesScreen() {
                 <Image source={{ uri: publicMediaUrl(open.media_url) ?? undefined }} style={styles.viewerMedia} resizeMode="contain" />
               ) : (
                 <View style={styles.viewerFallback}>
-                  {open.media_type === "audio" && <Ionicons name="mic" size={40} color={colors.goldText} />}
+                  {open.media_type === "audio" && <AppIcon name="mic" size={44} />}
                   <PostMedia path={open.media_url} type={open.media_type} />
                 </View>
               )}

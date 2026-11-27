@@ -1,5 +1,5 @@
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
-import { IText } from "@/components/app-icon";
+import { IText, AppIcon } from "@/components/app-icon";
 import { areFriends } from "@/lib/social";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal, Switch } from "react-native";
@@ -774,7 +774,7 @@ export default function CouncilRoom() {
       <Modal visible={!!myMember?.invited_to_speak && !inviteDismissed && room?.status !== "ended"} transparent animationType="fade" onRequestClose={() => setInviteDismissed(true)}>
         <View style={styles.backdrop}>
           <View style={{ margin: 24, marginTop: "auto", marginBottom: "auto", backgroundColor: colors.surface2, borderRadius: 18, padding: 20, gap: 12, alignItems: "center" }}>
-            <Ionicons name="mic-outline" size={38} color={colors.text} />
+            <AppIcon name="mic" size={42} />
             <Text style={{ color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "center" }}>عايزينك تتكلم</Text>
             <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>المضيف دعاك تطلع المسرح وتفتح الميكروفون.</Text>
             <View style={{ flexDirection: "row-reverse", gap: 10 }}>
