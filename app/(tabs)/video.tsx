@@ -105,7 +105,7 @@ export default function VideoScreen() {
     });
     return () => setEndedHandler(null);
   }, []);
-  const [clip, setClip] = useState<{ uri: string; id: string; label: string } | null>(null);
+  const [clip, setClip] = useState<{ uri: string; id: string; label: string; author?: { name: string; avatar?: string | null } } | null>(null);
 
   // بند 21: قصص تبويب الفيديو للعامة فقط (allow_in_video_tab = true ولسه ماخلصتش)
   const loadStories = useCallback(async () => {
@@ -147,88 +147,101 @@ export default function VideoScreen() {
   }, [load]);
 
   const shown = posts;
+  const hue = ["#7B45D6", "#2FA595", "#E08A55", "#C45C86"];
+  const fmtN = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
+  const open = (p: VideoPost) => {
+    const u = publicMediaUrl(p.media_url);
+    if (!u) return;
+    setClip({ uri: u, id: p.id, label: p.body, author: { name: p.profiles?.display_name ?? p.profiles?.username ?? "ونس", avatar: publicMediaUrl(p.profiles?.avatar_url ?? null) } });
+  };
+  const featured = shown[0];
+  const gridItems = shown.slice(1);
+  const tile = (p: VideoPost, i: number, big?: boolean) => (
+    <Pressable key={p.id} onPress={() => open(p)} style={[big ? styles.feat : styles.gridTile, { backgroundColor: hue[i % hue.length] }]} accessibilityLabel={p.body || "فيديو"}>
+      <View style={styles.tileShade} />
+      {big ? (
+        <>
+          <View style={styles.featPlay}><Ionicons name="play" size={34} color="#fff" /></View>
+          <View style={{ position: "absolute", right: 18, bottom: 16, left: 18 }}>
+            <Text numberOfLines={1} style={styles.featTitle}>{p.body || "فيديو"}</Text>
+            <Text style={styles.featMeta}>{p.profiles?.display_name ?? p.profiles?.username ?? "ونس"} · {fmtN(p.likes_count)} إعجاب</Text>
+          </View>
+        </>
+      ) : (
+        <View style={styles.tileViews}><Text style={styles.tileViewsTx}>{fmtN(p.likes_count)}</Text><Ionicons name="play" size={11} color="#fff" /></View>
+      )}
+    </Pressable>
+  );
 
   return (
     <ScreenShell>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t("video.title")}</Text>
-        <Pressable onPress={() => router.push("/public-stories")} style={styles.storiesBtn}>
-          <Ionicons name="albums-outline" size={18} color={colors.goldText} />
-          <Text style={styles.storiesText}>حكايات العامة</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push("/post/new")} style={styles.uploadBtn}>
-          <Ionicons name="videocam-outline" size={18} color={colors.ink} />
-          <Text style={styles.uploadText}>{t("video.upload")}</Text>
-        </Pressable>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
-        {[{ key: "all" as const, label: "الكل" }, ...VIDEO_CATEGORIES].map((c) => (
-          <Pressable key={c.key} onPress={() => setCat(c.key)} style={[styles.catChip, cat === c.key && styles.catChipOn]} accessibilityLabel={c.label}>
-            <Text style={[styles.catText, cat === c.key && { color: colors.ink }]}>{c.label}</Text>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 90 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
+      >
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.storyRow}>
+          <Pressable onPress={() => router.push("/public-story/new")} style={[styles.storyCard, { backgroundColor: "#2A1B4D", borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="قصتك">
+            <View style={styles.plusDot}><Ionicons name="add" size={26} color={colors.ink} /></View>
+            <Text style={styles.storyCardName}>قصتك</Text>
           </Pressable>
-        ))}
+          {stories.map((st, i) => {
+            const uri = publicMediaUrl(st.media_url);
+            const nm = st.profiles?.display_name ?? st.profiles?.username ?? "ونس";
+            return (
+              <Pressable key={st.id} onPress={() => router.push("/public-stories")} style={[styles.storyCard, { backgroundColor: hue[i % hue.length] }]}>
+                {!!uri && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+                <View style={styles.tileShade} />
+                <View style={styles.storyAv}><Text style={styles.storyAvTx}>{nm.slice(0, 1)}</Text></View>
+                <Text numberOfLines={1} style={styles.storyCardName}>{nm}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
+          {[{ key: "all" as const, label: "الكل" }, ...VIDEO_CATEGORIES].map((c) => (
+            <Pressable key={c.key} onPress={() => setCat(c.key)} style={[styles.catChip, cat === c.key && styles.catChipOn]} accessibilityLabel={c.label}>
+              <Text style={[styles.catText, cat === c.key && { color: colors.ink }]}>{c.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 24 }} />}
+        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!loading && !error && !shown.length && (
+          <View style={styles.emptyBox}>
+            <AppIcon name="clapper" size={44} />
+            <Text style={styles.empty}>مفيش فيديوهات لسه، ارفع أول فيديو وخلّي الناس تتفرج.</Text>
+          </View>
+        )}
+        {!!featured && <View style={{ paddingHorizontal: 14, marginTop: 6 }}>{tile(featured, 0, true)}</View>}
+        <View style={styles.grid}>{gridItems.map((p, i) => tile(p, i + 1))}</View>
       </ScrollView>
-      {!!stories.length && (
-        <View style={styles.storyRail}>
-          <Text style={styles.railTitle}>حكايات العامة</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 14, flexDirection: "row-reverse" }}>
-            {stories.map((st) => {
-              const uri = publicMediaUrl(st.media_url);
-              return (
-                <Pressable key={st.id} onPress={() => router.push("/public-stories")} style={styles.storyItem}>
-                  <View style={styles.storyRing}>
-                    {uri ? (
-                      <Image source={{ uri }} style={styles.storyThumb} resizeMode="cover" />
-                    ) : (
-                      <View style={[styles.storyThumb, { alignItems: "center", justifyContent: "center" }]}>
-                        <Ionicons name="videocam" size={18} color={colors.goldText} />
-                      </View>
-                    )}
-                  </View>
-                  <Text numberOfLines={1} style={styles.storyName}>{st.profiles?.username ?? "ونس"}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
-      {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 24 }} />}
-      {!!error && <Text style={styles.error}>{error}</Text>}
-      <FlatList
-        ref={listRef}
-        onScroll={(e) => { offRef.current = e.nativeEvent.contentOffset.y; }}
-        scrollEventThrottle={100}
-        data={shown}
-        keyExtractor={(p) => p.id}
-        contentContainerStyle={{ padding: 14, gap: 14, paddingBottom: 40 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void load();
-            }}
-            tintColor={colors.goldText}
-          />
-        }
-        ListEmptyComponent={
-          !loading && !error ? (
-            <View style={styles.emptyBox}>
-              <AppIcon name="clapper" size={44} />
-              <Text style={styles.empty}>مفيش فيديوهات لسه — ارفع أول فيديو وخلّي الناس تتفرج.</Text>
-            </View>
-          ) : null
-        }
-        renderItem={({ item }) => <PostCard post={item as unknown as FeedPost} />}
-      />
-      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} onClose={() => setClip(null)}
-        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) setClip({ uri: n.media_url, id: n.id, label: clip.label }); else setClip(null); }} />}
+      <Pressable onPress={() => router.push("/post/new")} style={styles.fab} accessibilityLabel="ارفع فيديو">
+        <Ionicons name="videocam" size={22} color={colors.ink} />
+      </Pressable>
+      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} author={clip.author} onClose={() => setClip(null)}
+        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) open(n); else setClip(null); }} />}
     </ScreenShell>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    storyRow: { gap: 10, paddingHorizontal: 14, paddingTop: 10, flexDirection: "row-reverse" },
+    storyCard: { width: 100, height: 140, borderRadius: 18, overflow: "hidden", justifyContent: "flex-end", padding: 10 },
+    storyCardName: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", textAlign: "right" },
+    storyAv: { position: "absolute", top: 8, right: 8, width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: colors.gold, backgroundColor: "#1d1b26", alignItems: "center", justifyContent: "center" },
+    storyAvTx: { color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 14 },
+    plusDot: { position: "absolute", top: 34, alignSelf: "center", width: 42, height: 42, borderRadius: 21, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    tileShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", backgroundColor: "rgba(0,0,0,0.38)" },
+    feat: { height: 230, borderRadius: 26, overflow: "hidden" },
+    featPlay: { position: "absolute", top: "30%", alignSelf: "center", width: 62, height: 62, borderRadius: 31, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
+    featTitle: { color: "#fff", fontSize: 16, fontFamily: "Cairo_700Bold", textAlign: "right" },
+    featMeta: { color: "rgba(255,255,255,0.75)", fontSize: 11.5, textAlign: "right" },
+    grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingHorizontal: 14, marginTop: 12 },
+    gridTile: { width: "31.8%", aspectRatio: 0.77, borderRadius: 18, overflow: "hidden" },
+    tileViews: { position: "absolute", top: 8, right: 8, flexDirection: "row-reverse", alignItems: "center", gap: 4 },
+    tileViewsTx: { color: "#fff", fontSize: 11.5 },
+    fab: { position: "absolute", left: 16, bottom: 18, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     header: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black", fontWeight: "900", flex: 1, textAlign: "right" },
     catChip: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.surface2 },
