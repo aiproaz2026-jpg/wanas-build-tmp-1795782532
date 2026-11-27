@@ -7,12 +7,15 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { supabase } from "@/lib/supabase";
 import { hijriDate, formatClock, methodForCountry, prayerTimes, cityTzOffset, type MethodKey } from "@/lib/prayer";
 import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type RamadanCfg } from "@/lib/ramadan";
-import { HADITH, VERSES, type Hadith } from "@/lib/hadith-data";
+import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
 
 const CATS: { key: Hadith["cat"]; label: string }[] = [
   { key: "ramadan", label: "رمضان والصيام" },
   { key: "prayer", label: "الصلاة" },
   { key: "zakat", label: "الزكاة والصدقة" },
+  { key: "quran", label: "القرآن" },
+  { key: "dua", label: "الدعاء والذكر" },
+  { key: "adab", label: "الأخلاق" },
 ];
 
 /** عدد الأيام لحد أول رمضان الجاي (حساب هجري أوفلاين + تعديل اليوم). */
@@ -23,6 +26,13 @@ function daysToRamadan(from: Date, off: -1 | 0 | 1): number {
     if (h.month === 9 && h.day === 1) return i;
   }
   return 0;
+}
+
+function vRef(keys: string[]): string {
+  const first = VERSE[keys[0]]?.ref ?? "";
+  if (keys.length === 1) return `سورة ${first}`;
+  const same = keys.every((k) => VERSE[k].ref.split(" ")[0] === first.split(" ")[0]);
+  return same ? `سورة ${first.split(" ")[0]} ${keys.map((k) => VERSE[k].ref.split(" ").slice(1).join(" ")).join(" - ")}` : keys.map((k) => `سورة ${VERSE[k].ref}`).join(" · ");
 }
 
 function pad(n: number) { return String(n).padStart(2, "0"); }
@@ -67,7 +77,6 @@ export function RamadanHome() {
     return { n: i + 1, date: d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" }), suhoor: formatClock(t.suhoor), iftar: formatClock(t.iftar), cur: info.active && info.day === i + 1 };
   }) : [];
   const list = HADITH.filter((h) => h.cat === cat);
-  const verses = VERSES[cat] ?? [];
 
   return (
     <View style={s.wrap}>
@@ -109,7 +118,7 @@ export function RamadanHome() {
       </View>
 
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
-      <Text style={s.note}>أحاديث من صحيح البخاري وصحيح مسلم بس، متحقق منها في موقع الدرر السنية مع حكم المحدّث.</Text>
+      <Text style={s.note}>أحاديث صحيحة أو حسنة بس من صحيح البخاري ومسلم وأبي داود (بتصحيح الألباني)، متحقق منها في الدرر السنية مع الحكم.</Text>
       <View style={s.tabs}>
         {CATS.map((c) => (
           <Pressable key={c.key} onPress={() => setCat(c.key)} style={[s.tab, cat === c.key && s.tabOn]}>
@@ -121,17 +130,16 @@ export function RamadanHome() {
         <View key={h.src + h.num} style={s.card}>
           <Text style={s.hText}>«{h.text}»</Text>
           <Text style={s.meta}>الراوي: {h.rawi}</Text>
+          {h.verses.length > 0 && (
+            <View style={s.vBox}>
+              <Text style={s.vText}>{h.verses.map((k) => VERSE[k]?.text).filter(Boolean).join(" ")}</Text>
+              <Text style={s.src}>{vRef(h.verses)}</Text>
+            </View>
+          )}
           <View style={s.srcRow}>
             <View style={s.grade}><Text style={s.gradeTx}>{h.grade}</Text></View>
             <Text style={s.src}>{h.src} · رقم {h.num}</Text>
           </View>
-        </View>
-      ))}
-      {verses.length > 0 && <Text style={s.sec}>آيات متعلقة</Text>}
-      {verses.map((v) => (
-        <View key={v.ref} style={[s.card, s.verse]}>
-          <Text style={s.vText}>{v.text}</Text>
-          <Text style={s.src}>سورة {v.ref}</Text>
         </View>
       ))}
     </View>
@@ -170,6 +178,7 @@ const s = themedStyles(() => StyleSheet.create({
   grade: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10, backgroundColor: "#2E9C6A" },
   gradeTx: { color: "#fff", fontSize: 11.5, fontFamily: "Cairo_700Bold" },
   src: { color: colors.goldText, fontSize: 12.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  vBox: { gap: 4, padding: 10, borderRadius: 14, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.gold },
   verse: { borderColor: colors.gold },
   vText: { color: colors.text, fontSize: 18, lineHeight: 34, textAlign: "center", fontFamily: "Cairo_600SemiBold" },
 }));
