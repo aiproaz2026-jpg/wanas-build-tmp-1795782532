@@ -66,7 +66,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: ffmpeg for big-file test
-        run: sudo apt-get install -y ffmpeg >/dev/null 2>&1 || true
+        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg || true
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           WANAS_QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}

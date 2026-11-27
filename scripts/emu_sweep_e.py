@@ -4,7 +4,7 @@
 import os, re, subprocess, time, wave, struct, math, shutil, xml.etree.ElementTree as ET
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
-def shot(n): open(f"{OUT}/{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
+def shot(n): open(f"{OUT}/{re.sub(r'[^A-Za-z0-9_.-]+', '_', n)}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
 def nodes():
     for _ in range(3):
         sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
