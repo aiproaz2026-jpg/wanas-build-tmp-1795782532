@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
@@ -8,6 +8,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { reportCrash } from "@/lib/crash-report";
 import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
+import { isUiSoundsEnabled, isUiSoundQuiet } from "@/lib/ui-sounds";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
@@ -54,7 +55,7 @@ export function JitsiRoom({
         const { data, error: err } = await supabase.functions.invoke("voice-token", { body: { kind, id, exclude: tried.current } });
         if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
         tried.current = [...tried.current, String(data.provider)];
-        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded });
+        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: isUiSoundsEnabled() && !isUiSoundQuiet() });
         if (!dead) setHtml(page);
       } catch (e) {
         void reportCrash({ phase: "launch", message: e instanceof Error ? e.message : "voice-token failed" });
@@ -71,6 +72,13 @@ export function JitsiRoom({
       const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string };
       if (m.t === "leave") onClose();
       else if (m.t === "state") setLoaded(true);
+      else if (m.t === "admin") {
+        const a = m as unknown as { action: string; target: string };
+        void supabase.functions.invoke("voice-token", { body: { kind, id, action: a.action, target: a.target } }).then(({ data }) => {
+          const err = (data as { error?: string } | null)?.error;
+          if (err) Alert.alert("مش اتنفّذ", err);
+        });
+      }
       else if (m.t === "error") {
         setLoaded(true);
         void reportCrash({ phase: "launch", message: String(m.message ?? "room error") });
