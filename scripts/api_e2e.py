@@ -3,6 +3,8 @@
 import json,os,re,sys,random,urllib.request,urllib.error,datetime
 B="https://jsahypfghttityckdkpu.supabase.co"
 ANON=re.search(r'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9[A-Za-z0-9._-]*',open(os.path.join(os.path.dirname(__file__),'..','app.config.ts')).read()).group(0)
+import secrets
+QA_PW=os.environ.get("WANAS_QA_PASSWORD") or ("Wq1!"+secrets.token_urlsafe(12))  # عشوائية لكل تشغيل
 PAT=open('/home/sandbox/.vault/supabase-access-token-c30c6f/password').read().strip()
 def req(method,url,body=None,headers=None,raw=None):
     h={"content-type":"application/json"};h.update(headers or {})
@@ -17,10 +19,10 @@ def req(method,url,body=None,headers=None,raw=None):
 def sql(q): return req("POST","https://api.supabase.com/v1/projects/jsahypfghttityckdkpu/database/query",{"query":q},{"Authorization":"Bearer "+PAT})[1]
 def newuser(tag):
     e=f"wq{tag}{random.randint(1000,99999)}@mailinator.com"
-    s,r=req("POST",B+"/auth/v1/signup",{"email":e,"password":"Wanas!Qa2026","data":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":ANON})
+    s,r=req("POST",B+"/auth/v1/signup",{"email":e,"password":QA_PW,"data":{"username":f"{tag}{random.randint(100,999)}"}},{"apikey":ANON})
     uid=r["id"] if "id" in r else r["user"]["id"]
     sql(f"update auth.users set email_confirmed_at=now() where id='{uid}'")
-    s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":"Wanas!Qa2026"},{"apikey":ANON})
+    s,r=req("POST",B+"/auth/v1/token?grant_type=password",{"email":e,"password":QA_PW},{"apikey":ANON})
     return uid,r["access_token"]
 class U:
     def __init__(s,uid,tok): s.uid=uid;s.h={"apikey":ANON,"authorization":"Bearer "+tok,"prefer":"return=representation"};s.tok=tok

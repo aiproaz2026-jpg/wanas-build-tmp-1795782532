@@ -10,7 +10,7 @@ def req(m, u, b=None, h=None):
     with urllib.request.urlopen(r, timeout=60) as x: return json.loads(x.read())
 keys = req("GET", f"https://api.supabase.com/v1/projects/{P}/api-keys", None, {"Authorization": "Bearer " + PAT})
 SV = next(k["api_key"] for k in keys if k.get("name") == "service_role")
-mk = lambda t: req("POST", f"https://{P}.supabase.co/auth/v1/admin/users", {"email": f"wq{t}{random.randint(1000,99999)}@mailinator.com", "password": "Wanas!Qa2026", "email_confirm": True, "user_metadata": {"username": f"{t}{random.randint(100,999)}"}}, {"apikey": SV, "authorization": "Bearer " + SV})["id"]
+mk = lambda t: req("POST", f"https://{P}.supabase.co/auth/v1/admin/users", {"email": f"wq{t}{random.randint(1000,99999)}@mailinator.com", "password": "Wq1!"+os.urandom(8).hex(), "email_confirm": True, "user_metadata": {"username": f"{t}{random.randint(100,999)}"}}, {"apikey": SV, "authorization": "Bearer " + SV})["id"]
 a, b = mk("pa"), mk("pb")
 res = []
 def chk(n, ok): res.append(bool(ok)); print(("PASS " if ok else "FAIL ") + n)
