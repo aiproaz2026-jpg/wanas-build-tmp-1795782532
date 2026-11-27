@@ -131,3 +131,17 @@ export async function endCouncilAudio(roomId: string, hostId: string): Promise<v
     .eq("host_id", hostId);
   if (error) throw new Error(error.message);
 }
+
+// ---- Majlis extras (migration 1518): invites, Q&A, highlights ----
+import { supabase as _sbx } from './supabase';
+export type MajlisQuestion = { id: string; room_id: string; author_id: string; body: string; votes: number; picked_at: string | null; answered_at: string | null; created_at: string };
+export const inviteToRoom = (room: string, target: string) => _sbx.rpc('invite_to_room', { p_room: room, p_target: target });
+export const askQuestion = (room: string, body: string) => _sbx.rpc('ask_question', { p_room: room, p_body: body });
+export const voteQuestion = (id: string) => _sbx.rpc('vote_question', { p_question: id });
+export const pickQuestion = (id: string, on = true) => _sbx.rpc('pick_question', { p_question: id, p_on: on });
+export const finishQuestion = (id: string, hide = false) => _sbx.rpc('finish_question', { p_question: id, p_hide: hide });
+export const markHighlight = (room: string, label?: string) => _sbx.rpc('mark_highlight', { p_room: room, p_label: label ?? null });
+export async function listQuestions(room: string): Promise<MajlisQuestion[]> {
+  const { data } = await _sbx.from('majlis_questions').select('*').eq('room_id', room).is('answered_at', null).order('votes', { ascending: false }).order('created_at').limit(100);
+  return (data as MajlisQuestion[]) ?? [];
+}
