@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { GradientFill } from "@/components/gradient-box";
 import { View, Text, StyleSheet, ScrollView, Modal, TextInput, ActivityIndicator, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
@@ -176,6 +177,7 @@ export default function CouncilsScreen() {
             <>
               {!!hero && (
                 <Pressable style={styles.hero} onPress={() => router.push({ pathname: "/council/[id]", params: { id: hero.id, name: hero.title } })}>
+                  <GradientFill colors={["#7B47E0", "#4B2A8C", "#2A1763"]} angle={150} />
                   <View style={styles.heroGlow} />
                   <View style={styles.heroLive}><View style={styles.liveDot} /><Text style={styles.heroLiveTx}>مباشر الآن</Text></View>
                   <Text style={styles.heroTitle} numberOfLines={2}>{hero.title}</Text>
@@ -206,6 +208,7 @@ export default function CouncilsScreen() {
         })()}
       </ScrollView>
       <Pressable style={styles.fabPill} onPress={() => setCreateVisible(true)} accessibilityLabel="ابدأ مجلس">
+        <GradientFill colors={["#F8D677", "#E3A339"]} angle={120} />
         <Ionicons name="add" size={24} color={colors.ink} />
         <Text style={styles.fabTx}>ابدأ مجلس</Text>
       </Pressable>
@@ -319,7 +322,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   createText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 16 },
   empty: { color: colors.muted, textAlign: "center", marginTop: 30, fontSize: 14 },
   error: { color: colors.red, textAlign: "center", marginTop: 16, fontSize: 13 },
-  hero: { backgroundColor: "#4B2A8C", borderRadius: 28, padding: 20, gap: 12, overflow: "hidden", minHeight: 150 },
+  hero: { backgroundColor: "#4B2A8C", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 28, padding: 20, gap: 12, overflow: "hidden", minHeight: 150 },
   heroGlow: { position: "absolute", right: -40, bottom: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(150,90,255,0.45)" },
   heroLive: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#FF4D6D" },
@@ -331,7 +334,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   secTitle: { color: colors.text, fontSize: 19, fontFamily: "Cairo_700Bold" },
   micBox: { width: 62, height: 62, borderRadius: 20, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
   cardAction: { color: colors.goldText, fontSize: 13, fontFamily: "Cairo_700Bold" },
-  fabPill: { position: "absolute", left: 18, bottom: 22, flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: colors.gold, height: 54, paddingHorizontal: 22, borderRadius: 999, shadowColor: colors.gold, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  fabPill: { overflow: "hidden", position: "absolute", left: 18, bottom: 22, flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: colors.gold, height: 54, paddingHorizontal: 22, borderRadius: 999, shadowColor: colors.gold, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   fabTx: { color: colors.ink, fontSize: 16, fontFamily: "Cairo_700Bold" },
   card: { flexDirection: "row-reverse", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: 24, padding: 14, borderWidth: 1, borderColor: colors.border },
   cardHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", gap: 10 },
