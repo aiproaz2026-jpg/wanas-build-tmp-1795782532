@@ -45,6 +45,7 @@ import { VoiceNote } from "@/components/voice-note";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { loadMessageState, updateMessageState, type MessageLocalState, type ScheduledMessage } from "@/lib/chat-preferences";
 import { consumeChatAccess } from "@/lib/chat-access";
+import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { reportCrash } from "@/lib/crash-report";
 type DM = {
@@ -77,6 +78,7 @@ const REACTION_MAP = Object.fromEntries(reactions.map((r) => [r.type, r]));
 let mentionSeq = 0;
 
 export default function ChatScreen() {
+  const chatUnlock = useChatUnlock();
   const { colorScheme } = useThemeContext();
   const { id: peerId, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const router = useRouter();
@@ -251,8 +253,8 @@ export default function ChatScreen() {
         }
         if (state.conversations[peerId ?? ""]?.locked && !consumeChatAccess(peerId ?? "")) {
           try {
-            const result = await LocalAuthentication.authenticateAsync({ promptMessage: "افتح المحادثة المقفولة", cancelLabel: "إلغاء", fallbackLabel: "استخدم رمز الجهاز", disableDeviceFallback: false });
-            if (!result.success) {
+            const okUnlock = await chatUnlock.unlock("افتح المحادثة المقفولة");
+            if (!okUnlock) {
               if (active) {
                 setToast("المحادثة فضلت مقفولة");
                 setLoading(false);
@@ -901,6 +903,7 @@ export default function ChatScreen() {
       style={[styles.screen, meta.tint ? { backgroundColor: `${meta.tint}1F` } : null]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      {chatUnlock.element}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
       <ScreenGuard peerId={peerId} />
       <Stack.Screen
