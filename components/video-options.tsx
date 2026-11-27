@@ -68,7 +68,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     const { error } = saved ? await supabase.from("saves").delete().eq("user_id", me).eq("post_id", postId) : await supabase.from("saves").upsert({ user_id: me, post_id: postId });
     if (error) Alert.alert("الحفظ فشل", errorMessage(error)); else { setSaved(!saved); Alert.alert(saved ? "اتشالت من المحفوظات" : "اتحفظ", saved ? "" : "الفيديو في محفوظاتك."); }
   }
-  async function copyLink() { await Clipboard.setStringAsync(link); Alert.alert("اتنسخ", "رابط الفيديو في الحافظة."); }
+  async function copyLink() { await copyToClipboard(link); }
   async function copyText() { await copyToClipboard(post?.body); }
   async function download() {
     try { if (!postId || !post?.media_url) throw new Error("مفيش ملف"); const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`); if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح"); Alert.alert("اتحمّل", "الفيديو اتحفظ على جهازك."); } catch (e) { Alert.alert("التحميل فشل", errorMessage(e)); }

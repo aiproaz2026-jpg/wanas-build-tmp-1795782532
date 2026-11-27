@@ -10,7 +10,6 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
 import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/lib/media";
-import { isFullQuality, setFullQualityOverride } from "@/lib/media-quality";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
@@ -80,8 +79,6 @@ export default function NewPostScreen() {
   const [studioOpen, setStudioOpen] = useState(false);
   const [body, setBody] = useState("");
   const [media, setMedia] = useState<PickedMedia | null>(null);
-  // جودة الرفع: افتراضيًا ضغط (أخف للشبكات الضعيفة) — الزر بيخلي المنشور ده بأصله.
-  const [fullQuality, setFullQualityState] = useState(isFullQuality());
   const [cover, setCover] = useState<string | null>(null);
   const [audience, setAudience] = useState<AudienceKey>("public");
   const [allowComments, setAllowComments] = useState(true);
@@ -218,11 +215,13 @@ export default function NewPostScreen() {
       if (!inserted?.id) throw new Error("المنشور مش اتسجل");
       if (mentioned.length) {
         // إشعار لكل شخص اتعمله منشن في العنوان
-        await supabase.from("notifications").insert(
-          mentioned
-            .filter((m) => m.id !== me.id)
-            .map((m) => ({ recipient_id: m.id, actor_id: me.id, kind: "mention", payload: { post: inserted.id, text: body.slice(0, 120) } })),
-        );
+        const rows = mentioned
+          .filter((m) => m.id !== me.id)
+          .map((m) => ({ recipient_id: m.id, actor_id: me.id, kind: "mention", payload: { post: inserted.id, text: body.slice(0, 120) } }));
+        if (rows.length) {
+          const { error: nErr } = await supabase.from("notifications").insert(rows);
+          if (nErr) Alert.alert("المنشور اتنشر", "بس إشعار المنشن ماوصلش لحد: " + errorMessage(nErr));
+        }
       }
       void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined);
       playUiSound("success");
@@ -258,14 +257,14 @@ export default function NewPostScreen() {
 
   // مسودة: بنحفظ النص لو المستخدم قفل وفيه محتوى، ونرجّعه أول ما يفتح الشاشة
   useEffect(() => {
-    void AsyncStorage.getItem("wanas.postDraft").then((d) => { if (d) setBody((b) => b || d); }).catch(() => undefined);
+    void AsyncStorage.getItem("wanas.postDraft").then((d) => { if (d) { try { const j = JSON.parse(d) as { body?: string; audience?: AudienceKey }; setBody((b) => b || j.body || ""); if (j.audience && AUDIENCES.some((a) => a.key === j.audience)) setAudience(j.audience); } catch { setBody((b) => b || d); } } }).catch(() => undefined);
   }, []);
   const closeWithDraft = useCallback(() => {
     if (!body.trim() && !media) return router.back();
     Alert.alert("تحفظ كمسودة؟", "فيه محتوى لسه ما اتنشرش.", [
       { text: "إكمال الكتابة", style: "cancel" },
       { text: "تجاهل", style: "destructive", onPress: () => { void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined); router.back(); } },
-      { text: "حفظ كمسودة", onPress: () => { void AsyncStorage.setItem("wanas.postDraft", body).catch(() => undefined); router.back(); } },
+      { text: "حفظ كمسودة", onPress: () => { void AsyncStorage.setItem("wanas.postDraft", JSON.stringify({ body, audience })).catch(() => undefined); router.back(); } },
     ]);
   }, [body, media, router]);
 

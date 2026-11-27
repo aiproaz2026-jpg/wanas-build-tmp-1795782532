@@ -4,7 +4,6 @@ import { Directory, File, Paths } from "expo-file-system";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
-import { isFullQuality } from "@/lib/media-quality";
 
 export type BagKind =
   | "image" | "camera" | "video" | "file"
@@ -54,7 +53,7 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 }
 
 export function validateMedia(m: PickedMedia): string | null {
-  if (m.size && m.size > MAX_BYTES) return "الملف أكبر من 50 ميجا";
+  if (m.size && m.size > MAX_BYTES) return `الملف حجمه ${Math.round(m.size / 1048576)} ميجا وده أكتر من حد الرفع (50 ميجا). ونس مبيضغطش ملفاتك، فقصّ الفيديو أو قسّمه وجرّب تاني.`;
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }
