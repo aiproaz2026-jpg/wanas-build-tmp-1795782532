@@ -66,3 +66,8 @@ Pending: comment actions (copy, report, pin, hide, sort, share link, reactions o
 - Supabase gateway serves every edge-function GET as text/plain (and Storage forces text/plain for .html), so HTML can't be hosted there. Moved the landing page to a NEW public repo aiproaz2026-jpg/wanas-links with GitHub Pages (free): https://aiproaz2026-jpg.github.io/wanas-links/?p=/post/<id>
 - The page reads the post from the share function (?json=1, public posts only, CORS *) and renders author + media (video/image/audio) + body, with "افتح في تطبيق ونس" (wanas://post/<id>) and a mobile auto-attempt. Verified: HTTP 200 text/html, Chrome screenshot renders correctly (RTL, dark).
 - lib/links.ts WEB_BASE = that Pages URL (trailing slash so ?p= survives the 301).
+
+## 20:41 stream-e (E): Android App Links live
+- A gave the signing cert (debug.keystore, androiddebugkey). Published .well-known/assetlinks.json (package space.manus.wanas.t236350328582319 + SHA-256) at the HOST ROOT via a new public repo aiproaz2026-jpg.github.io (user Pages site), with .nojekyll so the dot-folder is served. Verified: https://aiproaz2026-jpg.github.io/.well-known/assetlinks.json = 200 application/json.
+- WEB_BASE is now https://aiproaz2026-jpg.github.io (root, short links: /?p=/post/<id>); app.config.ts gained an https autoVerify intent filter for that host, pathPrefix "/". wanas:// still registered.
+- The earlier /wanas-links project site still works (same page) and is kept so nothing already shared breaks.
