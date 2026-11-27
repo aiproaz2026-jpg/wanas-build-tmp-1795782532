@@ -4,6 +4,7 @@ export const CATALOG: Record<string, Record<string, string>> = {
   "az": require("./dict/az.json"),
   "bg": require("./dict/bg.json"),
   "bn": require("./dict/bn.json"),
+  "ckb": require("./dict/ckb.json"),
   "cs": require("./dict/cs.json"),
   "da": require("./dict/da.json"),
   "de": require("./dict/de.json"),
