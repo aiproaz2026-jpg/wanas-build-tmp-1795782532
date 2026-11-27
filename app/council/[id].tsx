@@ -519,7 +519,7 @@ export default function CouncilRoom() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
       {audioOpen && (
         <View style={styles.audioOverlay}>
-          <JitsiRoom kind="council" id={roomId} displayName={room?.title ?? "مجلس ونس"} onClose={() => setAudioOpen(false)} />
+          <JitsiRoom kind="council" id={roomId} recorded={!!room?.is_recorded} displayName={room?.title ?? "مجلس ونس"} onClose={() => setAudioOpen(false)} />
         </View>
       )}
       {/* Header — الشريط العلوي يبدأ تحت insets.top (Safe Area) وكل زر 48dp على الأقل */}
