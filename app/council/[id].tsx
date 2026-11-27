@@ -272,11 +272,11 @@ export default function CouncilRoom() {
     const act = async (fn: string, args: Record<string, unknown> = {}) => { await roomRpc(fn, { p_target: m.user_id, ...args }, m.user_id); await load(); };
     const nm = names[m.user_id] ?? "العضو";
     Alert.alert(nm, "اختار إجراء", [
-      ...(isHost && m.role !== "moderator" ? [{ text: "🛡 تعيين مشرف", onPress: () => void act("set_cohost", { p_on: true }) }] : []),
+      ...(isHost && m.role !== "moderator" ? [{ text: "تعيين مشرف", onPress: () => void act("set_cohost", { p_on: true }) }] : []),
       ...(isHost && m.role === "moderator" ? [{ text: "شيل الإشراف", onPress: () => void act("set_cohost", { p_on: false }) }] : []),
-      ...(m.role === "listener" && m.hand_raised_at ? [{ text: "✋ اسمح له يتكلم", onPress: () => void act("approve_hand") }] : []),
-      ...(m.role === "listener" && !m.hand_raised_at ? [{ text: "🎤 ادعيه للكلام", onPress: () => void act("invite_to_speak") }] : []),
-      ...(m.role !== "listener" ? [{ text: m.muted_by_mod ? "🔊 فك الكتم" : "🔇 اكتمه", onPress: () => void act("mod_mute", { p_muted: !m.muted_by_mod }) }] : []),
+      ...(m.role === "listener" && m.hand_raised_at ? [{ text: "اسمح له يتكلم", onPress: () => void act("approve_hand") }] : []),
+      ...(m.role === "listener" && !m.hand_raised_at ? [{ text: "ادعيه للكلام", onPress: () => void act("invite_to_speak") }] : []),
+      ...(m.role !== "listener" ? [{ text: m.muted_by_mod ? "فك الكتم" : "اكتمه", onPress: () => void act("mod_mute", { p_muted: !m.muted_by_mod }) }] : []),
       ...(m.role !== "listener" ? [{ text: "إنزال للمدرّج", onPress: () => void act("move_to_audience") }] : []),
       { text: "طرد وحظر من الغرفة", style: "destructive" as const, onPress: () => void act("remove_from_room") },
       { text: "إلغاء", style: "cancel" as const },
@@ -332,7 +332,7 @@ export default function CouncilRoom() {
   }
   async function highlight() {
     const { error: e } = await markHighlight(roomId, undefined);
-    showToast(e ? "ماقدرناش نعلّم اللحظة" : "✨ اتعلّمت اللحظة");
+    showToast(e ? "ماقدرناش نعلّم اللحظة" : "اتعلّمت اللحظة");
   }
 
   async function startNow() {
@@ -548,7 +548,7 @@ export default function CouncilRoom() {
     if (!roomId) return;
     const url = wanasWebLink(`/council/${roomId}`);
     await Clipboard.setStringAsync(url);
-    setToast("تم نسخ الرابط ✔");
+    setToast("تم نسخ الرابط");
     setTimeout(() => setToast(null), 2000);
   }
   function showToast(t: string) {
@@ -591,7 +591,7 @@ export default function CouncilRoom() {
       </View>
       {room?.status === "scheduled" && (
         <View style={{ marginHorizontal: 16, marginTop: 8, padding: 14, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }} accessibilityLiveRegion="polite">
-          <Text style={{ color: colors.goldText, fontFamily: "Cairo_700Bold", fontSize: 14, textAlign: "right" }}>🕰 غرفة الانتظار</Text>
+          <Text style={{ color: colors.goldText, fontFamily: "Cairo_700Bold", fontSize: 14, textAlign: "right" }}>غرفة الانتظار</Text>
           <Text style={{ color: colors.muted, fontSize: 12, textAlign: "right" }}>
             {room.scheduled_at ? `المجلس هيبدأ ${new Date(room.scheduled_at).toLocaleString("ar-EG-u-nu-latn", { weekday: "long", hour: "numeric", minute: "2-digit" })}. ` : ""}لما المضيف يبدأ هتقدر تدخل البث من هنا.
           </Text>
@@ -631,7 +631,7 @@ export default function CouncilRoom() {
                   </View>
                 )}
               </SpeakingRing>
-              <Text style={styles.speakerRole} numberOfLines={1}>{names[m.user_id] ?? (m.role === "host" ? "المضيف" : "متحدث")}{m.role === "host" ? " 👑" : m.role === "moderator" ? " 🛡" : ""}</Text>
+              <Text style={styles.speakerRole} numberOfLines={1}>{names[m.user_id] ?? (m.role === "host" ? "المضيف" : "متحدث")}{m.role === "host" && names[m.user_id] ? " · مضيف" : m.role === "moderator" ? " · مشرف" : ""}</Text>
               {m.role !== "host" && (
                 <Text style={styles.timer}>⏱ {mm}:{ss}</Text>
               )}
@@ -647,7 +647,7 @@ export default function CouncilRoom() {
             <Pressable key={m.user_id} onPress={() => manageMember(m)} disabled={!(isHost || isMod)}>
               <View>
                 <Avatar initial={(names[m.user_id] ?? "س").slice(0, 1)} color={colors.surface2} size={44} userId={m.user_id} />
-                {!!m.hand_raised_at && (isHost || isMod) && <Text style={{ position: "absolute", top: -6, right: -4, fontSize: 16 }}>✋</Text>}
+                {!!m.hand_raised_at && (isHost || isMod) && <View style={{ position: "absolute", top: -6, right: -4 }}><Ionicons name="hand-left" size={16} color={colors.gold} /></View>}
               </View>
             </Pressable>
           ))}
@@ -671,7 +671,7 @@ export default function CouncilRoom() {
             <Text style={styles.sectionLabel}>طلبات الكلام ({pending.length})</Text>
             {pending.map((r) => (
               <View key={r.user_id} style={styles.requestRow}>
-                <Text style={styles.requestName}>{names[r.user_id] ?? "عضو"} ✋</Text>
+                <Text style={styles.requestName}>{names[r.user_id] ?? "عضو"}</Text>
                 <Pressable style={styles.approveBtn} onPress={() => approve(r.user_id, true)}>
                   <Text style={styles.approveText}>اسمح</Text>
                 </Pressable>
@@ -686,7 +686,7 @@ export default function CouncilRoom() {
         {/* Pinned comment */}
         {pinnedMsg && (
           <View style={styles.pinnedBox}>
-            <Text style={styles.pinnedLabel}>📌 مثبت</Text>
+            <Text style={styles.pinnedLabel}>مثبت</Text>
             <Text style={styles.pinnedBody}>{pinnedMsg.body}</Text>
           </View>
         )}
@@ -773,7 +773,7 @@ export default function CouncilRoom() {
       <Modal visible={!!myMember?.invited_to_speak && !inviteDismissed && room?.status !== "ended"} transparent animationType="fade" onRequestClose={() => setInviteDismissed(true)}>
         <View style={styles.backdrop}>
           <View style={{ margin: 24, marginTop: "auto", marginBottom: "auto", backgroundColor: colors.surface2, borderRadius: 18, padding: 20, gap: 12, alignItems: "center" }}>
-            <Text style={{ fontSize: 34 }}>🎤</Text>
+            <Ionicons name="mic-outline" size={38} color={colors.text} />
             <Text style={{ color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "center" }}>عايزينك تتكلم</Text>
             <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>المضيف دعاك تطلع المسرح وتفتح الميكروفون.</Text>
             <View style={{ flexDirection: "row-reverse", gap: 10 }}>
@@ -884,11 +884,11 @@ export default function CouncilRoom() {
               {questions.length === 0 && <Text style={styles.setLabel}>لسه مفيش أسئلة. اسأل أنت.</Text>}
               {[...questions].sort((a, b) => (b.picked_at ? 1 : 0) - (a.picked_at ? 1 : 0) || b.votes - a.votes).map((q) => (
                 <View key={q.id} style={[styles.setRow, { flexDirection: "column", alignItems: "stretch", gap: 6, borderWidth: q.picked_at ? 1 : 0, borderColor: colors.gold ?? colors.text, borderRadius: 12, padding: 8 }]}>
-                  {!!q.picked_at && <Text style={[styles.setLabel, { fontWeight: "bold" }]}>⭐ السؤال الحالي</Text>}
+                  {!!q.picked_at && <Text style={[styles.setLabel, { fontWeight: "bold" }]}>السؤال الحالي</Text>}
                   <Text style={styles.setLabel}>{q.body}</Text>
                   <View style={{ flexDirection: "row-reverse", gap: 10, alignItems: "center" }}>
                     <Pressable onPress={() => void qAct("vote", q.id)} style={[styles.setChip, myVotes[q.id] && styles.setChipOn]}>
-                      <Text style={styles.setChipText}>▲ {q.votes}</Text>
+                      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="chevron-up" size={14} color={colors.text} /><Text style={styles.setChipText}>{q.votes}</Text></View>
                     </Pressable>
                     {(isHost || isMod) && (
                       <>
@@ -917,7 +917,7 @@ export default function CouncilRoom() {
               {invitable.map((u) => (
                 <View key={u.id} style={styles.setRow}>
                   <Pressable disabled={!!invited[u.id]} onPress={() => void sendInvite(u.id)} style={[styles.setChip, invited[u.id] && styles.setChipOn]}>
-                    <Text style={styles.setChipText}>{invited[u.id] ? "اتبعتت ✓" : "ادعو"}</Text>
+                    <Text style={styles.setChipText}>{invited[u.id] ? "اتبعتت" : "ادعو"}</Text>
                   </Pressable>
                   <Text style={styles.setLabel}>{u.name}</Text>
                 </View>

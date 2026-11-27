@@ -48,7 +48,7 @@ async function geminiGenerate(models: string[], body: Record<string, unknown>, t
   }
   return { ok: false, status, busy, trace };
 }
-const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة 🙏";
+const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تاني كمان دقيقة";
 const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
 
 // أسماء موديلات Gemini بتتغير — بنجرّب بالترتيب لحد ما واحد يرد.
