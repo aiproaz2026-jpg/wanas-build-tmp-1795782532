@@ -54,7 +54,7 @@ export function normalizeMedia(m: PickedMedia): PickedMedia {
 }
 
 export function validateMedia(m: PickedMedia): string | null {
-  if (m.size && m.size > MAX_BYTES) return "الملف أكبر من 50 ميجا";
+  if (m.size && m.size > (normalizeMime(m.mime, m.name).startsWith("audio/") && m.kind === "audio" ? 300 * 1024 * 1024 : MAX_BYTES)) return "الملف أكبر من 50 ميجا";
   if (!ALLOWED.test(normalizeMime(m.mime, m.name))) return "نوع الملف مش مدعوم";
   return null;
 }

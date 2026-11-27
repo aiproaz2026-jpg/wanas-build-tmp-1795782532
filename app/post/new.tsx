@@ -10,6 +10,7 @@ import { ScreenShell, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
+import { fitAudio } from "@/lib/audio-fit";
 import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/lib/media";
 import { isFullQuality, setFullQualityOverride } from "@/lib/media-quality";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
@@ -149,6 +150,16 @@ export default function NewPostScreen() {
       return;
     }
     setError(null);
+    if (kind === "audio" && (picked.size ?? 0) > 48 * 1024 * 1024) {
+      setStage("uploading");
+      setError("ملف كبير: بنضغطه على الجهاز عشان يتبعت… 0%");
+      const r = await fitAudio(picked, (p) => setError(`ملف كبير: بنضغطه على الجهاز عشان يتبعت… ${p}%`));
+      setStage("idle");
+      if ("error" in r) { setError(r.error); return; }
+      setError("اتضغط الصوت لـAAC عشان يدخل تحت 48 ميجا (الجودة أقل من الأصل شوية).");
+      setMedia(r.media);
+      return;
+    }
     setMedia(picked);
   }
 
