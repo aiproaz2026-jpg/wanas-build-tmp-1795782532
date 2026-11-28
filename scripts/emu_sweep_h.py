@@ -161,7 +161,8 @@ def reactions_flow(tag):
     rec(f"{tag} other-user profile opens", alive() and not any(b in text() for b in BAD))
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
-    for idx in (0, 8, 3, 5):
+    for idx in (0, 8, 3, 5, 1, 7):
+        go(f"user/{REAL}", 18); swipe_up(2)
         n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
             for _k in range(4):
