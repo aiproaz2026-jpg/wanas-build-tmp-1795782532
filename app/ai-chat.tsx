@@ -62,7 +62,7 @@ export default function AiChat() {
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
           renderItem={({ item }) => (
             <View style={[s.bub, item.role === "user" ? s.me : s.bot]}>
-              <Text selectable style={[s.tx, item.role === "user" && { color: colors.ink }]}>{item.content}</Text>
+              <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>
             </View>
           )} />
         {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}
@@ -83,8 +83,8 @@ const s = themedStyles(() => StyleSheet.create({
   title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black" },
   empty: { color: colors.muted, textAlign: "center", marginTop: 40, lineHeight: 24 },
   bub: { maxWidth: "85%", borderRadius: 20, padding: 12 },
-  me: { alignSelf: "flex-end", backgroundColor: colors.gold },
-  bot: { alignSelf: "flex-start", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  me: { alignSelf: "flex-end", backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
+  bot: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000", borderBottomLeftRadius: 6 },
   tx: { color: colors.text, fontSize: 15, lineHeight: 24, textAlign: "right" },
   bar: { flexDirection: "row", gap: 8, padding: 12, alignItems: "flex-end" },
   input: { flex: 1, minHeight: 46, maxHeight: 120, backgroundColor: colors.surface2, borderRadius: 24, paddingHorizontal: 16, color: colors.text, textAlign: "right", borderWidth: 1, borderColor: colors.border },
