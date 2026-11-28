@@ -68,9 +68,12 @@ for attempt in range(3):
     if not login_screen():
         break
     tap_f(0.5, 0.435); sh("shell", "input", "text", EMAIL)
-    tap_f(0.5, 0.506); sh("shell", "input", "text", PW.replace("!", "\\!"))
+    sh("shell", "input", "keyevent", "61"); time.sleep(0.8); sh("shell", "input", "text", PW.replace("!", "\\!"))
     sh("shell", "input", "keyevent", "111"); time.sleep(1); shot(f"01-login-filled-{attempt}")
-    tap_f(0.5, 0.587); time.sleep(15); shot(f"02-after-login-{attempt}")
+    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "دخول"), None)
+    if btn: x, y = center(btn); sh("shell", "input", "tap", str(x), str(y))
+    else: tap_f(0.5, 0.587)
+    time.sleep(15); shot(f"02-after-login-{attempt}")
 rec("login", not login_screen(), "logged in" if not login_screen() else "STILL ON LOGIN SCREEN")
 # بوابة القواعد أول دخول: انزل لآخر الصفحة واضغط "قرأت وموافق"
 for _ in range(2):
