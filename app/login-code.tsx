@@ -15,7 +15,7 @@ import { playUiSound } from "@/lib/ui-sounds";
 /**
  * الدخول بكود على البريد — من غير كلمة مرور.
  *
- * بيبعت كود 6 أرقام على بريدك، وتكتبه هنا، وتدخل. الكود بييجي من قالب الاستعادة
+ * بيبعت كود على بريدك، وتكتبه هنا، وتدخل. الكود بييجي من قالب الاستعادة
  * في Supabase (القالب اللي فيه {{ .Token }})، وده اللي بيخلي الكود يوصل كأرقام
  * مش لينك — قالب «الدخول بلينك» الافتراضي لسه من غير كود.
  *
@@ -63,7 +63,7 @@ export default function LoginWithCodeScreen() {
       setEmail(normalized);
       setStep("code");
       setCooldown(60);
-      say("بعتنالك كود 6 أرقام على " + normalized + ". لو مش لاقيه، بص في «الرسائل غير المرغوب فيها».", "success");
+      say("بعتنالك كود على " + normalized + ". لو مش لاقيه، بص في «الرسائل غير المرغوب فيها».", "success");
       setTimeout(() => codeRef.current?.focus(), 400);
     } catch (error) {
       playUiSound("error");
@@ -75,9 +75,9 @@ export default function LoginWithCodeScreen() {
 
   async function verify() {
     const token = code.trim();
-    if (token.length !== 6) {
+    if (token.length < 6 || token.length > 8) {
       playUiSound("error");
-      say("الكود 6 أرقام.", "error");
+      say("اكتب الكود كامل (من 6 لـ 8 أرقام).", "error");
       return;
     }
     setBusy(true);
@@ -107,7 +107,7 @@ export default function LoginWithCodeScreen() {
           <Text style={styles.title}>الدخول بكود على البريد</Text>
           <Text style={styles.subtitle}>
             {step === "email"
-              ? "اكتب بريدك وهنبعتلك كود 6 أرقام. من غير كلمة مرور."
+              ? "اكتب بريدك وهنبعتلك كود. من غير كلمة مرور."
               : "اكتب الكود اللي وصلك على " + email}
           </Text>
 
@@ -134,11 +134,11 @@ export default function LoginWithCodeScreen() {
               <TextInput
                 ref={codeRef}
                 value={code}
-                onChangeText={(v) => setCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
+                onChangeText={(v) => setCode(v.replace(/[^0-9]/g, "").slice(0, 8))}
                 placeholder="• • • • • •"
                 placeholderTextColor={colors.muted}
                 keyboardType="number-pad"
-                maxLength={6}
+                maxLength={8}
                 style={[styles.input, styles.codeInput]}
                 editable={!busy}
               />

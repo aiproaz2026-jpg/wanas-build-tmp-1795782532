@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -34,6 +35,7 @@ type RequestRow = { id: string; status: string; created_at: string; reason: stri
  * والمستخدم بيبعت طلب بسبب واضح ورابط نشاط، وبيقدر يشوف حالة طلباته.
  */
 export default function VerificationScreen() {
+  const insets = useSafeAreaInsets();
   useThemeContext();
   const router = useRouter();
   const [uid, setUid] = useState<string | null>(null);
@@ -81,6 +83,17 @@ export default function VerificationScreen() {
       if (f.data) setFounding(f.data as { seq: number; claimed_at: string | null });
     })();
   }, []);
+  const [selTone, setSelTone] = useState<string | null>(null);
+  const [applying, setApplying] = useState(false);
+  async function applyTone() {
+    if (!selTone || applying) return;
+    setApplying(true); setError(null);
+    await pickTone(selTone);
+    setApplying(false);
+    setSelTone(null);
+    setConfirmed(true);
+  }
+  const [confirmed, setConfirmed] = useState(false);
   async function pickTone(t: string) {
     if (!profile?.is_verified && founding && !founding.claimed_at && !PRIMARY.includes(t)) {
       const { error: e2 } = await supabase.rpc("claim_founding_badge", { p_tone: t });
@@ -134,7 +147,7 @@ export default function VerificationScreen() {
       {loading ? (
         <ActivityIndicator color={colors.gold} style={{ marginTop: 40 }} />
       ) : (
-        <>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 96 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <View style={styles.statusRow}>
               {profile?.is_verified ? <VerificationBadge tone={profile.verification_tone ?? "yellow"} size={26} /> : <Ionicons name="shield-outline" size={26} color={colors.muted} />}
@@ -183,11 +196,11 @@ export default function VerificationScreen() {
                   <Pressable
                     key={t}
                     disabled={(!profile?.is_verified && !(founding && !founding.claimed_at)) || (PRIMARY.includes(t) && !isOwner)}
-                    onPress={() => void pickTone(t)}
+                    onPress={() => { setError(null); setConfirmed(false); setSelTone(t); }}
                     style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: PRIMARY.includes(t) && !isOwner ? 0.35 : profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
                   >
-                    <VerificationBadge tone={t} size={36} />
-                    <Text style={[styles.toneText, profile?.verification_tone === t && { color: colors.goldText }]}>{BADGE_LABELS[t as keyof typeof BADGE_LABELS]}</Text>
+                    <View style={selTone === t ? { borderWidth: 2, borderColor: colors.gold, borderRadius: 22, padding: 4 } : { padding: 6 }}><VerificationBadge tone={t} size={36} /></View>
+                    <Text style={[styles.toneText, (selTone ?? profile?.verification_tone) === t && { color: colors.goldText }]}>{BADGE_LABELS[t as keyof typeof BADGE_LABELS]}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -254,7 +267,21 @@ export default function VerificationScreen() {
               </View>
             ))
           )}
-        </>
+        </ScrollView>
+      )}
+      {!loading && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) + 6, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+          {!!error && <Text style={styles.error}>{error}</Text>}
+          {confirmed && !error && <Text style={{ color: colors.green, textAlign: "center", fontFamily: "Cairo_700Bold", marginBottom: 6 }}>اتفعّلت شارتك</Text>}
+          <Pressable
+            style={[styles.primary, (!selTone || applying) && { opacity: 0.5 }]}
+            disabled={!selTone || applying}
+            onPress={() => void applyTone()}
+            accessibilityLabel="تأكيد الاختيار"
+          >
+            {applying ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>{selTone ? "تأكيد الاختيار" : "اختار لون الشارة الأول"}</Text>}
+          </Pressable>
+        </View>
       )}
     </ScreenShell>
   );

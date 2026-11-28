@@ -44,8 +44,8 @@ export default function VerifyEmailScreen() {
       return;
     }
     const token = (typeof override === "string" ? override : code).trim();
-    if (token.length !== 6) {
-      say("اكتب كود التأكيد المكوّن من 6 أرقام.", "error");
+    if (token.length < 6 || token.length > 8) {
+      say("اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).", "error");
       return;
     }
 
@@ -111,8 +111,8 @@ export default function VerifyEmailScreen() {
         <Text style={styles.title}>أكّد بريدك الإلكتروني</Text>
         <Text style={styles.subtitle}>
           {email
-            ? `بعتنالك كود من 6 أرقام على ${email}. اكتبه هنا وخلاص.`
-            : "اكتب كود التأكيد المكوّن من 6 أرقام اللي وصلك على بريدك."}
+            ? `بعتنالك كود على ${email}. اكتبه هنا وخلاص.`
+            : "اكتب كود التأكيد اللي وصلك على بريدك."}
         </Text>
         <View style={styles.tips}>
           <Text style={styles.tipLine}>• الرسالة جاية من «WANAS-App» — مش من Gmail.</Text>
@@ -121,13 +121,13 @@ export default function VerifyEmailScreen() {
         </View>
         <TextInput
           value={code}
-          onChangeText={(value) => { const c = value.replace(/\D/g, "").slice(0, 6); setCode(c); if (c.length === 6 && !busy) setTimeout(() => void verify(c), 0); }}
-          placeholder="كود التأكيد — 6 أرقام"
+          onChangeText={(value) => { const c = value.replace(/\D/g, "").slice(0, 8); setCode(c); if (c.length === 8 && !busy) setTimeout(() => void verify(c), 0); }}
+          placeholder="كود التأكيد"
           placeholderTextColor={colors.muted}
           keyboardType="number-pad"
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
-          maxLength={6}
+          maxLength={8}
           style={styles.codeInput}
           editable={!busy}
         />
