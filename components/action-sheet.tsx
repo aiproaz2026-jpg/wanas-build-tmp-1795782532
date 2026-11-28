@@ -128,7 +128,7 @@ export function ActionSheet({
               {shown.map((section, si) => (
                 <View key={section.key} style={[styles.section, si > 0 && styles.sectionGap]}>
                   {!!section.title && <Text style={styles.sectionTitle}>{section.title}</Text>}
-                  {section.layout === "grid" ? (
+                  {section.layout === "grid" && FORCE_GRID ? (
                     <View style={styles.grid}>
                       {section.items.map((item) => (
                         <Tile key={item.key} item={item} onClose={onClose} />
@@ -152,6 +152,8 @@ export function ActionSheet({
     </Modal>
   );
 }
+
+const FORCE_GRID = false; // المستخدم عايز كل الخيارات تحت بعض في قايمة
 
 function GoldSwitch({ on }: { on: boolean }) {
   return (
@@ -209,7 +211,7 @@ function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
       )}
       <View style={{ flex: 1 }}>
         <Text style={[styles.label, item.danger && { color: colors.red }]} numberOfLines={1}>{item.label}</Text>
-        {!!item.hint && <Text style={styles.hint} numberOfLines={2}>{item.hint}</Text>}
+        {!!(item.hint || item.state) && <Text style={styles.hint} numberOfLines={2}>{item.hint || item.state}</Text>}
       </View>
       {!!item.badge && <Text style={styles.badge}>{item.badge}</Text>}
       {typeof item.toggle === "boolean" && <GoldSwitch on={item.toggle} />}
