@@ -1,5 +1,5 @@
 import { playUiSound } from "@/lib/ui-sounds";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
@@ -152,16 +152,10 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
     }
   }
 
-  const shownPeople = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return people;
-    return people.filter((p) => p.name.toLowerCase().includes(t) || (p.handle ?? "").toLowerCase().includes(t));
-  }, [people, q]);
-  const shownSquads = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return squads;
-    return squads.filter((s) => s.name.toLowerCase().includes(t));
-  }, [squads, q]);
+  // مش hooks: الحساب بسيط، وكده مفيش hook بعد الـ early return (كان بيسبب "Rendered more hooks").
+  const qq = q.trim().toLowerCase();
+  const shownPeople = !qq ? people : people.filter((p) => p.name.toLowerCase().includes(qq) || (p.handle ?? "").toLowerCase().includes(qq));
+  const shownSquads = !qq ? squads : squads.filter((s) => s.name.toLowerCase().includes(qq));
   const pickedCount = Object.keys(picked).length;
 
   function toggle(key: string, kind: "u" | "s") {
