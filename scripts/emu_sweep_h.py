@@ -78,7 +78,7 @@ def owner_menu(tag, delete=False):
     back()
 def video_tab(tag):
     go("video", 18); shot(f"h-{tag}-video-tab")
-    sh("shell", "input", "tap", "540", "900"); time.sleep(5)  # أول كليب
+    if not tap("تشغيل:", 5): sh("shell", "input", "tap", "540", "900"); time.sleep(5)
     shot(f"h-{tag}-player")
     t = text(); rec(f"{tag} player opened", alive() and not any(b in t for b in BAD) and ("خيارات الفيديو" in t or "التعليقات" in t))
     # تحقق إن الأزرار الجانبية بتستجيب

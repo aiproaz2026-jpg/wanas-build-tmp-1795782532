@@ -1,0 +1,143 @@
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import * as VideoThumbnails from "expo-video-thumbnails";
+import { Pressable } from "@/components/sound-pressable";
+import { SoftBoundary } from "@/components/soft-boundary";
+import { RemixSheet } from "@/components/remix-sheet";
+import { ShareSheet } from "@/components/share-sheet";
+import { colors } from "@/constants/wanas";
+import { supabase } from "@/lib/supabase";
+import { publicMediaUrl } from "@/lib/media";
+import { themedStyles } from "@/lib/theme-runtime";
+
+export type FeedVideo = {
+  id: string;
+  body: string;
+  media_url: string | null;
+  music?: { vc?: string } | null;
+  created_at: string;
+  likes_count: number | null;
+  comments_count?: number | null;
+  profiles?: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
+};
+
+const posterCache = new Map<string, string>();
+
+/** صورة غلاف الفيديو: الغلاف المخزّن (music.vc) أو لقطة حقيقية من جوه الفيديو. */
+function usePoster(post: FeedVideo, videoUrl: string | null) {
+  const stored = post.music?.vc ? publicMediaUrl(post.music.vc) : null;
+  const [uri, setUri] = useState<string | null>(stored ?? posterCache.get(post.id) ?? null);
+  useEffect(() => {
+    if (stored || uri || !videoUrl) return;
+    let alive = true;
+    void (async () => {
+      for (const t of [1000, 300, 0]) {
+        try {
+          const r = await VideoThumbnails.getThumbnailAsync(videoUrl, { time: t, quality: 0.6 });
+          if (!alive) return;
+          posterCache.set(post.id, r.uri);
+          setUri(r.uri);
+          return;
+        } catch { /* جرّب لقطة تانية */ }
+      }
+    })();
+    return () => { alive = false; };
+  }, [stored, uri, videoUrl, post.id]);
+  return uri;
+}
+
+const fmtN = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
+
+export function VideoFeedCard({ post, onOpen }: { post: FeedVideo; onOpen: () => void }) {
+  const router = useRouter();
+  const videoUrl = publicMediaUrl(post.media_url);
+  const poster = usePoster(post, videoUrl);
+  const [liked, setLiked] = useState(false);
+  const [likes, setLikes] = useState(post.likes_count ?? 0);
+  const [saved, setSaved] = useState(false);
+  const [remixOpen, setRemixOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const name = post.profiles?.display_name ?? post.profiles?.username ?? "ونس";
+
+  useEffect(() => {
+    void (async () => {
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) return;
+      const [r, s] = await Promise.all([
+        supabase.from("post_reactions").select("reaction").eq("post_id", post.id).eq("user_id", uid).maybeSingle(),
+        supabase.from("saves").select("post_id").eq("post_id", post.id).eq("user_id", uid).maybeSingle(),
+      ]);
+      setLiked(!!r.data);
+      setSaved(!!s.data);
+    })();
+  }, [post.id]);
+
+  async function toggleLike() {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) return;
+    const was = liked;
+    setLiked(!was);
+    setLikes((n) => Math.max(0, n + (was ? -1 : 1)));
+    const q = was
+      ? await supabase.from("post_reactions").delete().eq("post_id", post.id).eq("user_id", uid)
+      : await supabase.from("post_reactions").upsert({ post_id: post.id, user_id: uid, reaction: "أحببته" }, { onConflict: "post_id,user_id" });
+    if (q.error) { setLiked(was); setLikes((n) => Math.max(0, n + (was ? 1 : -1))); }
+  }
+  async function toggleSave() {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) return;
+    const was = saved;
+    setSaved(!was);
+    const q = was
+      ? await supabase.from("saves").delete().eq("user_id", uid).eq("post_id", post.id)
+      : await supabase.from("saves").upsert({ user_id: uid, post_id: post.id });
+    if (q.error) setSaved(was);
+  }
+
+  const Act = ({ icon, label, onPress, on, a11y }: { icon: keyof typeof Ionicons.glyphMap; label?: string; onPress: () => void; on?: boolean; a11y: string }) => (
+    <Pressable onPress={onPress} hitSlop={6} style={styles.act} accessibilityLabel={a11y}>
+      <Ionicons name={icon} size={22} color={on ? (icon.startsWith("heart") ? colors.red : colors.goldText) : colors.text} />
+      {!!label && <Text style={styles.actTx}>{label}</Text>}
+    </Pressable>
+  );
+
+  return (
+    <View style={styles.card}>
+      <Pressable onPress={onOpen} style={styles.posterBox} accessibilityLabel={`تشغيل: ${post.body || "فيديو"}`}>
+        {poster ? <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <ActivityIndicator color={colors.goldText} />}
+        <View style={styles.shade} />
+        <View style={styles.play}><Ionicons name="play" size={26} color="#fff" style={{ marginLeft: 3 }} /></View>
+      </Pressable>
+      <View style={styles.meta}>
+        <Text numberOfLines={2} style={styles.title}>{post.body || "فيديو"}</Text>
+        <Text style={styles.author}>{name}</Text>
+      </View>
+      <View style={styles.row}>
+        <Act icon={liked ? "heart" : "heart-outline"} on={liked} label={fmtN(likes)} onPress={() => void toggleLike()} a11y="إعجاب" />
+        <Act icon="chatbubble-outline" label={fmtN(post.comments_count)} onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} a11y="التعليقات" />
+        <Act icon="swap-horizontal" label="ريميكس" onPress={() => setRemixOpen(true)} a11y="ريميكس" />
+        <Act icon={saved ? "bookmark" : "bookmark-outline"} on={saved} label="حفظ" onPress={() => void toggleSave()} a11y="حفظ" />
+        <Act icon="share-social-outline" label="مشاركة" onPress={() => setShareOpen(true)} a11y="مشاركة" />
+      </View>
+      <SoftBoundary name="FeedRemix"><RemixSheet visible={remixOpen} postId={post.id} authorName={name} title={post.body} onClose={() => setRemixOpen(false)} /></SoftBoundary>
+      <SoftBoundary name="FeedShare"><ShareSheet visible={shareOpen} target={{ kind: "post", id: post.id, authorName: name, body: post.body, mediaUrl: post.media_url, mediaType: "video" }} onClose={() => setShareOpen(false)} /></SoftBoundary>
+    </View>
+  );
+}
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    card: { backgroundColor: colors.surface, borderRadius: 22, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    posterBox: { height: 220, backgroundColor: "#0b0b10", alignItems: "center", justifyContent: "center" },
+    shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "35%", backgroundColor: "rgba(0,0,0,0.25)" },
+    play: { width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.42)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" },
+    meta: { paddingHorizontal: 14, paddingTop: 10, gap: 2 },
+    title: { color: colors.text, fontSize: 15, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+    author: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
+    row: { flexDirection: "row-reverse", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginTop: 8 },
+    act: { alignItems: "center", gap: 2, minWidth: 54 },
+    actTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_600SemiBold" },
+  }),
+);

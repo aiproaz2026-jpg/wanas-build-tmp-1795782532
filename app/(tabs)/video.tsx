@@ -22,6 +22,7 @@ import { getMediaPrefs } from "@/lib/media-prefs";
 import { Dimensions } from "react-native";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
+import { VideoFeedCard } from "@/components/video-feed-card";
 
 /**
  * تبويب الفيديو — بيجيب منشورات الفيديو الحقيقية من `posts` (media_type = video)
@@ -157,9 +158,7 @@ export default function VideoScreen() {
     if (!u) return;
     setClip({ uri: u, id: p.id, label: p.body, author: { name: p.profiles?.display_name ?? p.profiles?.username ?? "ونس", avatar: publicMediaUrl(p.profiles?.avatar_url ?? null) } });
   };
-  const featured = shown[0];
-  const gridItems = shown.slice(1);
-  const tile = (p: VideoPost, i: number, big?: boolean) => (
+    const tile = (p: VideoPost, i: number, big?: boolean) => (
     <Pressable key={p.id} onPress={() => open(p)} style={[big ? styles.feat : styles.gridTile, { backgroundColor: hue[i % hue.length] }]} accessibilityLabel={p.body || "فيديو"}>
       <GradientFill colors={[hue[i % hue.length], hue2[i % hue2.length]]} angle={160} />
       <View style={{ position: "absolute", top: -40, right: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.12)" }} />
@@ -225,8 +224,11 @@ export default function VideoScreen() {
             <Text style={styles.empty}>مفيش فيديوهات لسه، ارفع أول فيديو وخلّي الناس تتفرج.</Text>
           </View>
         )}
-        {!!featured && <View style={{ paddingHorizontal: 14, marginTop: 6 }}>{tile(featured, 0, true)}</View>}
-        <View style={styles.grid}>{gridItems.map((p, i) => tile(p, i + 1))}</View>
+        <View style={{ paddingHorizontal: 14, gap: 14, marginTop: 8 }}>
+          {shown.map((p) => (
+            <SoftBoundary key={p.id} name="VideoFeedCard"><VideoFeedCard post={p as never} onOpen={() => open(p)} /></SoftBoundary>
+          ))}
+        </View>
       </ScrollView>
       <Pressable onPress={() => router.push("/post/new")} style={styles.fab} accessibilityLabel="ارفع فيديو">
         <Ionicons name="videocam" size={22} color={colors.ink} />
