@@ -1,3 +1,4 @@
+import { playSfx } from "@/lib/sfx";
 import { playUiSound } from "@/lib/ui-sounds";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
@@ -68,6 +69,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
     return (await supabase.auth.getUser()).data.user?.id ?? null;
   }
   function done(msg: string) {
+    playSfx("share");
     Alert.alert("تمّ", msg);
     onDone?.();
     onClose();

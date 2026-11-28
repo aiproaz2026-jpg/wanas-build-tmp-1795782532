@@ -48,6 +48,7 @@ import { consumeChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { reportCrash } from "@/lib/crash-report";
+import { designedAlert, showSnack } from "@/lib/dialog";
 type DM = {
   id: string;
   sender_id: string;
@@ -137,6 +138,8 @@ export default function ChatScreen() {
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
   const [reqState, setReqState] = useState<"none" | "waiting" | "incoming">("none");
+  const reqStateRef = useRef<"none" | "waiting" | "incoming">("none");
+  useEffect(() => { reqStateRef.current = reqState; if (reqState !== "none") setTyping(false); }, [reqState]);
   const [recording, setRecording] = useState(false);
   const [cancelRecording, setCancelRecording] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -314,7 +317,7 @@ export default function ChatScreen() {
         setOnline(Object.keys(channel.presenceState()).includes(peerId));
       })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (payload?.userId === peerId) setTyping(Boolean(payload.typing));
+        if (payload?.userId === peerId && reqStateRef.current === "none") setTyping(Boolean(payload.typing));
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED" && !hideActivity) {
@@ -503,9 +506,22 @@ export default function ChatScreen() {
     const { data: st } = await supabase.rpc("message_request_status", { p_peer: peerId });
     setReqState(st === "pending" ? "waiting" : "none");
   }
+  async function blockPeerFromRequest() {
+    if (!me) return;
+    const { error: e1 } = await supabase.from("blocks").insert({ blocker_id: me, blocked_id: peerId });
+    if (e1 && e1.code !== "23505") { showSnack("ما قدرناش نحظره، جرّب تاني"); return; }
+    await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: false });
+    showSnack("اتحظر الشخص ده");
+    router.back();
+  }
+  async function reportPeer(reason: string) {
+    if (!me) return;
+    const { error: e1 } = await supabase.from("content_reports").insert({ reporter_id: me, reported_user_id: peerId, reason, status: "open", kind: "user" });
+    showSnack(e1 ? "البلاغ ما اتبعتش، جرّب تاني" : "وصلنا بلاغك، شكرًا");
+  }
   async function answerReq(accept: boolean) {
     const { error: err } = await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: accept });
-    if (err) { setToast(err.message); return; }
+    if (err) { showSnack("ما قدرناش ننفّذ الطلب، جرّب تاني"); return; }
     setReqState("none");
     if (!accept) router.back();
   }
@@ -914,13 +930,16 @@ export default function ChatScreen() {
         <Pressable onPress={() => router.back()} hitSlop={12}>
           <Ionicons name="arrow-forward" size={26} color={colors.text} />
         </Pressable>
-        <Avatar initial={(name ?? "؟")[0]} color={colors.surface3} size={40} userId={peerId} />
+        <Pressable onPress={() => router.push({ pathname: "/user/[id]", params: { id: peerId } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي" hitSlop={6}>
+          <Avatar initial={(name ?? "؟").replace(/^@/, "")[0] ?? "؟"} color={colors.surface3} size={40} userId={peerId} />
+        </Pressable>
         <Pressable
           style={{ flex: 1 }}
-          onPress={() => router.push({ pathname: "/chat/info/[id]", params: { id: peerId, name: name ?? "" } })}
+          onPress={() => router.push({ pathname: "/user/[id]", params: { id: peerId } })}
+          accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي"
         >
-          <Text style={styles.peerName}>{meta.nickname || name || "الونسة"}</Text>
-          <Text style={[styles.presence, { color: typing || online ? colors.green : colors.muted }]}>{typing ? "● بيكتب دلوقتي…" : online ? "● متصل دلوقتي" : "غير متصل"}</Text>
+          <Text style={styles.peerName} numberOfLines={1}>{meta.nickname || (name ?? "").replace(/^@/, "") || "الونسة"}</Text>
+          {reqState === "none" ? <Text style={[styles.presence, { color: typing || online ? colors.green : colors.muted }]}>{typing ? "بيكتب دلوقتي…" : online ? "متصل دلوقتي" : "غير متصل"}</Text> : <Text style={[styles.presence, { color: colors.muted }]}>طلب ونسة</Text>}
         </Pressable>
         <Pressable
           hitSlop={10}
@@ -944,16 +963,19 @@ export default function ChatScreen() {
 
       {/* Pinned message strip */}
       {reqState === "waiting" && (
-        <View style={{ backgroundColor: colors.surface2, padding: 10 }}>
-          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center" }}>⏳ في انتظار القبول — رسائلك هتظهر عنده في «طلبات الونسة» لحد ما يقبل.</Text>
+        <View style={{ backgroundColor: colors.surface2, paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
+          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "center", fontFamily: "Cairo_600SemiBold" }}>في انتظار القبول. رسائلك هتظهر عنده في «طلبات الونسة» لحد ما يقبل.</Text>
         </View>
       )}
       {reqState === "incoming" && (
-        <View style={{ backgroundColor: colors.surface2, padding: 10, gap: 8 }}>
-          <Text style={{ color: colors.text, fontSize: 13, textAlign: "center" }}>الشخص ده مش في أصدقائك. تقبل الونسة معاه؟</Text>
+        <View style={{ backgroundColor: colors.surface2, padding: 12, gap: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border }}>
+          <Text style={{ color: colors.text, fontSize: 14, textAlign: "center", fontFamily: "Cairo_700Bold" }}>الشخص ده مش في أصدقائك. تقبل الونسة معاه؟</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", fontFamily: "Cairo_400Regular" }}>مش هيشوف إنك قريت ولا إنك بتكتب لحد ما تقبل.</Text>
           <View style={{ flexDirection: "row-reverse", gap: 8 }}>
-            <Pressable style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(true)}><Text style={{ color: "#1a1a1a", fontWeight: "700" }}>قبول</Text></Pressable>
-            <Pressable style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(false)}><Text style={{ color: colors.text, fontWeight: "700" }}>رفض</Text></Pressable>
+            <Pressable accessibilityRole="button" style={{ flex: 1.3, minHeight: 44, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }} onPress={() => void answerReq(true)}><Text style={{ color: "#1a1a1a", fontFamily: "Cairo_700Bold" }}>قبول</Text></Pressable>
+            <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }} onPress={() => designedAlert("حذف الطلب؟", "هيتشال الطلب ومحادثته.", [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => void answerReq(false) }])}><Text style={{ color: colors.text, fontFamily: "Cairo_700Bold" }}>حذف</Text></Pressable>
+            <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }} onPress={() => designedAlert("حظر الشخص ده؟", "مش هيقدر يبعتلك تاني.", [{ text: "إلغاء", style: "cancel" }, { text: "حظر", style: "destructive", onPress: () => void blockPeerFromRequest() }])}><Text style={{ color: colors.text, fontFamily: "Cairo_700Bold" }}>حظر</Text></Pressable>
+            <Pressable accessibilityRole="button" style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }} onPress={() => designedAlert("إبلاغ عن الشخص ده", "اختار السبب:", [{ text: "رسائل مزعجة", onPress: () => void reportPeer("رسائل مزعجة") }, { text: "محتوى مسيء", onPress: () => void reportPeer("محتوى مسيء") }, { text: "انتحال أو احتيال", onPress: () => void reportPeer("انتحال أو احتيال") }, { text: "إلغاء", style: "cancel" }])}><Text style={{ color: colors.text, fontFamily: "Cairo_700Bold" }}>إبلاغ</Text></Pressable>
           </View>
         </View>
       )}
@@ -1039,7 +1061,7 @@ export default function ChatScreen() {
           onChangeText={(t) => {
             setDraft(t);
             if (!localState?.global.hideTyping && !meta.hideTyping) {
-              void liveChannel.current?.send({ type: "broadcast", event: "typing", payload: { userId: me, typing: Boolean(t.trim()) } });
+              if (reqStateRef.current === "none") void liveChannel.current?.send({ type: "broadcast", event: "typing", payload: { userId: me, typing: Boolean(t.trim()) } });
             }
             const m = t.match(/@([\p{L}\p{N}_]{0,20})$/u);
             if (!m) {

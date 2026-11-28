@@ -2,9 +2,11 @@
  * طبقة ترجمة وقت التشغيل: بتترجم النصوص العربية الثابتة (Text / TextInput placeholder / Alert)
  * من الكتالوج حسب لغة الواجهة. الترتيب: اللغة المختارة ← الإنجليزي ← العربي الأصلي.
  * مفيش مفاتيح خام بتظهر أبدًا.
+ *
+ * القواميس بتتحمّل كسول: اللغة الحالية + الإنجليزي (احتياطي) بس، مش الـ62 كلهم.
  */
 import { Alert } from "react-native";
-import { CATALOG } from "./i18n-catalog/dicts";
+import { getDict } from "./i18n-catalog/dicts";
 
 const AR = /[؀-ۿ]/;
 let current = "ar";
@@ -13,7 +15,8 @@ type Pat = { re: RegExp; to: string };
 const patCache: Record<string, Pat[]> = {};
 const PACKS: Record<string, Record<string, string>> = {};
 const MERGED: Record<string, Record<string, string>> = {};
-const merged = (lang: string) => (MERGED[lang] ??= { ...(CATALOG[lang] ?? {}), ...(PACKS[lang] ?? {}) });
+// قاموس اللغة بيتحمّل أول ما تتطلب بس (getDict) — مش كل الـ62 قاموس عند الإقلاع.
+const merged = (lang: string) => (MERGED[lang] ??= { ...(getDict(lang) ?? {}), ...(PACKS[lang] ?? {}) });
 const sig = (x: string) => [...x.matchAll(/\{\d+\}|%[sd]|\p{Extended_Pictographic}/gu)].map((m) => m[0]).sort().join("|");
 /** يطبّق حزمة {عربي: ترجمة}. أي إدخال بيفقد {0} أو %s أو إيموجي بيتتجاهل. بيرجّع عدد الإدخالات المقبولة. */
 export function applyPack(lang: string, pack: unknown): number {
@@ -25,10 +28,14 @@ export function applyPack(lang: string, pack: unknown): number {
   PACKS[lang] = ok;
   delete MERGED[lang];
   delete patCache[lang];
+  MEMO.clear();
   return Object.keys(ok).length;
 }
 
-export function setRuntimeLang(l: string) { current = l; }
+export function setRuntimeLang(l: string) {
+  if (l !== current) MEMO.clear();
+  current = l;
+}
 export function getRuntimeLang() { return current; }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -58,15 +65,31 @@ function lookup(lang: string, s: string): string | undefined {
   return undefined;
 }
 
+/**
+ * كاش نتائج الترجمة: النص الواحد بيتترجم مرة واحدة لكل لغة. من غيره كل نص مالوش
+ * ترجمة كان بيلف على ~180 نمط {0} (regex) في كل رندر — وده اللي كان بيخلّي
+ * التمرير والكتابة تقيلين على أي لغة غير العربي.
+ */
+const MEMO = new Map<string, string>();
+const MEMO_MAX = 4000;
+
 /** يترجم نص واحد. لو مفيش ترجمة بيرجّع الأصلي (العربي) بعد تجربة الإنجليزي. */
 export function tr(s: string): string {
   if (current === "ar" || typeof s !== "string" || !AR.test(s)) return s;
+  const key = current + "\u0000" + s;
+  const cached = MEMO.get(key);
+  if (cached !== undefined) return cached;
   const norm = s.replace(/\s+/g, " ").trim();
   const hit = lookup(current, norm) ?? (current !== "en" ? lookup("en", norm) : undefined);
-  if (hit === undefined) return s;
-  const lead = /^\s*/.exec(s)![0];
-  const trail = /\s*$/.exec(s)![0];
-  return lead + hit + trail;
+  let out = s;
+  if (hit !== undefined) {
+    const lead = /^\s*/.exec(s)![0];
+    const trail = /\s*$/.exec(s)![0];
+    out = lead + hit + trail;
+  }
+  if (MEMO.size >= MEMO_MAX) MEMO.clear();
+  MEMO.set(key, out);
+  return out;
 }
 
 function trChildren(c: any): any {
@@ -111,6 +134,9 @@ export function installRuntimeI18n() {
     const mods: unknown[] = [];
     try { mods.push(require("react/jsx-runtime")); } catch { /* اختياري */ }
     try { mods.push(require("react/jsx-dev-runtime")); } catch { /* اختياري */ }
+    // البيلد بيطلّع JSX على nativewind (react-native-css-interop) مش react مباشرة
+    try { mods.push(require("react-native-css-interop/jsx-runtime")); } catch { /* اختياري */ }
+    try { mods.push(require("react-native-css-interop/jsx-dev-runtime")); } catch { /* اختياري */ }
     for (const m of mods) {
       try { wrap("jsx", m); wrap("jsxs", m); wrap("jsxDEV", m); } catch { /* اختياري */ }
     }

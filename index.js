@@ -199,7 +199,7 @@ const __probe = [
   ["components/wellbeing-guard", () => require("./components/wellbeing-guard")],
 ];
 const __fails = [];
-for (const [name, load] of __probe) {
+for (const [name, load] of (typeof __DEV__ !== "undefined" && __DEV__ ? __probe : [])) {
   try {
     load();
   } catch (e) {
@@ -207,8 +207,8 @@ for (const [name, load] of __probe) {
     __fails.push(name + ": " + (e && e.message ? String(e.message).slice(0, 300) : String(e)));
   }
 }
-console.log("WANAS_PROBE_DONE failed=" + __fails.length + " of " + __probe.length);
-if (crash) {
+if (typeof __DEV__ !== "undefined" && __DEV__) console.log("WANAS_PROBE_DONE failed=" + __fails.length + " of " + __probe.length);
+if (crash && __fails.length > 0) {
   void crash.reportCrash({ phase: "launch", message: "probe: " + __fails.length + " failed of " + __probe.length, stack: __fails.join("\n") });
 }
 

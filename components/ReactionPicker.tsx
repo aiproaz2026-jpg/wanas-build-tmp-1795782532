@@ -1,5 +1,6 @@
 import { useReducedMotion } from "@/lib/motion";
-import { ReactionBurst } from "@/components/reaction-burst";
+import { ReactionBurst } from "@/components/reaction-burst-reanimated";
+import { playReactionSfx } from "@/lib/sfx";
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Modal, PanResponder, Platform, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -59,7 +60,7 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
   }
   const [burst, setBurst] = useState<{ type: ReactionType; x: number; y: number } | null>(null);
   function choose(r: ReactionType) {
-    playReactionSound(r);
+    playReactionSfx(r);
     onSelect(r);
     const i = ORDER.indexOf(r);
     if (reduceMotion || i < 0) { onClose(); return; }
