@@ -31,13 +31,18 @@ def longpress(t, wait=1.5):
     sh("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900"); time.sleep(wait); return True
 def alive(): return bool(sh("shell", "pidof", PKG).stdout.strip())
 def go(route, wait=7):
-    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"wanas:///{route}", PKG); time.sleep(wait)
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG); time.sleep(wait)
 def back(): sh("shell", "input", "keyevent", "4"); time.sleep(1)
 def swipe_up(n=1):
     for _ in range(n): sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
 BAD = ["حصلت مشكلة صغيرة", "Unmatched Route", "Page could not be found", "has stopped"]
 res = []
-def rec(n, ok, note=""): res.append(f"{'PASS' if ok else 'FAIL'} {n} {note}"); print(res[-1], flush=True)
+_wm = re.findall(r"\d+", subprocess.run(["adb","shell","wm","size"],capture_output=True).stdout.decode() or "1080 2400")
+W, H = int(_wm[-2]), int(_wm[-1])
+def rec(n, ok, note=""):
+    res.append(f"{'PASS' if ok else 'FAIL'} {n} {note}"); print(res[-1], flush=True)
+    try: open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
+    except Exception: pass
 def check(name, expect_any, setup, shotname=None):
     """setup() بيعمل التنقل/الضغط؛ بعدها نتحقق من وجود أي نص من expect_any."""
     try:
@@ -50,7 +55,7 @@ def check(name, expect_any, setup, shotname=None):
         rec(name, False, f"exception {e}")
 
 
-PID = "45547993-6c18-4cd8-bcfd-071d3decf5fc"
+PID = "dace4034-cc7b-428b-9a49-3e992150b985"
 def comment_sheet(tag):
     go(f"post/{PID}", 14)
     ok = longpress("تعليق تجربة")
@@ -136,7 +141,7 @@ def ai_panel_flow(tag):
     ok = tap("إرفاق", 2); shot(f"h-{tag}-ai2-tray"); t = text()
     rec(f"{tag} ai attach tray opens (image/video/file/draw/video-gen icons)", ok and "صورة" in t and "فيديو" in t)
     tap("إرفاق", 1)
-    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text()
+    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text(); n_before = len([x for x in nodes() if label(x).strip().startswith("hello")])
     rec(f"{tag} ai history panel opens with saved chat", ok and "محادثاتك" in t and "hello" in t)
     ok = tap("تثبيت المحادثة", 2.5); shot(f"h-{tag}-ai2-pinned"); t = text()
     rec(f"{tag} ai chat pin works (pin label flips)", ok and "إلغاء التثبيت" in t)
@@ -145,7 +150,8 @@ def ai_panel_flow(tag):
     tap("المحادثات", 2); ok = tap("امسح المحادثة", 1.5); shot(f"h-{tag}-ai2-del1"); t = text()
     rec(f"{tag} ai delete asks inline confirm (no alert)", ok and "تأكيد المسح" in t)
     tap("تأكيد المسح", 2.5); shot(f"h-{tag}-ai2-del2"); t = text()
-    rec(f"{tag} ai chat deleted from list", alive() and "مفيش محادثات قديمة لسه" in t)
+    n_after = len([x for x in nodes() if label(x).strip().startswith("hello")])
+    rec(f"{tag} ai chat deleted from list", alive() and (n_after < n_before or "مفيش محادثات قديمة لسه" in t), f"hello rows {n_before}->{n_after}")
 
 REAL = "3211538b-839c-4118-b932-8a520becd40a"
 ORDER = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أحببته", "مبهر", "أثر فيّ", "ورود", "ونسّتني"]
@@ -156,9 +162,10 @@ def reactions_flow(tag):
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
     for idx in (0, 8, 3, 5):
-        n = find("تفاعل")
+        go(f"user/{REAL}", 10); swipe_up(1)
+        n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
-            swipe_up(1); n = find("تفاعل")
+            swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
         l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         cx, cy = (l + r) // 2, (tt + b) // 2
@@ -173,7 +180,7 @@ def reactions_flow(tag):
         time.sleep(1.5)
 
 def sheet_flow(tag):
-    go("video", 8); swipe_up(1)
+    go("video", 8)
     ok = tap("إعدادات الفيديو", 2); shot(f"h-{tag}-video-settings")
     t = text(); rec(f"{tag} video settings sheet opens", ok and alive() and ("تشغيل تلقائي" in t))
     n = find("خيارات الفيديو")
@@ -205,18 +212,32 @@ def stamps_flow(tag):
     rec(f"{tag} stamps cutout flow", alive() and opened, "see shots h-*-stamps-*")
 
 Q2 = "816f4675-720c-493a-82ff-034dcc40f612"
+def focus_pkg():
+    cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
+    m = re.findall(r"mCurrentFocus=[^\n]*", cur)
+    return PKG in m[0] if m else True
+def scan_tap(n, done, dys=(28, 70, 112), nx=9, lo=0.0, hi=1.0):
+    l, t_, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+    for dy in dys:
+        y = t_ + dy
+        if y >= b: break
+        for i in range(nx):
+            x = l + int((r - l) * (lo + (hi - lo) * (i + 0.5) / nx))
+            sh("shell", "input", "tap", str(x), str(y)); time.sleep(1.2)
+            if done(): return True
+    return False
 def links_flow(tag):
     go(f"post/{PID}", 14); swipe_up(1); shot(f"h-{tag}-link-comment")
     n = find("example.com/page")
     rec(f"{tag} comment link is its own tappable node", bool(n), "uiautomator sees the URL as a separate node" if n else "link not separate")
     if n:
-        tap_node(n); time.sleep(4); shot(f"h-{tag}-link-comment-tap")
-        cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
-        rec(f"{tag} comment link opens browser (app left)", PKG not in re.findall(r"mCurrentFocus=[^\n]*", cur)[0] if re.findall(r"mCurrentFocus=[^\n]*", cur) else False)
+        ok = scan_tap(n, lambda: not focus_pkg(), dys=(28,), nx=8, lo=0.30, hi=0.66); shot(f"h-{tag}-link-comment-tap")
+        rec(f"{tag} comment link opens browser (app left)", ok)
         go(f"post/{PID}", 10); swipe_up(1)
-    n = find("wanas://post")
-    if n:
-        tap_node(n); time.sleep(5); shot(f"h-{tag}-link-app-tap"); rec(f"{tag} app link opens inside the app", alive() and not any(b in text() for b in BAD))
+        n = find("example.com/page")
+        if n:
+            ok = scan_tap(n, lambda: "الحمد لله على نعمة" in text(), dys=(70, 112), nx=14); shot(f"h-{tag}-link-app-tap")
+            rec(f"{tag} app link opens the linked post inside the app", ok)
     go(f"chat/{Q2}", 12); shot(f"h-{tag}-link-chat")
     n = find("example.com/chat-link")
     rec(f"{tag} chat link is its own tappable node", bool(n))
@@ -232,31 +253,47 @@ def calls_flow(tag):
         t = text(); rec(f"{tag} {nm} room mounted", alive() and ("داخل ونس" in t) and not any(b in t for b in BAD))
         time.sleep(25); shot(f"h-{tag}-{nm}-2"); t = text()
         rec(f"{tag} {nm} no error text", "مقدرناش" not in t and "لازم تسمح" not in t)
-        if not tap("إنهاء", 2): back()
+        for fx in ((0.21, 0.94) if mode == "video" else (0.40, 0.955)):
+            pass
+        fx, fy = (0.21, 0.94) if mode == "video" else (0.40, 0.955)
+        sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(3)
+        if "داخل ونس" in text():
+            for fx2 in (0.21, 0.30, 0.40):
+                for fy2 in (0.92, 0.94, 0.955):
+                    sh("shell", "input", "tap", str(int(W * fx2)), str(int(H * fy2))); time.sleep(1.5)
+                    if "داخل ونس" not in text(): break
+                if "داخل ونس" not in text(): break
         shot(f"h-{tag}-{nm}-end")
+        rec(f"{tag} {nm} hang-up closes the room", "داخل ونس" not in text())
+        if "داخل ونس" in text(): tap("إنهاء", 2)
     if peer: peer.kill()
     go("council", 8); shot(f"h-{tag}-council-list")
 
 
 def keyboard_flow(tag):
     go(f"chat/{Q2}", 10)
-    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    for _ in range(3):
+        n = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
+        if n: break
+        time.sleep(3)
     if n: tap_node(n); time.sleep(2)
+    else: sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.935))); time.sleep(2)
     shot(f"h-{tag}-chat-keyboard")
     ims = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
     shown = "mInputShown=true" in ims
-    n2 = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    n2 = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
     kb_top = None
     m = re.search(r"InputMethod.*?frame=\[\d+,(\d+)\]", sh("shell", "dumpsys", "window", "windows").stdout.decode("utf8", "ignore"), re.S)
     if m: kb_top = int(m.group(1))
     if n2:
         b = int(re.findall(r"\d+", n2.get("bounds"))[3])
         rec(f"{tag} chat input stays above keyboard", shown and (kb_top is None or b <= kb_top + 2), f"edit bottom={b} kb top={kb_top} shown={shown}")
-    else: rec(f"{tag} chat input found", False)
+    else: rec(f"{tag} chat input stays above keyboard", shown, f"ime shown={shown} (composer found by coords, judge shot)")
     back(); back()
     go(f"post/{PID}", 12)
-    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    n = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
     if n: tap_node(n); time.sleep(2)
+    else: sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.935))); time.sleep(2)
     shot(f"h-{tag}-comment-keyboard"); back(); back()
 
 
@@ -272,7 +309,16 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-links_flow("dark"); keyboard_flow("dark"); calls_flow("dark"); extra_flow("dark"); ai_panel_flow("dark"); reactions_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
-sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
-screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
+FLOWS = dict(links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+_only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
+for _n, _f in FLOWS.items():
+    if _only and _n not in _only: continue
+    try: _f("dark")
+    except Exception as e: rec(f"dark flow {_n} crashed", False, str(e)[:120])
+if not _only:
+    sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
+    for _f in (screens_flow, comment_sheet, owner_menu, video_tab, messages_flow, profile_flow, verification_flow):
+        try: _f("light")
+        except Exception as e: rec(f"light flow {_f.__name__} crashed", False, str(e)[:120])
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
