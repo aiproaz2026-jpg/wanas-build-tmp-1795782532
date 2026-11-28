@@ -225,13 +225,7 @@ export default function MessagesScreen() {
   }
 
   async function authenticate(title: string) {
-    if (!(Platform.OS === "web")) return chatUnlock.unlock(title);
-    try {
-      const result = await LocalAuthentication.authenticateAsync({ promptMessage: title, cancelLabel: "إلغاء", fallbackLabel: "استخدم رمز الجهاز", disableDeviceFallback: false });
-      return result.success;
-    } catch {
-      return false;
-    }
+    return chatUnlock.unlock(title);
   }
 
   async function openConversation(item: Conversation) {
