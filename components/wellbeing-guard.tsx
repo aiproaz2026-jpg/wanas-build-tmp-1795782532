@@ -63,7 +63,7 @@ export function WellbeingGuard({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId || !settings.enabled) return;
+    if (!userId || !settings.enabled || !(settings.daily_limit_minutes > 0)) return;
     const timer = setInterval(() => {
       minutesRef.current += 1;
       const elapsed = minutesRef.current;
@@ -75,7 +75,7 @@ export function WellbeingGuard({ children }: { children: React.ReactNode }) {
       }
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [userId, settings.enabled, settings.break_after_minutes, settings.reminder_tone, flush]);
+  }, [userId, settings.enabled, settings.daily_limit_minutes, settings.break_after_minutes, settings.reminder_tone, flush]);
 
   return (
     <>
