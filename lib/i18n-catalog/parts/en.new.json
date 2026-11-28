@@ -1746,5 +1746,14 @@
 "Called you",
 "and {0} others reacted to your post",
 "Earpiece on, tap for loudspeaker",
-"Loudspeaker on, tap for earpiece"
+"Loudspeaker on, tap for earpiece",
+"{0} min",
+"Pick your reaction",
+"Autoplay on mobile data",
+"This video was uploaded before compressed versions, so it plays in the original quality only.",
+"The video will stop by itself after this time.",
+"Light haptic · icon grows · icon floats up",
+"Autoplay",
+"Long-press the reaction button to open all reactions",
+"Every reaction: sound + animation on tap"
 ]

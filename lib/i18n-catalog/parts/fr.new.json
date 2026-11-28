@@ -1746,5 +1746,14 @@
 "Vous a appelé",
 "et {0} autres ont réagi à votre publication",
 "Écouteur actif, touchez pour le haut-parleur",
-"Haut-parleur actif, touchez pour l'écouteur"
+"Haut-parleur actif, touchez pour l'écouteur",
+"{0} min",
+"Choisissez votre réaction",
+"Lecture auto sur données mobiles",
+"Cette vidéo a été publiée avant les versions compressées, elle est lue en qualité originale uniquement.",
+"La vidéo s'arrêtera toute seule après ce délai.",
+"Vibration légère · icône agrandie · icône qui s'envole",
+"Lecture automatique",
+"Appui long sur le bouton de réaction pour voir toutes les réactions",
+"Chaque réaction : son + animation au toucher"
 ]

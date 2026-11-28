@@ -1,7 +1,7 @@
 import { SoftBoundary } from "@/components/soft-boundary";
 import { softDone } from "@/lib/soft-done";
 import React, { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import * as Sharing from "expo-sharing";
 import { colors } from "@/constants/wanas";
@@ -21,8 +21,8 @@ import { ShareSheet } from "@/components/share-sheet";
 import { useWanasMark } from "@/components/watermark-card";
 import { setMediaPrefs, useMediaPrefs } from "@/lib/media-prefs";
 import { QUALITY_OPTIONS, type QualityChoice } from "@/lib/video-renditions";
-import { themedStyles } from "@/lib/theme-runtime";
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
 export type PlayerCtl = {
   speed: number; setSpeed: (n: number) => void;
@@ -245,43 +245,30 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     if (error) { setCommentsOn(!next); Alert.alert("فشل", errorMessage(error)); }
   }
 
-  const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
-    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
-      <Text style={[styles.chipText, on && { color: colors.ink }]}>{label}</Text>
-    </Pressable>
-  );
-  const playback = (
-    <View style={styles.playBox}>
-      <Text style={styles.sec}>التشغيل</Text>
-      <View style={styles.chips}>{[0.5, 1, 1.5, 2].map((s) => <Chip key={s} on={ctl.speed === s} label={`${s}×`} onPress={() => ctl.setSpeed(s)} />)}</View>
-      <View style={styles.chips}>
-        <Chip on={ctl.loop} label={ctl.loop ? "تكرار شغّال" : "تكرار"} onPress={() => ctl.setLoop(!ctl.loop)} />
-        <Chip on={ctl.autoNext} label={ctl.autoNext ? "تشغيل التالي تلقائيًا: شغّال" : "تشغيل التالي تلقائيًا"} onPress={() => ctl.setAutoNext(!ctl.autoNext)} />
-        <Chip on={prefs.autoplay} label={prefs.autoplay ? "تشغيل تلقائي: شغّال" : "تشغيل تلقائي: مقفول"} onPress={() => void setMediaPrefs({ autoplay: !prefs.autoplay })} />
-        <Chip on={!prefs.wifiOnly} label={prefs.wifiOnly ? "التشغيل التلقائي على داتا الموبايل: مقفول" : "التشغيل التلقائي على داتا الموبايل: شغّال"} onPress={() => void setMediaPrefs({ wifiOnly: !prefs.wifiOnly })} />
-      </View>
-      <Text style={styles.sub}>جودة العرض</Text>
-      <View style={styles.chips}>
-        {QUALITY_OPTIONS.map((o) => (
-          <Chip key={o.key} on={prefs.quality === o.key} label={o.label} onPress={() => void setMediaPrefs({ quality: o.key as QualityChoice })} />
-        ))}
-      </View>
-      <Text style={styles.sub}>
-        {hasRd
-          ? "الفيديو ده فيه نسخ 720p و480p، والأصل محفوظ زي ما هو. «تلقائي» بيختار حسب الشبكة."
-          : "الفيديو ده اترفع قبل النسخ المضغوطة، فبيتشغّل بالأصلي بس. الفيديوهات الجديدة فيها 720p و480p."}
-      </Text>
-      <Text style={styles.sub}>ارتاح شوية (مؤقّت النوم)</Text>
-      <View style={styles.chips}>{[0, 5, 15, 30].map((m) => <Chip key={m} on={ctl.sleepMin === m} label={m ? `${m} د` : "بدون"} onPress={() => ctl.setSleepMin(m)} />)}</View>
-    </View>
-  );
+  const [sub, setSub] = useState<null | "speed" | "quality" | "sleep">(null);
+  const qLabel = QUALITY_OPTIONS.find((o) => o.key === prefs.quality)?.label ?? "تلقائي";
+  const check = (on: boolean) => (on ? <Ionicons name="checkmark-circle" size={20} color={colors.goldText} /> : undefined);
+  const subSections: SheetSection[] =
+    sub === "speed"
+      ? [{ key: "sp", items: [0.5, 1, 1.5, 2].map((v) => ({ key: `s${v}`, label: `${v}×`, icon: "speedometer-outline" as const, trailing: check(ctl.speed === v), onPress: () => { ctl.setSpeed(v); setSub(null); } })) }]
+      : sub === "quality"
+        ? [{ key: "q", items: QUALITY_OPTIONS.map((o) => ({ key: String(o.key), label: o.label, icon: "options-outline" as const, trailing: check(prefs.quality === o.key), onPress: () => { void setMediaPrefs({ quality: o.key as QualityChoice }); setSub(null); } })) }]
+        : [{ key: "sl", items: [0, 5, 15, 30].map((m) => ({ key: `m${m}`, label: m ? `${m} دقيقة` : "بدون", icon: "moon-outline" as const, trailing: check(ctl.sleepMin === m), onPress: () => { ctl.setSleepMin(m); setSub(null); } })) }];
+  const subTitle = sub === "speed" ? "سرعة التشغيل" : sub === "quality" ? "جودة العرض" : "ارتاح شوية";
+  const subHint = sub === "quality" ? (hasRd ? "الفيديو ده فيه نسخ 720p و480p، والأصل محفوظ زي ما هو. «تلقائي» بيختار حسب الشبكة." : "الفيديو ده اترفع قبل النسخ المضغوطة، فبيتشغّل بالأصلي بس.") : sub === "sleep" ? "الفيديو هيقف لوحده بعد المدة دي." : null;
 
   const playRows: SheetSection = {
     key: "playrows",
     layout: "grid",
     items: [
-      { key: "pure", label: "عرض نضيف", icon: "eye-off-outline", state: "من غير كتابة", onPress: () => { onClose(); ctl.purity(); } },
+      { key: "speed", label: "سرعة التشغيل", icon: "speedometer-outline", state: `${ctl.speed}×`, onPress: () => setSub("speed") },
+      { key: "quality", label: "جودة العرض", icon: "options-outline", state: qLabel, onPress: () => setSub("quality") },
+      { key: "sleep", label: "ارتاح شوية", icon: "moon-outline", state: ctl.sleepMin ? `${ctl.sleepMin} دقيقة` : "بدون", onPress: () => setSub("sleep") },
+      { key: "loop", label: "تكرار", icon: "repeat-outline", toggle: ctl.loop, state: ctl.loop ? "شغّال" : "مقفول", onPress: () => ctl.setLoop(!ctl.loop) },
       { key: "autonext", label: "تشغيل التالي", icon: "play-skip-forward-outline", toggle: ctl.autoNext, state: ctl.autoNext ? "شغّال" : "مقفول", onPress: () => ctl.setAutoNext(!ctl.autoNext) },
+      { key: "autoplay", label: "تشغيل تلقائي", icon: "play-circle-outline", toggle: prefs.autoplay, state: prefs.autoplay ? "شغّال" : "مقفول", onPress: () => void setMediaPrefs({ autoplay: !prefs.autoplay }) },
+      { key: "cellular", label: "التشغيل التلقائي على داتا الموبايل", icon: "cellular-outline", toggle: !prefs.wifiOnly, state: prefs.wifiOnly ? "مقفول" : "شغّال", onPress: () => void setMediaPrefs({ wifiOnly: !prefs.wifiOnly }) },
+      { key: "pure", label: "عرض نضيف", icon: "eye-off-outline", state: "من غير كتابة", onPress: () => { onClose(); ctl.purity(); } },
       { key: "lang", label: "الترجمة والصوت", icon: "language-outline", state: "اللغة", onPress: () => router.push("/settings-media" as never) },
     ],
   };
@@ -352,9 +339,9 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         onClose={onClose}
         title="خيارات الفيديو"
         pill={mine ? "فيديوك" : "فيديو غيرك"}
-        extra={playback}
         sections={sections}
       />
+      <ActionSheet visible={visible && sub !== null} onClose={() => setSub(null)} title={subTitle} subtitle={subHint} sections={subSections} />
       <SoftBoundary name="ShareSheet"><ShareSheet
         visible={shareOpen}
         target={post ? { kind: "post", id: post.id, authorName: post.profiles?.display_name || post.profiles?.username, body: post.body, mediaUrl: post.media_url, mediaType: "video" } : null}
@@ -370,15 +357,3 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     </>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    playBox: { paddingHorizontal: 2 },
-    sec: { color: colors.muted, fontWeight: "800", textAlign: "right", marginBottom: 6, fontSize: 13, fontFamily: "Cairo_700Bold" },
-    sub: { color: colors.muted, textAlign: "right", fontSize: 11.5, marginTop: 8, marginBottom: 2 },
-    chips: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap", marginTop: 4 },
-    chip: { backgroundColor: colors.surface2, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 8 },
-    chipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
-    chipText: { color: colors.text, fontSize: 12.5, fontFamily: "Cairo_600SemiBold" },
-  })
-);
