@@ -37,6 +37,8 @@ def swipe_up(n=1):
     for _ in range(n): sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
 BAD = ["حصلت مشكلة صغيرة", "Unmatched Route", "Page could not be found", "has stopped"]
 res = []
+_wm = re.findall(r"\d+", subprocess.run(["adb","shell","wm","size"],capture_output=True).stdout.decode() or "1080 2400")
+W, H = int(_wm[-2]), int(_wm[-1])
 def rec(n, ok, note=""):
     res.append(f"{'PASS' if ok else 'FAIL'} {n} {note}"); print(res[-1], flush=True)
     try: open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
