@@ -45,8 +45,8 @@ export default function ForgotPasswordScreen() {
   }
 
   async function verifyCode() {
-    if (code.trim().length < 6 || code.trim().length > 8) {
-      setMessage("اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).");
+    if (code.trim().length !== 8) {
+      setMessage("اكتب كود الاستعادة كامل زي ما وصلك (8 أرقام).");
       return;
     }
     setBusy(true);
