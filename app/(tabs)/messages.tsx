@@ -460,6 +460,10 @@ export default function MessagesScreen() {
             <FlatList
               data={visibleConversations}
               keyExtractor={(conversation) => conversation.peer_id}
+              initialNumToRender={10}
+              maxToRenderPerBatch={8}
+              windowSize={9}
+              removeClippedSubviews
               contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 10, flexGrow: 1 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
               ListHeaderComponent={section === "inbox" ? (

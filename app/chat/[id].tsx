@@ -1003,6 +1003,9 @@ export default function ChatScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(m) => m.id}
+          initialNumToRender={16}
+          maxToRenderPerBatch={10}
+          windowSize={11}
           renderItem={({ item, index }) => {
             const older = messages[index + 1];
             const newer = messages[index - 1];

@@ -280,6 +280,10 @@ export default function HomeScreen() {
         ref={listRef as never}
         data={posts}
         keyExtractor={(p) => p.id}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        removeClippedSubviews
         ListHeaderComponent={storiesRow}
         contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 120 }}
         refreshControl={
