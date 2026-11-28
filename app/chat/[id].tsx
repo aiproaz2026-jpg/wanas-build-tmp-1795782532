@@ -996,7 +996,7 @@ export default function ChatScreen() {
     const hiddenOnce = m.viewed_once && m.viewed_at && m.sender_id !== me;
     const bodyColor = mine
       ? "#000000"
-      : colorScheme === "light" ? "#111111" : "#FFFFFF";
+      : "#111111";
     const replyTargetId = m.reply_to;
 
     if (vanished || localState?.hiddenMessageIds.includes(m.id)) return null;
@@ -1036,7 +1036,7 @@ export default function ChatScreen() {
             return (
               <Pressable
                 onPress={() => { if (quoted) jumpToMessage(quoted.id); }}
-                style={[styles.quote, { backgroundColor: mine ? "rgba(0,0,0,0.10)" : colorScheme === "light" ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.08)" }]}
+                style={[styles.quote, { backgroundColor: mine ? "rgba(0,0,0,0.10)" : "rgba(0,0,0,0.05)" }]}
                 accessibilityRole="button"
                 accessibilityLabel="الرسالة المردود عليها — اضغط للانتقال إليها"
               >
@@ -1490,7 +1490,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleMineLight: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
   bubbleMineDark: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
   bubbleTheirsLight: { backgroundColor: "#FFFFFF", borderColor: "#000000", borderWidth: 1, borderBottomLeftRadius: 6 },
-  bubbleTheirsDark: { backgroundColor: "#2B2B35", borderBottomLeftRadius: 6 },
+  bubbleTheirsDark: { backgroundColor: "#FFFFFF", borderColor: "#000000", borderWidth: 1, borderBottomLeftRadius: 6 },
   body: { color: colors.text, fontSize: 16, textAlign: "right" },
   translated: { color: colors.goldText, fontSize: 12.5, marginTop: 4, lineHeight: 19 },
   translateBtn: { alignSelf: "flex-start", marginTop: 4 },
