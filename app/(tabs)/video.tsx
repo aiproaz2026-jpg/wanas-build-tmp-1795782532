@@ -25,6 +25,7 @@ import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
 import { AddStoryFrame, VideoStoryFrame } from "@/components/video-story-frame";
 import { VideoFeedCard } from "@/components/video-feed-card";
+import { SearchField } from "@/components/search-field";
 
 /**
  * تبويب الفيديو — بيجيب منشورات الفيديو الحقيقية من `posts` (media_type = video)
@@ -98,6 +99,7 @@ export default function VideoScreen() {
   const router = useRouter();
   const [posts, setPosts] = useState<VideoPost[]>([]);
   const [cat, setCat] = useState<VideoCategory | "all">("all");
+  const [vq, setVq] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +179,10 @@ export default function VideoScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const shown = posts;
+  const vqn = vq.trim().toLowerCase();
+  const shown = vqn
+    ? posts.filter((p) => [p.body ?? "", p.profiles?.display_name ?? "", p.profiles?.username ?? ""].some((v) => String(v).toLowerCase().includes(vqn)))
+    : posts;
   const hue = ["#8E55E8", "#3CC2AE", "#F0A060", "#D86A98"];
   const hue2 = ["#3A1D78", "#1A5A66", "#B65A55", "#5B3C9C"];
   const open = useCallback((p: VideoPost) => {
@@ -206,6 +211,9 @@ export default function VideoScreen() {
             return <VideoStoryFrame key={st.id} name={nm} label={nm} uri={null} tint={hue[i % hue.length]} tint2={hue2[i % hue2.length]} onPress={() => router.push("/public-stories")} />;
           })}
         </ScrollView>
+        <View style={{ paddingHorizontal: 14, paddingTop: 8 }}>
+          <SearchField value={vq} onChangeText={setVq} placeholder="دوّر في المقاطع" />
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
           {[{ key: "all" as const, label: "الكل" }, ...VIDEO_CATEGORIES].map((c) => (
             <Pressable key={c.key} onPress={() => setCat(c.key)} style={[styles.catChip, cat === c.key && styles.catChipOn]} accessibilityLabel={c.label}>
