@@ -1,3 +1,4 @@
+import { SoftBoundary } from "@/components/soft-boundary";
 import React, { useEffect, useState } from "react";
 import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -350,18 +351,18 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         extra={playback}
         sections={sections}
       />
-      <ShareSheet
+      <SoftBoundary name="ShareSheet"><ShareSheet
         visible={shareOpen}
         target={post ? { kind: "post", id: post.id, authorName: post.profiles?.display_name || post.profiles?.username, body: post.body, mediaUrl: post.media_url, mediaType: "video" } : null}
         onClose={() => setShareOpen(false)}
-      />
-      <PostActionsSheet
+      /></SoftBoundary>
+      <SoftBoundary name="PostActionsSheet"><PostActionsSheet
         visible={postOpen}
         post={post ? { id: post.id, author_id: post.author_id, body: post.body, allow_comments: post.allow_comments, music: post.music, media_url: post.media_url, media_type: post.media_type } : null}
         isMine={mine}
         onClose={() => setPostOpen(false)}
         onChanged={() => setPostOpen(false)}
-      />
+      /></SoftBoundary>
     </>
   );
 }

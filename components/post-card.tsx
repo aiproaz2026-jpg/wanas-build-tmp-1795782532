@@ -1,3 +1,4 @@
+import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
 import { PollBox } from "@/components/poll-box";
@@ -59,7 +60,15 @@ type ReactionRow = { post_id: string; user_id: string; reaction: string };
  * كارت المنشور: تفاعلات ونس التسعة حقيقية في قاعدة البيانات،
  * عدادات من `posts`، وترجمة فورية للنص باللغة اللي اختارها المستخدم.
  */
-export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?: () => void }) {
+export function PostCard(props: { post: FeedPost; onPressAuthor?: () => void }) {
+  return (
+    <SoftBoundary name="PostCard" resetKey={props.post?.id}>
+      <PostCardInner {...props} />
+    </SoftBoundary>
+  );
+}
+
+function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?: () => void }) {
   const router = useRouter();
   const [viewerOpen, setViewerOpen] = useState(false);
   const author = post.profiles;
@@ -500,7 +509,7 @@ export function PostCard({ post, onPressAuthor }: { post: FeedPost; onPressAutho
         </Pressable>
       </View>
 
-      <ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} target={{ kind: "post", id: post.id, authorName: author?.display_name || author?.username, body: post.body, mediaUrl: post.media_url, mediaType: post.media_type }} />
+      <SoftBoundary name="ShareSheet"><ShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} target={{ kind: "post", id: post.id, authorName: author?.display_name || author?.username, body: post.body, mediaUrl: post.media_url, mediaType: post.media_type }} /></SoftBoundary>
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}

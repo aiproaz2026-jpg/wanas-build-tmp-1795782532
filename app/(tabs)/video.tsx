@@ -1,3 +1,4 @@
+import { SoftBoundary } from "@/components/soft-boundary";
 import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
 import { GradientFill } from "@/components/gradient-box";
 import { AppIcon } from "@/components/app-icon";
@@ -230,8 +231,8 @@ export default function VideoScreen() {
       <Pressable onPress={() => router.push("/post/new")} style={styles.fab} accessibilityLabel="ارفع فيديو">
         <Ionicons name="videocam" size={22} color={colors.ink} />
       </Pressable>
-      {clip && <ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} author={clip.author} onClose={() => setClip(null)}
-        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) open(n); else setClip(null); }} />}
+      {clip && <SoftBoundary name="ClipPlayer"><ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} author={clip.author} onClose={() => setClip(null)}
+        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) open(n); else setClip(null); }} /></SoftBoundary>}
     </ScreenShell>
   );
 }
