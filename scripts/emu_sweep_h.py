@@ -141,7 +141,7 @@ def ai_panel_flow(tag):
     ok = tap("إرفاق", 2); shot(f"h-{tag}-ai2-tray"); t = text()
     rec(f"{tag} ai attach tray opens (image/video/file/draw/video-gen icons)", ok and "صورة" in t and "فيديو" in t)
     tap("إرفاق", 1)
-    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text(); n_before = len([x for x in nodes() if label(x).strip() == "hello"])
+    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text(); n_before = len([x for x in nodes() if label(x).strip().startswith("hello")])
     rec(f"{tag} ai history panel opens with saved chat", ok and "محادثاتك" in t and "hello" in t)
     ok = tap("تثبيت المحادثة", 2.5); shot(f"h-{tag}-ai2-pinned"); t = text()
     rec(f"{tag} ai chat pin works (pin label flips)", ok and "إلغاء التثبيت" in t)
@@ -150,7 +150,7 @@ def ai_panel_flow(tag):
     tap("المحادثات", 2); ok = tap("امسح المحادثة", 1.5); shot(f"h-{tag}-ai2-del1"); t = text()
     rec(f"{tag} ai delete asks inline confirm (no alert)", ok and "تأكيد المسح" in t)
     tap("تأكيد المسح", 2.5); shot(f"h-{tag}-ai2-del2"); t = text()
-    n_after = len([x for x in nodes() if label(x).strip() == "hello"])
+    n_after = len([x for x in nodes() if label(x).strip().startswith("hello")])
     rec(f"{tag} ai chat deleted from list", alive() and (n_after < n_before or "مفيش محادثات قديمة لسه" in t), f"hello rows {n_before}->{n_after}")
 
 REAL = "3211538b-839c-4118-b932-8a520becd40a"
