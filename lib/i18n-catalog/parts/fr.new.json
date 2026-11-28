@@ -1786,5 +1786,12 @@
 "Nouvelle conversation",
 "Ancienne conversation",
 "Aucune conversation pour l'instant",
-"Autorise l'accès à la caméra dans les réglages du téléphone pour que les appels vidéo fonctionnent."
+"Autorise l'accès à la caméra dans les réglages du téléphone pour que les appels vidéo fonctionnent.",
+"Préparation de l'appel…",
+"Autorise le micro dans les réglages du téléphone pour parler pendant l'appel.",
+"Impossible de préparer l'appel pour l'instant. Réessaie dans un instant.",
+"Impossible de rejoindre l'appel",
+"Impossible d'ouvrir l'appel. Vérifie ta connexion et réessaie.",
+"Appel vocal · dans Wanas",
+"Appel vidéo · dans Wanas"
 ]

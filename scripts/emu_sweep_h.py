@@ -204,6 +204,62 @@ def stamps_flow(tag):
         if "اتفرّغ" in t or "تفريغ" in t and "جاري" not in t: break
     rec(f"{tag} stamps cutout flow", alive() and opened, "see shots h-*-stamps-*")
 
+Q2 = "816f4675-720c-493a-82ff-034dcc40f612"
+def links_flow(tag):
+    go(f"post/{PID}", 14); swipe_up(1); shot(f"h-{tag}-link-comment")
+    n = find("example.com/page")
+    rec(f"{tag} comment link is its own tappable node", bool(n), "uiautomator sees the URL as a separate node" if n else "link not separate")
+    if n:
+        tap_node(n); time.sleep(4); shot(f"h-{tag}-link-comment-tap")
+        cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
+        rec(f"{tag} comment link opens browser (app left)", PKG not in re.findall(r"mCurrentFocus=[^\n]*", cur)[0] if re.findall(r"mCurrentFocus=[^\n]*", cur) else False)
+        go(f"post/{PID}", 10); swipe_up(1)
+    n = find("wanas://post")
+    if n:
+        tap_node(n); time.sleep(5); shot(f"h-{tag}-link-app-tap"); rec(f"{tag} app link opens inside the app", alive() and not any(b in text() for b in BAD))
+    go(f"chat/{Q2}", 12); shot(f"h-{tag}-link-chat")
+    n = find("example.com/chat-link")
+    rec(f"{tag} chat link is its own tappable node", bool(n))
+    if n:
+        tap_node(n); time.sleep(4); shot(f"h-{tag}-link-chat-tap")
+
+def calls_flow(tag):
+    import call_peer
+    peer = call_peer.start(); rec(f"{tag} call peer (QA2 headless) started", peer is not None)
+    for perm in ("CAMERA", "RECORD_AUDIO"): sh("shell", "pm", "grant", PKG, f"android.permission.{perm}")
+    for mode, nm in (("video", "vcall"), ("audio", "vocall")):
+        go(f"call/{Q2}?name=Alice&mode={mode}&autostart=1", 18); shot(f"h-{tag}-{nm}-1")
+        t = text(); rec(f"{tag} {nm} room mounted", alive() and ("داخل ونس" in t) and not any(b in t for b in BAD))
+        time.sleep(25); shot(f"h-{tag}-{nm}-2"); t = text()
+        rec(f"{tag} {nm} no error text", "مقدرناش" not in t and "لازم تسمح" not in t)
+        if not tap("إنهاء", 2): back()
+        shot(f"h-{tag}-{nm}-end")
+    if peer: peer.kill()
+    go("council", 8); shot(f"h-{tag}-council-list")
+
+
+def keyboard_flow(tag):
+    go(f"chat/{Q2}", 10)
+    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    if n: tap_node(n); time.sleep(2)
+    shot(f"h-{tag}-chat-keyboard")
+    ims = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
+    shown = "mInputShown=true" in ims
+    n2 = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    kb_top = None
+    m = re.search(r"InputMethod.*?frame=\[\d+,(\d+)\]", sh("shell", "dumpsys", "window", "windows").stdout.decode("utf8", "ignore"), re.S)
+    if m: kb_top = int(m.group(1))
+    if n2:
+        b = int(re.findall(r"\d+", n2.get("bounds"))[3])
+        rec(f"{tag} chat input stays above keyboard", shown and (kb_top is None or b <= kb_top + 2), f"edit bottom={b} kb top={kb_top} shown={shown}")
+    else: rec(f"{tag} chat input found", False)
+    back(); back()
+    go(f"post/{PID}", 12)
+    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    if n: tap_node(n); time.sleep(2)
+    shot(f"h-{tag}-comment-keyboard"); back(); back()
+
+
 def verification_flow(tag):
     go("verification", 8); shot(f"h-{tag}-verification")
     swipe_up(2); shot(f"h-{tag}-verification-scrolled")
@@ -216,7 +272,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-extra_flow("dark"); ai_panel_flow("dark"); reactions_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
+links_flow("dark"); keyboard_flow("dark"); calls_flow("dark"); extra_flow("dark"); ai_panel_flow("dark"); reactions_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
 screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))

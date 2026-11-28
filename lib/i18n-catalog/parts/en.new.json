@@ -1786,5 +1786,12 @@
 "New chat",
 "Old chat",
 "No previous chats yet",
-"Allow camera access in your phone settings so video calls work."
+"Allow camera access in your phone settings so video calls work.",
+"Setting up the call…",
+"Allow microphone access in your phone settings so you can talk in the call.",
+"We couldn't set up the call right now. Try again in a bit.",
+"We couldn't join the call",
+"We couldn't open the call. Check your connection and try again.",
+"Voice call · inside Wanas",
+"Video call · inside Wanas"
 ]

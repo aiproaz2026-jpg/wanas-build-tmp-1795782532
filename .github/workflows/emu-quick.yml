@@ -32,6 +32,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           WANAS_QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}
+          WANAS_QA2_PASSWORD: ${{ secrets.WANAS_QA2_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
         with:
           api-level: 34
