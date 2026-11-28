@@ -73,6 +73,8 @@ export function PostActionsSheet({
   const [author, setAuthor] = useState<{ username: string | null; name: string | null }>({ username: null, name: null });
   const [remix, setRemix] = useState<RemixStatus>("none");
   const [wmOn, setWmOn] = useState(true);
+  const [audOpen, setAudOpen] = useState(false);
+  const [audNow, setAudNow] = useState<string | null>(null);
 
   const media = post?.media_type ?? null;
   const isVideo = (media ?? "").toLowerCase() === "video";
@@ -254,8 +256,6 @@ export function PostActionsSheet({
     }
   }
 
-  const [audOpen, setAudOpen] = useState(false);
-  const [audNow, setAudNow] = useState<string | null>(null);
   function setAudience() {
     if (!post) return;
     void supabase.from("posts").select("audience").eq("id", post.id).maybeSingle().then(({ data }) => setAudNow((data as { audience?: string } | null)?.audience ?? null));

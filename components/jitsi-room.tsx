@@ -11,6 +11,7 @@ import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
 import { isUiSoundsEnabled, isUiSoundQuiet } from "@/lib/ui-sounds";
 import { setPresence, clearPresence } from "@/lib/room-presence";
 import { themedStyles } from "@/lib/theme-runtime";
+import { startCallAudio, stopCallAudio, setSpeaker } from "@/lib/call-audio";
 
 /**
  * غرفة صوت حقيقية داخل التطبيق — مزوّد مجاني بدون تسجيل دخول (LiveKit) عبر WebView بشكل ونس مع صلاحية الميكروفون.
@@ -36,6 +37,12 @@ export function JitsiRoom({
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [speakerOn, setSpeakerOn] = useState(true);
+  useEffect(() => {
+    // وضع اتصال + سماعة خارجية بأعلى مستوى من أول المكالمة؛ الزرار يبدّل لسماعة الودن
+    startCallAudio(video, true);
+    return () => stopCallAudio();
+  }, [video]);
   const tried = useRef<string[]>([]);
   const autoRetries = useRef(0);
 
@@ -106,9 +113,20 @@ export function JitsiRoom({
     <View style={styles.wrap}>
       <View style={styles.head}>
         <Text style={styles.title}>{video ? "مكالمة فيديو" : "غرفة الصوت"} · داخل ونس</Text>
-        <Pressable onPress={onClose} hitSlop={10} style={styles.close}>
-          <Ionicons name="close" size={22} color="#fff" />
-        </Pressable>
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10 }}>
+          <Pressable onPress={onClose} hitSlop={10} style={styles.close}>
+            <Ionicons name="close" size={22} color="#fff" />
+          </Pressable>
+          <Pressable
+            onPress={() => { const next = !speakerOn; setSpeakerOn(next); setSpeaker(next); }}
+            hitSlop={10}
+            style={styles.close}
+            accessibilityRole="button"
+            accessibilityLabel={speakerOn ? "سماعة خارجية شغّالة، اضغط لسماعة الودن" : "سماعة الودن شغّالة، اضغط للسماعة الخارجية"}
+          >
+            <Ionicons name={speakerOn ? "volume-high" : "ear-outline"} size={22} color="#fff" />
+          </Pressable>
+        </View>
       </View>
       {!loaded && !error && (
         <View style={styles.loading}>
