@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -146,6 +147,7 @@ export default function PrayerScreen() {
     }
     setLoading(false);
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     let active = true;
@@ -302,7 +304,7 @@ export default function PrayerScreen() {
   return (
     <ScreenShell>
       <Header title="هدوء الصلاة" />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pull} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <IText style={styles.heroEmoji}>🕌</IText>
           <View style={{ flex: 1 }}>

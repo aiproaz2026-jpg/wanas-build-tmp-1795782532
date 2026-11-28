@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -20,6 +21,8 @@ export default function PeopleList() {
   const [rows, setRows] = useState<Person[]>([]);
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
+  const pull = usePullRefresh(() => { setTick((t) => t + 1); return new Promise((r) => setTimeout(r, 900)); });
 
   useEffect(() => {
     (async () => {
@@ -42,7 +45,7 @@ export default function PeopleList() {
       }
       setLoading(false);
     })();
-  }, [kind, userId]);
+  }, [kind, userId, tick]);
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -55,6 +58,7 @@ export default function PeopleList() {
       <TextInput value={q} onChangeText={setQ} placeholder="ابحث بالاسم" placeholderTextColor={colors.muted} style={styles.search} />
       {loading ? <ActivityIndicator color={colors.gold} /> : (
         <FlatList
+          {...pull}
           data={shown}
           keyExtractor={(i) => i.id}
           ListEmptyComponent={<Text style={styles.empty}>{q ? "مفيش نتايج" : "لسه فاضية"}</Text>}
