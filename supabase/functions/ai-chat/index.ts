@@ -147,11 +147,12 @@ function b64(buf: ArrayBuffer): string { const u = new Uint8Array(buf); let s = 
 
 async function hfFlux(prompt: string, trace: string[]): Promise<{ mime: string; data: string; via: string } | null> {
   const H = "https://black-forest-labs-flux-1-schnell.hf.space";
+  const hfk = Deno.env.get("HF_TOKEN");
   try {
-    const c = await fetch(`${H}/gradio_api/call/infer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ data: [prompt.slice(0, 500), 0, true, 768, 768, 4] }), signal: AbortSignal.timeout(15000) });
+    const c = await fetch(`${H}/gradio_api/call/infer`, { method: "POST", headers: { "content-type": "application/json", ...(hfk ? { authorization: `Bearer ${hfk}` } : {}) }, body: JSON.stringify({ data: [prompt.slice(0, 500), 0, true, 768, 768, 4] }), signal: AbortSignal.timeout(15000) });
     const { event_id } = await c.json().catch(() => ({} as { event_id?: string }));
     if (!c.ok || !event_id) { trace.push(`hf-flux:${c.status}`); return null; }
-    const r = await fetch(`${H}/gradio_api/call/infer/${event_id}`, { signal: AbortSignal.timeout(45000) });
+    const r = await fetch(`${H}/gradio_api/call/infer/${event_id}`, { headers: hfk ? { authorization: `Bearer ${hfk}` } : {}, signal: AbortSignal.timeout(45000) });
     const txt = await r.text();
     const m = txt.match(/event: complete\s*data: (.*)/);
     if (!m) { trace.push("hf-flux:" + (txt.includes("event: error") ? "error" : "no-complete")); return null; }

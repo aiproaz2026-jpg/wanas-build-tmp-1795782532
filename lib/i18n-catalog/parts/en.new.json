@@ -1777,5 +1777,13 @@
 "The video took too long. Try again in a bit.",
 "Generating the video… it can take one to two minutes",
 "Video mode: describe the clip you want",
-"Generate video"
+"Generate video",
+"Chats",
+"Delete chat",
+"Confirm delete",
+"Your chats",
+"Chat",
+"New chat",
+"Old chat",
+"No previous chats yet"
 ]
