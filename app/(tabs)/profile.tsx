@@ -252,7 +252,7 @@ export default function ProfileTab() {
               <Text style={styles.name} numberOfLines={1}>{name}</Text>
               {profile?.is_verified ? <VerificationBadge tone={profile.verification_tone ?? "yellow"} size={18} /> : null}
             </View>
-            <Text style={styles.handle} numberOfLines={1}>@{profile?.username ?? "—"}</Text>
+            <Pressable onPress={() => router.push("/account")} accessibilityRole="button" accessibilityLabel="تعديل اسم المستخدم"><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={styles.handle} numberOfLines={1}>@{profile?.username ?? "—"}</Text><DrawnIcon name="create-outline" size={14} color={colors.goldText} /></View></Pressable>
             {!!profile?.bio && <Text style={styles.bio}>{profile.bio}</Text>}
             {!!profile?.link_url && (
               <Pressable onPress={() => router.push("/account")}>
@@ -294,6 +294,7 @@ export default function ProfileTab() {
             { icon: "eye-outline", label: "الزوار", to: "/visitors" },
             { icon: "qr-code-outline", label: "بطاقتي", to: "/my-card" },
             { icon: "stats-chart-outline", label: "لوحة المعلومات", to: "/creator" },
+            { icon: "lock-closed-outline", label: "قفل الحساب", to: "/safety" },
           ] as const).map((t) => (
             <Pressable key={t.to} style={styles.tile} onPress={() => router.push(t.to as never)} accessibilityRole="button">
               <DrawnIcon name={t.icon} size={20} color={colors.goldText} />
