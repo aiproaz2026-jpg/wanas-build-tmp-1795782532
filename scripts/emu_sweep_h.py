@@ -140,7 +140,7 @@ def sheet_flow(tag):
     time.sleep(2); shot(f"h-{tag}-sheet-swiped")
     rec(f"{tag} sheet swipe-dismiss", alive() and "تشغيل تلقائي" not in text())
     go("squad", 6); shot(f"h-{tag}-squad-new")
-    if tap("أنشئ شلة", 3): shot(f"h-{tag}-squad-create"); swipe_up(1); shot(f"h-{tag}-squad-create2")
+    if tap("أنشئ شل", 3): shot(f"h-{tag}-squad-create"); swipe_up(1); shot(f"h-{tag}-squad-create2")
 
 def stamps_flow(tag):
     here = os.path.dirname(os.path.abspath(__file__))
@@ -153,7 +153,7 @@ def stamps_flow(tag):
     if pick: tap_node(pick); time.sleep(3)
     else: sh("shell", "input", "tap", "200", "700"); time.sleep(3)
     shot(f"h-{tag}-stamps-picked")
-    tap("ختم مفرغ", 1); shot(f"h-{tag}-stamps-cutout-on")
+    tap("ختم مفرّ", 1); shot(f"h-{tag}-stamps-cutout-on")
     for i in range(6):
         time.sleep(15); shot(f"h-{tag}-stamps-wait{i}")
         t = text()
