@@ -284,7 +284,7 @@ export default function ChatInfoScreen() {
 
         <SectionTitle icon="camera" title="المحتوى" />
         <Row icon="images-outline" label="الوسائط المشتركة" onPress={() => void openShared("media")} />
-        <Row icon="radio-button-on-outline" label={`حضوري: ${presenceOn ? "شغّال 🟢" : "مقفول"}`} onPress={() => void togglePresence()} />
+        <Row icon="radio-button-on-outline" label={`حضوري: ${presenceOn ? "شغّال" : "مقفول"}`} onPress={() => void togglePresence()} />
         <Row icon="musical-notes-outline" label={`نغمة الرنين: ${RINGTONES.find((r) => r.key === preferences.ringtone)?.label ?? "نغمة ونس"}`} onPress={() => {
           const i = RINGTONES.findIndex((r) => r.key === (preferences.ringtone ?? "ring"));
           const next = RINGTONES[(i + 1) % RINGTONES.length];
