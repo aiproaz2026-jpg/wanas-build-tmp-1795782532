@@ -244,7 +244,6 @@ export function ClipPlayer({
 
   async function setReaction(type: ReactionType | null) {
     if (!postId) return;
-    setPickerOpen(false);
     const was = mineR;
     setMineR(type);
     if (type) playReactionSound(type);

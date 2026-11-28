@@ -39,10 +39,13 @@ async function fallbackCut(data) {
   return c.toDataURL("image/png");
 }
 let ready = null;
+let lastProg = Date.now();
+// مهلة بتتجدد مع كل تقدّم في التحميل: لو مفيش حركة 25 ثانية، أو عدّى 150 ثانية، نكمّل بالطريقة السريعة بدل ما الدوّامة تفضل للأبد
+const idleGuard = (p) => new Promise((res, rej) => { const t0 = Date.now(); const iv = setInterval(() => { if (Date.now() - lastProg > 25000 || Date.now() - t0 > 150000) { clearInterval(iv); rej(new Error("model stalled")); } }, 1000); p.then((v) => { clearInterval(iv); res(v); }, (e) => { clearInterval(iv); rej(e); }); });
 async function load() {
   const { AutoModel, AutoProcessor, RawImage, env } = await import("${CUTOUT_LIB}");
   env.allowLocalModels = false;
-  const model = await AutoModel.from_pretrained("${CUTOUT_MODEL}", { dtype: "fp32", progress_callback: (p) => { if (p && p.status === "progress") post({ t: "progress", pct: Math.round(p.progress || 0) }); } });
+  const model = await AutoModel.from_pretrained("${CUTOUT_MODEL}", { dtype: "fp32", progress_callback: (p) => { lastProg = Date.now(); if (p && p.status === "progress") post({ t: "progress", pct: Math.round(p.progress || 0) }); } });
   const processor = await AutoProcessor.from_pretrained("${CUTOUT_MODEL}");
   return { model, processor, RawImage };
 }
@@ -50,7 +53,7 @@ async function cut(id, data) {
   try {
     post({ t: "progress", pct: 0 });
     let loaded;
-    try { ready = ready || load(); loaded = await withTimeout(ready, 60000, "model"); }
+    try { ready = ready || load(); lastProg = Date.now(); loaded = await idleGuard(ready); }
     catch (e) {
       ready = null;
       post({ t: "log", message: "model failed, fallback: " + String((e && e.message) || e) });

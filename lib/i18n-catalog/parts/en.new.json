@@ -1756,5 +1756,8 @@
 "Autoplay",
 "Long-press the reaction button to open all reactions",
 "Every reaction: sound + animation on tap",
-"WANAS version {0} · build {1}"
+"WANAS version {0} · build {1}",
+"Cutout stopped suddenly. Try again.",
+"Couldn't start the cutout. Try again.",
+"The cutout page didn't run on your device. Try again or continue with the normal stamp."
 ]

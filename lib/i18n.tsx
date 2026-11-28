@@ -16,14 +16,16 @@ import { EXTRA_DICTS, EXTRA_LANGS } from "@/lib/i18n-extra";
 export type UiLang = string;
 export const RTL_LANGS: string[] = ["ar", "ur", "fa", "ckb", "he", "ps", "sd", "ug", "yi", "dv"];
 
-/** يضبط اتجاه التخطيط الأصلي حسب اللغة. بيرجّع true لو لازم التطبيق يتفتح تاني. */
-export function applyDirection(lang: string): boolean {
+/**
+ * اتجاه التخطيط الأصلي ثابت LTR في كل اللغات: شاشات ونس كلها مرسومة بالعربي يدويًا (row-reverse + محاذاة يمين)،
+ * فلو الموبايل اتحوّل لـ RTL أصلي الهيدر والتابات بتتعكس. بنثبّت LTR ونرجّع true لو كان لازم نعيد التشغيل.
+ */
+export function applyDirection(_lang: string): boolean {
   if (Platform.OS === "web") return false;
   try {
-    const rtl = RTL_LANGS.includes(lang);
-    I18nManager.allowRTL(rtl);
-    if (I18nManager.isRTL === rtl) return false;
-    I18nManager.forceRTL(rtl);
+    I18nManager.allowRTL(false);
+    if (!I18nManager.isRTL) return false;
+    I18nManager.forceRTL(false);
     return true;
   } catch {
     return false;

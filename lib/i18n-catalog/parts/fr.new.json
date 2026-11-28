@@ -1756,5 +1756,8 @@
 "Lecture automatique",
 "Appui long sur le bouton de réaction pour voir toutes les réactions",
 "Chaque réaction : son + animation au toucher",
-"Version WANAS {0} · build {1}"
+"Version WANAS {0} · build {1}",
+"Le détourage s'est arrêté. Réessaie.",
+"Impossible de lancer le détourage. Réessaie.",
+"La page de détourage n'a pas démarré sur ton appareil. Réessaie ou continue avec le tampon normal."
 ]

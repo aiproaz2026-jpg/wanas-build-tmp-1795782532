@@ -11,6 +11,7 @@ import { LaunchSplash } from "@/components/launch-splash";
 import { DownloadBar } from "@/components/download-bar";
 import { DialogHost } from "@/lib/dialog";
 import { StatusBar } from "expo-status-bar";
+import { reloadAppAsync } from "expo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { I18nManager, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -103,7 +104,14 @@ export default function RootLayout() {
     void (async () => {
       try {
         const stored = (await AsyncStorage.getItem("wanas.ui.lang")) || "ar";
-        applyDirection(stored);
+        if (applyDirection(stored)) {
+          // الموبايل كان محفوظ عليه RTL أصلي: نثبّت LTR ونعيد التشغيل مرة واحدة (بحد أقصى مرتين) عشان الهيدر والتابات يرجعوا زي ما كانوا
+          const n = Number((await AsyncStorage.getItem("wanas.dir.fix")) || "0");
+          if (n < 2) {
+            await AsyncStorage.setItem("wanas.dir.fix", String(n + 1));
+            await reloadAppAsync("layout direction");
+          }
+        }
       } catch {
         /* اختياري */
       }

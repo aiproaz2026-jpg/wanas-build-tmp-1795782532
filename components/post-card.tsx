@@ -248,7 +248,6 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   }, [loadReactions]);
 
   async function react(type: ReactionType) {
-    setPickerOpen(false);
     if (busy) return;
     setBusy(true);
     playReactionSound(type);
