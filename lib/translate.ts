@@ -48,7 +48,9 @@ export function setAutoSuggest(v: boolean) {
 export function arabicShare(text: string): number {
   const letters = text.match(/\p{L}/gu) ?? [];
   if (!letters.length) return 0;
-  return (text.match(/[\u0600-\u06FF]/g) ?? []).length / letters.length;
+  // البسط لازم يعدّ حروف بس: الأرقام العربية-الهندية (٠-٩) جوه نفس النطاق، وكانت بتخلي النسبة تعدّي ١.
+  const arabic = letters.filter((ch) => /[\u0600-\u06FF]/.test(ch)).length;
+  return arabic / letters.length;
 }
 export function sameScriptAsTarget(text: string, target: string): boolean {
   const ar = arabicShare(text) > 0.5;
