@@ -134,9 +134,13 @@ def sheet_flow(tag):
     go("video", 8); swipe_up(1)
     ok = tap("إعدادات الفيديو", 2); shot(f"h-{tag}-video-settings")
     t = text(); rec(f"{tag} video settings sheet opens", ok and alive() and ("تشغيل تلقائي" in t))
-    sh("shell", "input", "swipe", "540", "1250", "540", "2100", "250"); time.sleep(2); shot(f"h-{tag}-sheet-swiped")
+    n = find("خيارات الفيديو")
+    if n:
+        l, t_, r, b = map(int, re.findall(r"\d+", n.get("bounds"))); sh("shell", "input", "swipe", "540", str((t_ + b) // 2), "540", "2000", "250")
+    time.sleep(2); shot(f"h-{tag}-sheet-swiped")
     rec(f"{tag} sheet swipe-dismiss", alive() and "تشغيل تلقائي" not in text())
     go("squad", 6); shot(f"h-{tag}-squad-new")
+    if tap("أنشئ شلة", 3): shot(f"h-{tag}-squad-create"); swipe_up(1); shot(f"h-{tag}-squad-create2")
 
 def stamps_flow(tag):
     here = os.path.dirname(os.path.abspath(__file__))
@@ -149,6 +153,7 @@ def stamps_flow(tag):
     if pick: tap_node(pick); time.sleep(3)
     else: sh("shell", "input", "tap", "200", "700"); time.sleep(3)
     shot(f"h-{tag}-stamps-picked")
+    tap("ختم مفرغ", 1); shot(f"h-{tag}-stamps-cutout-on")
     for i in range(6):
         time.sleep(15); shot(f"h-{tag}-stamps-wait{i}")
         t = text()
