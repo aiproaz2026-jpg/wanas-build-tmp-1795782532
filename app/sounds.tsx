@@ -1,3 +1,4 @@
+import { setSfxEnabled, setSfxQuiet, playSfx } from "@/lib/sfx";
 import React, { useState } from "react";
 import { IText } from "@/components/app-icon";
 import { AppIcon } from "@/components/app-icon";
@@ -67,12 +68,14 @@ export default function SoundsScreen() {
   function toggleEnabled(next: boolean) {
     setEnabled(next);
     setUiSoundsEnabled(next);
+    setSfxEnabled(next);
     if (next) playUiSound("toggle", { force: true });
   }
 
   function toggleQuiet(next: boolean) {
     setQuiet(next);
     setUiSoundQuiet(next);
+    setSfxQuiet(next);
     if (!next) playUiSound("toggle", { force: true });
   }
 

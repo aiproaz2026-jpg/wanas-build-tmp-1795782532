@@ -1,3 +1,4 @@
+import { playSfx } from "@/lib/sfx";
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
 import { DrawnIcon } from "@/components/premium-ui";
 import { Switch as PollSwitch } from "react-native";
@@ -215,7 +216,7 @@ export default function NewPostScreen() {
       Alert.alert("المنشور فاضي", "اكتب حاجة أو ضيف مرفق الأول.");
       return;
     }
-    playUiSound("publish");
+    playSfx("publish");
     if (!me) {
       Alert.alert("محتاج تسجيل دخول", "سجّل دخولك الأول عشان تنشر.");
       return;
@@ -320,7 +321,7 @@ export default function NewPostScreen() {
         }
       }
       void AsyncStorage.removeItem("wanas.postDraft").catch(() => undefined);
-      playUiSound("success");
+      playSfx("done");
       setStage("done");
       setUploadStatus({ state: "done", percent: 100 });
       // إشعار على الموبايل بعد النشر الفعلي (مش قبل الحفظ)

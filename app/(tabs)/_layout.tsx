@@ -1,3 +1,4 @@
+import { playSfx } from "@/lib/sfx";
 import { DeviceEventEmitter } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +32,7 @@ function TabIcon({ focused, name, activeName, label }: { focused: boolean; name:
 
 /** الضغط على التبويب النشط مرة تانية = ارجع لأعلى الصفحة وحدّث (دليل الهوية). */
 const tabPressListener = (name: string) => ({ navigation }: { navigation: { isFocused: () => boolean } }) => ({
-  tabPress: () => { if (navigation.isFocused()) DeviceEventEmitter.emit("wanas:tab-reselect", name); },
+  tabPress: () => { playSfx("tab"); if (navigation.isFocused()) DeviceEventEmitter.emit("wanas:tab-reselect", name); },
 });
 
 const tabRouteOptions = (t: (k: string) => string) => ({
@@ -82,9 +83,9 @@ export default function TabLayout() {
     <Tabs screenOptions={screenOptions}>
       <Tabs.Screen name="index" options={tabRoute.index} listeners={tabPressListener("index")} />
       <Tabs.Screen name="video" options={tabRoute.video} listeners={tabPressListener("video")} />
-      <Tabs.Screen name="councils" options={tabRoute.councils} />
+      <Tabs.Screen name="councils" options={tabRoute.councils} listeners={tabPressListener("councils")} />
       <Tabs.Screen name="messages" options={tabRoute.messages} listeners={tabPressListener("messages")} />
-      <Tabs.Screen name="profile" options={tabRoute.profile} />
+      <Tabs.Screen name="profile" options={tabRoute.profile} listeners={tabPressListener("profile")} />
       <Tabs.Screen name="stories" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>

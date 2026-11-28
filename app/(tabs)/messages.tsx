@@ -1,3 +1,4 @@
+import { playSfx } from "@/lib/sfx";
 import { showSnack } from "@/lib/dialog";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { peekContentPref } from "@/lib/content-prefs";
@@ -400,7 +401,7 @@ export default function MessagesScreen() {
       <Header title="الرسائل" />
       <View style={styles.tabs}>
         {SECTION_TABS.map((tab) => (
-          <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => setSection((current) => current === tab.key ? "inbox" : tab.key)} accessibilityRole="tab" accessibilityLabel={tab.label}>
+          <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => { playSfx("tab"); setSection((current) => current === tab.key ? "inbox" : tab.key); }} accessibilityRole="tab" accessibilityLabel={tab.label}>
             <View>
               <DrawnIcon name={tab.icon} size={18} color={section === tab.key ? colors.ink : colors.muted} />
               {tab.key === "requests" && requestCount > 0 && <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{requestCount > 9 ? "9+" : requestCount}</Text></View>}
