@@ -399,9 +399,6 @@ export function ClipPlayer({
                   <Ionicons name="swap-horizontal" size={24} color="#fff" />
                 </Pressable>
                 <Text style={[styles.rxCount, { marginTop: -8 }]}>ريمكس</Text>
-                <Pressable style={styles.action} onPress={sharePost} disabled={!postId} accessibilityLabel="مشاركة">
-                  <Ionicons name="share-social-outline" size={24} color="#fff" />
-                </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
                   <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
                 </Pressable>

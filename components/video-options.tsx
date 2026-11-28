@@ -256,6 +256,8 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       <View style={styles.chips}>
         <Chip on={ctl.loop} label={ctl.loop ? "تكرار شغّال" : "تكرار"} onPress={() => ctl.setLoop(!ctl.loop)} />
         <Chip on={ctl.autoNext} label={ctl.autoNext ? "تشغيل التالي تلقائيًا: شغّال" : "تشغيل التالي تلقائيًا"} onPress={() => ctl.setAutoNext(!ctl.autoNext)} />
+        <Chip on={prefs.autoplay} label={prefs.autoplay ? "تشغيل تلقائي: شغّال" : "تشغيل تلقائي: مقفول"} onPress={() => void setMediaPrefs({ autoplay: !prefs.autoplay })} />
+        <Chip on={!prefs.wifiOnly} label={prefs.wifiOnly ? "التشغيل التلقائي على داتا الموبايل: مقفول" : "التشغيل التلقائي على داتا الموبايل: شغّال"} onPress={() => void setMediaPrefs({ wifiOnly: !prefs.wifiOnly })} />
       </View>
       <Text style={styles.sub}>جودة العرض</Text>
       <View style={styles.chips}>

@@ -1703,5 +1703,10 @@
 "Cutting out took too long and stopped. Try again or continue with the normal stamp.",
 "We couldn't cut out this image. Try another photo or continue with the normal stamp.",
 "In the video tab, when a video ends we move to the next one. Off by default, and the video stops at its end.",
-"Your assistant in WANAS"
+"Your assistant in WANAS",
+"Video settings",
+"Autoplay on mobile data: on",
+"Autoplay on mobile data: off",
+"Autoplay: on",
+"Autoplay: off"
 ]

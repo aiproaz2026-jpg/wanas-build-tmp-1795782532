@@ -3,6 +3,8 @@ import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as VideoThumbnails from "expo-video-thumbnails";
+import { VideoOptions } from "@/components/video-options";
+import { setMediaPrefs, useMediaPrefs } from "@/lib/media-prefs";
 import { Pressable } from "@/components/sound-pressable";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { RemixSheet } from "@/components/remix-sheet";
@@ -77,6 +79,12 @@ export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = 
   const [likes, setLikes] = useState(post.likes_count ?? 0);
   const [saved, setSaved] = useState(savedProp);
   const [remixOpen, setRemixOpen] = useState(false);
+  const [optsOpen, setOptsOpen] = useState(false);
+  const [optSpeed, setOptSpeed] = useState(1);
+  const [optLoop, setOptLoop] = useState(false);
+  const [optSaver, setOptSaver] = useState(false);
+  const [optSleep, setOptSleep] = useState(0);
+  const prefs = useMediaPrefs();
   const [shareOpen, setShareOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>(null);
@@ -160,10 +168,11 @@ export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = 
         <Act icon="chatbubble-outline" label={fmtN(post.comments_count)} onPress={openComments} a11y="التعليقات" />
         <Act icon="swap-horizontal" onPress={() => setRemixOpen(true)} a11y="ريميكس" />
         <Act icon={saved ? "bookmark" : "bookmark-outline"} on={saved} onPress={() => void toggleSave()} a11y="حفظ" />
-        <Act icon="share-social-outline" onPress={() => setShareOpen(true)} a11y="مشاركة" />
+        <Act icon="ellipsis-horizontal" onPress={() => setOptsOpen(true)} a11y="إعدادات الفيديو" />
       </View>
       {pickerOpen && <ReactionPicker visible onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={myR as ReactionType | null} />}
       {remixOpen && <SoftBoundary name="FeedRemix"><RemixSheet visible postId={post.id} authorName={name} title={post.body} onClose={() => setRemixOpen(false)} /></SoftBoundary>}
+      {optsOpen && <SoftBoundary name="FeedOpts"><VideoOptions visible postId={post.id} onClose={() => setOptsOpen(false)} ctl={{ speed: optSpeed, setSpeed: setOptSpeed, loop: optLoop, setLoop: setOptLoop, dataSaver: optSaver, setDataSaver: setOptSaver, sleepMin: optSleep, setSleepMin: setOptSleep, autoNext: prefs.autoNext, setAutoNext: (v: boolean) => void setMediaPrefs({ autoNext: v }), purity: () => undefined, onNotInterested: () => setOptsOpen(false), onClose: () => setOptsOpen(false) }} /></SoftBoundary>}
       {shareOpen && <SoftBoundary name="FeedShare"><ShareSheet visible target={{ kind: "post", id: post.id, authorName: name, body: post.body, mediaUrl: post.media_url, mediaType: "video" }} onClose={() => setShareOpen(false)} /></SoftBoundary>}
     </View>
   );
