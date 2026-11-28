@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { IText, AppIcon } from "@/components/app-icon";
+import { IText } from "@/components/app-icon";
 import { AppIcon } from "@/components/app-icon";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
