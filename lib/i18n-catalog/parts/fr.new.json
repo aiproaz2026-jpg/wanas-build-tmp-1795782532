@@ -1701,5 +1701,6 @@
 "Tampon détouré",
 "Tampon détouré avec la méthode rapide (fond uni). S'il manque des détails, essaie une photo à fond uni.",
 "Le détourage a pris trop de temps et s'est arrêté. Réessaie ou continue avec le tampon normal.",
-"Impossible de détourer cette image. Essaie une autre photo ou continue avec le tampon normal."
+"Impossible de détourer cette image. Essaie une autre photo ou continue avec le tampon normal.",
+"Dans l'onglet vidéo, à la fin d'une vidéo on passe à la suivante. Désactivé par défaut, la vidéo s'arrête à la fin."
 ]
