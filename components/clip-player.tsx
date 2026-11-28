@@ -305,26 +305,26 @@ export function ClipPlayer({
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} transparent>
       <View style={styles.backdrop}>
-        <Pressable
-          style={[styles.videoWrap, { width, height }]}
-          onPress={() => {
-            if (purity) {
-              setPurity(false);
-              wakeControls();
-              return;
-            }
-            togglePlay();
-          }}
-          onLongPress={startPurity}
-          onPressOut={endPurity}
-          delayLongPress={300}
-        >
+        <View style={[styles.videoWrap, { width, height }]}>
           <VideoView
             player={player}
             style={{ width, height }}
             contentFit={portrait ? "cover" : "contain"}
             nativeControls={false}
             allowsPictureInPicture={false}
+          />
+          {/* طبقة اللمس خلف الأزرار (مش أب ليها) عشان أزرار الجنب تستجيب */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              if (purity) { setPurity(false); wakeControls(); return; }
+              if (!controls) { wakeControls(); return; }
+              togglePlay();
+            }}
+            onLongPress={startPurity}
+            onPressOut={endPurity}
+            delayLongPress={300}
+            accessibilityLabel="الفيديو"
           />
 
           {purity && purityHintOn && (
@@ -333,7 +333,7 @@ export function ClipPlayer({
             </View>
           )}
           {!purity && (
-            <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents="box-none">
+            <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents={controls ? "box-none" : "none"}>
               <View style={styles.topRow}>
                 <Pressable onPress={onClose} hitSlop={12}>
                   <Ionicons name="close" size={28} color="#fff" />
@@ -371,7 +371,7 @@ export function ClipPlayer({
 
               {!playing && (
                 <Pressable style={styles.centerPlay} onPress={togglePlay} accessibilityLabel="تشغيل">
-                  <Ionicons name="play" size={44} color="#fff" />
+                  <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 3 }} />
                 </Pressable>
               )}
 
@@ -448,7 +448,7 @@ export function ClipPlayer({
               </View>
             </View>
           )}
-        </Pressable>
+        </View>
       </View>
       {!!postId && <RemixSheet visible={remixOpen} postId={postId} authorName={label} title={label} onClose={() => setRemixOpen(false)} />}
       {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
@@ -468,12 +468,12 @@ const styles = themedStyles(() => (StyleSheet.create({
   iconLabel: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   speed: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   overlayGhost: { opacity: 0 },
-  centerPlay: { position: "absolute", top: "45%", alignSelf: "center", width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
-  progressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginBottom: 8 },
+  centerPlay: { position: "absolute", top: "45%", alignSelf: "center", width: 62, height: 62, borderRadius: 31, backgroundColor: "rgba(0,0,0,0.38)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center" },
+  progressRow: { direction: "ltr", flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
   bar: { flex: 1, height: 22, justifyContent: "center" },
   barTrack: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.35)" },
   barFill: { position: "absolute", height: 3, borderRadius: 2, backgroundColor: colors.goldText },
-  timeText: { color: "#fff", fontSize: 10.5 },
+  timeText: { color: "#fff", fontSize: 11, fontFamily: "Cairo_600SemiBold", minWidth: 36, textAlign: "center" },
   skipBtn: { padding: 4 },
   qualityMenu: { position: "absolute", top: 46, right: 12, backgroundColor: "rgba(20,20,26,0.96)", borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10, maxWidth: 260, gap: 2, zIndex: 10 },
   qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
