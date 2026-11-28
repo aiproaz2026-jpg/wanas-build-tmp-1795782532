@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import { startVoiceSearch, stopVoiceSearch } from "@/lib/voice-search";
 import { IText } from "@/components/app-icon";
 import React, { useCallback, useEffect, useState } from "react";
@@ -132,6 +133,8 @@ export default function DiscoverScreen() {
     [me, loadHistory]
   );
 
+  const pull = usePullRefresh(async () => { if (me) await loadHistory(me); });
+
   async function clearHistory(id?: string) {
     if (!me) return;
     if (id) await supabase.from("search_history").delete().eq("id", id).eq("user_id", me);
@@ -143,7 +146,7 @@ export default function DiscoverScreen() {
 
   return (
     <ScreenShell>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 50 }}>
+      <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 50 }}>
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
             <Ionicons name="arrow-forward" size={24} color={colors.text} />
