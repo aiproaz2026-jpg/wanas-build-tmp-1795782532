@@ -141,7 +141,7 @@ def ai_panel_flow(tag):
     ok = tap("إرفاق", 2); shot(f"h-{tag}-ai2-tray"); t = text()
     rec(f"{tag} ai attach tray opens (image/video/file/draw/video-gen icons)", ok and "صورة" in t and "فيديو" in t)
     tap("إرفاق", 1)
-    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text()
+    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text(); n_before = len([x for x in nodes() if label(x).strip() == "hello"])
     rec(f"{tag} ai history panel opens with saved chat", ok and "محادثاتك" in t and "hello" in t)
     ok = tap("تثبيت المحادثة", 2.5); shot(f"h-{tag}-ai2-pinned"); t = text()
     rec(f"{tag} ai chat pin works (pin label flips)", ok and "إلغاء التثبيت" in t)
@@ -150,7 +150,8 @@ def ai_panel_flow(tag):
     tap("المحادثات", 2); ok = tap("امسح المحادثة", 1.5); shot(f"h-{tag}-ai2-del1"); t = text()
     rec(f"{tag} ai delete asks inline confirm (no alert)", ok and "تأكيد المسح" in t)
     tap("تأكيد المسح", 2.5); shot(f"h-{tag}-ai2-del2"); t = text()
-    rec(f"{tag} ai chat deleted from list", alive() and "مفيش محادثات قديمة لسه" in t)
+    n_after = len([x for x in nodes() if label(x).strip() == "hello"])
+    rec(f"{tag} ai chat deleted from list", alive() and (n_after < n_before or "مفيش محادثات قديمة لسه" in t), f"hello rows {n_before}->{n_after}")
 
 REAL = "3211538b-839c-4118-b932-8a520becd40a"
 ORDER = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أحببته", "مبهر", "أثر فيّ", "ورود", "ونسّتني"]
@@ -161,6 +162,7 @@ def reactions_flow(tag):
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
     for idx in (0, 8, 3, 5):
+        go(f"user/{REAL}", 10); swipe_up(1)
         n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
             swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
@@ -178,7 +180,7 @@ def reactions_flow(tag):
         time.sleep(1.5)
 
 def sheet_flow(tag):
-    go("video", 8); swipe_up(1)
+    go("video", 8)
     ok = tap("إعدادات الفيديو", 2); shot(f"h-{tag}-video-settings")
     t = text(); rec(f"{tag} video settings sheet opens", ok and alive() and ("تشغيل تلقائي" in t))
     n = find("خيارات الفيديو")
