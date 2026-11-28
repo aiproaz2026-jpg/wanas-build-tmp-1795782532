@@ -242,6 +242,24 @@ export default function PrayerScreen() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, settings.latitude, settings.longitude, settings.method, settings.asr_madhab, settings.city, settings.country]);
+  const [showMonth, setShowMonth] = useState(false);
+  const monthRows = useMemo(() => {
+    if (!showMonth) return [] as { day: number; today: boolean; cells: Record<string, string> }[];
+    const tz = cityOffset(settings.city, settings.country, settings.timezone);
+    const local = cityWallClock(now, tz);
+    const y = local.getUTCFullYear(), m = local.getUTCMonth();
+    const n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const rows: { day: number; today: boolean; cells: Record<string, string> }[] = [];
+    for (let d = 1; d <= n; d++) {
+      const inst = new Date(Date.UTC(y, m, d, 12) - tz * 3600000);
+      const pt = prayerTimes(inst, settings.latitude ?? 30.0444, settings.longitude ?? 31.2357, METHOD_BY_ID[settings.method] ?? "egyptian", settings.asr_madhab === 1, tz);
+      const cells: Record<string, string> = {};
+      for (const p of PRAYERS) cells[p.key] = formatClock(pt[p.key], tz);
+      rows.push({ day: d, today: d === local.getUTCDate(), cells });
+    }
+    return rows;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showMonth, now, settings.latitude, settings.longitude, settings.method, settings.asr_madhab, settings.city, settings.country]);
   const upcoming = nextPrayerRolling(times, tomorrowTimes, settings.prayers, now);
   const quiet = isQuietNow(times, settings.prayers, settings.quiet_minutes, now);
   const hijri = hijriDate(now);
@@ -472,6 +490,25 @@ export default function PrayerScreen() {
           </View>
         </View>
 
+        <SectionTitle icon="calendar" title="جدول الشهر" />
+        <Pressable style={styles.monthBtn} onPress={() => setShowMonth((v) => !v)} accessibilityRole="button">
+          <Text style={styles.monthBtnTx}>{showMonth ? "إخفاء جدول الشهر" : "عرض مواقيت الشهر كله"}</Text>
+        </Pressable>
+        {showMonth && (
+          <View style={styles.monthBox}>
+            <View style={styles.monthRow}>
+              <Text style={[styles.monthDay, styles.monthHead]}>اليوم</Text>
+              {PRAYERS.map((p) => <Text key={p.key} style={[styles.monthCell, styles.monthHead]}>{p.label}</Text>)}
+            </View>
+            {monthRows.map((r) => (
+              <View key={r.day} style={[styles.monthRow, r.today && styles.monthToday]}>
+                <Text style={styles.monthDay}>{r.day}</Text>
+                {PRAYERS.map((p) => <Text key={p.key} style={styles.monthCell}>{r.cells[p.key]}</Text>)}
+              </View>
+            ))}
+          </View>
+        )}
+
         {saving && <Text style={styles.saving}>بيسجّل…</Text>}
         <Text style={styles.footer}>
           المواقيت محسوبة على جهازك بالخوارزمية الفلكية (بدون إرسال موقعك لأي جهة)، والتاريخ الهجري تقديري — قد يختلف
@@ -483,6 +520,14 @@ export default function PrayerScreen() {
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
+  monthBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 12, alignItems: "center", marginTop: 6 },
+  monthBtnTx: { color: colors.goldText, fontSize: 13.5, fontFamily: "Cairo_700Bold" },
+  monthBox: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 8, marginTop: 8 },
+  monthRow: { flexDirection: "row-reverse", alignItems: "center", paddingVertical: 6, borderRadius: 10 },
+  monthToday: { backgroundColor: "#F2C85B22" },
+  monthDay: { width: 40, color: colors.muted, fontSize: 12, textAlign: "center", fontFamily: "Cairo_700Bold" },
+  monthCell: { flex: 1, color: colors.text, fontSize: 11.5, textAlign: "center" },
+  monthHead: { color: colors.goldText, fontFamily: "Cairo_700Bold" },
   body: { padding: 16, paddingBottom: 40, gap: 10 },
   hero: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: colors.border },
   heroEmoji: { fontSize: 38 },
