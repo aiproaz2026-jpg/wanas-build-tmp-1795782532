@@ -125,7 +125,7 @@ export default function SoundsScreen() {
                 style={styles.soundRow}
                 onPress={() => playUiSound(item.name, { force: true })}
               >
-                <Ionicons name="play-circle" size={26} color={colors.goldText} />
+                <AppIcon name="speaker" size={26} />
                 <View style={{ flex: 1 }}>
                   <IText style={styles.soundLabel}>{item.label}</IText>
                   <IText style={styles.soundHint}>{item.hint}</IText>
