@@ -1,3 +1,4 @@
+import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
@@ -453,7 +454,7 @@ export function ClipPlayer({
       {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
       <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
-      <ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} />
+      <SoftBoundary name="ShareSheet"><ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} /></SoftBoundary>
     </Modal>
   );
 }

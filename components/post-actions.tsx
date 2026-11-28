@@ -1,3 +1,4 @@
+import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasAppLink, wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
 import { DownloadPrivacySheet } from "@/components/download-privacy";
@@ -538,7 +539,7 @@ export function PostActionsSheet({
     <>
       <DownloadPrivacySheet visible={dlOpen} postId={post.id} onClose={() => setDlOpen(false)} />
       <ShareCardModal visible={!!card} onClose={() => setCard(null)} text={card?.text} handle={card?.handle} imageUrl={card?.img} />
-      <ShareSheet visible={shareOpen} target={{ kind: "post", id: post.id, authorName: author.name || handle, body: post.body, mediaUrl: post.media_url ?? null, mediaType: post.media_type ?? null }} onClose={() => setShareOpen(false)} onDone={() => { onChanged?.(); }} />
+      <SoftBoundary name="ShareSheet"><ShareSheet visible={shareOpen} target={{ kind: "post", id: post.id, authorName: author.name || handle, body: post.body, mediaUrl: post.media_url ?? null, mediaType: post.media_type ?? null }} onClose={() => setShareOpen(false)} onDone={() => { onChanged?.(); }} /></SoftBoundary>
 
       {editing ? (
         <Modalish visible={visible} onClose={onClose} title="تعديل المنشور">
