@@ -41,6 +41,19 @@ const SECTION_TABS: { key: Exclude<Section, "inbox">; label: string; icon: React
   { key: "settings", label: "الإعدادات", icon: "settings-outline" },
 ];
 
+const shownName = (c: { display_name: string; username: string }) => {
+  const d = (c.display_name ?? "").trim();
+  return d && d.replace(/^@/, "") !== c.username ? d : c.username || d.replace(/^@/, "") || "بدون اسم";
+};
+const fmtListTime = (iso: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso); const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+  const diff = Math.floor((now.getTime() - d.getTime()) / 86400000);
+  if (diff < 7) return d.toLocaleDateString("ar-EG", { weekday: "short" });
+  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" });
+};
+
 export default function MessagesScreen() {
   useThemeContext();
   const chatUnlock = useChatUnlock();
@@ -319,7 +332,7 @@ export default function MessagesScreen() {
     return (
       <View style={{ backgroundColor: colors.surface2, borderRadius: 14, padding: 12, gap: 8 }}>
         <Pressable onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.peer_id, name: item.display_name } })}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700", textAlign: "right" }}>{item.display_name} <Text style={{ color: colors.muted, fontSize: 12 }}>@{item.username}</Text></Text>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700", textAlign: "right" }}>{shownName(item)} <Text style={{ color: colors.muted, fontSize: 12 }}>@{item.username}</Text></Text>
           <Text style={{ color: colors.muted, fontSize: 13, textAlign: "right" }} numberOfLines={2}>{item.last_body ?? "طلب ونسة"}</Text>
         </Pressable>
         <View style={{ flexDirection: "row-reverse", gap: 8 }}>
@@ -335,18 +348,22 @@ export default function MessagesScreen() {
     const meta = localState?.conversations[item.peer_id] ?? {};
     return (
       <Pressable style={styles.row} onPress={() => void openConversation(item)} onLongPress={() => conversationActions(item)} delayLongPress={350}>
-        <Avatar initial={item.display_name[0]} color={colors.surface3} userId={item.peer_id} />
+        <Pressable onPress={() => router.push({ pathname: "/user/[id]", params: { id: item.peer_id } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي" hitSlop={4}>
+          <Avatar initial={shownName(item).replace(/^@/, "")[0] ?? "؟"} color={colors.surface3} userId={item.peer_id} />
+        </Pressable>
         <View style={styles.rowText}>
           <View style={styles.nameLine}>
-            <Text style={[styles.name, item.unread && styles.unread]} numberOfLines={1}>{item.display_name}</Text>
+            <Text style={[styles.name, item.unread && styles.unread]} numberOfLines={1}>{shownName(item)}</Text>
             {meta.pinned && <DrawnIcon name="pin-outline" size={11} color={colors.goldText} />}
             {meta.muted && <DrawnIcon name="notifications-off-outline" size={11} color={colors.muted} />}
             {meta.locked && <DrawnIcon name="lock-closed-outline" size={11} color={colors.goldText} />}
           </View>
           <Text numberOfLines={1} style={styles.preview}>{item.last_body ?? "ابدأ الونسة…"}</Text>
         </View>
-        {item.unread && <View style={styles.dot} />}
-        <Ionicons name="chevron-back" size={18} color={colors.muted} />
+        <View style={{ alignItems: "flex-start", gap: 6 }}>
+          <Text style={{ color: item.unread ? colors.goldText : colors.muted, fontSize: 11, fontFamily: "Cairo_600SemiBold" }}>{fmtListTime(item.last_at)}</Text>
+          {item.unread ? <View style={styles.dot} /> : <View style={{ height: 10 }} />}
+        </View>
       </Pressable>
     );
   }
@@ -383,9 +400,12 @@ export default function MessagesScreen() {
       <Header title="الرسائل" />
       <View style={styles.tabs}>
         {SECTION_TABS.map((tab) => (
-          <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => setSection((current) => current === tab.key ? "inbox" : tab.key)}>
-            <DrawnIcon name={tab.icon} size={17} color={section === tab.key ? colors.ink : colors.muted} />
-            <Text style={[styles.tabText, section === tab.key && styles.tabTextActive]}>{tab.label}{tab.key === "requests" && requestCount > 0 ? ` (${requestCount})` : ""}</Text>
+          <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => setSection((current) => current === tab.key ? "inbox" : tab.key)} accessibilityRole="tab" accessibilityLabel={tab.label}>
+            <View>
+              <DrawnIcon name={tab.icon} size={18} color={section === tab.key ? colors.ink : colors.muted} />
+              {tab.key === "requests" && requestCount > 0 && <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{requestCount > 9 ? "9+" : requestCount}</Text></View>}
+            </View>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.tabText, section === tab.key && styles.tabTextActive]}>{tab.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -436,7 +456,10 @@ export default function MessagesScreen() {
       ) : (
         <>
           {(section === "inbox" || section === "active" || section === "archive" || section === "locked" || section === "requests") && (
-            <TextInput style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
+            <View style={styles.searchWrap}>
+              <DrawnIcon name="search-outline" size={17} color={colors.muted} />
+              <TextInput style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
+            </View>
           )}
           {loading ? <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} /> : error ? <Text style={styles.error}>{error}</Text> : (
             <FlatList
@@ -507,11 +530,14 @@ const styles = themedStyles(() => (StyleSheet.create({
   aiPill: { backgroundColor: colors.gold, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2 },
   aiPillTx: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   tabs: { flexDirection: "row-reverse", justifyContent: "space-around", paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
-  tab: { flex: 1, minHeight: 44, borderRadius: 14, backgroundColor: colors.surface, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 5, borderWidth: 1, borderColor: colors.border },
+  tab: { flex: 1, minWidth: 0, minHeight: 56, borderRadius: 14, backgroundColor: colors.surface, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.gold, borderColor: colors.gold },
-  tabText: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  tabBadge: { position: "absolute", top: -6, right: -10, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.red ?? "#e5484d", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  tabBadgeText: { color: "#fff", fontSize: 10, fontFamily: "Cairo_700Bold" },
+  tabText: { color: colors.muted, fontSize: 10.5, maxWidth: "100%", fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   tabTextActive: { color: colors.ink },
-  search: { marginHorizontal: 16, marginVertical: 8, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 13, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, color: colors.text, textAlign: "right" },
+  search: { flex: 1, paddingVertical: 11, color: colors.text, textAlign: "right", fontFamily: "Cairo_600SemiBold" },
+  searchWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginHorizontal: 16, marginVertical: 8, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, color: colors.text, textAlign: "right" },
   error: { color: colors.red, textAlign: "center", marginTop: 16, paddingHorizontal: 20 },
   empty: { color: colors.muted, textAlign: "center", marginTop: 12, fontSize: 14 },
   emptySub: { color: colors.muted, textAlign: "center", marginTop: 6, fontSize: 12 },
