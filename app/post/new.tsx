@@ -394,7 +394,7 @@ export default function NewPostScreen() {
 
   return (
     <ScreenShell>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.topBar}>
           <Pressable onPress={closeWithDraft} hitSlop={12} disabled={busy}>
             <Ionicons name="close" size={26} color={colors.text} />

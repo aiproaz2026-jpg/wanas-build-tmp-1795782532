@@ -90,7 +90,7 @@ export default function ForgotPasswordScreen() {
   const buttonLabel = step === "email" ? "طلب كود الاستعادة" : step === "code" ? "تأكيد الكود" : "حفظ كلمة المرور الجديدة";
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <BrandMark />
