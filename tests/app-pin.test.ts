@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("expo-secure-store", () => ({}));
+vi.mock("react-native", () => ({ Platform: { OS: "web" } }));
 import { hashPin, lockoutMs, sha256, validPin } from "../lib/app-pin";
 const hex = (u: Uint8Array) => Array.from(u).map((x) => x.toString(16).padStart(2, "0")).join("");
 describe("app pin", () => {
