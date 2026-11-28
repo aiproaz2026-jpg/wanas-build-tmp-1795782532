@@ -89,14 +89,14 @@ Deno.serve(async (req) => {
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return J({ error: "محتاج تسجيل دخول" }, 401);
   const { kind, id, exclude, action, target } = await req.json().catch(() => ({}));
-  if (!["call", "council", "squad"].includes(kind) || typeof id !== "string") return J({ error: "طلب غير صحيح" }, 400);
+  if (!["call", "vcall", "council", "squad"].includes(kind) || typeof id !== "string") return J({ error: "طلب غير صحيح" }, 400);
   const room = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
   // دور المستخدم في المجلس (من قاعدة البيانات): المضيف/المشرف/المتحدث بيتكلموا، المستمع بيسمع بس.
   let role = "speaker";
   let isStaff = false;
   let mutedByMod = false;
   const uid = u.user.id;
-  if (kind === "call") {
+  if (kind === "call" || kind === "vcall") {
     // غرفة المكالمة = معرّفا الطرفين مرتبين؛ لازم تكون أحدهم، ومفيش حظر بينكم.
     const parts = id.length === 73 && id[36] === "-" ? [id.slice(0, 36), id.slice(37)] : [];
     if (!parts.includes(uid)) return J({ error: "مش طرف في المكالمة دي" }, 403);

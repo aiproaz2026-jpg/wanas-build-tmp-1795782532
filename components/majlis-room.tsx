@@ -18,7 +18,7 @@ import { startCallAudio, stopCallAudio, setSpeaker } from "@/lib/call-audio";
  * مفيش خروج للتطبيق ولا تحميل تطبيق خارجي. على الويب بنستخدم iframe مباشرة.
  * ملاحظة: الصوت بيحتاج إنترنت، وأول مرة هيطلب صلاحية الميكروفون من النظام.
  */
-export function JitsiRoom({
+export function MajlisRoom({
   kind,
   id,
   displayName,
@@ -26,7 +26,7 @@ export function JitsiRoom({
   recorded = false,
   onClose,
 }: {
-  kind: "call" | "council" | "squad";
+  kind: "council" | "squad";
   id: string;
   displayName?: string;
   video?: boolean;
@@ -37,12 +37,12 @@ export function JitsiRoom({
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [speakerOn, setSpeakerOn] = useState(video || kind !== "call");
+  const [speakerOn, setSpeakerOn] = useState(true);
   useEffect(() => {
     // وضع اتصال + سماعة خارجية بأعلى مستوى من أول المكالمة؛ الزرار يبدّل لسماعة الودن
-    startCallAudio(video, video || kind !== "call");
+    startCallAudio(video, true);
     return () => stopCallAudio();
-  }, [video, kind]);
+  }, [video]);
   const tried = useRef<string[]>([]);
   const autoRetries = useRef(0);
 
@@ -71,7 +71,7 @@ export function JitsiRoom({
         const { data, error: err } = await supabase.functions.invoke("voice-token", { body: { kind, id, exclude: tried.current } });
         if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
         tried.current = [...tried.current, String(data.provider)];
-        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: kind !== "call" && isUiSoundsEnabled() && !isUiSoundQuiet() });
+        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: isUiSoundsEnabled() && !isUiSoundQuiet() });
         if (!dead) setHtml(page);
       } catch (e) {
         tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
