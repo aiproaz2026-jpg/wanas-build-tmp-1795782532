@@ -1,3 +1,4 @@
+import { showSnack } from "@/lib/dialog";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { peekContentPref } from "@/lib/content-prefs";
 import { AppIcon } from "@/components/app-icon";
@@ -49,7 +50,8 @@ export default function MessagesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const toast: string | null = null;
+  const setToast = (t: string | null) => { if (t) showSnack(t); };
   const [held, setHeld] = useState<{ peer_id: string; status: string }[]>([]);
   const [whoCan, setWhoCan] = useState<"everyone" | "friends" | "nobody">("everyone");
   const [userId, setUserId] = useState<string | null>(null);
@@ -190,7 +192,7 @@ export default function MessagesScreen() {
       setLocalState(state);
       return true;
     } catch {
-      setToast("ما قدرناش نحفظ الاختيار على الجهاز");
+      setToast("حصلت مشكلة صغيرة، جرّب تاني");
       return false;
     }
   }

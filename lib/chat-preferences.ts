@@ -101,8 +101,8 @@ function freshDefaults(): MessageLocalState {
 export async function loadMessageState(userId: string): Promise<MessageLocalState> {
   try {
     const [raw, scheduleRaw] = await Promise.all([
-      AsyncStorage.getItem(storageKey(userId)),
-      Platform.OS === "web" ? Promise.resolve(null) : SecureStore.getItemAsync(scheduleKey(userId)),
+      AsyncStorage.getItem(storageKey(userId)).catch(() => null).then((v) => v ?? (globalThis as { __wanasMsgMem?: Record<string, string> }).__wanasMsgMem?.[storageKey(userId)] ?? (Platform.OS === "web" && typeof localStorage !== "undefined" ? localStorage.getItem(storageKey(userId)) : null)),
+      Platform.OS === "web" ? Promise.resolve(null) : SecureStore.getItemAsync(scheduleKey(userId)).catch(() => null),
     ]);
     if (!raw) {
       const remote = await pullUserState<{ conversations?: MessageLocalState["conversations"] }>("chat_conversations");
@@ -136,14 +136,20 @@ export async function updateMessageState(
   const next = previous.then(async () => {
     const current = await loadMessageState(userId);
     const value = update(current);
+    const memory = (globalThis as { __wanasMsgMem?: Record<string, string> });
+    memory.__wanasMsgMem = memory.__wanasMsgMem ?? {};
+    const persist = async (k: string, v: string) => {
+      memory.__wanasMsgMem![k] = v;
+      try { await AsyncStorage.setItem(k, v); return; } catch { /* fall through */ }
+      try { if (Platform.OS === "web" && typeof localStorage !== "undefined") localStorage.setItem(k, v); } catch { /* ignore: kept in memory */ }
+    };
     if (Platform.OS === "web") {
-      await AsyncStorage.setItem(key, JSON.stringify(value));
+      await persist(key, JSON.stringify(value));
     } else {
       const { scheduledMessages, ...plainState } = value;
-      await Promise.all([
-        AsyncStorage.setItem(key, JSON.stringify({ ...plainState, scheduledMessages: [] })),
-        SecureStore.setItemAsync(scheduleKey(userId), JSON.stringify(scheduledMessages)),
-      ]);
+      let secured = true;
+      try { await SecureStore.setItemAsync(scheduleKey(userId), JSON.stringify(scheduledMessages)); } catch { secured = false; }
+      await persist(key, JSON.stringify({ ...plainState, scheduledMessages: secured ? [] : scheduledMessages }));
     }
     void pushUserState("chat_conversations", { conversations: value.conversations });
     void pushUserState("chat_lock", { appLock: value.global.appLock }); // السيرفر يخفي نص الإشعارات لو القفل شغال
