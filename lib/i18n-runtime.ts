@@ -134,6 +134,9 @@ export function installRuntimeI18n() {
     const mods: unknown[] = [];
     try { mods.push(require("react/jsx-runtime")); } catch { /* اختياري */ }
     try { mods.push(require("react/jsx-dev-runtime")); } catch { /* اختياري */ }
+    // البيلد بيطلّع JSX على nativewind (react-native-css-interop) مش react مباشرة
+    try { mods.push(require("react-native-css-interop/jsx-runtime")); } catch { /* اختياري */ }
+    try { mods.push(require("react-native-css-interop/jsx-dev-runtime")); } catch { /* اختياري */ }
     for (const m of mods) {
       try { wrap("jsx", m); wrap("jsxs", m); wrap("jsxDEV", m); } catch { /* اختياري */ }
     }
