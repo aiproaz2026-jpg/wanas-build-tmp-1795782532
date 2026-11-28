@@ -31,7 +31,7 @@ def longpress(t, wait=1.5):
     sh("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900"); time.sleep(wait); return True
 def alive(): return bool(sh("shell", "pidof", PKG).stdout.strip())
 def go(route, wait=7):
-    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"wanas:///{route}", PKG); time.sleep(wait)
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG); time.sleep(wait)
 def back(): sh("shell", "input", "keyevent", "4"); time.sleep(1)
 def swipe_up(n=1):
     for _ in range(n): sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
@@ -208,18 +208,32 @@ def stamps_flow(tag):
     rec(f"{tag} stamps cutout flow", alive() and opened, "see shots h-*-stamps-*")
 
 Q2 = "816f4675-720c-493a-82ff-034dcc40f612"
+def focus_pkg():
+    cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
+    m = re.findall(r"mCurrentFocus=[^\n]*", cur)
+    return PKG in m[0] if m else True
+def scan_tap(n, done, dys=(28, 70, 112), nx=9):
+    l, t_, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+    for dy in dys:
+        y = t_ + dy
+        if y >= b: break
+        for i in range(nx):
+            x = l + int((r - l) * (i + 0.5) / nx)
+            sh("shell", "input", "tap", str(x), str(y)); time.sleep(1.2)
+            if done(): return True
+    return False
 def links_flow(tag):
     go(f"post/{PID}", 14); swipe_up(1); shot(f"h-{tag}-link-comment")
     n = find("example.com/page")
     rec(f"{tag} comment link is its own tappable node", bool(n), "uiautomator sees the URL as a separate node" if n else "link not separate")
     if n:
-        tap_node(n); time.sleep(4); shot(f"h-{tag}-link-comment-tap")
-        cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
-        rec(f"{tag} comment link opens browser (app left)", PKG not in re.findall(r"mCurrentFocus=[^\n]*", cur)[0] if re.findall(r"mCurrentFocus=[^\n]*", cur) else False)
+        ok = scan_tap(n, lambda: not focus_pkg(), dys=(28,), nx=14); shot(f"h-{tag}-link-comment-tap")
+        rec(f"{tag} comment link opens browser (app left)", ok)
         go(f"post/{PID}", 10); swipe_up(1)
-    n = find("wanas://post")
-    if n:
-        tap_node(n); time.sleep(5); shot(f"h-{tag}-link-app-tap"); rec(f"{tag} app link opens inside the app", alive() and not any(b in text() for b in BAD))
+        n = find("example.com/page")
+        if n:
+            ok = scan_tap(n, lambda: "الحمد لله على نعمة" in text(), dys=(70, 112), nx=14); shot(f"h-{tag}-link-app-tap")
+            rec(f"{tag} app link opens the linked post inside the app", ok)
     go(f"chat/{Q2}", 12); shot(f"h-{tag}-link-chat")
     n = find("example.com/chat-link")
     rec(f"{tag} chat link is its own tappable node", bool(n))
@@ -244,14 +258,14 @@ def calls_flow(tag):
 def keyboard_flow(tag):
     go(f"chat/{Q2}", 10)
     for _ in range(3):
-        n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+        n = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
         if n: break
         time.sleep(3)
     if n: tap_node(n); time.sleep(2)
     shot(f"h-{tag}-chat-keyboard")
     ims = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
     shown = "mInputShown=true" in ims
-    n2 = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    n2 = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
     kb_top = None
     m = re.search(r"InputMethod.*?frame=\[\d+,(\d+)\]", sh("shell", "dumpsys", "window", "windows").stdout.decode("utf8", "ignore"), re.S)
     if m: kb_top = int(m.group(1))
@@ -261,7 +275,7 @@ def keyboard_flow(tag):
     else: rec(f"{tag} chat input found", False)
     back(); back()
     go(f"post/{PID}", 12)
-    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    n = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
     if n: tap_node(n); time.sleep(2)
     shot(f"h-{tag}-comment-keyboard"); back(); back()
 
