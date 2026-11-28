@@ -60,11 +60,16 @@ const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
   remix_approved: { text: "وافق على طلب الريميكس", icon: "checkmark-circle-outline" },
   remix_declined: { text: "رفض طلب الريميكس", icon: "close-circle-outline" },
   system: { text: "إشعار من ونس", icon: "notifications-outline" },
+  morning: { text: "ونسة الصباح", icon: "sunny-outline" },
+  call: { text: "كلّمك", icon: "call-outline" },
 };
 
+/** المكالمات والرسايل مكانها قسم إشعارات الرسايل، مش الإشعارات العامة. */
+const MESSAGE_KINDS = ["call", "message"];
+
 const FILTERS: { key: Filter; label: string; kinds: string[] | null }[] = [
-  { key: "unread", label: "غير المقروءة", kinds: null },
   { key: "all", label: "الكل", kinds: null },
+  { key: "unread", label: "غير المقروءة", kinds: null },
   { key: "friends", label: "الصداقة", kinds: ["friend_request", "friend_accept", "follow"] },
   { key: "comments", label: "التعليقات", kinds: ["comment", "reply", "mention"] },
   { key: "reactions", label: "التفاعلات", kinds: ["reaction", "share", "story", "thank", "live", "council"] },
@@ -121,6 +126,11 @@ function bodyText(n: Notification): string {
   const base = KIND_LABEL[n.kind]?.text ?? n.kind;
   const t = typeof n.payload?.text === "string" ? (n.payload.text as string) : "";
   if (n.kind === "founding_verify") return t || base;
+  if (n.kind === "morning") return typeof n.payload?.body === "string" ? (n.payload.body as string) : base;
+  if (n.kind === "reaction") {
+    const c = Number(n.payload?.count ?? 0);
+    return c > 1 ? `و${c - 1} تانيين تفاعلوا مع منشورك` : base;
+  }
   if (n.kind === "live" && typeof n.payload?.title === "string") return `${base}: «${n.payload.title}»`;
   return n.kind === "comment" || n.kind === "reply" || n.kind === "mention" ? (t ? `${base}: «${t}»` : base) : base;
 }
@@ -281,7 +291,7 @@ export default function NotificationsScreen() {
         hasCols.current = true;
         rows = (full.data ?? []) as Notification[];
       }
-      setItems(rows);
+      setItems(rows.filter((r) => !MESSAGE_KINDS.includes(r.kind)));
 
       const actorIds = Array.from(new Set(rows.map((r) => r.actor_id).filter(Boolean))) as string[];
       if (actorIds.length) {
@@ -606,7 +616,7 @@ export default function NotificationsScreen() {
         <View style={styles.cardTop}>
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{actor.slice(0, 1)}</Text>
+              <Text style={styles.avatarText}>{actor.replace(/^@/, "").slice(0, 1) || "و"}</Text>
             </View>
             <View style={styles.badge}>
               <NotifStamp kind={n.kind} size={22} />
@@ -762,13 +772,13 @@ export default function NotificationsScreen() {
       </View>
 
       {(
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.chips}>
+        <View style={styles.chips}>
           {FILTERS.map((f) => (
             <Pressable key={f.key} onPress={() => setFilter(f.key)} style={[styles.chip, filter === f.key && styles.chipOn]}>
               <Text style={[styles.chipText, filter === f.key && styles.chipTextOn]}>{f.key === "unread" ? `${f.label} ${unreadCount}` : f.label}</Text>
             </Pressable>
           ))}
-        </ScrollView>
+        </View>
       )}
       {mutedKinds.length > 0 && (
         <Pressable onPress={() => saveMutedKinds([])} style={{ alignSelf: "flex-end", minHeight: 40, justifyContent: "center", paddingHorizontal: 12 }} accessibilityRole="button">
@@ -939,13 +949,13 @@ const styles = themedStyles(() =>
     title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_700Bold", fontWeight: "bold", flex: 1, textAlign: "right" },
     searchBox: { flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.goldText, borderRadius: 999, paddingHorizontal: 14, minHeight: 46, backgroundColor: colors.surface },
     searchInput: { flex: 1, color: colors.text, fontSize: 15, fontFamily: "Cairo_400Regular", paddingVertical: 6 },
-    chips: { flexDirection: "row-reverse", gap: 8, paddingHorizontal: 16, paddingVertical: 6 },
-    chip: { paddingHorizontal: 16, minHeight: 38, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+    chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingVertical: 6 },
+    chip: { paddingHorizontal: 14, minHeight: 36, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
     chipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
     chipText: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_600SemiBold" },
     chipTextOn: { color: colors.ink },
     markRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 4 },
-    markBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.goldText, backgroundColor: colors.surface },
+    markBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 6 },
     markText: { color: colors.goldText, fontSize: 13, fontFamily: "Cairo_600SemiBold", fontWeight: "600" },
     unreadCount: { color: colors.muted, fontSize: 12 },
     quietBanner: { flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderRadius: 12, padding: 11, borderWidth: 1, borderColor: colors.border },

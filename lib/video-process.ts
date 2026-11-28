@@ -57,7 +57,7 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
     const oh = q && h > q ? q : h;
     const ow = Math.round((w * oh) / h / 2) * 2;
     parts.push(`${cur}setsar=1,fps=30,format=yuv420p[mv]`);
-    parts.push(`[${endIdx}:v]scale=${ow}:${oh}:force_original_aspect_ratio=decrease,pad=${ow}:${oh}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,format=yuv420p[ev]`);
+    parts.push(`[${endIdx}:v]scale=${ow}:${oh}:force_original_aspect_ratio=decrease,pad=${ow}:${oh}:(ow-iw)/2:(oh-ih)/2:black,setsar=1,scale=w='trunc(iw*(1+0.06*t/4)/2)*2':h='trunc(ih*(1+0.06*t/4)/2)*2':eval=frame,crop=${ow}:${oh},fps=30,format=yuv420p,fade=t=in:st=0:d=0.6,fade=t=out:st=3.5:d=0.5[ev]`);
     if (silIdx >= 0) {
       parts.push(`[0:a]aresample=44100,aformat=channel_layouts=stereo[a0]`);
       parts.push(`[mv][a0][ev][${silIdx}:a]concat=n=2:v=1:a=1[vo][ao]`);
