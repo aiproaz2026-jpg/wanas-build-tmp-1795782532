@@ -181,7 +181,7 @@ export default function NewStoryScreen() {
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell keyboardManaged>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} hitSlop={12}>

@@ -367,7 +367,7 @@ export default function NewPostScreen() {
 
   if (stage === "done") {
     return (
-      <ScreenShell>
+      <ScreenShell keyboardManaged>
         <View style={styles.successWrap}>
           <View style={styles.successIcon}>
             <Ionicons name="checkmark" size={44} color={colors.ink} />
@@ -393,7 +393,7 @@ export default function NewPostScreen() {
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell keyboardManaged>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.topBar}>
           <Pressable onPress={closeWithDraft} hitSlop={12} disabled={busy}>

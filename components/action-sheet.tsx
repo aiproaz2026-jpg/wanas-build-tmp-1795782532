@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
@@ -64,7 +65,8 @@ export function ActionSheet({
 }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
-  const sheetMax = Math.max(260, Math.min(win.height * 0.84, win.height - Math.max(insets.top, 24) - 16));
+  const { lift: kb, onLayout: onKbLayout } = useKeyboardLift();
+  const sheetMax = Math.max(220, Math.min(win.height * 0.84, win.height - kb - Math.max(insets.top, 24) - 16));
   const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(anim, {
@@ -102,8 +104,8 @@ export function ActionSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="إغلاق القائمة">
-        <Animated.View style={{ transform: [{ translateY }], opacity: anim, width: "100%" }}>
+      <Pressable style={styles.backdrop} onLayout={onKbLayout} onPress={onClose} accessibilityLabel="إغلاق القائمة">
+        <Animated.View style={{ transform: [{ translateY }], opacity: anim, width: "100%", marginBottom: kb }}>
           <Pressable style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10), maxHeight: sheetMax }]} onPress={() => undefined}>
             <View {...pan} collapsable={false}>
             <View style={styles.grab} />

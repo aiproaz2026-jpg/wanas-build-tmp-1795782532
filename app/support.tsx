@@ -53,7 +53,7 @@ export default function SupportScreen() {
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell keyboardManaged>
       <View style={styles.topBar}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/guide"))} hitSlop={10}>
           <Ionicons name="arrow-forward" size={24} color={colors.text} />

@@ -456,7 +456,7 @@ export default function PostDetailScreen() {
   const repliesOf = (parentId: string) => comments.filter((c) => c.parent_id === parentId);
 
   return (
-    <ScreenShell>
+    <ScreenShell keyboardManaged>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
         <View style={styles.topBar}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={12} accessibilityLabel="رجوع">

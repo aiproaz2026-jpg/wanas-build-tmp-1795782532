@@ -254,23 +254,20 @@ export function PostActionsSheet({
     }
   }
 
-  async function setAudience() {
+  const [audOpen, setAudOpen] = useState(false);
+  const [audNow, setAudNow] = useState<string | null>(null);
+  function setAudience() {
     if (!post) return;
-    const opts: [string, string][] = [["للكل", "public"], ["للأصدقاء", "friends"], ["الدائرة القريبة", "close_friends"], ["أنا فقط", "only_me"]];
-    Alert.alert("تغيير الجمهور", "مين يشوف المنشور؟", [
-      ...opts.map(([label, value]) => ({
-        text: label,
-        onPress: async () => {
-          const { error } = await supabase.from("posts").update({ audience: value }).eq("id", post.id);
-          Alert.alert(error ? "التغيير فشل" : "اتغيّر", error ? error.message : `الجمهور دلوقتي: ${label}`);
-          if (!error) {
-            onChanged?.();
-            onClose();
-          }
-        },
-      })),
-      { text: "إلغاء", style: "cancel" as const },
-    ]);
+    void supabase.from("posts").select("audience").eq("id", post.id).maybeSingle().then(({ data }) => setAudNow((data as { audience?: string } | null)?.audience ?? null));
+    setAudOpen(true);
+  }
+  async function applyAudience(value: string) {
+    if (!post) return;
+    const prev = audNow;
+    setAudNow(value);
+    const { error } = await supabase.from("posts").update({ audience: value }).eq("id", post.id);
+    if (error) { setAudNow(prev); return; }
+    onChanged?.();
   }
 
   async function toggleHideOnProfile() {
@@ -583,6 +580,22 @@ export function PostActionsSheet({
           footer={dangerFooter}
         />
       )}
+      <ActionSheet
+        visible={audOpen}
+        onClose={() => setAudOpen(false)}
+        title="تغيير الجمهور"
+        subtitle="مين يشوف المنشور؟"
+        sections={[{
+          key: "aud",
+          items: ([["للكل", "public", "globe-outline"], ["للأصدقاء", "friends", "people-outline"], ["الدائرة القريبة", "close_friends", "heart-circle-outline"], ["أنا فقط", "private", "lock-closed-outline"]] as [string, string, string][]).map(([label, value, icon]) => ({
+            key: value,
+            label,
+            icon: icon as never,
+            trailing: audNow === value ? <Ionicons name="checkmark-circle" size={20} color={colors.goldText} /> : undefined,
+            onPress: () => { void applyAudience(value); },
+          })),
+        }]}
+      />
     </>
   );
 }
