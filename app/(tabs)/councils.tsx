@@ -28,6 +28,9 @@ const rank = (r: CouncilRoom): number => {
   return x.status === "live" || r.is_live ? 0 : x.status === "scheduled" ? 1 : 2;
 };
 
+/** تصنيفات المجالس من دليل الهوية: حكايات · نقاش · قرآن وذكر · تعلّم */
+const COUNCIL_CATEGORIES = ["حكايات", "نقاش", "قرآن وذكر", "تعلّم"];
+
 export default function CouncilsScreen() {
   useThemeContext();
   const router = useRouter();
@@ -58,6 +61,9 @@ export default function CouncilsScreen() {
   const [qaOn, setQaOn] = useState(false);
   const [followersOnly, setFollowersOnly] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState<string>("");
+  const [newCat, setNewCat] = useState<string>("");
 
   const load = useCallback(async () => {
     try {
@@ -139,7 +145,7 @@ export default function CouncilsScreen() {
         {
           const cur = await supabase.from("majlis_rooms").select("settings").eq("id", created.id).single();
           const st0 = (cur.data?.settings ?? {}) as Record<string, unknown>;
-          await supabase.from("majlis_rooms").update({ settings: { ...st0, qa: qaOn, joinPolicy: followersOnly ? "followers" : "all" } }).eq("id", created.id);
+          await supabase.from("majlis_rooms").update({ settings: { ...st0, qa: qaOn, joinPolicy: followersOnly ? "followers" : "all", ...(newCat ? { category: newCat } : {}) } }).eq("id", created.id);
         }
         if (scheduledAt) {
           // إشعار المتابعين بالجلسة المجدولة (بدالة على السيرفر)
@@ -167,6 +173,8 @@ export default function CouncilsScreen() {
       <Header title="المجالس" />
       <ScrollView
         contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.goldText} />
         }
@@ -174,12 +182,51 @@ export default function CouncilsScreen() {
         {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} />}
         {error && <Text style={styles.error}>{error}</Text>}
 
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="دوّر على مجلس بالاسم أو الموضوع"
+            placeholderTextColor={colors.muted}
+            style={styles.searchInput}
+            returnKeyType="search"
+            autoCorrect={false}
+            accessibilityLabel="بحث في المجالس"
+          />
+          {!!query && (
+            <Pressable onPress={() => setQuery("")} hitSlop={10} accessibilityLabel="امسح البحث">
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          )}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.catRow}>
+          {["", ...COUNCIL_CATEGORIES].map((c) => (
+            <Pressable key={c || "all"} onPress={() => setCat(c)} style={[styles.chip, cat === c && styles.chipActive]}>
+              <Text style={[styles.chipText, cat === c && styles.chipTextActive]}>{c || "الكل"}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+
         {!loading && rooms.length === 0 && !error && (
           <Text style={styles.empty}>مفيش مجالس مفتوحة دلوقتي. افتح مجلسك وأجمع الونس.</Text>
         )}
+        {!loading && rooms.length > 0 && (query.trim() || cat) && !rooms.some((r) => {
+          const x = r as CouncilRoom & { topic?: string; settings?: { tags?: string[]; category?: string } | null };
+          if (cat && x.settings?.category !== cat) return false;
+          const q = query.trim().toLowerCase();
+          return !q || [r.title, r.description, x.topic ?? "", ...(x.settings?.tags ?? [])].some((v) => String(v ?? "").toLowerCase().includes(q));
+        }) && <Text style={styles.empty}>مفيش مجلس بالاسم أو التصنيف ده.</Text>}
 
         {(() => {
-          const sorted = [...rooms].sort((a, b) => rank(a) - rank(b));
+          const q = query.trim().toLowerCase();
+          const matches = rooms.filter((r) => {
+            const x = r as CouncilRoom & { topic?: string; settings?: { tags?: string[]; category?: string } | null };
+            if (cat && x.settings?.category !== cat) return false;
+            if (!q) return true;
+            return [r.title, r.description, x.topic ?? "", ...(x.settings?.tags ?? [])].some((v) => String(v ?? "").toLowerCase().includes(q));
+          });
+          const sorted = [...matches].sort((a, b) => rank(a) - rank(b));
           const isLiveRoom = (r: CouncilRoom) => (r as CouncilRoom & { status?: string }).status === "live" || r.is_live;
           const hero = sorted.find(isLiveRoom);
           const rest = sorted.filter((r) => r !== hero);
@@ -266,6 +313,15 @@ export default function CouncilsScreen() {
                 style={[styles.input, styles.multiline]}
                 multiline
               />
+
+              <Text style={styles.sectionLabel}>التصنيف</Text>
+              <View style={styles.chipRow}>
+                {COUNCIL_CATEGORIES.map((c) => (
+                  <Pressable key={c} onPress={() => setNewCat(newCat === c ? "" : c)} style={[styles.chip, newCat === c && styles.chipActive]}>
+                    <Text style={[styles.chipText, newCat === c && styles.chipTextActive]}>{c}</Text>
+                  </Pressable>
+                ))}
+              </View>
 
               <Text style={styles.sectionLabel}>نوع المجلس</Text>
               <View style={styles.chipRow}>
@@ -361,6 +417,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   input: { backgroundColor: colors.surface3, borderRadius: 14, padding: 14, color: colors.text, textAlign: "right", borderWidth: 1, borderColor: colors.border },
   multiline: { minHeight: 70, textAlignVertical: "top" },
   sectionLabel: { color: colors.muted, fontSize: 12, textAlign: "right" },
+  searchBox: { flexDirection: "row-reverse", alignItems: "center", gap: 8, backgroundColor: colors.surface3, borderRadius: 16, paddingHorizontal: 14, minHeight: 46, borderWidth: 1, borderColor: colors.border },
+  searchInput: { flex: 1, color: colors.text, textAlign: "right", paddingVertical: 10, fontSize: 14 },
+  catRow: { flexDirection: "row-reverse", gap: 8, paddingVertical: 2 },
   chipRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: colors.surface3, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.gold, borderColor: colors.goldText },
