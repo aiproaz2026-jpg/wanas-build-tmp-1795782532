@@ -7,6 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const AGNES = Deno.env.get("AGNES_API_KEY"); const BIG = Deno.env.get("BIGMODEL_API_KEY");
+const NOV = Deno.env.get("NOVAI_API_KEY");
 const AG_BASE = "https://apihub.agnes-ai.com";
 const BUSY = "مولّد الفيديو مشغول دلوقتي، جرّب بعد دقيقة.";
 
@@ -38,6 +39,46 @@ async function ltxTry(prompt: string, secs: number, token: string | null, uid: s
     return { id: `done:${pub}`, note: "ok" };
   } catch { return { note: `${tag}:err` }; }
 }
+async function startNov(prompt: string): Promise<{ id?: string; note: string }> {
+  if (!NOV) return { note: "nov:nokey" };
+  try {
+    const r = await fetch("https://aiapi-pro.com/v1/video/generations", { method: "POST", headers: { authorization: `Bearer ${NOV}`, "content-type": "application/json" },
+      body: JSON.stringify({ model: "cogvideox-flash", prompt, resolution: "720p", duration: 6 }), signal: AbortSignal.timeout(30000) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.id) return { id: `nov:${d.id}`, note: "ok" };
+    return { note: `nov:${r.status}` };
+  } catch { return { note: "nov:err" }; }
+}
+async function storeMp4(url: string, uid: string): Promise<string | null> {
+  try {
+    const v = await fetch(url, { signal: AbortSignal.timeout(40000) });
+    if (!v.ok) return null;
+    const buf = new Uint8Array(await v.arrayBuffer()); const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!svc || buf.length < 1000) return null;
+    const adm = createClient(Deno.env.get("SUPABASE_URL")!, svc); const path = `ai-video/${uid}/${Date.now()}.mp4`;
+    const up = await adm.storage.from("chat-media").upload(path, buf, { contentType: "video/mp4" });
+    return up.error ? null : adm.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
+  } catch { return null; }
+}
+const ANIM = "https://bytedance-animatediff-lightning.hf.space";
+// AnimateDiff-Lightning (HF، مجاني، مقاطع قصيرة ~1.6 ثانية): كملاذ أخير قبل Agnes/BigModel
+async function animTry(prompt: string, token: string | null, uid: string): Promise<{ id?: string; note: string }> {
+  const tag = token ? "anim-tok" : "anim";
+  const ah: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {};
+  try {
+    const c = await fetch(`${ANIM}/call/generate_image`, { method: "POST", headers: { "content-type": "application/json", ...ah }, body: JSON.stringify({ data: [prompt, "epiCRealism", "", 4] }), signal: AbortSignal.timeout(15000) });
+    const { event_id } = await c.json().catch(() => ({} as { event_id?: string }));
+    if (!c.ok || !event_id) return { note: `${tag}:${c.status}` };
+    const r = await fetch(`${ANIM}/call/generate_image/${event_id}`, { headers: ah, signal: AbortSignal.timeout(75000) });
+    const txt = await r.text(); const m = txt.match(/event: complete\s*data: (.*)/);
+    if (!m) return { note: `${tag}:${txt.includes("event: error") ? "error" : "no-complete"}` };
+    const d0 = JSON.parse(m[1])?.[0]; const url = (d0?.video?.url ?? d0?.url) as string | undefined;
+    if (!url) return { note: `${tag}:no-url` };
+    const fixed = url.replace(/^.*?\/file=/, `${ANIM}/file=`);
+    const pub = await storeMp4(fixed, uid);
+    return pub ? { id: `done:${pub}`, note: "ok" } : { note: `${tag}:store` };
+  } catch { return { note: `${tag}:err` }; }
+}
 async function startAgnes(prompt: string, seconds: string): Promise<{ id?: string; note: string }> {
   try {
     const r = await fetch(`${AG_BASE}/v1/videos`, { method: "POST", headers: { authorization: `Bearer ${AGNES}`, "content-type": "application/json" },
@@ -56,9 +97,17 @@ async function startBig(prompt: string): Promise<{ id?: string; note: string }> 
     return { note: `bigmodel:${r.status}:${String(d?.error?.message ?? "").slice(0, 100)}` };
   } catch { return { note: "bigmodel:err" }; }
 }
-async function poll(id: string): Promise<{ status: string; url?: string; progress?: number; note?: string }> {
+async function poll(id: string, uid: string): Promise<{ status: string; url?: string; progress?: number; note?: string }> {
   const [prov, vid] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
   try {
+    if (prov === "nov" && NOV) {
+      const r = await fetch(`https://aiapi-pro.com/v1/video/generations/${encodeURIComponent(vid)}`, { headers: { authorization: `Bearer ${NOV}` }, signal: AbortSignal.timeout(20000) });
+      const d = await r.json().catch(() => ({}));
+      const st = String(d.task_status ?? d.status ?? "").toUpperCase(); const src = d?.video_result?.[0]?.url as string | undefined;
+      if ((st === "SUCCESS" || st === "SUCCEEDED" || st === "COMPLETED") && src) { const u2 = await storeMp4(src, uid); return u2 ? { status: "completed", url: u2 } : { status: "failed", note: "store" }; }
+      if (st === "FAIL" || st === "FAILED") return { status: "failed" };
+      return { status: "pending" };
+    }
     if (prov === "done") return { status: "completed", url: vid };
     if (prov === "agnes" && AGNES) {
       const r = await fetch(`${AG_BASE}/agnesapi?video_id=${encodeURIComponent(vid)}&model_name=agnes-video-2.5-flash`, { headers: { authorization: `Bearer ${AGNES}` }, signal: AbortSignal.timeout(20000) });
@@ -90,23 +139,32 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   if (body.action === "poll") {
     if (typeof body.id !== "string" || !body.id.includes(":")) return J({ error: "طلب غلط" }, 400);
-    return J(await poll(body.id));
+    return J(await poll(body.id, u.user.id));
   }
   const prompt = String(body.prompt ?? "").trim().slice(0, 600);
   if (!prompt) return J({ error: "اكتب وصف الفيديو" }, 400);
   const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (svc) {
-    const adm = createClient(Deno.env.get("SUPABASE_URL")!, svc);
-    const { data: n } = await adm.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "video" });
-    if (typeof n === "number" && n > Number(Deno.env.get("AI_VIDEO_DAILY_CAP") ?? 5)) return J({ error: "وصلت للحد اليومي لتوليد الفيديو. جرّب بكرة." }, 429);
+  const adm = svc ? createClient(Deno.env.get("SUPABASE_URL")!, svc) : null;
+  const cap = Number(Deno.env.get("AI_VIDEO_DAILY_CAP") ?? 5);
+  // الحد اليومي بيتحسب على الفيديوهات اللي اتولّدت فعلًا (محاولة فاشلة ما بتتحسبش)
+  if (adm) {
+    const { data: row } = await adm.from("ai_usage").select("count").eq("user_id", u.user.id).eq("kind", "video").eq("day", new Date().toISOString().slice(0, 10)).maybeSingle();
+    if (row && Number(row.count) >= cap) return J({ error: "وصلت للحد اليومي لتوليد الفيديو. جرّب بكرة." }, 429);
   }
+  const okId = async (id: string) => { if (adm) await adm.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "video" }); return J({ id }); };
   const secs = String(Math.max(4, Math.min(8, Number(body.seconds) || 5)));
   const notes: string[] = [];
-  { const ls = Math.max(2, Math.min(4, Number(body.seconds) || 3));
-    const a = await ltxTry(prompt, ls, null, u.user.id); if (a.id) return J({ id: a.id }); notes.push(a.note);
-    const hf = Deno.env.get("HF_TOKEN"); if (hf) { const b = await ltxTry(prompt, ls, hf, u.user.id); if (b.id) return J({ id: b.id }); notes.push(b.note); } }
-  if (AGNES) { const r = await startAgnes(prompt, secs); if (r.id) return J({ id: r.id }); notes.push(r.note); }
-  if (BIG) { const r = await startBig(prompt); if (r.id) return J({ id: r.id }); notes.push(r.note); }
+  const only = body.debug ? String(body.only ?? "") : "";
+  const want = (k: string) => !only || only === k;
+  if (want("ltx")) { const ls = Math.max(2, Math.min(4, Number(body.seconds) || 3));
+    const a = await ltxTry(prompt, ls, null, u.user.id); if (a.id) return await okId(a.id!); notes.push(a.note);
+    const hf = Deno.env.get("HF_TOKEN"); if (hf) { const b = await ltxTry(prompt, ls, hf, u.user.id); if (b.id) return await okId(b.id!); notes.push(b.note); } }
+  if (want("nov") && NOV) { const r = await startNov(prompt); if (r.id) return await okId(r.id!); notes.push(r.note); }
+  if (want("anim")) { const a = await animTry(prompt, null, u.user.id); if (a.id) return await okId(a.id!); notes.push(a.note);
+    const hf = Deno.env.get("HF_TOKEN"); if (hf) { const b = await animTry(prompt, hf, u.user.id); if (b.id) return await okId(b.id!); notes.push(b.note); } }
+  if (only) return J({ error: BUSY, trace: notes }, 502);
+  if (AGNES) { const r = await startAgnes(prompt, secs); if (r.id) return await okId(r.id!); notes.push(r.note); }
+  if (BIG) { const r = await startBig(prompt); if (r.id) return await okId(r.id!); notes.push(r.note); }
   console.log("ai-video start failed", notes.join(" | "));
   return J({ error: BUSY, ...(body.debug ? { trace: notes } : {}) }, 502);
 });
