@@ -27,6 +27,7 @@ const GROUPS: [string, VerificationTone[]][] = [
   ["الألوان الترابية والهادئة", ["tan", "teal", "olive"]],
 ];
 import { useThemeContext } from "@/lib/theme-provider";
+import { themedStyles } from "@/lib/theme-runtime";
 
 type RequestRow = { id: string; status: string; created_at: string; reason: string | null };
 
@@ -287,7 +288,7 @@ export default function VerificationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   topBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 4, paddingVertical: 8 },
   topTitle: { color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold" },
   card: { backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10 },
@@ -311,4 +312,4 @@ const styles = StyleSheet.create({
   requestTitle: { color: colors.text, fontSize: 13, fontFamily: "Cairo_700Bold", textAlign: "right" },
   requestSub: { color: colors.muted, fontSize: 11, textAlign: "right" },
   requestDate: { color: colors.muted, fontSize: 10 },
-});
+}));

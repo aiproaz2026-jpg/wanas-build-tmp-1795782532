@@ -4,6 +4,7 @@ import { Pressable } from "@/components/sound-pressable";
 import Constants from "expo-constants";
 import { colors } from "@/constants/wanas";
 import { loadAppConfig, versionLess } from "@/lib/app-config";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /** تحديث إجباري: لو نسخة التطبيق أقل من min_app_version في app_config نعرض شاشة تحديث بدل التطبيق. */
 export function UpdateGate({ children }: { children: React.ReactNode }) {
@@ -23,10 +24,10 @@ export function UpdateGate({ children }: { children: React.ReactNode }) {
     </View>
   );
 }
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.background, justifyContent: "center", padding: 24, gap: 14 },
   title: { color: colors.text, fontSize: 24, fontFamily: "Cairo_900Black", textAlign: "center" },
   sub: { color: colors.muted, fontSize: 14, textAlign: "center", lineHeight: 23 },
   btn: { backgroundColor: colors.gold, minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   btnTx: { color: colors.ink, fontFamily: "Cairo_700Bold", fontSize: 15 },
-});
+}));

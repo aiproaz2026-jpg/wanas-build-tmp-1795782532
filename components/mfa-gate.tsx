@@ -3,6 +3,7 @@ import { View, Text, TextInput, StyleSheet, ActivityIndicator } from "react-nati
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /** لو الحساب مفعّل عليه التحقق بخطوتين والجلسة لسه aal1 → نطلب كود التطبيق قبل عرض أي شاشة. */
 export function MfaGate({ children }: { children: React.ReactNode }) {
@@ -57,7 +58,7 @@ export function MfaGate({ children }: { children: React.ReactNode }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   wrap: { flex: 1, backgroundColor: colors.background, justifyContent: "center", padding: 24, gap: 14 },
   title: { color: colors.text, fontSize: 24, fontFamily: "Cairo_900Black", textAlign: "right" },
   sub: { color: colors.muted, fontSize: 14, textAlign: "right" },
@@ -66,4 +67,4 @@ const s = StyleSheet.create({
   btnTx: { color: colors.ink, fontFamily: "Cairo_700Bold", fontSize: 15 },
   err: { color: colors.red, textAlign: "right" },
   out: { color: colors.muted, textAlign: "center", marginTop: 6 },
-});
+}));

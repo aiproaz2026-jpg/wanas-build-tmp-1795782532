@@ -8,6 +8,7 @@ import type { GestureResponderHandlers } from "react-native";
 import { colors } from "@/constants/wanas";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { STORY_FILTERS, filterOverlay } from "@/components/story-filters";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * طبقات القصة زي إنستجرام:
@@ -423,7 +424,7 @@ function Draggable({ o, layer, onMove, onTap, onLongPress, children }: { o: { id
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrap: { gap: 10 },
   filterPreview: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   overlayLayer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 2 },
@@ -458,4 +459,4 @@ const styles = StyleSheet.create({
   stickerBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.background, alignItems: "center", justifyContent: "center" },
   apply: { backgroundColor: colors.gold, borderRadius: 12, alignItems: "center", paddingVertical: 9 },
   applyText: { color: colors.ink, fontSize: 12.5, fontWeight: "800" },
-});
+}));

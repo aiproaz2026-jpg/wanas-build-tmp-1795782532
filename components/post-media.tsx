@@ -11,6 +11,7 @@ import { publicMediaUrl } from "@/lib/media";
 import { autoplayAllowed, onNetworkChange, useMediaPrefs } from "@/lib/media-prefs";
 import { useFocusEffect } from "expo-router";
 import { claimManual, dropVideo, reportVisibility, subscribeActive, videoEnded } from "@/lib/autoplay-registry";
+import { themedStyles } from "@/lib/theme-runtime";
 
 export type PostMediaProps = {
   /** المسار المخزّن في posts.media_url (مسار داخل bucket أو رابط كامل). */
@@ -250,7 +251,7 @@ export function ImageViewer({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 0, backgroundColor: colors.surface2 },
   viewerBackdrop: { flex: 1, backgroundColor: "#000" },
   viewerBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 10 },
@@ -286,4 +287,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fileIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-});
+}));

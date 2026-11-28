@@ -5,6 +5,7 @@ import { ScreenShell } from "@/components/wanas-ui";
 import { VerificationBadge } from "@/components/verification-badge";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { themedStyles } from "@/lib/theme-runtime";
 
 type Sub = { id: string; user_id: string; plan: "monthly" | "yearly"; status: string; created_at: string; ends_at: string | null };
 const PLANS: { key: "monthly" | "yearly"; name: string; sub: string }[] = [
@@ -93,11 +94,11 @@ export default function SubscriptionScreen() {
     </ScreenShell>
   );
 }
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   title: { color: colors.text, fontSize: 22, fontFamily: "Cairo_700Bold", textAlign: "right" },
   name: { color: colors.text, fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "right" },
   sub: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_400Regular", textAlign: "right" },
   card: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 4, borderWidth: 1, borderColor: colors.border },
   btn: { backgroundColor: colors.gold, borderRadius: 999, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 4 },
   btnText: { color: colors.ink, fontSize: 14, fontFamily: "Cairo_700Bold" },
-});
+}));

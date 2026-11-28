@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Pressable } from "@/components/sound-pressable";
 import { AppIcon } from "@/components/app-icon";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 export const HIDDEN_TEXT = "المحتوى ده اتخبّى لحد مراجعة الإشراف";
 export const isHiddenBody = (b?: string | null) => !!b && b.replace(/^[^\u0600-\u06FF]+/, "").startsWith(HIDDEN_TEXT);
@@ -21,8 +22,8 @@ export function HiddenNotice() {
     </Pressable>
   );
 }
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   box: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   t: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 14, textAlign: "right" },
   sub: { color: colors.muted, fontFamily: "Cairo_400Regular", fontSize: 12, textAlign: "right" },
-});
+}));

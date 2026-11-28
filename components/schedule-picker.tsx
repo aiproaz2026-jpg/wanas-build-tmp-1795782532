@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { deviceTimezone, formatLocal, searchTimezones, tzLabel, zonedToUtc } from "@/lib/timezones";
+import { themedStyles } from "@/lib/theme-runtime";
 
 export type ScheduleValue = { enabled: boolean; date: string; time: string; tz: string; utc: Date | null };
 export function defaultSchedule(): ScheduleValue {
@@ -60,7 +61,7 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
     </View>
   );
 }
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   row: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
   text: { color: colors.text, fontSize: 14, textAlign: "right" },
   hint: { color: colors.muted, fontSize: 12, textAlign: "right" },
@@ -68,4 +69,4 @@ const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 8 },
   zone: { padding: 12, borderRadius: 10 },
-});
+}));

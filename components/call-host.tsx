@@ -7,6 +7,7 @@ import { JitsiRoom } from "@/components/jitsi-room";
 import { colors } from "@/constants/wanas";
 import { endActiveCall, setCallMinimized, useActiveCall } from "@/lib/active-call";
 import { supabase } from "@/lib/supabase";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * مضيف المكالمة العالمي: الغرفة (WebView) بتفضل متركّبة طول المكالمة، فلما تصغّرها
@@ -99,7 +100,7 @@ export function CallHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   host: { position: "absolute", overflow: "hidden", backgroundColor: "#000", zIndex: 9999, elevation: 30, borderWidth: 1, borderColor: colors.border },
   miniOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", gap: 6, padding: 8 },
   miniName: { color: "#fff", fontSize: 13, fontWeight: "bold" },
@@ -113,4 +114,4 @@ const styles = StyleSheet.create({
   recBanner: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: "rgba(179,38,30,0.92)", zIndex: 5 },
   recDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#fff" },
   recText: { color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-});
+}));

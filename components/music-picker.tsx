@@ -5,6 +5,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * منتقي موسيقى حقيقي — بيجيب من مكتبتين مفتوحتين (Deezer + Audius) (بحث + تصنيفات عربية/عالمية)
@@ -164,7 +165,7 @@ export function MusicPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "#00000088", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 14, gap: 10, maxHeight: "88%" },
   head: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
@@ -182,4 +183,4 @@ const styles = StyleSheet.create({
   useText: { color: colors.goldText, fontSize: 11.5, fontWeight: "800" },
   error: { color: colors.red, fontSize: 11.5, textAlign: "center" },
   foot: { color: colors.muted, fontSize: 10, textAlign: "center" },
-});
+}));

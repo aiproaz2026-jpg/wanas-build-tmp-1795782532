@@ -2,6 +2,7 @@ import React from "react";
 import { IText } from "@/components/app-icon";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * عرض طبقات القصة (كتابة/رسم/ملصق/سؤال/منشن) لما حد يتفرج عليها.
@@ -98,7 +99,7 @@ export function StoryOverlayView({ overlays }: { overlays: unknown }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   layer: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
   abs: { position: "absolute" },
   questionCard: { backgroundColor: "#FFFFFFEE", borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, minWidth: 160 },
@@ -108,4 +109,4 @@ const styles = StyleSheet.create({
   linkText: { color: "#111", fontSize: 13, fontWeight: "800" },
   mentionChip: { backgroundColor: colors.gold, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
   mentionText: { color: colors.ink, fontSize: 12, fontWeight: "800" },
-});
+}));

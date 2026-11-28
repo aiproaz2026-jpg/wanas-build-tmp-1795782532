@@ -10,6 +10,7 @@ import { setAudioModeAsync } from "expo-audio";
 import * as SecureStore from "expo-secure-store";
 import { colors } from "@/constants/wanas";
 import { ClipPlayer } from "@/components/clip-player";
+import { themedStyles } from "@/lib/theme-runtime";
 
 const SPEEDS = [0.5, 1, 1.5, 2];
 const MUTE_KEY = "wanas_video_muted_v1";
@@ -230,7 +231,7 @@ export function WanasVideo({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   box: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   center: { position: "absolute", alignSelf: "center", top: "42%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
@@ -241,4 +242,4 @@ const styles = StyleSheet.create({
   time: { color: "#fff", fontSize: 11, textShadowColor: "#000", textShadowRadius: 4 },
   bar: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
   fill: { height: 4, backgroundColor: colors.gold },
-});
+}));
