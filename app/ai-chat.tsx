@@ -69,7 +69,7 @@ export default function AiChat() {
         {busy && <ActivityIndicator color={colors.goldText} style={{ margin: 8 }} />}
         <View style={s.bar}>
           <TextInput value={text} onChangeText={setText} placeholder="اكتب رسالتك…" placeholderTextColor={colors.muted} style={s.input} multiline />
-          <Pressable onPress={send} disabled={busy || !text.trim()} style={[s.send, (busy || !text.trim()) && { opacity: 0.5 }]}>
+          <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="إرسال" disabled={busy || !text.trim()} style={[s.send, (busy || !text.trim()) && { opacity: 0.5 }]}>
             <Ionicons name="send" size={20} color={colors.ink} />
           </Pressable>
         </View>
