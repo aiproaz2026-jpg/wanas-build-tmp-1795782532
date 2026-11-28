@@ -110,7 +110,7 @@ def messages_flow(tag):
         shot(f"h-{tag}-ai"); t = text(); rec(f"{tag} ai chat open", alive() and "حافظ على أسرارك" in t and "بيتبعت لخدمة" not in t)
         back()
 def profile_flow(tag):
-    go("(tabs)/profile", 10); shot(f"h-{tag}-profile")
+    go("profile", 10); shot(f"h-{tag}-profile")
     t = text(); rec(f"{tag} profile has lock tile", alive() and "الخصوصية والقفل" in t)
     if tap("تعديل اسم المستخدم", 4): shot(f"h-{tag}-edit-handle"); rec(f"{tag} edit handle opens", alive() and ("اليوزر" in text() or "username" in text())); back()
     if tap("الخصوصية والقفل", 4):
@@ -119,7 +119,15 @@ def verification_flow(tag):
     go("verification", 8); shot(f"h-{tag}-verification")
     swipe_up(2); shot(f"h-{tag}-verification-scrolled")
     rec(f"{tag} verification confirm visible", alive() and "تأكيد الاختيار" in text())
-comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
+
+def screens_flow(tag):
+    for r,nm in [("wellbeing","wellbeing"),("prayer","prayer"),("stamps","stamps"),("privacy","privacy2"),("quiet-mode","quiet"),("settings-media","media"),("content-settings","content"),("saved","saved"),("notifications","notif"),("call-settings","callset"),("subscription","sub"),("language","lang"),("login-code","logincode"),("forgot-password","forgot"),("help","help"),("friends","friends"),("discover","discover"),("medals","medals"),("sounds","sounds"),("account","account")]:
+        go(r, 6); shot(f"h-{tag}-scr-{nm}")
+        t = text(); rec(f"{tag} screen {r}", alive() and not any(b in t for b in BAD))
+        if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
+        if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
+        if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
+screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
-comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
+screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
