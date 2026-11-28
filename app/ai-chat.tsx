@@ -51,7 +51,7 @@ export default function AiChat() {
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell keyboardManaged>
       <View style={s.top}>
         <Pressable onPress={() => router.back()} hitSlop={12}><Ionicons name="arrow-forward" size={24} color={colors.text} /></Pressable>
         <Text style={s.title}>مساعدك في WANAS</Text>

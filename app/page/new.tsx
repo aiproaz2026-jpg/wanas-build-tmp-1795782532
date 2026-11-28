@@ -39,7 +39,7 @@ export default function NewPageScreen() {
   }
 
   return (
-    <ScreenShell>
+    <ScreenShell keyboardManaged>
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
           <Ionicons name="close" size={24} color={colors.text} />

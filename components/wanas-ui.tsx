@@ -7,6 +7,7 @@ import { colors, type VerificationTone } from '@/constants/wanas';
 import { VerificationBadge as StarBadge } from '@/components/verification-badge';
 
 import { cachedAvatar, loadAvatar, subscribeAvatar } from "@/lib/avatar-cache";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { themedStyles } from "@/lib/theme-runtime";
 // --- الهوية البصرية (Brand Identity) ---
 export function BrandMark({ compact = false }: { compact?: boolean }) {
@@ -59,10 +60,11 @@ export function VerificationBadge({ tone = "yellow", small = false }: { tone?: V
 }
 
 // --- شاشة الحاوية (Screen Container) ---
-export function ScreenShell({ children }: { children: React.ReactNode }) {
+export function ScreenShell({ children, keyboardManaged = false }: { children: React.ReactNode; keyboardManaged?: boolean }) {
   const insets = useSafeAreaInsets();
+  const { lift, onLayout } = useKeyboardLift();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View onLayout={onLayout} style={[styles.screen, { paddingTop: insets.top, paddingBottom: !keyboardManaged && lift > 0 ? lift : insets.bottom }]}>
       {children}
     </View>
   );
