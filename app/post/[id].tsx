@@ -1,4 +1,5 @@
 import { usePullRefresh } from "@/lib/pull-refresh";
+import { linkify } from "@/components/link-text";
 import { softDone } from "@/lib/soft-done";
 import { areFriends } from "@/lib/social";
 import { IText } from "@/components/app-icon";
@@ -770,7 +771,7 @@ function CommentRow({
 /** بيعرض @الاسم بلون ذهبي ويدوس عليه يفتح الملف الشخصي. */
 function MentionText({ text }: { text: string }) {
   const router = useRouter();
-  const parts = text.split(/(@[A-Za-z0-9_]{3,30})/g);
+  const parts = text.split(/(@[A-Za-z0-9_]{3,30})/g); // الروابط داخل الأجزاء العادية
   return (
     <SeeMoreText text={text} style={styles.body}>
       {parts.map((part, i) =>
@@ -786,7 +787,7 @@ function MentionText({ text }: { text: string }) {
             {part}
           </Text>
         ) : (
-          <Text key={`t-${i}`}>{part}</Text>
+          <Text key={`t-${i}`}>{linkify(part)}</Text>
         ),
       )}
     </SeeMoreText>
