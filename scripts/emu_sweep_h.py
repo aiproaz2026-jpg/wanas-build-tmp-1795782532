@@ -130,6 +130,48 @@ def extra_flow(tag):
     go("verify-email", 6); shot(f"h-{tag}-otp0")
     sh("shell", "input", "text", "12345678"); time.sleep(1); shot(f"h-{tag}-otp8")
 
+def ai_panel_flow(tag):
+    go("ai-chat", 6); shot(f"h-{tag}-ai2-fresh")
+    rec(f"{tag} ai chat opens as a NEW empty chat (old chat not auto-loaded)", alive() and "hello" not in text())
+    ok = tap("إرفاق", 2); shot(f"h-{tag}-ai2-tray"); t = text()
+    rec(f"{tag} ai attach tray opens (image/video/file/draw/video-gen icons)", ok and "صورة" in t and "فيديو" in t)
+    tap("إرفاق", 1)
+    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text()
+    rec(f"{tag} ai history panel opens with saved chat", ok and "محادثاتك" in t and "hello" in t)
+    ok = tap("تثبيت المحادثة", 2.5); shot(f"h-{tag}-ai2-pinned"); t = text()
+    rec(f"{tag} ai chat pin works (pin label flips)", ok and "إلغاء التثبيت" in t)
+    ok = tap("hello", 3); shot(f"h-{tag}-ai2-opened"); t = text()
+    rec(f"{tag} ai saved chat opens with full conversation", ok and "hello" in t and "المحادثات" in t)
+    tap("المحادثات", 2); ok = tap("امسح المحادثة", 1.5); shot(f"h-{tag}-ai2-del1"); t = text()
+    rec(f"{tag} ai delete asks inline confirm (no alert)", ok and "تأكيد المسح" in t)
+    tap("تأكيد المسح", 2.5); shot(f"h-{tag}-ai2-del2"); t = text()
+    rec(f"{tag} ai chat deleted from list", alive() and "مفيش محادثات قديمة لسه" in t)
+
+REAL = "3211538b-839c-4118-b932-8a520becd40a"
+ORDER = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أحببته", "مبهر", "أثر فيّ", "ورود", "ونسّتني"]
+def reactions_flow(tag):
+    # ملف مستخدم تاني: لازم الفيديو يتعرض فيديو والنص نص (مش كله نص)، والتفاعلات: الفيهم من الشمال ليمين بالترتيب
+    go(f"user/{REAL}", 12); swipe_up(1); shot(f"h-{tag}-otheruser-1"); swipe_up(2); shot(f"h-{tag}-otheruser-2")
+    rec(f"{tag} other-user profile opens", alive() and not any(b in text() for b in BAD))
+    dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
+    sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
+    for idx in (0, 8, 3, 5):
+        n = find("تفاعل")
+        if not n:
+            swipe_up(1); n = find("تفاعل")
+        if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
+        l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        cx, cy = (l + r) // 2, (tt + b) // 2
+        sh("shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"); time.sleep(1.5)
+        ax, aw, ay = l / dens, (r - l) / dens, tt / dens
+        barW = min(Wdp - 28, 9 * 44 + 28); itemW = (barW - 28) / 9
+        left = max(14, min(Wdp - barW - 14, ax + aw / 2 - barW / 2)); top = max(70, ay - 60 - 16)
+        px = int((left + 14 + (idx + 0.5) * itemW) * dens); py = int((top + 30) * dens)
+        p = subprocess.Popen(["adb", "shell", "input", "swipe", str(px), str(py), str(px), str(py), "2500"])
+        time.sleep(1.2); shot(f"h-{tag}-react-{idx}"); t = text(); p.wait()
+        rec(f"{tag} reaction at screen-left index {idx} shows its own name ({ORDER[idx]})", ORDER[idx] in t)
+        time.sleep(1.5)
+
 def sheet_flow(tag):
     go("video", 8); swipe_up(1)
     ok = tap("إعدادات الفيديو", 2); shot(f"h-{tag}-video-settings")
@@ -174,7 +216,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-extra_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
+extra_flow("dark"); ai_panel_flow("dark"); reactions_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
 screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))

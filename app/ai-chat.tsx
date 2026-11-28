@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated } from "react-native";
+import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager } from "react-native";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
 import { WanasVideo } from "@/components/wanas-video";
@@ -8,6 +8,7 @@ import { pickImage, pickVideo, pickFile, type PickedMedia } from "@/lib/media";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
@@ -59,6 +60,7 @@ export default function AiChat() {
   type ChatRow = { id: string; title: string; updated_at: string; pinned: boolean };
   const [chats, setChats] = useState<ChatRow[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
+  const insets = useSafeAreaInsets();
   const [panel, setPanel] = useState(false);
   const [delId, setDelId] = useState<string | null>(null);
   const loaded = useRef(false);
@@ -255,7 +257,7 @@ export default function AiChat() {
       {panel && (
         <View style={s.panelWrap} pointerEvents="box-none">
           <Pressable style={s.panelBack} onPress={() => openPanel(false)} accessibilityLabel="قفل" />
-          <Animated.View style={[s.panel, { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }] }]}>
+          <Animated.View style={[s.panel, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 8 }, { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [I18nManager.isRTL ? -320 : 320, 0] }) }] }]}>
             <View style={s.panelHead}>
               <Text style={s.title}>محادثاتك</Text>
               <Pressable onPress={() => openPanel(false)} hitSlop={10} accessibilityLabel="قفل"><Ionicons name="close" size={22} color={colors.text} /></Pressable>
@@ -270,7 +272,7 @@ export default function AiChat() {
                     <Text style={s.chatDate}>{new Date(item.updated_at).toLocaleDateString("ar-EG-u-nu-latn")}</Text>
                   </Pressable>
                   <Pressable onPress={() => void togglePin(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={item.pinned ? "إلغاء التثبيت" : "تثبيت المحادثة"} style={{ marginHorizontal: 8 }}><Ionicons name={item.pinned ? "pin" : "pin-outline"} size={20} color={item.pinned ? colors.goldText : colors.muted} /></Pressable>
-                  <Pressable onPress={() => void deleteChat(item.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="امسح المحادثة" style={delId === item.id ? s.delOn : undefined}>
+                  <Pressable onPress={() => void deleteChat(item.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={delId === item.id ? "تأكيد المسح" : "امسح المحادثة"} style={delId === item.id ? s.delOn : undefined}>
                     {delId === item.id ? <Text style={s.delTx}>تأكيد المسح</Text> : <Ionicons name="trash-outline" size={20} color={colors.muted} />}
                   </Pressable>
                 </View>

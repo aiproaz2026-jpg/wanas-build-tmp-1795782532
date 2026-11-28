@@ -49,6 +49,7 @@ import Animated, {
 import Svg, { Circle, Ellipse, Path, Rect } from "react-native-svg";
 import type { ReactionType } from "@/constants/wanas";
 import { useReducedMotion } from "@/lib/motion";
+import { physLeft } from "@/lib/phys";
 
 type ShapeKind = "heart" | "star" | "petal" | "drop" | "dot" | "ray" | "ring" | "spark";
 type MotionKind = "burst" | "rise" | "fall" | "bounce" | "ripple" | "swirl" | "drift";
@@ -287,7 +288,7 @@ export function ReactionBurst({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.anchor, { left: x, top: y }]}
+      style={[styles.anchor, { ...physLeft(x), top: y }]}
     >
       {reduce ? (
         <CalmBurst color={config.colors[0]} size={config.size * 1.4} />
