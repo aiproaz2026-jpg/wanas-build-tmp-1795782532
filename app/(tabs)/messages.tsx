@@ -337,9 +337,9 @@ export default function MessagesScreen() {
         <View style={styles.rowText}>
           <View style={styles.nameLine}>
             <Text style={[styles.name, item.unread && styles.unread]} numberOfLines={1}>{item.display_name}</Text>
-            {meta.pinned && <Ionicons name="pin" size={13} color={colors.goldText} />}
-            {meta.muted && <Ionicons name="volume-mute" size={13} color={colors.muted} />}
-            {meta.locked && <Ionicons name="lock-closed" size={13} color={colors.goldText} />}
+            {meta.pinned && <DrawnIcon name="pin-outline" size={11} color={colors.goldText} />}
+            {meta.muted && <DrawnIcon name="notifications-off-outline" size={11} color={colors.muted} />}
+            {meta.locked && <DrawnIcon name="lock-closed-outline" size={11} color={colors.goldText} />}
           </View>
           <Text numberOfLines={1} style={styles.preview}>{item.last_body ?? "ابدأ الونسة…"}</Text>
         </View>
@@ -415,7 +415,7 @@ export default function MessagesScreen() {
               <GlobalSwitch label="قفل التطبيق" hint="ببصمة أو رمز قفل الجهاز عند الرجوع للتطبيق" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
               <PinSettingsRow />
               <Pressable style={styles.utilityRow} onPress={() => void createBackup()}>
-                <Ionicons name="cloud-download-outline" size={20} color={colors.text} />
+                <DrawnIcon name="cloud-download-outline" size={17} color={colors.text} />
                 <View style={{ flex: 1 }}><Text style={styles.utilityTitle}>النسخ الاحتياطي</Text><Text style={styles.utilityHint}>مشاركة ملف JSON لآخر 5000 رسالة وتفضيلاتك</Text></View>
                 <Ionicons name="chevron-back" size={17} color={colors.muted} />
               </Pressable>
@@ -463,7 +463,7 @@ export default function MessagesScreen() {
             <Text style={styles.sheetTitle}>{actionConversation?.display_name ?? "المحادثة"}</Text>
             {menuActions.map((action) => (
               <Pressable key={action.label} style={styles.actionRow} onPress={() => { setActionConversation(null); action.run(); }}>
-                <Ionicons name={action.icon} size={19} color={action.danger ? colors.red : colors.text} />
+                <DrawnIcon name={action.icon} size={17} color={action.danger ? colors.red : colors.text} />
                 <Text style={[styles.actionLabel, action.danger && { color: colors.red }]}>{action.label}</Text>
               </Pressable>
             ))}

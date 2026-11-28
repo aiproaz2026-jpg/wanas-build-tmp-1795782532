@@ -296,7 +296,7 @@ export default function ProfileTab() {
             { icon: "stats-chart-outline", label: "لوحة المعلومات", to: "/creator" },
           ] as const).map((t) => (
             <Pressable key={t.to} style={styles.tile} onPress={() => router.push(t.to as never)} accessibilityRole="button">
-              <Ionicons name={t.icon} size={22} color={colors.goldText} />
+              <DrawnIcon name={t.icon} size={20} color={colors.goldText} />
               <Text style={styles.tileText}>{t.label}</Text>
             </Pressable>
           ))}
@@ -322,7 +322,7 @@ export default function ProfileTab() {
 
         {/* التوثيق */}
         <Pressable style={styles.row} onPress={() => (profile?.is_verified ? router.push("/verification") : setVerifyOpen(true))}>
-          <Ionicons name="shield-checkmark-outline" size={20} color={colors.goldText} />
+          <DrawnIcon name="shield-checkmark-outline" size={18} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>التوثيق وشارات ونس</Text>
             <Text style={styles.rowSub}>
@@ -342,7 +342,7 @@ export default function ProfileTab() {
 
         {/* الربح */}
         <Pressable style={styles.row} onPress={() => router.push("/earnings")}>
-          <Ionicons name="cash-outline" size={20} color={colors.green} />
+          <DrawnIcon name="cash-outline" size={18} color={colors.green} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>نظام الربح ونقاط ونس</Text>
             <Text style={styles.rowSub}>
