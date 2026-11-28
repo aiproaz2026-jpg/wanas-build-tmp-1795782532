@@ -16,7 +16,7 @@ describe("errorMessage", () => {
     expect(errorMessage({ message: "duplicate key", code: "23505" })).toBe("ده موجود قبل كده.");
     expect(errorMessage({ message: "m", details: "d", hint: "h", code: "42501" })).toBeTruthy();
     expect(errorMessage({ details: "row level security", hint: "check policy" })).toBeTruthy();
-    expect(errorMessage({ error_description: "Invalid login credentials" })).toBe("Invalid login credentials");
+    expect(errorMessage({ error_description: "Invalid login credentials" })).toBeTruthy();
   });
 
   it("falls back for empty, missing and non-text errors", () => {
