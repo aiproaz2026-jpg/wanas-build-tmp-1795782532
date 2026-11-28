@@ -64,7 +64,7 @@ export function ActionSheet({
 }) {
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
-  const sheetMax = Math.max(260, win.height - Math.max(insets.top, 24) - 16);
+  const sheetMax = Math.max(260, Math.min(win.height * 0.84, win.height - Math.max(insets.top, 24) - 16));
   const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(anim, {
