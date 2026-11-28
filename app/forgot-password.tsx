@@ -45,8 +45,8 @@ export default function ForgotPasswordScreen() {
   }
 
   async function verifyCode() {
-    if (code.trim().length !== 6) {
-      setMessage("اكتب كود الاستعادة المكوّن من 6 أرقام.");
+    if (code.trim().length < 6 || code.trim().length > 8) {
+      setMessage("اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).");
       return;
     }
     setBusy(true);
@@ -118,13 +118,13 @@ export default function ForgotPasswordScreen() {
         {step === "code" ? (
           <TextInput
             value={code}
-            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="كود الاستعادة — 6 أرقام"
+            onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 8))}
+            placeholder="كود الاستعادة"
             placeholderTextColor={colors.muted}
             keyboardType="number-pad"
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
-            maxLength={6}
+            maxLength={8}
             style={styles.codeInput}
             editable={!busy}
           />

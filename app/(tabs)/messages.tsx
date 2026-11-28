@@ -442,6 +442,16 @@ export default function MessagesScreen() {
               keyExtractor={(conversation) => conversation.peer_id}
               contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 10, flexGrow: 1 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
+              ListHeaderComponent={section === "inbox" ? (
+                <Pressable onPress={() => router.push("/ai-chat" as never)} style={styles.aiRow} accessibilityLabel="مساعدك الخاص في الونس">
+                  <View style={styles.aiAv}><AppIcon name="sparkle" size={26} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.aiName}>مساعدك الخاص في الونس</Text>
+                    <Text style={styles.aiSub} numberOfLines={1}>اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا</Text>
+                  </View>
+                  <View style={styles.aiPill}><Text style={styles.aiPillTx}>ذكي</Text></View>
+                </Pressable>
+              ) : null}
               ListEmptyComponent={(
                 <View style={styles.emptyState}>
                   <AppIcon name={section === "locked" ? "lock" : section === "archive" ? "briefcase" : section === "active" ? "record" : "chat"} size={52} />
@@ -488,6 +498,12 @@ function GlobalSwitch({ label, hint, value, onChange }: { label: string; hint: s
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
+  aiRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.gold, padding: 12, marginBottom: 2 },
+  aiAv: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  aiName: { color: colors.text, fontSize: 15.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+  aiSub: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
+  aiPill: { backgroundColor: colors.gold, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2 },
+  aiPillTx: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   tabs: { flexDirection: "row-reverse", justifyContent: "space-around", paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
   tab: { flex: 1, minHeight: 44, borderRadius: 14, backgroundColor: colors.surface, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 5, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.gold, borderColor: colors.gold },

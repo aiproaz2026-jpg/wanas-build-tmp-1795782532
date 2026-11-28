@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,6 +22,10 @@ export default function AiChat() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const list = useRef<FlatList<Msg>>(null);
+  React.useEffect(() => {
+    void AsyncStorage.getItem("wanas:ai-chat").then((v) => { if (v) try { setMsgs(JSON.parse(v) as Msg[]); } catch { /* تاريخ تالف */ } }).catch(() => undefined);
+  }, []);
+  React.useEffect(() => { void AsyncStorage.setItem("wanas:ai-chat", JSON.stringify(msgs.slice(-40))).catch(() => undefined); }, [msgs]);
 
   async function send() {
     const t = text.trim();
@@ -49,7 +54,7 @@ export default function AiChat() {
     <ScreenShell>
       <View style={s.top}>
         <Pressable onPress={() => router.back()} hitSlop={12}><Ionicons name="arrow-forward" size={24} color={colors.text} /></Pressable>
-        <Text style={s.title}>مساعد ونس</Text>
+        <Text style={s.title}>مساعدك الخاص في الونس</Text>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>المساعد مش خاص: كلامك بيتبعت لخدمة ذكاء اصطناعي خارجية، فمتكتبش فيه أسرار أو بيانات حساسة.</Text>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
