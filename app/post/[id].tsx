@@ -10,6 +10,8 @@ import { useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsy
 import { useVideoPlayer, VideoView } from "expo-video";
 import { SeeMoreText } from "@/components/see-more-text";
 import { copyText } from "@/lib/copy-text";
+import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
+import { translateText } from "@/lib/translate";
 import { Share } from "react-native";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { PostCard, type FeedPost } from "@/components/post-card";
@@ -302,37 +304,84 @@ export default function PostDetailScreen() {
     }
   }
 
+  const [menuC, setMenuC] = useState<Comment | null>(null);
   function manage(c: Comment) {
+    setMenuC(c);
+  }
+  async function muteAuthor(c: Comment) {
+    if (!me) return;
+    const { error: err } = await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: c.author_id });
+    if (err) return Alert.alert("مش تم", err.message);
+    setHidden((h) => { const n = { ...h }; for (const x of comments) if (x.author_id === c.author_id) n[x.id] = true; return n; });
+    Alert.alert("اتكتم", "مش هتشوف تعليقات الشخص ده.");
+  }
+  async function blockAuthor(c: Comment) {
+    if (!me) return;
+    const { error: err } = await supabase.from("blocks").insert({ blocker_id: me, blocked_id: c.author_id });
+    if (err) return Alert.alert("مش تم", err.message);
+    setHidden((h) => { const n = { ...h }; for (const x of comments) if (x.author_id === c.author_id) n[x.id] = true; return n; });
+    Alert.alert("اتحظر", "مش هتشوف الشخص ده تاني.");
+  }
+  async function translateComment(c: Comment) {
+    if (!c.body) return;
+    const out = await translateText(c.body);
+    Alert.alert("الترجمة", out ?? "مقدرناش نترجم دلوقتي، جرّب تاني.");
+  }
+  function commentSections(c: Comment): SheetSection[] {
     const mineC = c.author_id === me;
     const isOwner = !!post && post.author_id === me;
     const canEdit = mineC && !!c.body && !c.audio_path && !c.image_url && !c.video_url && !c.gif_url && !c.sticker_url;
-    const items: { text: string; style?: "destructive" | "cancel"; onPress?: () => void }[] = [];
-    if (c.body) items.push({ text: "نسخ النص", onPress: () => void copyText(c.body) });
-    items.push({ text: "مشاركة رابط التعليق", onPress: () => void Share.share({ message: `wanas://post/${id}?comment=${c.id}` }) });
-    if (canEdit) items.push({ text: "تعديل", onPress: () => { setReplyTo(null); setEditing(c); setDraft(c.body ?? ""); } });
-    if (isOwner && !c.parent_id) {
-      items.push({
-        text: pinnedId === c.id ? "إلغاء التثبيت" : "تثبيت التعليق",
-        onPress: async () => {
-          const { error: err } = await supabase.rpc("pin_comment", { p_comment: c.id, p_pin: pinnedId !== c.id });
-          if (err) return Alert.alert("مش تم", err.message);
-          setComments((prev) => prev.map((x) => ({ ...x, pinned_at: x.id === c.id && pinnedId !== c.id ? new Date().toISOString() : null }) as Comment));
-        },
-      });
-    }
-    if (!mineC) {
-      items.push({ text: "إخفاء التعليق عندي", onPress: () => setHidden((h) => ({ ...h, [c.id]: true })) });
-      items.push({
-        text: "إبلاغ",
-        onPress: async () => {
-          const { error: err } = await supabase.from("content_reports").insert({ reporter_id: me, reported_user_id: c.author_id, comment_id: c.id, post_id: id, reason: "other", kind: "comment", status: "open" });
-          Alert.alert(err ? "مش تم" : "وصل بلاغك", err ? err.message : "هنراجع التعليق.");
-        },
-      });
-    }
-    if (mineC || isOwner) items.push({ text: "حذف", style: "destructive", onPress: () => remove(c) });
-    items.push({ text: "إلغاء", style: "cancel" });
-    Alert.alert("التعليق", undefined, items);
+    const link = `wanas://post/${id}?comment=${c.id}`;
+    const go = (fn: () => void) => () => { setMenuC(null); setTimeout(fn, 120); };
+    const liked = likes[c.id]?.mine;
+    const react: SheetItem[] = [
+      { key: "reply", label: "رد", icon: "arrow-undo-outline", onPress: go(() => setReplyTo(c)) },
+      { key: "like", label: liked ? "شيل الإعجاب" : "إعجاب", icon: liked ? "heart" : "heart-outline", onPress: go(() => void toggleLike(c)) },
+    ];
+    const share: SheetItem[] = [
+      ...(c.body ? [{ key: "copy", label: "نسخ النص", icon: "copy-outline" as const, onPress: go(() => void copyText(c.body)) }] : []),
+      { key: "copylink", label: "نسخ رابط التعليق", icon: "link-outline", onPress: go(() => void copyText(link)) },
+      { key: "share", label: "مشاركة رابط التعليق", icon: "share-social-outline", onPress: go(() => void Share.share({ message: link })) },
+      ...(c.body ? [{ key: "translate", label: "ترجمة", icon: "language-outline" as const, onPress: go(() => void translateComment(c)) }] : []),
+    ];
+    const manageItems: SheetItem[] = [
+      ...(canEdit ? [{ key: "edit", label: "تعديل", icon: "create-outline" as const, onPress: go(() => { setReplyTo(null); setEditing(c); setDraft(c.body ?? ""); }) }] : []),
+      ...(isOwner && !c.parent_id
+        ? [{
+            key: "pin",
+            label: pinnedId === c.id ? "إلغاء التثبيت" : "تثبيت التعليق",
+            icon: "pin-outline" as const,
+            onPress: go(async () => {
+              const { error: err } = await supabase.rpc("pin_comment", { p_comment: c.id, p_pin: pinnedId !== c.id });
+              if (err) return Alert.alert("مش تم", err.message);
+              setComments((prev) => prev.map((x) => ({ ...x, pinned_at: x.id === c.id && pinnedId !== c.id ? new Date().toISOString() : null }) as Comment));
+            }),
+          }]
+        : []),
+      ...(mineC || isOwner ? [{ key: "del", label: "حذف التعليق", icon: "trash-outline" as const, danger: true, onPress: go(() => remove(c)) }] : []),
+    ];
+    const safety: SheetItem[] = mineC
+      ? []
+      : [
+          { key: "hide", label: "إخفاء التعليق عندي", icon: "eye-off-outline", onPress: go(() => setHidden((h) => ({ ...h, [c.id]: true }))) },
+          {
+            key: "report",
+            label: "إبلاغ",
+            icon: "flag-outline",
+            onPress: go(async () => {
+              const { error: err } = await supabase.from("content_reports").insert({ reporter_id: me, reported_user_id: c.author_id, comment_id: c.id, post_id: id, reason: "other", kind: "comment", status: "open" });
+              Alert.alert(err ? "مش تم" : "وصل بلاغك", err ? err.message : "هنراجع التعليق.");
+            }),
+          },
+          { key: "mute", label: "كتم صاحب التعليق", icon: "volume-mute-outline", onPress: go(() => void muteAuthor(c)) },
+          { key: "block", label: "حظر صاحب التعليق", icon: "ban-outline", danger: true, onPress: go(() => void blockAuthor(c)) },
+        ];
+    return [
+      { key: "react", title: "تفاعل", items: react },
+      { key: "share", title: "نسخ ومشاركة", items: share },
+      { key: "manage", title: "إدارة", items: manageItems },
+      { key: "safety", title: "الأمان", items: safety },
+    ];
   }
 
   function remove(c: Comment) {
@@ -630,6 +679,13 @@ export default function PostDetailScreen() {
           </View>
         </Pressable>
       </Modal>
+      <ActionSheet
+        visible={!!menuC}
+        onClose={() => setMenuC(null)}
+        title="التعليق"
+        subtitle={menuC ? (menuC.profiles?.display_name ?? menuC.profiles?.username ?? null) : null}
+        sections={menuC ? commentSections(menuC) : []}
+      />
     </ScreenShell>
   );
 }

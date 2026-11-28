@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -22,6 +22,10 @@ export type SheetItem = {
   /** علامة صغيرة على اليمين: «مفعّل» / «مقفول» … */
   badge?: string | null;
   busy?: boolean;
+  /** مفتاح تشغيل/إيقاف: لو متحدد الصف بيتعرض كمفتاح ذهبي ومبيقفلش الشيت */
+  toggle?: boolean;
+  /** نص الحالة تحت الاسم («مفتوحة» / «مقفولة») */
+  state?: string;
   /** عنصر بديل على الطرف (زي Switch) — لو موجود بيحل مكان السهم */
   trailing?: React.ReactNode;
   onPress: () => void;
@@ -31,6 +35,8 @@ export type SheetSection = {
   key: string;
   title?: string;
   items: SheetItem[];
+  /** grid = بلاطات مدمجة 3 في الصف */
+  layout?: "grid";
 };
 
 export function ActionSheet({
@@ -57,6 +63,8 @@ export function ActionSheet({
   maxHeight?: `${number}%` | number;
 }) {
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const sheetMax = Math.max(260, win.height - Math.max(insets.top, 24) - 16);
   const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(anim, {
@@ -73,7 +81,7 @@ export function ActionSheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="إغلاق القائمة">
         <Animated.View style={{ transform: [{ translateY }], opacity: anim, width: "100%" }}>
-          <Pressable style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10) }]} onPress={() => undefined}>
+          <Pressable style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10), maxHeight: sheetMax }]} onPress={() => undefined}>
             <View style={styles.grab} />
             <View style={styles.head}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -88,19 +96,27 @@ export function ActionSheet({
             {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             {!!extra && <View style={{ marginBottom: 6 }}>{extra}</View>}
             <ScrollView
-              style={{ maxHeight: typeof maxHeight === "string" ? undefined : maxHeight }}
+              style={{ flexShrink: 1, maxHeight: typeof maxHeight === "string" ? undefined : maxHeight }}
               contentContainerStyle={styles.scroll}
               showsVerticalScrollIndicator={false}
             >
               {shown.map((section, si) => (
                 <View key={section.key} style={[styles.section, si > 0 && styles.sectionGap]}>
                   {!!section.title && <Text style={styles.sectionTitle}>{section.title}</Text>}
-                  {section.items.map((item, ii) => (
-                    <View key={item.key}>
-                      {ii > 0 && <View style={styles.sep} />}
-                      <Row item={item} onClose={onClose} />
+                  {section.layout === "grid" ? (
+                    <View style={styles.grid}>
+                      {section.items.map((item) => (
+                        <Tile key={item.key} item={item} onClose={onClose} />
+                      ))}
                     </View>
-                  ))}
+                  ) : (
+                    section.items.map((item, ii) => (
+                      <View key={item.key}>
+                        {ii > 0 && <View style={styles.sep} />}
+                        <Row item={item} onClose={onClose} />
+                      </View>
+                    ))
+                  )}
                 </View>
               ))}
               {!!footer && <View style={{ marginTop: 10 }}>{footer}</View>}
@@ -112,6 +128,38 @@ export function ActionSheet({
   );
 }
 
+function GoldSwitch({ on }: { on: boolean }) {
+  return (
+    <View style={[styles.sw, on && styles.swOn]}>
+      <View style={[styles.knob, on && styles.knobOn]} />
+    </View>
+  );
+}
+
+function Tile({ item, onClose }: { item: SheetItem; onClose: () => void }) {
+  const hasToggle = typeof item.toggle === "boolean";
+  const on = item.toggle === true;
+  const tint = item.danger ? colors.red : on ? colors.ink : colors.text;
+  return (
+    <Pressable
+      style={[styles.tile, on && styles.tileOn, item.danger && styles.tileDanger]}
+      disabled={item.busy}
+      onPress={() => {
+        if (hasToggle || item.trailing) return item.onPress();
+        onClose();
+        setTimeout(item.onPress, 120);
+      }}
+      accessibilityRole={hasToggle ? "switch" : "button"}
+      accessibilityState={hasToggle ? { checked: on } : undefined}
+      accessibilityLabel={item.label}
+    >
+      {!!item.icon && <Ionicons name={item.icon} size={20} color={on ? colors.ink : item.danger ? colors.red : colors.goldText} />}
+      <Text style={[styles.tileLabel, { color: tint }]} numberOfLines={2}>{item.label}</Text>
+      {!!item.state && <Text style={[styles.tileState, on && { color: colors.ink }]} numberOfLines={1}>{item.state}</Text>}
+    </Pressable>
+  );
+}
+
 function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
   const tint = item.danger ? colors.red : colors.text;
   const bg = item.danger ? "rgba(237,85,101,0.14)" : colors.surface2;
@@ -120,6 +168,7 @@ function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
       style={styles.row}
       disabled={item.busy}
       onPress={() => {
+        if (typeof item.toggle === "boolean") return item.onPress();
         onClose();
         // نخلي الشيت يقفل الأول عشان الانتقال يبان نضيف
         setTimeout(item.onPress, 120);
@@ -138,6 +187,7 @@ function Row({ item, onClose }: { item: SheetItem; onClose: () => void }) {
         {!!item.hint && <Text style={styles.hint} numberOfLines={2}>{item.hint}</Text>}
       </View>
       {!!item.badge && <Text style={styles.badge}>{item.badge}</Text>}
+      {typeof item.toggle === "boolean" && <GoldSwitch on={item.toggle} />}
       {item.busy ? (
         <Ionicons name="hourglass-outline" size={15} color={colors.muted} />
       ) : item.trailing ? (
@@ -176,10 +226,20 @@ const styles = themedStyles(() =>
     sectionGap: { marginTop: 10 },
     sectionTitle: { color: colors.muted, fontSize: 13, fontFamily: "Cairo_700Bold", textAlign: "right", paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2, letterSpacing: 0.2 },
     sep: { height: 0 },
-    row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingVertical: 6, paddingHorizontal: 8, minHeight: 50 },
-    iconBox: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-    label: { color: colors.text, fontSize: 15.5, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
+    row: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingVertical: 3, paddingHorizontal: 8, minHeight: 44 },
+    iconBox: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+    label: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
     hint: { color: colors.muted, fontSize: 11.5, textAlign: "right", marginTop: 1, fontFamily: "Cairo_400Regular" },
+    grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingTop: 4 },
+    tile: { width: "31.6%", minHeight: 74, borderRadius: 16, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 8 },
+    tileOn: { backgroundColor: colors.gold },
+    tileDanger: { backgroundColor: "rgba(237,85,101,0.14)" },
+    tileLabel: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "center" },
+    tileState: { fontSize: 10.5, fontFamily: "Cairo_600SemiBold", color: colors.muted, textAlign: "center" },
+    sw: { width: 42, height: 24, borderRadius: 12, backgroundColor: colors.surface3, justifyContent: "center", paddingHorizontal: 3, alignItems: "flex-start" },
+    swOn: { backgroundColor: colors.gold, alignItems: "flex-end" },
+    knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.muted },
+    knobOn: { backgroundColor: colors.ink },
     badge: { color: colors.goldText, fontSize: 11, fontFamily: "Cairo_700Bold", backgroundColor: colors.surface3, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   })
 );

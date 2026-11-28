@@ -9,6 +9,7 @@ import { NotificationSoundListener } from "@/components/notification-sound";
 import { CallHost } from "@/components/call-host";
 import { LaunchSplash } from "@/components/launch-splash";
 import { DownloadBar } from "@/components/download-bar";
+import { DialogHost } from "@/lib/dialog";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { I18nManager, Platform, View } from "react-native";
@@ -208,6 +209,7 @@ export default function RootLayout() {
             </UpdateGate>
           </MessageLockGate>
           <DownloadBar />
+          <DialogHost />
           <StatusBar style="auto" />
         </QueryClientProvider>
       </trpc.Provider>
