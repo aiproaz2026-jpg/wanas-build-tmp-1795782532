@@ -1,4 +1,5 @@
 import { SoftBoundary } from "@/components/soft-boundary";
+import { softDone } from "@/lib/soft-done";
 import React, { useEffect, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -128,7 +129,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         if (processed) finalUri = processed;
       }
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(finalUri, { mimeType: "video/mp4" });
-      else Alert.alert("اتنزّل", "الفيديو اتحفظ على الجهاز.");
+      else softDone();
     } catch (e) {
       Alert.alert("التحميل فشل", errorMessage(e));
     } finally {
@@ -145,7 +146,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       const path = await uploadWithProgress(me, img, () => undefined);
       const { error } = await supabase.rpc("patch_post_music", { p_post: postId, p_patch: { vc: path } });
       if (error) throw error;
-      Alert.alert("اتغيّر الغلاف", "الغلاف الجديد هيظهر في الأخبار.");
+      softDone();
     } catch (e) {
       Alert.alert("تغيير الغلاف فشل", errorMessage(e));
     } finally {
@@ -176,7 +177,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   async function notInterested() {
     if (!me || !postId) return;
     await supabase.from("post_prefs").upsert({ post_id: postId, user_id: me, kind: "not_interested" }).then(() => undefined, () => undefined);
-    Alert.alert("تمام", "هنقلل من الفيديوهات المشابهة.");
+    softDone();
     ctl.onNotInterested();
   }
 

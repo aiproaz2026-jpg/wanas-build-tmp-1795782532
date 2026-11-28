@@ -1,4 +1,5 @@
 import { DrawnIcon } from "@/components/premium-ui";
+import { softDone } from "@/lib/soft-done";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
@@ -154,7 +155,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       if (!cardRef.current) return;
       const uri = await captureRef(cardRef, { format: "png", quality: 1, result: "tmpfile" });
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: "image/png" });
-      else Alert.alert("اتحفظت", "الصورة اتحفظت مؤقتًا على الجهاز.");
+      else softDone();
     } catch (e) {
       Alert.alert("التصدير مش تم", e instanceof Error ? e.message : "جرّب تاني");
     }
@@ -293,14 +294,31 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
     }
   }
 
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user?.id) return;
+      const { data } = await supabase.from("saves").select("post_id").eq("user_id", u.user.id).eq("post_id", post.id).maybeSingle();
+      if (on) setSaved(!!data);
+    })().catch(() => undefined);
+    return () => { on = false; };
+  }, [post.id]);
+
   async function quickSave() {
+    const next = !saved;
+    setSaved(next); // فورًا: الأيقونة تتلون من غير رسالة
     try {
       const { data: u } = await supabase.auth.getUser();
-      const { error } = await supabase.from("saves").upsert({ user_id: u.user?.id, post_id: post.id });
+      const uid = u.user?.id;
+      if (!uid) throw new Error("no user");
+      const { error } = next
+        ? await supabase.from("saves").upsert({ user_id: uid, post_id: post.id })
+        : await supabase.from("saves").delete().eq("user_id", uid).eq("post_id", post.id);
       if (error) throw error;
-      Alert.alert("اتحفظ", "المنشور بقى في المحفوظات بتاعتك.");
-    } catch (e) {
-      Alert.alert("الحفظ فشل", e instanceof Error ? e.message : "جرّب تاني");
+    } catch {
+      setSaved(!next);
     }
   }
 
@@ -515,7 +533,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           </Pressable>
         )}
         <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
-          <Ionicons name="bookmark-outline" size={24} color={colors.goldText} />
+          <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={colors.gold} />
         </Pressable>
       </View>
 
