@@ -995,7 +995,7 @@ export default function ChatScreen() {
     const vanished = m.disappear_after && new Date(m.created_at).getTime() + parseInterval(m.disappear_after) < nowTs;
     const hiddenOnce = m.viewed_once && m.viewed_at && m.sender_id !== me;
     const bodyColor = mine
-      ? colorScheme === "light" ? "#FFFFFF" : "#000000"
+      ? "#000000"
       : colorScheme === "light" ? "#111111" : "#FFFFFF";
     const replyTargetId = m.reply_to;
 
@@ -1013,9 +1013,7 @@ export default function ChatScreen() {
     });
     return (
       <View {...swipe.panHandlers} style={[styles.bubbleRow, mine ? styles.rowMine : styles.rowTheirs]}>
-        <Pressable accessibilityLabel="تحويل الرسالة" hitSlop={8} onPress={() => void openForward(m)} style={styles.forwardBtn}>
-          <Ionicons name="arrow-redo-outline" size={17} color={colors.muted} />
-        </Pressable>
+        {/* التحويل موجود في قايمة الضغطة الطويلة؛ السهم الجانبي كان بيزحم كل فقاعة */}
         <Pressable
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
           onLongPress={() => {
@@ -1038,7 +1036,7 @@ export default function ChatScreen() {
             return (
               <Pressable
                 onPress={() => { if (quoted) jumpToMessage(quoted.id); }}
-                style={[styles.quote, { backgroundColor: mine ? colorScheme === "light" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.10)" : colorScheme === "light" ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.08)" }]}
+                style={[styles.quote, { backgroundColor: mine ? "rgba(0,0,0,0.10)" : colorScheme === "light" ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.08)" }]}
                 accessibilityRole="button"
                 accessibilityLabel="الرسالة المردود عليها — اضغط للانتقال إليها"
               >
@@ -1109,7 +1107,7 @@ export default function ChatScreen() {
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
               {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{m.body}</IText>}
               {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
-              {!!m.body && m.body.trim().length > 1 && (
+              {!mine && !!m.body && m.body.trim().length > 1 && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
                   <Text style={styles.translateText}>
                     {translating === m.id ? "بينقّل…" : translated[m.id] ? "الأصل" : `ترجم لـ ${targetLangLabel()}`}
@@ -1489,7 +1487,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   trayTx: { color: colors.text, fontSize: 12, fontFamily: "Cairo_700Bold" },
   bubbleMine: { backgroundColor: colors.gold, borderBottomRightRadius: 6 },
   bubbleTheirs: { backgroundColor: colors.surface2, borderBottomLeftRadius: 6 },
-  bubbleMineLight: { backgroundColor: "#000000", borderBottomRightRadius: 6 },
+  bubbleMineLight: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
   bubbleMineDark: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
   bubbleTheirsLight: { backgroundColor: "#FFFFFF", borderColor: "#000000", borderWidth: 1, borderBottomLeftRadius: 6 },
   bubbleTheirsDark: { backgroundColor: "#2B2B35", borderBottomLeftRadius: 6 },
