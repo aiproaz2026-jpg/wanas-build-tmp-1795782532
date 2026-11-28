@@ -87,12 +87,12 @@ function roleOf(p){return p===room.localParticipant?myRole:(pm(p).role||'speaker
 function admin(action,id){post({t:'admin',action:action,target:id})}
 function start(){
   var L=window.LivekitClient;
-  room=new L.Room({adaptiveStream:true,dynacast:true,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  room=new L.Room({adaptiveStream:false,dynacast:false,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,sampleRate:48000}});
   room.on(L.RoomEvent.ParticipantConnected,function(){beep(SND.join);render()}).on(L.RoomEvent.ParticipantDisconnected,function(p){delete hands[p.identity];beep(SND.leave);render()})
    .on(L.RoomEvent.ParticipantMetadataChanged,render)
    .on(L.RoomEvent.ParticipantPermissionsChanged,function(prev,p){if(p===room.localParticipant){var can=!!(p.permissions&&p.permissions.canPublish);myRole=can?(myRole==='listener'?'speaker':myRole):'listener';if(can){beep(SND.up);document.getElementById('status').textContent='اتنقلت للمسرح — تقدر تتكلم دلوقتي'}else{beep(SND.down);muted=true;setMic();document.getElementById('status').textContent='رجعت للمدرّج — سامع بس'}setTimeout(function(){document.getElementById('status').textContent=''},3000);render()}})
    .on(L.RoomEvent.ActiveSpeakersChanged,render).on(L.RoomEvent.TrackMuted,function(pub,p){if(p===room.localParticipant){muted=true;setMic();beep(SND.off)}render()}).on(L.RoomEvent.TrackUnmuted,render)
-   .on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';document.body.appendChild(el);boost(t)}render()})
+   .on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';el.volume=1;document.body.appendChild(el)}render()})
    .on(L.RoomEvent.TrackUnsubscribed,function(t){if(t.kind==='audio')t.detach().forEach(function(e){e.remove()});else stageSid=null;render()})
    .on(L.RoomEvent.LocalTrackPublished,render)
    .on(L.RoomEvent.DataReceived,function(buf,p){try{var m=JSON.parse(new TextDecoder().decode(buf));if(m.t==='hand'&&p){hands[p.identity]=!!m.up;if(m.up)beep(SND.hand);render()}}catch(e){}})
@@ -101,7 +101,7 @@ function start(){
     document.getElementById('status').textContent='';
     post({t:'state',connected:true,count:room.remoteParticipants.size+1});
     return (canTalk()?room.localParticipant.setMicrophoneEnabled(true):Promise.resolve().then(function(){muted=true;setMic()})).catch(function(e){muted=true;setMic();document.getElementById('status').textContent='المايك مش متاح — اسمح بالميكروفون من الإعدادات'});
-  }).then(function(){if(CFG.video)room.localParticipant.setCameraEnabled(true).catch(function(){});render()}).catch(function(e){fail('مقدرناش ندخل الغرفة: '+(e&&e.message||e))});
+  }).then(function(){if(CFG.video)room.localParticipant.setCameraEnabled(true,{resolution:{width:640,height:480,frameRate:24},facingMode:'user'}).catch(function(e){document.getElementById('status').textContent='الكاميرا مش متاحة — اسمح بالكاميرا من إعدادات الهاتف'});render()}).catch(function(e){fail('مقدرناش ندخل الغرفة: '+(e&&e.message||e))});
 }
 function setMic(){var b=document.getElementById('mic');b.disabled=!canTalk();b.className=muted?'off':'on';b.querySelector('span').textContent=!canTalk()?'مستمع':muted?'المايك مقفول':'المايك شغّال';b.querySelector('.ic').innerHTML=muted?IC.micoff:IC.mic}
 document.getElementById('mic').onclick=function(){if(!room||!canTalk())return;muted=!muted;beep(muted?SND.off:SND.on);room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});setMic()};

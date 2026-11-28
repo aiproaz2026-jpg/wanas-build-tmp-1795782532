@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { linkify } from "@/components/link-text";
 import { IText } from "@/components/app-icon";
 import { ScreenGuard } from "@/components/screen-guard";
 import { PanResponder } from "react-native";
@@ -1107,7 +1108,7 @@ export default function ChatScreen() {
                 </Pressable>
               )}
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{m.body}</IText>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body)}</IText>}
               {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
               {(!!translated[m.id] || translating === m.id) && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>

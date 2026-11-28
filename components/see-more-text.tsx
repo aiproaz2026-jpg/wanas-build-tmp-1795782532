@@ -3,6 +3,7 @@ import { StyleProp, Text, TextStyle, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { copyText } from "@/lib/copy-text";
+import { linkify } from "@/components/link-text";
 
 /**
  * نص طويل بيظهر أول ٥ سطور بس + «عرض المزيد» (زي فيسبوك) وبيتفتح مكانه.
@@ -35,7 +36,7 @@ export function SeeMoreText({
         onLongPress={() => void copyText(text)}
         suppressHighlighting
       >
-        {children ?? text}
+        {children ?? linkify(text)}
       </Text>
       {overflow && !expanded && (
         <Pressable onPress={() => setExpanded(true)} hitSlop={8} accessibilityLabel="عرض المزيد">

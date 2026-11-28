@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, PermissionsAndroid, Platform, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
@@ -37,12 +37,12 @@ export function JitsiRoom({
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [speakerOn, setSpeakerOn] = useState(true);
+  const [speakerOn, setSpeakerOn] = useState(video || kind !== "call");
   useEffect(() => {
     // وضع اتصال + سماعة خارجية بأعلى مستوى من أول المكالمة؛ الزرار يبدّل لسماعة الودن
-    startCallAudio(video, true);
+    startCallAudio(video, video || kind !== "call");
     return () => stopCallAudio();
-  }, [video]);
+  }, [video, kind]);
   const tried = useRef<string[]>([]);
   const autoRetries = useRef(0);
 
@@ -60,11 +60,18 @@ export function JitsiRoom({
             if (!dead) setError("لازم تسمح بالميكروفون من إعدادات الهاتف عشان تتكلم في الغرفة.");
             return;
           }
+          if (video && Platform.OS === "android") {
+            const c = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA).catch(() => null);
+            if (c !== PermissionsAndroid.RESULTS.GRANTED) {
+              if (!dead) setError("لازم تسمح بالكاميرا من إعدادات الهاتف عشان مكالمة الفيديو تشتغل.");
+              return;
+            }
+          }
         }
         const { data, error: err } = await supabase.functions.invoke("voice-token", { body: { kind, id, exclude: tried.current } });
         if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
         tried.current = [...tried.current, String(data.provider)];
-        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: isUiSoundsEnabled() && !isUiSoundQuiet() });
+        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: kind !== "call" && isUiSoundsEnabled() && !isUiSoundQuiet() });
         if (!dead) setHtml(page);
       } catch (e) {
         tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
