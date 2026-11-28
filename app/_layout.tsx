@@ -105,7 +105,7 @@ export default function RootLayout() {
       try {
         const stored = (await AsyncStorage.getItem("wanas.ui.lang")) || "ar";
         if (applyDirection(stored)) {
-          // الموبايل كان محفوظ عليه RTL أصلي: نثبّت LTR ونعيد التشغيل مرة واحدة (بحد أقصى مرتين) عشان الهيدر والتابات يرجعوا زي ما كانوا
+          // الاتجاه الأصلي اتغيّر دلوقتي: نعيد التشغيل مرة (بحد أقصى مرتين) عشان يتطبّق فورًا من غير ما المستخدم يقفل ويفتح
           const n = Number((await AsyncStorage.getItem("wanas.dir.fix")) || "0");
           if (n < 2) {
             await AsyncStorage.setItem("wanas.dir.fix", String(n + 1));
