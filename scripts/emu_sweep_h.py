@@ -136,7 +136,7 @@ def sheet_flow(tag):
     t = text(); rec(f"{tag} video settings sheet opens", ok and alive() and ("تشغيل تلقائي" in t))
     sh("shell", "input", "swipe", "540", "1250", "540", "2100", "250"); time.sleep(2); shot(f"h-{tag}-sheet-swiped")
     rec(f"{tag} sheet swipe-dismiss", alive() and "تشغيل تلقائي" not in text())
-    go("squad/new", 6); shot(f"h-{tag}-squad-new")
+    go("squad", 6); shot(f"h-{tag}-squad-new")
 
 def verification_flow(tag):
     go("verification", 8); shot(f"h-{tag}-verification")
