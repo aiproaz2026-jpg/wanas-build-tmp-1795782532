@@ -162,10 +162,11 @@ def reactions_flow(tag):
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
     for idx in (0, 8, 3, 5):
-        go(f"user/{REAL}", 10); swipe_up(1)
         n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
-            swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+            for _k in range(4):
+                swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+                if n: break
         if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
         l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         cx, cy = (l + r) // 2, (tt + b) // 2
