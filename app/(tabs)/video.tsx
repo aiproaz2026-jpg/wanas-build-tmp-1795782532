@@ -22,6 +22,7 @@ import { getMediaPrefs } from "@/lib/media-prefs";
 import { Dimensions } from "react-native";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
+import { AddStoryFrame, VideoStoryFrame } from "@/components/video-story-frame";
 import { VideoFeedCard } from "@/components/video-feed-card";
 
 /**
@@ -115,13 +116,14 @@ export default function VideoScreen() {
 
   // بند 21: قصص تبويب الفيديو للعامة فقط (allow_in_video_tab = true ولسه ماخلصتش)
   const loadStories = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error: storyErr } = await supabase
       .from("public_stories")
       .select("id, media_url, user_id, profiles!public_stories_user_id_fkey(username, display_name, avatar_url)")
       .is("deleted_at", null)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(20);
+    if (storyErr) { setError(storyErr.message); return; }
     setStories((data ?? []) as unknown as PublicStory[]);
   }, []);
 
@@ -191,22 +193,10 @@ export default function VideoScreen() {
         ListHeaderComponent={(
           <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.storyRow}>
-          <Pressable onPress={() => router.push("/public-story/new")} style={[styles.storyCard, { backgroundColor: "#2A1B4D", borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="قصتك">
-            <View style={styles.plusDot}><Ionicons name="add" size={26} color={colors.ink} /></View>
-            <Text style={styles.storyCardName}>قصتك</Text>
-          </Pressable>
+          <AddStoryFrame label="قصتك" onPress={() => router.push("/public-story/new")} />
           {stories.map((st, i) => {
-            const uri = publicMediaUrl(st.media_url);
             const nm = st.profiles?.display_name ?? st.profiles?.username ?? "ونس";
-            return (
-              <Pressable key={st.id} onPress={() => router.push("/public-stories")} style={[styles.storyCard, { backgroundColor: hue[i % hue.length] }]}>
-                <GradientFill colors={[hue[i % hue.length], hue2[i % hue2.length]]} angle={160} />
-                {!!uri && <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
-                <View style={styles.tileShade} />
-                <View style={styles.storyAv}><Text style={styles.storyAvTx}>{nm.slice(0, 1)}</Text></View>
-                <Text numberOfLines={1} style={styles.storyCardName}>{nm}</Text>
-              </Pressable>
-            );
+            return <VideoStoryFrame key={st.id} name={nm} label={nm} uri={null} tint={hue[i % hue.length]} tint2={hue2[i % hue2.length]} onPress={() => router.push("/public-stories")} />;
           })}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row-reverse" }}>
