@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { PrayerIcon } from "@/components/prayer-icon";
-import { searchWorldCities, type WorldCity } from "@/lib/world-cities";
+import { searchWorldCities, searchBundledCities, allCapitals, type WorldCity } from "@/lib/world-cities";
 import { deviceTimezone } from "@/lib/timezones";
 import { cancelPrayerAlerts, schedulePrayerAlerts } from "@/lib/prayer-alerts";
 import { View, Text, StyleSheet, ScrollView, Switch, ActivityIndicator, TextInput, Alert } from "react-native";
@@ -109,13 +109,21 @@ export default function PrayerScreen() {
   const [now, setNow] = useState(new Date());
   const [locating, setLocating] = useState(false);
   const [cityQuery, setCityQuery] = useState("");
-  const [worldResults, setWorldResults] = useState<WorldCity[]>([]);
+  const [onlineResults, setOnlineResults] = useState<WorldCity[]>([]);
+  const [showCapitals, setShowCapitals] = useState(false);
+  const [capitalsShown, setCapitalsShown] = useState(40);
+  const bundled = useMemo(() => searchBundledCities(cityQuery, 40), [cityQuery]);
+  const capitals = useMemo(() => (showCapitals ? allCapitals() : []), [showCapitals]);
   useEffect(() => {
     const q = cityQuery.trim();
-    if (q.length < 2) { setWorldResults([]); return; }
-    const t = setTimeout(() => { void searchWorldCities(q).then(setWorldResults); }, 400);
+    if (q.length < 2) { setOnlineResults([]); return; }
+    const t = setTimeout(() => { void searchWorldCities(q).then(setOnlineResults); }, 500);
     return () => clearTimeout(t);
   }, [cityQuery]);
+  const worldResults = useMemo(() => {
+    const seen = new Set(bundled.map((c) => `${Math.round(c.lat * 10)}-${Math.round(c.lng * 10)}`));
+    return [...bundled, ...onlineResults.filter((c) => !seen.has(`${Math.round(c.lat * 10)}-${Math.round(c.lng * 10)}`))];
+  }, [bundled, onlineResults]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -411,7 +419,7 @@ export default function PrayerScreen() {
           </View>
           {worldResults.length > 0 && (
             <>
-              <Text style={styles.cardHint}>كل مدن العالم (محتاج نت للبحث):</Text>
+              <Text style={styles.cardHint}>نتايج البحث في مدن العالم:</Text>
               <View style={styles.cityGrid}>
                 {worldResults.map((c) => (
                   <Pressable
@@ -428,6 +436,25 @@ export default function PrayerScreen() {
               </View>
             </>
           )}
+          <Pressable style={[styles.cityChip, showCapitals && styles.cityChipActive, { alignSelf: "flex-end" }]} onPress={() => { setShowCapitals((v) => !v); setCapitalsShown(40); }} accessibilityState={{ expanded: showCapitals }}>
+            <Text style={[styles.cityChipText, showCapitals && { color: colors.ink }]}>{showCapitals ? "اخفي عواصم العالم" : "كل عواصم العالم"}</Text>
+          </Pressable>
+          {showCapitals ? (
+            <View style={styles.cityGrid}>
+              {capitals.slice(0, capitalsShown).map((c) => (
+                <Pressable
+                  key={`cap-${c.name}-${c.lat}`}
+                  style={[styles.cityChip, settings.latitude === c.lat && settings.longitude === c.lng && styles.cityChipActive]}
+                  onPress={() => save({ city: c.name, country: c.country, latitude: c.lat, longitude: c.lng, timezone: c.timezone, method: ID_BY_METHOD[methodForCountryCode(c.countryCode)] })}
+                >
+                  <Text style={styles.cityChipText}>{c.name}<Text style={styles.cityCountry}> · {c.country}</Text></Text>
+                </Pressable>
+              ))}
+              {capitalsShown < capitals.length ? (
+                <Pressable style={styles.cityChip} onPress={() => setCapitalsShown((n) => n + 60)}><Text style={styles.cityChipText}>عرض المزيد</Text></Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         <SectionTitle icon="moon" title="مدة الهدوء" />
