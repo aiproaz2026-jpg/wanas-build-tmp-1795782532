@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Alert, Modal, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
+import { friendlyMessage } from "@/lib/errors";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
@@ -21,7 +22,7 @@ const emit = () => listeners.forEach((l) => l());
 
 export function designedAlert(title: string, message?: string, buttons?: Btn[], options?: { cancelable?: boolean; onDismiss?: () => void }) {
   const list = buttons && buttons.length ? buttons : [{ text: "تمام" }];
-  queue = [...queue, { id: ++seq, title: String(title ?? ""), message: typeof message === "string" ? message : undefined, buttons: list, cancelable: options?.cancelable ?? list.some((b) => b.style === "cancel"), onDismiss: options?.onDismiss }];
+  queue = [...queue, { id: ++seq, title: String(title ?? ""), message: typeof message === "string" ? friendlyMessage(message) : undefined, buttons: list, cancelable: options?.cancelable ?? list.some((b) => b.style === "cancel"), onDismiss: options?.onDismiss }];
   emit();
 }
 
