@@ -1,6 +1,7 @@
 import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasAppLink, wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
+import { showSnack } from "@/lib/dialog";
 import { DownloadPrivacySheet } from "@/components/download-privacy";
 import { ShareCardModal } from "@/components/share-card";
 import { ShareSheet } from "@/components/share-sheet";
@@ -442,16 +443,13 @@ export function PostActionsSheet({
             Alert.alert("الحذف فشل", error.message);
             return;
           }
-          Alert.alert("اتحذف", "المنشور اتشال. لو حذفته بالغلط تقدر ترجّعه.", [
-            { text: "تمام", style: "cancel" },
-            {
-              text: "تراجع",
-              onPress: async () => {
-                await supabase.from("posts").update({ deleted_at: null }).eq("id", post.id);
-                onChanged?.();
-              },
+          showSnack("المنشور اتحذف", {
+            actionLabel: "تراجع",
+            onAction: async () => {
+              await supabase.from("posts").update({ deleted_at: null }).eq("id", post.id);
+              onChanged?.();
             },
-          ]);
+          });
           onChanged?.();
           onClose();
         },

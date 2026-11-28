@@ -1,5 +1,5 @@
 import * as Clipboard from "expo-clipboard";
-import { Alert, Platform, ToastAndroid } from "react-native";
+import { showSnack } from "@/lib/dialog";
 import { playUiSound } from "@/lib/ui-sounds";
 
 /** نسخ نص للحافظة + صوت ونس + رسالة تأكيد قصيرة. */
@@ -12,7 +12,6 @@ export async function copyText(text: string | null | undefined): Promise<boolean
     return false;
   }
   playUiSound("done");
-  if (Platform.OS === "android") ToastAndroid.show("اتنسخ النص", ToastAndroid.SHORT);
-  else Alert.alert("اتنسخ النص");
+  showSnack("اتنسخ");
   return true;
 }
