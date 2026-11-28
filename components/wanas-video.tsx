@@ -214,7 +214,7 @@ export function WanasVideo({
         </Pressable>
       </View>
       <View style={styles.bottom}>
-        <Text style={styles.time}>{fmt(pos)} / {fmt(dur)}</Text>
+        <Text style={styles.time}>{fmt(dur > 0 ? Math.min(pos, dur) : pos)} / {fmt(dur)}</Text>
         <Pressable
           ref={barRef}
           onLayout={(e) => setBarW(e.nativeEvent.layout.width || 1)}
