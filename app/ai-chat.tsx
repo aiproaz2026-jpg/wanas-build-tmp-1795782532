@@ -66,6 +66,19 @@ export default function AiChat() {
     const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
     setMsgs(next); setText(""); setAtts([]); setImgMode(false); setTray(false); setBusy(true); setNotice(null);
     try {
+      if (wantImage) {
+        // التوليد من جهاز المستخدم نفسه: Pollinations المجاني بيحدّد صورة كل 45 ثانية لكل IP، وسيرفرنا مشترك فبيتحدد بسرعة.
+        const q = encodeURIComponent(t.slice(0, 400));
+        const dest = `${legacyFs.cacheDirectory}ai-gen-${Date.now()}.jpg`;
+        try {
+          const r = await legacyFs.downloadAsync(`https://image.pollinations.ai/prompt/${q}?width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`, dest);
+          if (r.status === 200 && (r.headers?.["Content-Type"] ?? r.headers?.["content-type"] ?? "").startsWith("image/")) {
+            const b64 = await legacyFs.readAsStringAsync(r.uri, { encoding: "base64" });
+            setMsgs([...next, { role: "assistant", content: "اتفضّل الصورة", img: `data:image/jpeg;base64,${b64}` }]);
+            return;
+          }
+        } catch { /* نكمّل بالسيرفر */ }
+      }
       const attachments = [];
       for (const a of sent) attachments.push({ name: a.name, mime: a.mime, data: await legacyFs.readAsStringAsync(a.uri, { encoding: "base64" }) });
       const { data, error } = await supabase.functions.invoke("ai-chat", { body: { messages: next.map((m) => ({ role: m.role, content: m.content })), attachments, mode: wantImage ? "image" : "chat" } });

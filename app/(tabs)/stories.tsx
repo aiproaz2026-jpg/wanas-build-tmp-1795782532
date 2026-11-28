@@ -46,14 +46,6 @@ export default function StoriesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [open, setOpen] = useState<Story | null>(null);
-  const [viewsN, setViewsN] = useState<number | null>(null);
-  useEffect(() => {
-    setViewsN(null);
-    if (!open) return;
-    let live = true;
-    void supabase.from("story_views").select("story_id", { count: "exact", head: true }).eq("story_id", open.id).then(({ count }) => { if (live && typeof count === "number") setViewsN(count); }, () => undefined);
-    return () => { live = false; };
-  }, [open]);
 
   const load = useCallback(async () => {
     try {
@@ -175,12 +167,6 @@ export default function StoriesScreen() {
                   const t = `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
                   return `\u200E${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}\u200E  ·  \u200E${t.split(" ")[0]}\u200E ${t.split(" ")[1]}`;
                 })()}</Text>
-                {viewsN !== null && open.user_id === me && (
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                    <Ionicons name="eye-outline" size={14} color={colors.muted} />
-                    <Text style={styles.viewerMeta}>{viewsN}</Text>
-                  </View>
-                )}
               </View>
             </View>
           )}
