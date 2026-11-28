@@ -115,6 +115,12 @@ export default function StampsScreen() {
     };
   }, [load]);
 
+  useEffect(() => {
+    if (!cutBusy) return;
+    const t = setTimeout(() => { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ أخد وقت طويل وإتوقف. جرّب تاني أو كمّل بالختم العادي."); }, 120000);
+    return () => clearTimeout(t);
+  }, [cutBusy]);
+
   async function startCutout() {
     if (!picked || cutBusy) return;
     if (cutUri) { setCutUri(null); return; }
@@ -130,8 +136,8 @@ export default function StampsScreen() {
       const m = JSON.parse(raw);
       if (m.t === "ready") cutRef.current?.postMessage(JSON.stringify({ t: "cut", id: "c1", data: cutData.current }));
       else if (m.t === "progress") setCutMsg(`بينزّل النموذج… ${Math.round(m.pct || 0)}%`);
-      else if (m.t === "done") { setCutUri(m.data); setCutBusy(false); setCutWeb(false); setCutMsg("اتفرّغ الختم ✓"); }
-      else if (m.t === "error") { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ مشتغلش (محتاج نت). هتكمّل بالختم العادي."); }
+      else if (m.t === "done") { setCutUri(m.data); setCutBusy(false); setCutWeb(false); setCutMsg(m.fallback ? "اتفرّغ الختم بالطريقة السريعة (الخلفية الواضحة). لو في تفاصيل ناقصة جرّب صورة بخلفية سادة." : "اتفرّغ الختم"); }
+      else if (m.t === "error") { setCutBusy(false); setCutWeb(false); setCutMsg("مقدرناش نفرّغ الصورة دي. جرّب صورة تانية أو كمّل بالختم العادي."); }
     } catch {}
   }
 
