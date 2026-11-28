@@ -62,7 +62,7 @@ export default function MediaSettingsScreen() {
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
               <Text style={styles.label}>الفيديو التالي تلقائيًا</Text>
-              <Text style={styles.hint}>في تبويب الفيديو، لما فيديو يخلص بننزل للتالي.</Text>
+              <Text style={styles.hint}>في تبويب الفيديو، لما فيديو يخلص بننزل للتالي. مقفول افتراضيًا، والفيديو بيقف في آخره.</Text>
             </View>
             <Sw value={p.autoNext} onChange={(v) => void setMediaPrefs({ autoNext: v })} />
           </View>

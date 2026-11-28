@@ -113,14 +113,14 @@ export function ClipPlayer({
   const [barWidth, setBarWidth] = useState(0);
   const [qualityOpen, setQualityOpen] = useState(false);
   const [dataSaver, setDataSaver] = useState(false);
-  const [loopOn, setLoopOn] = useState(true);
+  const [loopOn, setLoopOn] = useState(false);
   const [autoNext, setAutoNextState] = useState(false);
   useEffect(() => {
     void (async () => {
       const sp = Number(await getContentPref("clips", "speed", "1"));
       if ([1, 1.25, 1.5].includes(sp)) setSpeed(sp);
-      const lp = await getContentPref("clips", "loop", true);
-      setLoopOn(lp !== false);
+      const lp = await getContentPref("clips", "loop", false);
+      setLoopOn(lp === true);
     })();
   }, []);
   useEffect(() => { void AsyncStorage.getItem("wanas:clip-autonext").then((v) => setAutoNextState(v === "1")).catch(() => undefined); }, []);
@@ -149,7 +149,7 @@ export function ClipPlayer({
   const prefs = useMediaPrefs();
   const playback = usePlaybackUrl(uri, renditions ?? rd);
   const player = useVideoPlayer(visible ? playback.url ?? uri : "", (p) => {
-    p.loop = true;
+    p.loop = false;
     p.muted = muted;
     p.playbackRate = speed;
     p.play();
