@@ -138,6 +138,23 @@ def sheet_flow(tag):
     rec(f"{tag} sheet swipe-dismiss", alive() and "تشغيل تلقائي" not in text())
     go("squad", 6); shot(f"h-{tag}-squad-new")
 
+def stamps_flow(tag):
+    here = os.path.dirname(os.path.abspath(__file__))
+    sh("push", os.path.join(here, "stamp-test.jpg"), "/sdcard/Pictures/stamp-test.jpg")
+    sh("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file:///sdcard/Pictures/stamp-test.jpg"); time.sleep(3)
+    go("stamps", 6)
+    opened = tap("اختار صورة", 4); shot(f"h-{tag}-stamps-picker")
+    ns = nodes()
+    pick = next((n for n in ns if "Photo" in (n.get("content-desc") or "") or "stamp-test" in (n.get("content-desc") or "")), None)
+    if pick: tap_node(pick); time.sleep(3)
+    else: sh("shell", "input", "tap", "200", "700"); time.sleep(3)
+    shot(f"h-{tag}-stamps-picked")
+    for i in range(6):
+        time.sleep(15); shot(f"h-{tag}-stamps-wait{i}")
+        t = text()
+        if "اتفرّغ" in t or "تفريغ" in t and "جاري" not in t: break
+    rec(f"{tag} stamps cutout flow", alive() and opened, "see shots h-*-stamps-*")
+
 def verification_flow(tag):
     go("verification", 8); shot(f"h-{tag}-verification")
     swipe_up(2); shot(f"h-{tag}-verification-scrolled")
@@ -150,7 +167,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-extra_flow("dark"); sheet_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
+extra_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
 screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
