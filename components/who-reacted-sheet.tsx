@@ -7,6 +7,7 @@ import { ReactionIcon } from "@/components/reaction-icon";
 import { colors, reactions } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const VERB: Record<string, string> = {
   "ونسّتني": "ونسّتني", "ورود": "ورود", "أثر فيّ": "أثر فيّ", "مبهر": "مبهر", "أحببته": "أحببته",
@@ -18,6 +19,7 @@ type Item = { id: string; name: string; handle: string; reaction: string };
 /** «مين تفاعل»: تبويب «الكل» + تبويب لكل نوع تفاعل بعدّاده، وكل صف فيه الشخص وتفاعله. */
 export function WhoReactedSheet({ visible, postId, initial, onClose, demoItems }: { visible: boolean; postId: string; initial?: string | null; onClose: () => void; demoItems?: Item[] }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [items, setItems] = useState<Item[] | null>(null);
   const [tab, setTab] = useState<string>("all");
   const [me, setMe] = useState<string | null>(null);
@@ -61,15 +63,20 @@ export function WhoReactedSheet({ visible, postId, initial, onClose, demoItems }
     if (!me) return;
     const on = following.has(id);
     setFollowing((p) => { const n = new Set(p); if (on) n.delete(id); else n.add(id); return n; });
-    if (on) await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id);
-    else await supabase.from("follows").insert({ follower_id: me, followed_id: id });
+    try {
+      if (on) await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id);
+      else await supabase.from("follows").insert({ follower_id: me, followed_id: id });
+    } catch {
+      // رجّع الحالة لو الشبكة وقعت بدل ما الشكل يفضل غلط
+      setFollowing((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });
+    }
   }
   const shown = (items ?? []).filter((i) => tab === "all" || i.reaction === tab);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.back} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+        <Pressable style={[styles.sheet, { paddingBottom: Math.max(24, insets.bottom + 8) }]} onPress={() => undefined}>
           <View style={styles.grab} />
           <Text style={styles.title}>التفاعلات</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.tabs}>

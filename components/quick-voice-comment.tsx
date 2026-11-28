@@ -7,9 +7,11 @@ import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { uploadWithProgress } from "@/lib/upload";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** تعليق صوتي سريع من أيقونة التعليق (ضغطة طويلة) من غير ما تفتح المنشور. أقصى مدة 60 ثانية. */
 export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visible: boolean; postId: string; onClose: () => void; onSent?: () => void }) {
+  const insets = useSafeAreaInsets();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder, 250);
   const [rec, setRec] = useState(false);
@@ -51,7 +53,7 @@ export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visibl
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => void cancel()}>
       <Pressable style={s.back} onPress={() => void cancel()}>
-        <Pressable style={s.sheet} onPress={() => undefined}>
+        <Pressable style={[s.sheet, { paddingBottom: Math.max(20, insets.bottom + 8) }]} onPress={() => undefined}>
           <Text style={s.title}>تعليق صوتي</Text>
           <Text style={s.time}>{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</Text>
           <View style={s.row}>

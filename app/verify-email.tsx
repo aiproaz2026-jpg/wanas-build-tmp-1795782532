@@ -11,7 +11,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
 /**
- * تأكيد البريد بكود 6 أرقام.
+ * تأكيد البريد بكود 8 أرقام.
  * الرسالة بتوصل من WANAS-App، وساعات بتقع في «الرسائل غير المرغوب فيها» أو في تبويب
  * «العروض/التحديثات» في Gmail — عشان كده الشاشة بتوجّه المستخدم يدوّر فيها.
  */
@@ -44,8 +44,8 @@ export default function VerifyEmailScreen() {
       return;
     }
     const token = (typeof override === "string" ? override : code).trim();
-    if (token.length < 6 || token.length > 8) {
-      say("اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).", "error");
+    if (token.length !== 8) {
+      say("اكتب الكود كامل زي ما وصلك على بريدك (8 أرقام).", "error");
       return;
     }
 

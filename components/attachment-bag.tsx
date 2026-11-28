@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, Modal, TextInput, Image, ActivityIndicator, ScrollView } from "react-native";
+import { View, Text, StyleSheet, Modal, TextInput, Image, ActivityIndicator, ScrollView, KeyboardAvoidingView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -57,6 +58,7 @@ export function AttachmentBag({
   onSend: (payload: BagPayload) => Promise<void>;
   sending?: boolean;
 }) {
+  const insets = useSafeAreaInsets();
   const [picked, setPicked] = useState<PickedMedia | null>(null);
   const [kind, setKind] = useState<BagKind | null>(null);
   const [caption, setCaption] = useState("");
@@ -203,8 +205,9 @@ export function AttachmentBag({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => { reset(); onClose(); }}>
-      <Pressable style={styles.backdrop} onPress={() => { reset(); onClose(); }}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable style={styles.backdrop} onPress={() => { reset(); onClose(); }}>
+          <Pressable style={[styles.sheet, { paddingBottom: Math.max(36, insets.bottom + 8) }]} onPress={() => {}}>
           <View style={styles.handle} />
 
           {!kind ? (
@@ -374,8 +377,9 @@ export function AttachmentBag({
               </Pressable>
             </ScrollView>
           )}
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

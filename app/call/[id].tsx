@@ -168,7 +168,6 @@ export default function CallScreen() {
             onPress={() => setCamOn((v) => !v)}
           />
         )}
-        <ControlBtn icon="swap-horizontal" label="تحويل" onPress={() => {}} />
         <ControlBtn
           icon="call"
           label="اقفل"

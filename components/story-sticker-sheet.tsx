@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -26,6 +27,7 @@ const TABS: { key: Tab; label: string; icon: React.ComponentProps<typeof Ionicon
 ];
 
 export function StorySheetPicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (item: FavItem) => void }) {
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>("feel");
   const [favs, setFavs] = useState<FavItem[]>([]);
   const [recent, setRecent] = useState<FavItem[]>([]);
@@ -101,9 +103,9 @@ export function StorySheetPicker({ visible, onClose, onPick }: { visible: boolea
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(14, insets.bottom + 8) }]}>
           <View style={styles.handle} />
           <View style={styles.tabs}>
             {TABS.map((t) => (
@@ -183,7 +185,7 @@ export function StorySheetPicker({ visible, onClose, onPick }: { visible: boolea
             </ScrollView>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

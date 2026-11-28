@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Modal, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -55,6 +56,7 @@ export async function fetchGifs(query: string, offset: number): Promise<{ gifs: 
 }
 
 export function GifPicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (url: string) => void }) {
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   const [gifs, setGifs] = useState<Gif[]>([]);
   const [loading, setLoading] = useState(false);
@@ -77,8 +79,8 @@ export function GifPicker({ visible, onClose, onPick }: { visible: boolean; onCl
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
           <View style={styles.head}>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="إغلاق">
               <Ionicons name="close" size={22} color={colors.text} />
@@ -118,7 +120,7 @@ export function GifPicker({ visible, onClose, onPick }: { visible: boolean; onCl
           />
           <Text style={styles.credit}>GIFs powered by GIPHY</Text>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

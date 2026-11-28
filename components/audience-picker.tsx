@@ -4,6 +4,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export type Expiry = "none" | "24h" | "7d";
 type Person = { id: string; name: string };
@@ -30,6 +31,7 @@ export function AudiencePicker(props: {
   onExpiry?: (e: Expiry) => void;
 }) {
   const { visible, onClose, selected, onChange, expiry, onExpiry } = props;
+  const insets = useSafeAreaInsets();
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
@@ -48,14 +50,16 @@ export function AudiencePicker(props: {
         setPeople((pr ?? []).map((p) => ({ id: p.id, name: p.display_name || p.username || "—" })));
         setLoading(false);
       }
-    })();
+    })().catch(() => {
+      if (!off) setLoading(false);
+    });
     return () => { off = true; };
   }, [visible]);
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
           <Text style={styles.title}>ناس معيّنين بس</Text>
           {loading && <ActivityIndicator color={colors.goldText} />}
           {!loading && people.length === 0 && <Text style={styles.empty}>مفيش أصدقاء لسه تختار منهم.</Text>}

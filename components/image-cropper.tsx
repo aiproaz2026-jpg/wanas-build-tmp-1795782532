@@ -5,6 +5,7 @@ import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import type { PickedMedia } from "@/lib/media";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /**
  * محرّر قص وتموضع للصورة الشخصية والغلاف (زي فيسبوك/إنستجرام):
@@ -23,6 +24,7 @@ export function ImageCropper({
   onDone: (cropped: PickedMedia) => void;
 }) {
   const { width: sw } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const aspect = shape === "circle" ? 1 : 3;
   const FW = shape === "circle" ? Math.min(sw - 48, 320) : sw - 24;
   const FH = FW / aspect;
@@ -142,7 +144,7 @@ export function ImageCropper({
 
   return (
     <Modal visible={!!source} animationType="slide" onRequestClose={onCancel}>
-      <View style={styles.root}>
+      <View style={[styles.root, { paddingTop: Math.max(44, insets.top + 10) }]}>
         <View style={styles.header}>
           <Pressable onPress={onCancel} hitSlop={10}><Text style={styles.hBtn}>إلغاء</Text></Pressable>
           <Text style={styles.hTitle}>{shape === "circle" ? "اضبط صورتك الشخصية" : "اضبط صورة الغلاف"}</Text>
@@ -172,7 +174,7 @@ export function ImageCropper({
           <Pressable onPress={() => apply(st.current.min, 0, 0)} style={styles.ctl} accessibilityLabel="إعادة ضبط"><Ionicons name="contract-outline" size={20} color="#fff" /></Pressable>
         </View>
 
-        <View style={styles.previewRow}>
+        <View style={[styles.previewRow, { paddingBottom: Math.max(28, insets.bottom + 8) }]}>
           <Text style={styles.pLabel}>هيظهر كده:</Text>
           <View style={[styles.pBox, { width: FW * PK, height: FH * PK, borderRadius: shape === "circle" ? (FW * PK) / 2 : 8 }]}>{layer(PK)}</View>
         </View>

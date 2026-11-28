@@ -1632,5 +1632,13 @@
 "We can't find this. It may have been deleted.",
 "You're not allowed to do this right now.",
 "Set a PIN first",
-"This device has no fingerprint. Open Messages > Lock and set a PIN to open locked chats."
+"This device has no fingerprint. Open Messages > Lock and set a PIN to open locked chats.",
+"Remove reaction",
+"Removed from saved",
+"Couldn't save, try again",
+"Couldn't save the reaction, try again",
+"Enter the full code (8 digits).",
+"Enter the full code as it arrived in your email (8 digits).",
+"Enter the full recovery code as you received it (8 digits).",
+"From the sign-in screen > \"Sign in with an email code\". Type your email, you'll get an 8-digit code, type it and you're in. The code works once for an hour; if it doesn't arrive, check Spam or request it again."
 ]

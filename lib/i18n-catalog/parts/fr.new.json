@@ -1632,5 +1632,13 @@
 "Introuvable. Il a peut-être été supprimé.",
 "Tu n'as pas l'autorisation de faire ça maintenant.",
 "Crée d'abord un PIN",
-"Cet appareil n'a pas d'empreinte. Ouvre Messages > Verrou et crée un PIN pour ouvrir les discussions verrouillées."
+"Cet appareil n'a pas d'empreinte. Ouvre Messages > Verrou et crée un PIN pour ouvrir les discussions verrouillées.",
+"Retirer la réaction",
+"Retiré des enregistrements",
+"Échec de l'enregistrement, réessaie",
+"Échec de l'enregistrement de la réaction, réessaie",
+"Saisis le code complet (8 chiffres).",
+"Saisis le code complet reçu par e-mail (8 chiffres).",
+"Saisis le code de récupération complet (8 chiffres).",
+"Depuis l'écran de connexion > « Connexion par code e-mail ». Saisis ton e-mail, tu reçois un code à 8 chiffres, saisis-le et tu entres. Le code est valable une fois pendant une heure ; s'il n'arrive pas, vérifie les spams ou redemande-le."
 ]

@@ -42,6 +42,7 @@ type VideoPost = {
   music?: { title: string; artist?: string; preview: string } | null;
   created_at: string;
   likes_count: number | null;
+  author_id?: string | null;
   profiles?: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
 };
 
@@ -98,6 +99,8 @@ export default function VideoScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mineMap, setMineMap] = useState<Record<string, string>>({});
+  const [savedSet, setSavedSet] = useState<Record<string, true>>({});
   const [stories, setStories] = useState<PublicStory[]>([]);
   const listRef = React.useRef<FlatList>(null);
   const offRef = React.useRef(0);
@@ -134,7 +137,23 @@ export default function VideoScreen() {
         .order("created_at", { ascending: false })
         .limit(30), cat);
       if (err) throw err;
-      setPosts((data ?? []) as unknown as VideoPost[]);
+      const rows = (data ?? []) as unknown as VideoPost[];
+      setPosts(rows);
+      // حالة تفاعلي وحفظي لكل الفيديوهات بطلبين بس (مش طلبين لكل كارت)
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (uid && rows.length) {
+        const ids = rows.map((r) => r.id);
+        const [rx, sv] = await Promise.all([
+          supabase.from("post_reactions").select("post_id, reaction").eq("user_id", uid).in("post_id", ids),
+          supabase.from("saves").select("post_id").eq("user_id", uid).in("post_id", ids),
+        ]);
+        const m: Record<string, string> = {};
+        for (const r of (rx.data ?? []) as { post_id: string; reaction: string }[]) m[r.post_id] = r.reaction;
+        const sset: Record<string, true> = {};
+        for (const r of (sv.data ?? []) as { post_id: string }[]) sset[r.post_id] = true;
+        setMineMap(m);
+        setSavedSet(sset);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر تحميل الفيديوهات");
     } finally {
@@ -152,38 +171,11 @@ export default function VideoScreen() {
   const shown = posts;
   const hue = ["#8E55E8", "#3CC2AE", "#F0A060", "#D86A98"];
   const hue2 = ["#3A1D78", "#1A5A66", "#B65A55", "#5B3C9C"];
-  const fmtN = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
-  const open = (p: VideoPost) => {
+  const open = useCallback((p: VideoPost) => {
     const u = publicMediaUrl(p.media_url);
     if (!u) return;
     setClip({ uri: u, id: p.id, label: p.body, author: { name: p.profiles?.display_name ?? p.profiles?.username ?? "ونس", avatar: publicMediaUrl(p.profiles?.avatar_url ?? null) } });
-  };
-    const tile = (p: VideoPost, i: number, big?: boolean) => (
-    <Pressable key={p.id} onPress={() => open(p)} style={[big ? styles.feat : styles.gridTile, { backgroundColor: hue[i % hue.length] }]} accessibilityLabel={p.body || "فيديو"}>
-      <GradientFill colors={[hue[i % hue.length], hue2[i % hue2.length]]} angle={160} />
-      <View style={{ position: "absolute", top: -40, right: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.12)" }} />
-      <View style={{ position: "absolute", top: 40, left: -40, width: 90, height: 90, borderRadius: 45, backgroundColor: "rgba(242,200,91,0.14)" }} />
-      <View style={styles.tileShade} />
-      {big ? (
-        <>
-          <View style={styles.featPlay}><Ionicons name="play" size={34} color="#fff" /></View>
-          <View style={{ position: "absolute", right: 18, bottom: 16, left: 18 }}>
-            <Text numberOfLines={1} style={styles.featTitle}>{p.body || "فيديو"}</Text>
-            <Text style={styles.featMeta}>{p.profiles?.display_name ?? p.profiles?.username ?? "ونس"} · {fmtN(p.likes_count)} إعجاب</Text>
-          </View>
-        </>
-      ) : (
-        <>
-          <View style={{ position: "absolute", top: "30%", alignSelf: "center", width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.38)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name="play" size={18} color="#fff" />
-          </View>
-          <Text numberOfLines={2} style={{ position: "absolute", right: 8, left: 8, bottom: 26, color: "#fff", fontSize: 11.5, lineHeight: 16, textAlign: "right", fontFamily: "Cairo_700Bold" }}>{p.body || "فيديو"}</Text>
-          <View style={styles.tileViews}><Text style={styles.tileViewsTx}>{fmtN(p.likes_count)}</Text><Ionicons name="heart" size={11} color="#fff" /></View>
-        </>
-      )}
-    </Pressable>
-  );
-
+  }, []);
   return (
     <ScreenShell>
       <FlatList
@@ -236,7 +228,7 @@ export default function VideoScreen() {
         )}
         renderItem={({ item: p }) => (
           <View style={{ paddingHorizontal: 14, marginTop: 14 }}>
-            <SoftBoundary name="VideoFeedCard"><VideoFeedCard post={p as never} onOpen={() => open(p)} /></SoftBoundary>
+            <SoftBoundary name="VideoFeedCard"><VideoFeedCard post={p as never} onOpen={() => open(p)} mine={mineMap[p.id] ?? null} saved={!!savedSet[p.id]} /></SoftBoundary>
           </View>
         )}
       />

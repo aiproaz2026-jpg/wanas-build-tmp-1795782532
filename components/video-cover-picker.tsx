@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "re
 import { Pressable } from "@/components/sound-pressable";
 import * as ImagePicker from "expo-image-picker";
 import * as VideoThumbnails from "expo-video-thumbnails";
+import { designedAlert } from "@/lib/dialog";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
 
@@ -42,8 +43,7 @@ export function VideoCoverPicker({ uri, durationSec, value, onChange }: { uri: s
     if (res.canceled || !res.assets[0]) return;
     const a = res.assets[0];
     if (Math.min(a.width, a.height) < 720) {
-      const { Alert } = await import("react-native");
-      Alert.alert("الصورة صغيرة", "الحد الأدنى 720px على الضلع الأقصر.");
+      designedAlert("الصورة صغيرة", "الحد الأدنى 720px على الضلع الأقصر.");
       return;
     }
     onChange(a.uri);

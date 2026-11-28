@@ -75,9 +75,9 @@ export default function LoginWithCodeScreen() {
 
   async function verify() {
     const token = code.trim();
-    if (token.length < 6 || token.length > 8) {
+    if (token.length !== 8) {
       playUiSound("error");
-      say("اكتب الكود كامل (من 6 لـ 8 أرقام).", "error");
+      say("اكتب الكود كامل (8 أرقام).", "error");
       return;
     }
     setBusy(true);
@@ -135,7 +135,7 @@ export default function LoginWithCodeScreen() {
                 ref={codeRef}
                 value={code}
                 onChangeText={(v) => setCode(v.replace(/[^0-9]/g, "").slice(0, 8))}
-                placeholder="• • • • • •"
+                placeholder="• • • • • • • •"
                 placeholderTextColor={colors.muted}
                 keyboardType="number-pad"
                 maxLength={8}

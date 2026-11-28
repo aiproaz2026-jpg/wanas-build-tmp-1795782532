@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { deviceTimezone, formatLocal, searchTimezones, tzLabel, zonedToUtc } from "@/lib/timezones";
@@ -16,6 +17,7 @@ export function withUtc(v: ScheduleValue): ScheduleValue { return { ...v, utc: v
 
 /** Schedule block: switch + date + time + searchable timezone list (all IANA zones, default = device). Use value.utc (UTC Date) with scheduleItem() or majlis_rooms.scheduled_at. */
 export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onChange: (v: ScheduleValue) => void }) {
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const zones = useMemo(() => searchTimezones(q), [q]);
@@ -40,8 +42,8 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
         </>
       )}
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
-        <View style={s.backdrop}>
-          <View style={s.sheet}>
+        <KeyboardAvoidingView behavior="padding" style={s.backdrop}>
+          <View style={[s.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
             <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)" placeholderTextColor={colors.muted} textAlign="right" autoCorrect={false} autoCapitalize="none" />
             <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
               {zones.map((z) => (
@@ -53,7 +55,7 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
             </ScrollView>
             <Pressable style={[s.input, { marginTop: 8 }]} onPress={() => setOpen(false)}><Text style={s.text}>إغلاق</Text></Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
