@@ -54,7 +54,7 @@ export default function StoriesScreen() {
       setMe(auth.user?.id ?? null);
       const { data, error: err } = await supabase
         .from("stories")
-        .select("id, user_id, media_url, media_type, caption, overlays, music, created_at, expires_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
+        .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, expires_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
         .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: false })
         .limit(40);
@@ -120,7 +120,7 @@ export default function StoriesScreen() {
           </Pressable>
           {groupStories(stories, seen, me).map((g) => { const s = g.head; return (
             <Pressable key={s.id} style={styles.storyItem} onPress={() => viewStory(g.items.find((x) => !seen.has(x.id)) ?? g.items[0])}>
-              <StoryTrunk id={s.id} size={66} count={g.count} seenCount={g.seenCount} uri={s.media_type === "image" ? publicMediaUrl(s.media_url) : null} icon={s.media_type === "audio" ? "mic" : s.media_type === "image" ? undefined : "play"} initial={(s.profiles?.display_name ?? s.profiles?.username ?? "و")[0]} />
+              <StoryTrunk closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} id={s.id} size={66} count={g.count} seenCount={g.seenCount} uri={s.media_type === "image" ? publicMediaUrl(s.media_url) : null} icon={s.media_type === "audio" ? "mic" : s.media_type === "image" ? undefined : "play"} initial={(s.profiles?.display_name ?? s.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {s.user_id === me ? "قصتك" : s.profiles?.display_name ?? s.profiles?.username ?? "ونس"}
               </Text>

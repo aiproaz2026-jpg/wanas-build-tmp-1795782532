@@ -1,3 +1,4 @@
+import { DrawnIcon } from "@/components/premium-ui";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
@@ -37,6 +38,7 @@ import { publicMediaUrl } from "@/lib/media";
 import { usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
 
 export type FeedPost = {
+  audience?: string | null;
   id: string;
   author_id: string;
   body: string | null;
@@ -60,6 +62,8 @@ type ReactionRow = { post_id: string; user_id: string; reaction: string };
  * كارت المنشور: تفاعلات ونس التسعة حقيقية في قاعدة البيانات،
  * عدادات من `posts`، وترجمة فورية للنص باللغة اللي اختارها المستخدم.
  */
+const CLOSE_BLUE = "#2F55B8"; // إطار منشورات الدائرة القريبة (أزرق غامق)
+
 function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
   return (
     <SoftBoundary name="PostCard" resetKey={props.post?.id}>
@@ -141,7 +145,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
   useEffect(() => {
     if (!sharedId) return;
-    void supabase.from("posts").select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
+    void supabase.from("posts").select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
   }, [sharedId]);
 
   /** تصدير بطاقة النص كصورة PNG ومشاركتها/حفظها. */
@@ -332,7 +336,13 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const chips = reactions.filter((r) => (counts[r.type] ?? 0) > 0);
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, post.audience === "close_friends" && { borderColor: CLOSE_BLUE, borderWidth: 2 }]}>
+      {post.audience === "close_friends" && (
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
+          <DrawnIcon name="heart-circle-outline" size={14} color={CLOSE_BLUE} />
+          <Text style={{ color: CLOSE_BLUE, fontSize: 11.5, fontFamily: "Cairo_700Bold" }}>للمقرّبين بس</Text>
+        </View>
+      )}
       <Pressable style={styles.header} onPress={() => (onPressAuthor ? onPressAuthor() : router.push({ pathname: "/user/[id]", params: { id: post.author_id } }))}>
         <Avatar initial={(author?.display_name ?? author?.username ?? "و")[0]} color={colors.surface3} size={42} userId={post.author_id} />
         <View style={{ flex: 1 }}>

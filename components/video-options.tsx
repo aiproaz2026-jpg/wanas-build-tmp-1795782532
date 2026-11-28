@@ -74,7 +74,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       setMe(uid);
       const { data } = await supabase
         .from("posts")
-        .select("id, author_id, body, allow_comments, media_url, media_type, likes_count, comments_count, music, profiles!posts_author_id_fkey(display_name, username)")
+        .select("id, author_id, body, allow_comments, media_url, media_type, likes_count, comments_count, music, audience, profiles!posts_author_id_fkey(display_name, username)")
         .eq("id", postId)
         .maybeSingle();
       const p = (data as unknown as Post) ?? null;

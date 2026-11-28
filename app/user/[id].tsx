@@ -1,8 +1,9 @@
+import { showSnack } from "@/lib/dialog";
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image } from "react-native";
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -58,8 +59,9 @@ export default function UserProfileScreen() {
   const [blocked, setBlocked] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [followers, setFollowers] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
+  const [followers, setFollowers] = useState<number | null>(0);
+  const [followingCount, setFollowingCount] = useState<number | null>(0);
+  const [hiddenFromHim, setHiddenFromHim] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (!id) return;
@@ -90,7 +92,7 @@ export default function UserProfileScreen() {
 
       const { data: userPosts } = await supabase
         .from("posts")
-        .select("id, author_id, body, media_type, created_at, likes_count, comments_count, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+        .select("id, author_id, body, media_type, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
         .eq("author_id", id)
         .is("deleted_at", null)
         .or("music->>hidden_profile.is.null,music->>hidden_profile.neq.true")
@@ -98,19 +100,19 @@ export default function UserProfileScreen() {
         .limit(20);
       setPosts((userPosts ?? []) as unknown as FeedPost[]);
 
-      const [f1, f2] = await Promise.all([
-        supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", id),
-        supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("follower_id", id),
-      ]);
-      setFollowers(f1.count ?? 0);
-      setFollowingCount(f2.count ?? 0);
+      const { data: lc } = await supabase.rpc("profile_list_counts", { p_user: id });
+      const row = (Array.isArray(lc) ? lc[0] : lc) as { followers: number | null; following: number | null } | null;
+      setFollowers(row?.followers == null ? null : Number(row.followers));
+      setFollowingCount(row?.following == null ? null : Number(row.following));
 
       if (uid && uid !== id) {
-        const [fl, bl, mu] = await Promise.all([
+        const [fl, bl, mu, hf] = await Promise.all([
           supabase.from("follows").select("follower_id").eq("follower_id", uid).eq("followed_id", id).maybeSingle(),
           supabase.from("blocks").select("blocker_id").eq("blocker_id", uid).eq("blocked_id", id).maybeSingle(),
           supabase.from("muted_users").select("muter_id").eq("muter_id", uid).eq("muted_user_id", id).maybeSingle(),
+          supabase.from("hidden_from_viewers").select("viewer_id").eq("owner_id", uid).eq("viewer_id", id).maybeSingle(),
         ]);
+        setHiddenFromHim(!!hf.data);
         setFollowing(!!fl.data);
         setBlocked(!!bl.data);
         setMuted(!!mu.data);
@@ -143,13 +145,13 @@ export default function UserProfileScreen() {
     if (!me || !id) return;
     const was = following;
     setFollowing(!was);
-    setFollowers((c) => Math.max(0, c + (was ? -1 : 1)));
+    setFollowers((c) => (c == null ? c : Math.max(0, c + (was ? -1 : 1))));
     const { error: err } = was
       ? await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id)
       : await supabase.from("follows").insert({ follower_id: me, followed_id: id });
     if (err) {
       setFollowing(was);
-      setFollowers((c) => Math.max(0, c + (was ? 1 : -1)));
+      setFollowers((c) => (c == null ? c : Math.max(0, c + (was ? 1 : -1))));
       Alert.alert("مش تم", err.message);
     }
   }
@@ -207,6 +209,14 @@ export default function UserProfileScreen() {
       pathname: "/chat/[id]",
       params: { id, name: profile.display_name ?? profile.username },
     });
+  }
+
+  async function toggleHideFromHim(v: boolean) {
+    if (!id) return;
+    setHiddenFromHim(v);
+    const { error: err } = await supabase.rpc("set_hidden_from", { p_viewer: id, p_hidden: v });
+    if (err) { setHiddenFromHim(!v); showSnack("ما قدرناش نحفظ، جرّب تاني"); return; }
+    showSnack(v ? "اتخفت منشوراتك واستوريهاتك عنه" : "رجّعنا ظهور منشوراتك واستوريهاتك له");
   }
 
   if (loading) {
@@ -274,8 +284,8 @@ export default function UserProfileScreen() {
           </View>}
 
           {!hidden && <View style={styles.counts}>
-            <Text style={styles.count}><Text style={styles.countNum}>{followingCount}</Text> يتابع</Text>
-            <Text style={styles.count}><Text style={styles.countNum}>{followers}</Text> متابع</Text>
+            <Text style={styles.count}><Text style={styles.countNum}>{followingCount ?? "مخفي"}</Text> يتابع</Text>
+            <Text style={styles.count}><Text style={styles.countNum}>{followers ?? "مخفي"}</Text> متابع</Text>
             <Text style={styles.count}><Text style={styles.countNum}>{posts.length}</Text> منشور</Text>
           </View>}
 
@@ -297,6 +307,16 @@ export default function UserProfileScreen() {
               <Pressable style={styles.iconBtn} onPress={toggleBlock} accessibilityLabel={blocked ? "إلغاء الحظر" : "احظر"}>
                 <Ionicons name={blocked ? "lock-open-outline" : "ban-outline"} size={20} color={blocked ? colors.red : colors.text} />
               </Pressable>
+            </View>
+          )}
+
+          {me !== id && !hidden && (
+            <View style={styles.hideRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.hideTitle}>إخفاء منشوراتي واستوريهاتي عنه</Text>
+                <Text style={styles.hideMeta}>هيفضل في المتابعين والأصدقاء، بس مش هيشوف منشوراتك ولا استوريهاتك. تقدر ترجّعها في أي وقت.</Text>
+              </View>
+              <Switch value={hiddenFromHim} onValueChange={(v) => void toggleHideFromHim(v)} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} accessibilityLabel="إخفاء منشوراتي واستوريهاتي عنه" />
             </View>
           )}
 
@@ -327,6 +347,9 @@ const styles = themedStyles(() =>
     nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: 6 },
     name: { color: colors.text, fontSize: 20, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     handle: { color: colors.muted, fontSize: 12, textAlign: "right" },
+    hideRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 12, marginTop: 8 },
+    hideTitle: { color: colors.text, fontSize: 13.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
+    hideMeta: { color: colors.muted, fontSize: 11, textAlign: "right", marginTop: 2 },
     status: { color: colors.goldText, fontSize: 12.5, textAlign: "right" },
     bio: { color: colors.text, fontSize: 13.5, textAlign: "right", lineHeight: 20 },
     metaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10, marginTop: 4 },

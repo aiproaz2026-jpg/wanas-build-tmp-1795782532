@@ -87,7 +87,7 @@ export default function ProfileTab() {
       const baseQuery = () =>
         supabase
           .from("posts")
-          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, archived_at, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
           .eq("author_id", id)
           .is("deleted_at", null)
           .is("archived_at", null)
@@ -294,7 +294,7 @@ export default function ProfileTab() {
             { icon: "eye-outline", label: "الزوار", to: "/visitors" },
             { icon: "qr-code-outline", label: "بطاقتي", to: "/my-card" },
             { icon: "stats-chart-outline", label: "لوحة المعلومات", to: "/creator" },
-            { icon: "lock-closed-outline", label: "قفل الحساب", to: "/safety" },
+            { icon: "lock-closed-outline", label: "الخصوصية والقفل", to: "/privacy" },
           ] as const).map((t) => (
             <Pressable key={t.to} style={styles.tile} onPress={() => router.push(t.to as never)} accessibilityRole="button">
               <DrawnIcon name={t.icon} size={20} color={colors.goldText} />

@@ -47,7 +47,7 @@ export default function SavedScreen() {
       }
       const { data } = await supabase
         .from("posts")
-        .select("id, author_id, body, media_type, media_url, created_at, likes_count, comments_count, allow_comments, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+        .select("id, author_id, body, media_type, media_url, created_at, likes_count, comments_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
         .in("id", ids)
         .is("deleted_at", null);
       const order = new Map(ids.map((id: string, i: number) => [id, i]));
