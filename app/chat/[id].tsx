@@ -1107,7 +1107,7 @@ export default function ChatScreen() {
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
               {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{m.body}</IText>}
               {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
-              {!mine && !!m.body && m.body.trim().length > 1 && (
+              {(!!translated[m.id] || translating === m.id) && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
                   <Text style={styles.translateText}>
                     {translating === m.id ? "بينقّل…" : translated[m.id] ? "الأصل" : `ترجم لـ ${targetLangLabel()}`}
@@ -1478,8 +1478,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleRow: { flexDirection: "row", paddingHorizontal: 4 },
   rowMine: { justifyContent: "flex-start" },
   rowTheirs: { justifyContent: "flex-end" },
-  bubble: { maxWidth: "80%", borderRadius: 20, paddingHorizontal: 13, paddingVertical: 9, gap: 3 },
-  bubbleGrouped: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 12, paddingTop: 7, paddingBottom: 5, gap: 2 },
+  bubbleGrouped: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   daySep: { alignSelf: "center", backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 10 },
   daySepTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_700Bold" },
   trayRow: { flexDirection: "row-reverse", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.surface },
@@ -1506,10 +1506,10 @@ const styles = themedStyles(() => (StyleSheet.create({
   reactionChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, borderWidth: 1, marginTop: 2 },
   reactionEmoji: { fontSize: 13 },
   reactionName: { fontSize: 10.5, fontFamily: "Cairo_700Bold", flexShrink: 1 },
-  metaRow: { flexDirection: "row-reverse", gap: 6, alignItems: "center" },
+  metaRow: { flexDirection: "row-reverse", gap: 5, alignItems: "center", alignSelf: "flex-start", marginTop: -1 },
   statusRow: { flexDirection: "row-reverse", alignItems: "center", gap: 3 },
   statusText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
-  time: { fontSize: 10, opacity: 0.6 },
+  time: { fontSize: 10, opacity: 0.65 },
   bubbleHighlight: { borderWidth: 2, borderColor: colors.goldText },
   forwardBtn: { alignSelf: "center", paddingHorizontal: 7, paddingVertical: 9 },
   fileLink: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingVertical: 5 },
