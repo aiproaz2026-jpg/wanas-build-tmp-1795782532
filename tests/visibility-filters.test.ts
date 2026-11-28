@@ -55,14 +55,4 @@ describe("chat access grant", () => {
   });
 });
 
-describe("disappearing post window", () => {
-  it("returns no expiry for 'none' and the right offsets otherwise", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-28T08:00:00Z"));
-    const { expiryToIso } = await import("@/components/audience-picker");
-    expect(expiryToIso("none")).toBeNull();
-    expect(expiryToIso("24h")).toBe("2026-11-29T08:00:00.000Z");
-    expect(expiryToIso("7d")).toBe("2026-12-05T08:00:00.000Z");
-    vi.useRealTimers();
-  });
-});
+

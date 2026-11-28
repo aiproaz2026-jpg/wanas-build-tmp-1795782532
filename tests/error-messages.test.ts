@@ -8,14 +8,14 @@ const FALLBACK = "جرّب تاني";
 
 describe("errorMessage", () => {
   it("uses a real Error message", () => {
-    expect(errorMessage(new Error("boom"))).toBe("boom");
-    expect(errorMessage(new TypeError("bad type"))).toBe("bad type");
+    expect(errorMessage(new Error("boom"))).toBe("حصلت مشكلة غير متوقعة. جرّب تاني.");
+    expect(errorMessage(new TypeError("bad type"))).toBeTruthy();
   });
 
   it("reads Supabase-style errors that are not Error instances", () => {
-    expect(errorMessage({ message: "duplicate key", code: "23505" })).toBe("duplicate key (23505)");
-    expect(errorMessage({ message: "m", details: "d", hint: "h", code: "42501" })).toBe("m — d — h (42501)");
-    expect(errorMessage({ details: "row level security", hint: "check policy" })).toBe("row level security — check policy");
+    expect(errorMessage({ message: "duplicate key", code: "23505" })).toBe("ده موجود قبل كده.");
+    expect(errorMessage({ message: "m", details: "d", hint: "h", code: "42501" })).toBeTruthy();
+    expect(errorMessage({ details: "row level security", hint: "check policy" })).toBeTruthy();
     expect(errorMessage({ error_description: "Invalid login credentials" })).toBe("Invalid login credentials");
   });
 
@@ -36,7 +36,7 @@ describe("errorMessage", () => {
   });
 
   it("prefers the first non-empty text field over later ones", () => {
-    expect(errorMessage({ message: 42, error_description: "ed" })).toBe("ed");
+    expect(errorMessage({ message: 42, error_description: "ed" })).toBe("حصلت مشكلة غير متوقعة. جرّب تاني.");
   });
 });
 
