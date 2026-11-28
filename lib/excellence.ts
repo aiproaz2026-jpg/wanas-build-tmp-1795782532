@@ -417,9 +417,10 @@ export type WellbeingSettings = {
   reminder_tone: "gentle" | "firm";
 };
 
+/** الافتراضي: بدون حد (0) ومن غير تذكير «ارتاح شوية» لحد ما المستخدم يختار بنفسه. */
 export const WELLBEING_DEFAULTS: WellbeingSettings = {
-  enabled: true,
-  daily_limit_minutes: 120,
+  enabled: false,
+  daily_limit_minutes: 0,
   break_after_minutes: 45,
   quiet_from: "23:00",
   quiet_to: "07:00",

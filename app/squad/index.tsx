@@ -25,7 +25,7 @@ const EMOJIS = ["👥", "🌙", "☕", "🎧", "🏠", "✨", "🫂", "🎓", "�
 type MySquad = Squad & { my_role: string };
 
 /**
- * الشّلة — القسم 34: دائرة صغيرة (3–15 شخص) لها ونسة ومجلس مشترك،
+ * الشّلة — القسم 34: دائرة صغيرة (3–100 شخص) لها ونسة ومجلس مشترك،
  * بألبوم واحد مشترك، بثيمات مصرية/خليجية/شامية.
  */
 export default function SquadsScreen() {
@@ -40,7 +40,7 @@ export default function SquadsScreen() {
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("👥");
   const [theme, setTheme] = useState<"masri" | "khaligi" | "shami">("masri");
-  const [max, setMax] = useState(15);
+  const [max, setMax] = useState(100);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -126,7 +126,7 @@ export default function SquadsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>الشّلة — دايرتك الصغيرة</Text>
             <Text style={styles.heroSub}>
-              من 3 لـ 15 شخص بس، ليهم ونسة ومجلس مشترك وألبوم واحد. مفيش غرباء، مفيش زحمة — ونستك مع ناسك.
+              من 3 لـ 100 شخص بس، ليهم ونسة ومجلس مشترك وألبوم واحد. مفيش غرباء، مفيش زحمة — ونستك مع ناسك.
             </Text>
           </View>
         </View>
@@ -197,7 +197,7 @@ export default function SquadsScreen() {
             </View>
             <Text style={styles.label}>أقصى عدد ({max})</Text>
             <View style={styles.chipRow}>
-              {[3, 5, 8, 10, 15].map((n) => (
+              {[3, 5, 8, 10, 15, 25, 50, 100].map((n) => (
                 <Pressable key={n} onPress={() => setMax(n)} style={[styles.chip, max === n && styles.chipActive]}>
                   <Text style={[styles.chipText, max === n && { color: colors.ink }]}>{n}</Text>
                 </Pressable>

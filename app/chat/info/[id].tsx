@@ -1,7 +1,7 @@
 import { createAudioPlayer } from "expo-audio";
 import { SectionTitle, DrawnIcon } from "@/components/premium-ui";
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Alert, Switch, Modal, Linking, TextInput } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Switch, Modal, Linking, TextInput, Image } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { parseMediaRef } from "@/lib/media";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,11 +10,15 @@ import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { categoryColors } from "@/constants/brand";
 import { supabase } from "@/lib/supabase";
+import { designedAlert, showSnack } from "@/lib/dialog";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { createSquad, inviteToSquad } from "@/lib/excellence";
 import { RINGTONES, loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
+type PinnedRow = { id: string; body: string | null; media_type: string | null; created_at: string };
+
 type Peer = {
   id: string;
   username: string;
@@ -42,6 +46,29 @@ export default function ChatInfoScreen() {
   const [sharedType, setSharedType] = useState<"media" | "links" | "files" | null>(null);
   const [sharedRows, setSharedRows] = useState<{ id: string; body: string | null; media_type: string | null; media_url: string | null; created_at: string }[]>([]);
   const [sharedLoading, setSharedLoading] = useState(false);
+  const [sharedThumbs, setSharedThumbs] = useState<Record<string, string>>({});
+  const [pinnedOpen, setPinnedOpen] = useState(false);
+  const [pinnedLoading, setPinnedLoading] = useState(false);
+  const [pinnedRows, setPinnedRows] = useState<PinnedRow[]>([]);
+  const insets = useSafeAreaInsets();
+
+  // صور الوسائط المشتركة: روابط موقعة للعرض في الشبكة
+  useEffect(() => {
+    if (sharedType !== "media" || !sharedRows.length) return;
+    let active = true;
+    void (async () => {
+      const next: Record<string, string> = {};
+      for (const row of sharedRows.slice(0, 30)) {
+        if (!row.media_url || !row.media_type?.startsWith("image")) continue;
+        if (/^https?:\/\//i.test(row.media_url)) { next[row.id] = row.media_url; continue; }
+        const ref = parseMediaRef(row.media_url);
+        const { data } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, 1800);
+        if (data?.signedUrl) next[row.id] = data.signedUrl;
+      }
+      if (active) setSharedThumbs(next);
+    })();
+    return () => { active = false; };
+  }, [sharedRows, sharedType]);
 
   useEffect(() => {
     let active = true;
@@ -99,7 +126,7 @@ export default function ChatInfoScreen() {
       const state = await updateMessageState(me, (current) => withConversation(current, peerId, { [key]: value }));
       setPreferences(state.conversations[peerId] ?? {});
     } catch {
-      Alert.alert("تعذّر الحفظ", "ما قدرناش نحفظ إعداد المحادثة على الجهاز.");
+      designedAlert("تعذّر الحفظ", "ما قدرناش نحفظ إعداد المحادثة على الجهاز.");
     }
   }
 
@@ -109,7 +136,7 @@ export default function ChatInfoScreen() {
       const state = await updateMessageState(me, (current) => withConversation(current, peerId, patch));
       setPreferences(state.conversations[peerId] ?? {});
     } catch {
-      Alert.alert("تعذّر الحفظ", "ما قدرناش نحفظ الإعداد على الجهاز.");
+      designedAlert("تعذّر الحفظ", "ما قدرناش نحفظ الإعداد على الجهاز.");
     }
   }
 
@@ -144,18 +171,20 @@ export default function ChatInfoScreen() {
       await inviteToSquad(sid, me, [peerId as string]);
       router.push({ pathname: "/squad/[id]", params: { id: sid } });
     } catch (e) {
-      Alert.alert("تعذّر عمل الونسة الجماعية", e instanceof Error ? e.message : "");
+      designedAlert("تعذّر عمل الونسة الجماعية", e instanceof Error ? e.message : "");
     }
   }
 
   async function showPinned() {
     if (!me) return;
-    const { data } = await supabase.from("direct_messages").select("body, media_type, viewed_once")
+    setPinnedLoading(true);
+    setPinnedOpen(true);
+    const { data } = await supabase.from("direct_messages").select("id, body, media_type, created_at")
       .eq("pinned", true).is("deleted_at", null)
       .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
-      .order("pinned_at", { ascending: false }).limit(10);
-    const rows = (data ?? []).filter((r) => !r.viewed_once).map((r) => (r.body ? r.body.slice(0, 80) : r.media_type ? "مرفق" : "—"));
-    Alert.alert("الرسائل المثبتة", rows.length ? rows.map((r, i) => `${i + 1}. ${r}`).join("\n") : "مفيش رسائل مثبتة. اضغط مطولًا على رسالة ← تثبيت.");
+      .order("pinned_at", { ascending: false }).limit(20);
+    setPinnedRows((data ?? []) as PinnedRow[]);
+    setPinnedLoading(false);
   }
 
   async function openShared(type: "media" | "links" | "files") {
@@ -177,7 +206,7 @@ export default function ChatInfoScreen() {
       setSharedRows(rows);
     } catch (e) {
       setSharedRows([]);
-      Alert.alert("تعذّر التحميل", e instanceof Error ? e.message : "حصلت مشكلة في جلب المحتوى");
+      designedAlert("تعذّر التحميل", e instanceof Error ? e.message : "حصلت مشكلة في جلب المحتوى");
     } finally {
       setSharedLoading(false);
     }
@@ -193,7 +222,7 @@ export default function ChatInfoScreen() {
     const ref = parseMediaRef(raw);
     const { data, error: urlError } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, 1800);
     if (urlError || !data?.signedUrl) {
-      Alert.alert("تعذّر فتح المرفق", urlError?.message ?? "الرابط المؤقت غير متاح");
+      designedAlert("تعذّر فتح المرفق", urlError?.message ?? "الرابط المؤقت غير متاح");
       return;
     }
     await Linking.openURL(data.signedUrl);
@@ -208,7 +237,7 @@ export default function ChatInfoScreen() {
         .insert({ muter_id: me, muted_user_id: peerId });
       if (err && !err.message.includes("duplicate")) {
         setMuted(false);
-        Alert.alert("تعذّر الكتم", err.message);
+        designedAlert("تعذّر الكتم", err.message);
       } else {
         await supabase.from("muted_users").update({ muted_until: null }).eq("muter_id", me).eq("muted_user_id", peerId);
       }
@@ -218,7 +247,7 @@ export default function ChatInfoScreen() {
   }
 
   function block() {
-    Alert.alert("حظر الحساب", "هيتم منع الرسائل والتفاعل بينكم في الاتجاهين. متأكد؟", [
+    designedAlert("حظر الحساب", "هيتم منع الرسائل والتفاعل بينكم في الاتجاهين. متأكد؟", [
       { text: "إلغاء", style: "cancel" },
       {
         text: "احظر",
@@ -226,7 +255,7 @@ export default function ChatInfoScreen() {
         onPress: async () => {
           if (!me) return;
           const { error: err } = await supabase.from("blocks").insert({ blocker_id: me, blocked_id: peerId });
-          if (err) Alert.alert("تعذّر الحظر", err.message);
+          if (err) designedAlert("تعذّر الحظر", err.message);
           else router.back();
         },
       },
@@ -234,7 +263,7 @@ export default function ChatInfoScreen() {
   }
 
   function report() {
-    Alert.alert("الإبلاغ", "هنراجع البلاغ ونبلّغك بالنتيجة.", [
+    designedAlert("الإبلاغ", "هنراجع البلاغ ونبلّغك بالنتيجة.", [
       { text: "إلغاء", style: "cancel" },
       {
         text: "إبلاغ",
@@ -246,7 +275,7 @@ export default function ChatInfoScreen() {
             reported_user_id: peerId,
             reason: "بلاغ من ركن الونسة",
           });
-          Alert.alert(err ? "تعذّر الإرسال" : "تم الإرسال", err?.message ?? "هنراجع البلاغ قريباً");
+          showSnack(err ? "البلاغ ما اتبعتش، جرّب تاني" : "وصلنا بلاغك، شكرًا");
         },
       },
     ]);
@@ -269,17 +298,26 @@ export default function ChatInfoScreen() {
           <Ionicons name="chevron-back" size={20} color={colors.goldText} />
         </Pressable>
 
-        <Pressable style={styles.profileCard} onPress={() => router.push({ pathname: "/user/[id]", params: { id: peerId } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي">
-          <Avatar initial={((peer?.display_name || peer?.username || name || "؟").replace(/^@/, "")[0] ?? "؟")} color={colors.surface3} size={80} userId={peerId} />
-          <View style={{ flex: 1 }}>
+        <View style={styles.hero}>
+          <Pressable onPress={() => router.push({ pathname: "/user/[id]", params: { id: peerId } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي">
+            <Avatar initial={((peer?.display_name || peer?.username || name || "؟").replace(/^@/, "")[0] ?? "؟")} color={colors.surface3} size={84} userId={peerId} />
+          </Pressable>
+          <View style={{ flex: 1, gap: 3 }}>
             <View style={styles.nameRow}>
-              <Text style={styles.name}>{(peer?.display_name && peer.display_name !== `@${peer.username}` ? peer.display_name : peer?.username) ?? name ?? "—"}</Text>
+              <Text style={styles.name} numberOfLines={1}>{(peer?.display_name && peer.display_name !== `@${peer.username}` ? peer.display_name : peer?.username) ?? name ?? "—"}</Text>
               {peer?.is_verified && <VerificationBadge tone={(peer.verification_tone as "yellow") ?? "yellow"} small />}
             </View>
             <Text style={styles.username}>@{peer?.username ?? "—"}</Text>
-            {!!peer?.bio && <Text style={styles.bio}>{peer.bio}</Text>}
+            {!!peer?.bio && <Text style={styles.bio} numberOfLines={2}>{peer.bio}</Text>}
           </View>
-        </Pressable>
+        </View>
+
+        <View style={styles.quickRow}>
+          <QuickAction icon="call-outline" label="مكالمة" onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: "audio" } })} />
+          <QuickAction icon="videocam-outline" label="فيديو" onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: "video" } })} />
+          <QuickAction icon={muted ? "notifications-off-outline" : "notifications-outline"} label={muted ? "مكتوم" : "كتم"} active={muted} onPress={() => void toggleMute(!muted)} />
+          <QuickAction icon="pin-outline" label="المثبتة" onPress={() => void showPinned()} />
+        </View>
 
         <View style={styles.statsRow}>
           <Stat label="رسالة" value={counts.messages} />
@@ -340,9 +378,43 @@ export default function ChatInfoScreen() {
         <Row icon="flag-outline" label="بلّغ عن الحساب" onPress={report} danger />
         <Row icon="ban-outline" label="احظر الحساب" onPress={block} danger />
       </ScrollView>
+      <Modal visible={pinnedOpen} transparent animationType="slide" onRequestClose={() => setPinnedOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setPinnedOpen(false)}>
+          <Pressable style={[styles.sharedSheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]} onPress={(event) => event.stopPropagation()}>
+            <Text style={styles.sharedTitle}>الرسائل المثبتة</Text>
+            {pinnedLoading ? (
+              <Text style={styles.sharedEmpty}>بنحمّل الرسائل…</Text>
+            ) : pinnedRows.length === 0 ? (
+              <Text style={styles.sharedEmpty}>مفيش رسائل مثبتة. اضغط مطولًا على أي رسالة واختار «تثبيت».</Text>
+            ) : (
+              <ScrollView>
+                {pinnedRows.map((row) => (
+                  <Pressable
+                    key={row.id}
+                    style={styles.pinnedRow}
+                    onPress={() => {
+                      setPinnedOpen(false);
+                      router.back();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="افتح المحادثة عند الرسالة المثبتة"
+                  >
+                    <View style={styles.pinnedIcon}><Ionicons name="pin" size={14} color={colors.goldText} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.pinnedBody} numberOfLines={2}>{row.body?.trim() || (row.media_type?.startsWith("image") ? "صورة" : row.media_type === "audio" ? "رسالة صوتية" : row.media_type?.startsWith("video") ? "فيديو" : "مرفق")}</Text>
+                      <Text style={styles.sharedDate}>{new Date(row.created_at).toLocaleDateString("ar-EG-u-nu-latn")}</Text>
+                    </View>
+                    <Ionicons name="chevron-back" size={16} color={colors.muted} />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Modal visible={nick !== null} transparent animationType="fade" onRequestClose={() => setNick(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setNick(null)}>
-          <Pressable style={styles.sharedSheet} onPress={(e) => e.stopPropagation()}>
+          <Pressable style={[styles.sharedSheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]} onPress={(e) => e.stopPropagation()}>
             <Text style={styles.sharedTitle}>لقب للطرف ده</Text>
             <TextInput value={nick ?? ""} onChangeText={setNick} maxLength={30} placeholder="اكتب لقب (يظهر عندك بس)" placeholderTextColor={colors.muted} style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, color: colors.text, paddingHorizontal: 14, textAlign: "right" }} />
             <Pressable onPress={() => { void patchPref({ nickname: (nick ?? "").trim() || undefined }); setNick(null); }} style={{ minHeight: 48, marginTop: 12, borderRadius: 999, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }} accessibilityRole="button">
@@ -353,11 +425,32 @@ export default function ChatInfoScreen() {
       </Modal>
       <Modal visible={!!sharedType} transparent animationType="slide" onRequestClose={() => setSharedType(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setSharedType(null)}>
-          <Pressable style={styles.sharedSheet} onPress={(event) => event.stopPropagation()}>
+          <Pressable style={[styles.sharedSheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]} onPress={(event) => event.stopPropagation()}>
             <Text style={styles.sharedTitle}>{sharedType === "media" ? "الوسائط المشتركة" : sharedType === "files" ? "الملفات" : "الروابط"}</Text>
             {sharedLoading ? <Text style={styles.sharedEmpty}>بنحمّل المحتوى…</Text> : sharedRows.length === 0 ? <Text style={styles.sharedEmpty}>مفيش محتوى من النوع ده في المحادثة لحد دلوقتي.</Text> : (
-              <ScrollView>
-                {sharedRows.map((item) => (
+              <ScrollView contentContainerStyle={sharedType === "media" ? styles.mediaGrid : undefined}>
+                {sharedRows.map((item) => sharedType === "media" ? (
+                  <Pressable
+                    key={item.id}
+                    style={styles.mediaTile}
+                    onPress={() => void openSharedItem(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.media_type?.startsWith("video") ? "فتح فيديو" : item.media_type === "audio" ? "تشغيل رسالة صوتية" : "فتح صورة"}
+                  >
+                    {sharedThumbs[item.id] ? (
+                      <Image source={{ uri: sharedThumbs[item.id] }} style={styles.mediaThumb} resizeMode="cover" />
+                    ) : (
+                      <View style={styles.mediaThumbEmpty}>
+                        <Ionicons
+                          name={item.media_type?.startsWith("video") ? "videocam-outline" : item.media_type === "audio" ? "mic-outline" : "image-outline"}
+                          size={22}
+                          color={colors.muted}
+                        />
+                      </View>
+                    )}
+                    {!!item.media_type?.startsWith("video") && <View style={styles.mediaPlay}><Ionicons name="play" size={13} color="#fff" /></View>}
+                  </Pressable>
+                ) : (
                   <Pressable key={item.id} style={styles.sharedItem} onPress={() => void openSharedItem(item)}>
                     <Text style={styles.sharedItemText} numberOfLines={2}>{item.body || item.media_type || "مرفق"}</Text>
                     <Text style={styles.sharedDate}>{new Date(item.created_at).toLocaleDateString("ar-EG-u-nu-latn")}</Text>
@@ -369,6 +462,20 @@ export default function ChatInfoScreen() {
         </Pressable>
       </Modal>
     </ScreenShell>
+  );
+}
+
+function QuickAction({ icon, label, onPress, active }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void; active?: boolean }) {
+  return (
+    <Pressable
+      style={[styles.quickBtn, active && styles.quickBtnActive]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={19} color={active ? colors.ink : colors.text} />
+      <Text style={[styles.quickLabel, active && { color: colors.ink }]} numberOfLines={1}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -417,6 +524,19 @@ const styles = themedStyles(() => (StyleSheet.create({
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
   title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   profileCard: { flexDirection: "row-reverse", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: colors.border },
+  hero: { flexDirection: "row-reverse", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: 24, padding: 16, borderWidth: 1, borderColor: colors.border },
+  quickRow: { flexDirection: "row-reverse", gap: 8 },
+  quickBtn: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, minHeight: 58, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  quickBtnActive: { backgroundColor: colors.gold, borderColor: colors.gold },
+  quickLabel: { color: colors.text, fontSize: 11, fontFamily: "Cairo_700Bold" },
+  pinnedRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingVertical: 11, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  pinnedIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" },
+  pinnedBody: { color: colors.text, fontSize: 13.5, textAlign: "right", lineHeight: 19 },
+  mediaGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, paddingVertical: 4 },
+  mediaTile: { width: "31%", aspectRatio: 1, borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface2 },
+  mediaThumb: { width: "100%", height: "100%" },
+  mediaThumbEmpty: { flex: 1, alignItems: "center", justifyContent: "center" },
+  mediaPlay: { position: "absolute", bottom: 6, left: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
   name: { color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   username: { color: colors.muted, fontSize: 12, textAlign: "right" },

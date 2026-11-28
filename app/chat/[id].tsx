@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { IText, AppIcon } from "@/components/app-icon";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IText } from "@/components/app-icon";
 import { ScreenGuard } from "@/components/screen-guard";
 import { PanResponder } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -16,14 +16,13 @@ import {
   Image,
   Modal,
   ScrollView,
-  Alert,
   Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as MediaLibrary from "expo-media-library";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
@@ -49,6 +48,7 @@ import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { reportCrash } from "@/lib/crash-report";
 import { designedAlert, showSnack } from "@/lib/dialog";
+import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
 type DM = {
   id: string;
   sender_id: string;
@@ -68,6 +68,8 @@ type DM = {
   view_seconds?: number | null;
   viewed_at: string | null;
   reaction: string | null;
+  /** رسالة لسه بتتبعت (مؤقتة على الجهاز) — بتظهر بحالة «بيتبعت» */
+  pending?: boolean;
 };
 
 function wallClockMs() {
@@ -83,6 +85,48 @@ function DaySeparator({ iso }: { iso: string }) {
 }
 const REACTION_MAP = Object.fromEntries(reactions.map((r) => [r.type, r]));
 
+const MEDIA_LABELS: Record<string, string> = {
+  audio: "رسالة صوتية",
+  video: "فيديو",
+  sticker: "ستيكر",
+  file: "ملف",
+  location: "موقع على الخريطة",
+  contact: "جهة اتصال",
+  poll: "استفتاء",
+};
+
+/** نص مختصر للرسالة (للرد المقتبس والرد من الشريط) */
+function messageSummary(m?: DM | null): string {
+  if (!m) return "الرسالة الأصلية مش موجودة";
+  const body = (m.body ?? "").trim();
+  if (body) return body;
+  if (m.media_type) return MEDIA_LABELS[m.media_type] ?? (m.media_type.startsWith("image") ? "صورة" : "مرفق");
+  return "رسالة";
+}
+
+/** كل تنبيهات الشاشة بتمر على سناك ونس بدل توست محلي */
+function setToast(text: string | null) {
+  if (text) showSnack(text);
+}
+
+function reactionOf(type: string | null) {
+  if (!type) return null;
+  return REACTION_MAP[type] ?? { type, emoji: type, color: "#9A9AA5" };
+}
+
+/** صف تفاصيل في كارت «معلومات الرسالة» */
+function ReceiptRow({ icon, label, value, done }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string; done: boolean }) {
+  return (
+    <View style={styles.receiptRow}>
+      <View style={[styles.receiptIcon, done && styles.receiptIconDone]}>
+        <Ionicons name={icon} size={16} color={done ? colors.goldText : colors.muted} />
+      </View>
+      <Text style={styles.receiptLabel}>{label}</Text>
+      <Text style={[styles.receiptValue, done && { color: colors.goldText }]} numberOfLines={1}>{value}</Text>
+    </View>
+  );
+}
+
 let mentionSeq = 0;
 
 export default function ChatScreen() {
@@ -97,10 +141,8 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [accessChecked, setAccessChecked] = useState(false);
   const [replyTo, setReplyTo] = useState<DM | null>(null);
-  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<Record<string, string>>({});
   async function transcribeMessage(id: string, path: string) {
     setTranscripts((c) => ({ ...c, [id]: "..." }));
@@ -121,8 +163,6 @@ export default function ChatScreen() {
   const [translating, setTranslating] = useState<string | null>(null);
   const [localState, setLocalState] = useState<MessageLocalState | null>(null);
   const [selectedMessage, setSelectedMessage] = useState<DM | null>(null);
-  const [moreActionsMessage, setMoreActionsMessage] = useState<DM | null>(null);
-  const [showMoreReactions, setShowMoreReactions] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState<DM | null>(null);
   const [onceMessage, setOnceMessage] = useState<DM | null>(null);
   const [onceLeft, setOnceLeft] = useState(0);
@@ -211,6 +251,28 @@ export default function ChatScreen() {
 
   const listRef = useRef<FlatList<DM>>(null);
   const [trayOpen, setTrayOpen] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const insets = useSafeAreaInsets();
+  const peerLabel = meta.nickname || (name ?? "").replace(/^@/, "") || "الونسة";
+  const messageById = useMemo(() => {
+    const map = new Map<string, DM>();
+    for (const item of messages) map.set(item.id, item);
+    return map;
+  }, [messages]);
+
+  /** يروح للرسالة نفسها في القائمة وينوّرها لحظة */
+  const jumpToMessage = useCallback((id: string) => {
+    const index = messages.findIndex((item) => item.id === id);
+    if (index < 0) {
+      showSnack("الرسالة دي مش في آخر 200 رسالة");
+      return;
+    }
+    listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    setHighlightId(id);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightId(null), 1800);
+  }, [messages]);
 
   const load = useCallback(async () => {
     if (!me || !peerId || !accessChecked) return;
@@ -432,6 +494,7 @@ export default function ChatScreen() {
 
   useEffect(() => () => {
     if (tapTimer.current) clearTimeout(tapTimer.current);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
   }, []);
 
   async function sendSticker(path: string) {
@@ -457,22 +520,46 @@ export default function ChatScreen() {
     if ((!body && !extra?.media_url) || !me || sending) return;
     setSending(true);
     setDraft("");
+    const replyTarget = replyTo?.id ?? null;
     const payload = {
       sender_id: me,
       recipient_id: peerId,
       body: body || (extra?.media_type ? "" : ""),
       ...extra,
-      reply_to: replyTo?.id ?? null,
+      reply_to: replyTarget,
     };
+    // فقاعة مؤقتة تظهر فورًا بحالة «بيتبعت» لحد ما السيرفر يرد
+    const tempId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const optimistic: DM = {
+      id: tempId,
+      sender_id: me,
+      recipient_id: peerId,
+      body: payload.body ?? "",
+      media_url: extra?.media_url ?? null,
+      media_type: extra?.media_type ?? null,
+      created_at: new Date().toISOString(),
+      read_at: null,
+      delivered_at: null,
+      reply_to: replyTarget,
+      pinned: false,
+      disappear_after: null,
+      unlock_at: null,
+      viewed_once: false,
+      viewed_at: null,
+      reaction: null,
+      pending: true,
+    };
+    setMessages((current) => [optimistic, ...current]);
     const { error } = await supabase.from("direct_messages").insert(payload);
     setSending(false);
     if (error) {
+      setMessages((current) => current.filter((item) => item.id !== tempId));
       setDraft(body);
       setToast(friendlyDmError(error.message));
     } else {
       playUiSound("send");
       setReplyTo(null);
-      void load();
+      await load();
     }
   }
 
@@ -548,10 +635,10 @@ export default function ChatScreen() {
   }
 
   async function react(m: DM, reaction: string) {
+    if (m.pending) { setToast("الرسالة لسه بتتبعت، جرّب بعد لحظة"); return; }
     const { error } = await supabase.from("direct_messages").update({ reaction: reaction || null }).eq("id", m.id);
     if (error) setToast(`التفاعل ما اتحفظش: ${error.message}`);
     else void load();
-    setPickerFor(null);
     setSelectedMessage(null);
   }
 
@@ -631,9 +718,81 @@ export default function ChatScreen() {
     playUiSound("done");
   }
 
-  function showMoreActions(m: DM) {
+  async function sendMessageReport(m: DM, reason: string) {
+    if (!me) return;
+    const { error } = await supabase.from("content_reports").insert({
+      reporter_id: me,
+      reported_user_id: m.sender_id,
+      reason: `${reason} (ونسة: ${m.id})`,
+      status: "open",
+      kind: "user",
+    });
+    setToast(error ? "البلاغ ما اتبعتش، جرّب تاني" : "وصلنا بلاغك، شكرًا");
+  }
+
+  function reportMessage(m: DM) {
     setSelectedMessage(null);
-    setMoreActionsMessage(m);
+    designedAlert("إبلاغ عن الرسالة", "اختار السبب:", [
+      { text: "محتوى مسيء", onPress: () => void sendMessageReport(m, "محتوى مسيء") },
+      { text: "رسائل مزعجة", onPress: () => void sendMessageReport(m, "رسائل مزعجة") },
+      { text: "انتحال أو احتيال", onPress: () => void sendMessageReport(m, "انتحال أو احتيال") },
+      { text: "إلغاء", style: "cancel" },
+    ]);
+  }
+
+  /** كل خيارات الرسالة في شيت واحد */
+  function messageSections(m: DM): SheetSection[] {
+    const mine = m.sender_id === me;
+    const saved = !!localState?.savedMessageIds.includes(m.id);
+    const main: SheetItem[] = [
+      { key: "reply", label: "رد", icon: "return-down-back-outline", onPress: () => { setSelectedMessage(null); setReplyTo(m); } },
+    ];
+    if (m.body?.trim()) {
+      main.push({ key: "copy", label: "نسخ النص", icon: "copy-outline", onPress: () => void copyMessage(m) });
+      main.push({
+        key: "translate",
+        label: translated[m.id] ? "إظهار الأصل" : "ترجمة",
+        icon: "language-outline",
+        hint: `لـ ${targetLangLabel()}`,
+        onPress: () => { setSelectedMessage(null); void toggleTranslate(m); },
+      });
+    }
+    main.push({ key: "pin", label: m.pinned ? "فك التثبيت" : "تثبيت", icon: "pin-outline", onPress: () => void togglePin(m) });
+    main.push({ key: "save", label: saved ? "إلغاء الحفظ على الجهاز" : "حفظ على الجهاز", icon: "bookmark-outline", onPress: () => void saveMessageLocally(m) });
+    main.push({ key: "forward", label: "تحويل", icon: "arrow-redo-outline", onPress: () => { setSelectedMessage(null); void openForward(m); } });
+    if (m.media_type?.startsWith("image") && !m.viewed_once) {
+      main.push({ key: "stamp", label: "اختم الصورة", icon: "ribbon-outline", onPress: () => { setSelectedMessage(null); void stampFromMessage(m); } });
+    }
+    main.push({
+      key: "info",
+      label: "معلومات الرسالة",
+      icon: "information-circle-outline",
+      hint: "وقت الإرسال والتسليم والقراءة",
+      onPress: () => { setSelectedMessage(null); setReceiptMessage(m); },
+    });
+
+    const danger: SheetItem[] = [
+      { key: "delete-me", label: "حذف عندي", icon: "eye-off-outline", hint: "من الجهاز ده بس", danger: true, onPress: () => void deleteForMe(m) },
+    ];
+    if (mine) {
+      danger.push({
+        key: "delete-all",
+        label: "حذف للجميع",
+        icon: "trash-outline",
+        danger: true,
+        onPress: () => designedAlert("حذف للجميع", "تحذف الرسالة نهائيًا من المحادثة؟", [
+          { text: "إلغاء", style: "cancel" },
+          { text: "حذف", style: "destructive", onPress: () => void deleteForEveryone(m) },
+        ]),
+      });
+    } else {
+      danger.push({ key: "report", label: "إبلاغ عن الرسالة", icon: "flag-outline", danger: true, onPress: () => reportMessage(m) });
+    }
+
+    return [
+      { key: "main", items: main },
+      { key: "danger", title: "خيارات تانية", items: danger },
+    ];
   }
 
   async function sendFromBag(payload: BagPayload): Promise<void> {
@@ -716,7 +875,7 @@ export default function ChatScreen() {
     const uri = mediaUrls[m.id];
     if (!uri || !me) { setToast("الصورة لسه بتتحمّل، جرّب تاني"); return; }
     try {
-      const path = await uploadMedia(me, { uri, name: `stamp-${Date.now()}.jpg`, mime: "image/jpeg", kind: "stamp" as never });
+      const path = await uploadMedia(me, { uri, name: `stamp-${wallClockMs()}.jpg`, mime: "image/jpeg", kind: "stamp" as never });
       const { error } = await supabase.from("stamps").insert({ owner_id: me, name: "ختم من ونستك", image_url: path, pack: "mine", is_public: false });
       if (error) throw error;
       setToast("اتحفظ في «أختامي» (غيّر الاسم من صفحة الأختام)");
@@ -800,12 +959,34 @@ export default function ChatScreen() {
   const nowTs = now();
   const pinned = messages.filter((m) => m.pinned);
 
-  function receipts(m: DM) {
+  /** حالة الإرسال: بيتبعت / اتبعتت / اتسلمت / اتقرأت / اتسمعت */
+  function renderStatus(m: DM, tone: string) {
     if (m.sender_id !== me) return null;
-    if (m.media_type === "audio" && m.played_at) return <Text style={styles.receipt}>اتسمعت</Text>;
-    if (m.read_at) return <Text style={styles.receipt}>اتفتحت</Text>;
-    if (m.delivered_at) return <Text style={styles.receipt}>وصلت</Text>;
-    return <AppIcon name="clock" size={12} />;
+    if (m.pending) {
+      return (
+        <View style={styles.statusRow} accessibilityLabel="بتتبعت">
+          <Ionicons name="time-outline" size={12} color={tone} />
+          <Text style={[styles.statusText, { color: tone }]}>بيتبعت…</Text>
+        </View>
+      );
+    }
+    const played = m.media_type === "audio" && !!m.played_at;
+    const read = !!m.read_at;
+    const delivered = !!m.delivered_at;
+    const icon: keyof typeof Ionicons.glyphMap = played ? "headset-outline" : read || delivered ? "checkmark-done" : "checkmark";
+    const label = played ? "اتسمعت" : read ? "اتفتحت" : delivered ? "اتسلمت" : "اتبعتت";
+    return (
+      <Pressable
+        onPress={() => setReceiptMessage(m)}
+        hitSlop={8}
+        style={[styles.statusRow, { opacity: read || played ? 1 : 0.62 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`حالة الرسالة: ${label}`}
+      >
+        <Ionicons name={icon} size={13} color={tone} />
+        {(read || played) && <Text style={[styles.statusText, { color: tone }]}>{label}</Text>}
+      </Pressable>
+    );
   }
 
   function renderMessage(m: DM, grouped = false) {
@@ -813,7 +994,10 @@ export default function ChatScreen() {
     const locked = m.unlock_at && new Date(m.unlock_at).getTime() > nowTs;
     const vanished = m.disappear_after && new Date(m.created_at).getTime() + parseInterval(m.disappear_after) < nowTs;
     const hiddenOnce = m.viewed_once && m.viewed_at && m.sender_id !== me;
-    const stamp = m.reaction ? REACTION_MAP[m.reaction] : null;
+    const bodyColor = mine
+      ? colorScheme === "light" ? "#FFFFFF" : "#000000"
+      : colorScheme === "light" ? "#111111" : "#FFFFFF";
+    const replyTargetId = m.reply_to;
 
     if (vanished || localState?.hiddenMessageIds.includes(m.id)) return null;
 
@@ -834,11 +1018,41 @@ export default function ChatScreen() {
         </Pressable>
         <Pressable
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
-          onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص"); playUiSound("tap"); } setSelectedMessage(m); }}
-          delayLongPress={350}
-          style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null]}
+          onLongPress={() => {
+            if (tapTimer.current) clearTimeout(tapTimer.current);
+            tapTimer.current = null;
+            if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+            if (!m.pending) setSelectedMessage(m);
+          }}
+          delayLongPress={330}
+          style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null, highlightId === m.id ? styles.bubbleHighlight : null]}
         >
-          {m.pinned && <IText style={styles.pinMark}>📌</IText>}
+          {m.pinned && (
+            <View style={styles.pinRow}>
+              <Ionicons name="pin" size={11} color={bodyColor} />
+              <Text style={[styles.pinLabel, { color: bodyColor }]}>رسالة مثبتة</Text>
+            </View>
+          )}
+          {!!replyTargetId && (() => {
+            const quoted = messageById.get(replyTargetId);
+            return (
+              <Pressable
+                onPress={() => { if (quoted) jumpToMessage(quoted.id); }}
+                style={[styles.quote, { backgroundColor: mine ? colorScheme === "light" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.10)" : colorScheme === "light" ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.08)" }]}
+                accessibilityRole="button"
+                accessibilityLabel="الرسالة المردود عليها — اضغط للانتقال إليها"
+              >
+                <View style={[styles.quoteBar, { backgroundColor: bodyColor }]} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={[styles.quoteName, { color: bodyColor }]}>
+                    {quoted ? (quoted.sender_id === me ? "أنت" : peerLabel) : "رسالة"}
+                  </Text>
+                  <Text numberOfLines={2} style={[styles.quoteText, { color: bodyColor }]}>{messageSummary(quoted)}</Text>
+                </View>
+                <Ionicons name="return-down-back" size={13} color={bodyColor} />
+              </Pressable>
+            );
+          })()}
           {locked && (
             <Text style={styles.timeKey}>بتتفتح {fmtDate(m.unlock_at)}</Text>
           )}
@@ -893,7 +1107,7 @@ export default function ChatScreen() {
                 </Pressable>
               )}
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: mine ? colorScheme === "light" ? "#FFFFFF" : "#000000" : colorScheme === "light" ? "#111111" : "#FFFFFF" }]}>{m.body}</IText>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{m.body}</IText>}
               {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
               {!!m.body && m.body.trim().length > 1 && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
@@ -910,12 +1124,25 @@ export default function ChatScreen() {
               )}
             </>
           )}
-          {m.reply_to && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="return-down-back" size={12} color={colors.muted} /><Text style={styles.replyTag}>رد على رسالة</Text></View>}
-          {m.reaction && <IText style={styles.reactionChip}>{stamp?.emoji ?? m.reaction}</IText>}
-          {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={colors.muted} /><Text style={styles.expiryTag}>رسالة مؤقتة</Text></View>}
+          {!!m.reaction && (() => {
+            const info = reactionOf(m.reaction);
+            const tint = info?.color ?? "#F2C85B";
+            return (
+              <Pressable
+                onPress={() => setSelectedMessage(m)}
+                style={[styles.reactionChip, { backgroundColor: `${tint}26`, borderColor: `${tint}80` }]}
+                accessibilityRole="button"
+                accessibilityLabel={`تفاعل: ${info?.type ?? m.reaction}`}
+              >
+                <IText style={styles.reactionEmoji}>{info?.emoji ?? m.reaction}</IText>
+                <Text numberOfLines={1} style={[styles.reactionName, { color: tint }]}>{info?.type ?? ""}</Text>
+              </Pressable>
+            );
+          })()}
+          {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={bodyColor} /><Text style={[styles.expiryTag, { color: bodyColor, opacity: 0.7 }]}>رسالة مؤقتة</Text></View>}
           <View style={styles.metaRow}>
-            <Text style={styles.time}>{fmtTime(m.created_at)}</Text>
-            {receipts(m)}
+            <Text style={[styles.time, { color: bodyColor }]}>{fmtTime(m.created_at)}</Text>
+            {renderStatus(m, bodyColor)}
           </View>
         </Pressable>
       </View>
@@ -988,12 +1215,21 @@ export default function ChatScreen() {
         </View>
       )}
       {pinned.length > 0 && (
-        <View style={styles.pinnedStrip}>
-          <IText style={styles.pinnedText}>📌 {pinned[0].body}</IText>
-          <Pressable onPress={() => togglePin(pinned[0])}>
-            <Text style={styles.pinnedUnpin}>فك التثبيت</Text>
+        <Pressable
+          style={styles.pinnedStrip}
+          onPress={() => jumpToMessage(pinned[0].id)}
+          accessibilityRole="button"
+          accessibilityLabel="اذهب للرسالة المثبتة"
+        >
+          <View style={styles.pinnedIcon}><Ionicons name="pin" size={13} color={colors.goldText} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.pinnedLabel}>رسالة مثبتة{pinned.length > 1 ? ` · ${pinned.length}` : ""}</Text>
+            <Text numberOfLines={1} style={styles.pinnedText}>{messageSummary(pinned[0])}</Text>
+          </View>
+          <Pressable onPress={() => void togglePin(pinned[0])} hitSlop={10} accessibilityRole="button" accessibilityLabel="فك التثبيت">
+            <Ionicons name="close-circle" size={19} color={colors.muted} />
           </Pressable>
-        </View>
+        </Pressable>
       )}
 
       {loading ? (
@@ -1022,30 +1258,23 @@ export default function ChatScreen() {
           }}
           inverted
           contentContainerStyle={{ padding: 16, gap: 3 }}
+          onScrollToIndexFailed={(info) => {
+            listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
+            setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 140);
+          }}
         />
-      )}
-
-      {/* Reaction picker */}
-      {pickerFor && (
-        <View style={styles.reactionBar}>
-          {reactions.map((r) => (
-            <Pressable
-              key={r.type}
-              onPress={() => react(messages.find((m) => m.id === pickerFor)!, r.type)}
-              style={styles.reactionBtn}
-            >
-              <IText style={{ fontSize: 26 }}>{r.emoji}</IText>
-            </Pressable>
-          ))}
-        </View>
       )}
 
       {/* Reply preview */}
       {replyTo && (
         <View style={styles.replyPreview}>
-          <Text numberOfLines={1} style={styles.replyPreviewText}>↩ {replyTo.body}</Text>
-          <Pressable onPress={() => setReplyTo(null)}>
-            <Ionicons name="close" size={18} color={colors.muted} />
+          <View style={styles.replyPreviewBar} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.replyPreviewName}>{replyTo.sender_id === me ? "الرد على رسالتك" : `الرد على ${peerLabel}`}</Text>
+            <Text numberOfLines={1} style={styles.replyPreviewText}>{messageSummary(replyTo)}</Text>
+          </View>
+          <Pressable onPress={() => setReplyTo(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="إلغاء الرد">
+            <Ionicons name="close-circle" size={22} color={colors.muted} />
           </Pressable>
         </View>
       )}
@@ -1129,12 +1358,6 @@ export default function ChatScreen() {
       <StickerPicker visible={stickerOpen} onClose={() => setStickerOpen(false)} onPick={(st) => sendSticker(st.image_path)} />
       <GifPicker visible={gifOpen} onClose={() => setGifOpen(false)} onPick={(url) => void sendGif(url)} />
       <EmojiPicker visible={emojiOpen} onClose={() => setEmojiOpen(false)} onPick={(emoji) => setDraft((value) => value + emoji)} />
-      {!!toast && (
-        <Pressable style={styles.toast} onPress={() => setToast(null)}>
-          <Text style={styles.toastText}>{toast}</Text>
-        </Pressable>
-      )}
-
       {!!playing && (
         <ClipPlayer uri={playing} visible onClose={() => setPlaying(null)} label={name} />
       )}
@@ -1146,47 +1369,52 @@ export default function ChatScreen() {
         sending={sending}
       />
 
-      <Modal visible={!!selectedMessage} transparent animationType="fade" onRequestClose={() => setSelectedMessage(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setSelectedMessage(null)}>
-          <Pressable style={styles.actionSheet} onPress={(event) => event.stopPropagation()}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>تفاعل مع الرسالة</Text>
-            <View style={styles.actionReactions}>
-              {(["❤️", "😂", "😮", "😢", "😡"] as const).map((emoji) => (
-                <Pressable key={emoji} style={styles.actionReaction} onPress={() => selectedMessage && void react(selectedMessage, emoji)}>
-                  <IText style={{ fontSize: 25 }}>{emoji}</IText>
-                </Pressable>
-              ))}
-              <Pressable style={styles.moreReaction} onPress={() => setShowMoreReactions((value) => !value)}>
-                <Text style={styles.moreReactionText}>＋</Text>
-              </Pressable>
-            </View>
-            {showMoreReactions && <View style={styles.extraReactions}>{reactions.map((reaction) => (
-              <Pressable key={reaction.type} style={styles.actionReaction} onPress={() => selectedMessage && void react(selectedMessage, reaction.type)}>
-                <IText style={{ fontSize: 23 }}>{reaction.emoji}</IText>
-              </Pressable>
-            ))}</View>}
-            <View style={styles.actionRow}>
-              <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) setReplyTo(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>↩ رد</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => { if (selectedMessage) void toggleTranslate(selectedMessage); setSelectedMessage(null); }}><Text style={styles.actionText}>ترجمة</Text></Pressable>
-              <Pressable style={styles.actionButton} onPress={() => selectedMessage && void copyMessage(selectedMessage)}><Text style={styles.actionText}>نسخ النص</Text></Pressable>
-              {!!selectedMessage?.media_type?.startsWith("image") && !selectedMessage.viewed_once && (
-                <Pressable style={styles.actionButton} onPress={() => { const sm = selectedMessage; setSelectedMessage(null); void stampFromMessage(sm); }}><Text style={styles.actionText}>اختم الصورة</Text></Pressable>
-              )}
-              <Pressable style={styles.actionButton} onPress={() => selectedMessage && showMoreActions(selectedMessage)}><Text style={styles.actionText}>المزيد</Text></Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <ActionSheet
+        visible={!!selectedMessage}
+        onClose={() => setSelectedMessage(null)}
+        title="خيارات الرسالة"
+        subtitle={selectedMessage ? messageSummary(selectedMessage) : null}
+        pill={selectedMessage ? (selectedMessage.sender_id === me ? "رسالتك" : peerLabel) : null}
+        sections={selectedMessage ? messageSections(selectedMessage) : []}
+        extra={(() => {
+          const m = selectedMessage;
+          if (!m) return null;
+          return (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reactionStrip}>
+              {reactions.map((reaction) => {
+                const active = m.reaction === reaction.type;
+                return (
+                  <Pressable
+                    key={reaction.type}
+                    onPress={() => void react(m, active ? "" : reaction.type)}
+                    style={[styles.reactionTile, active && { borderColor: reaction.color, backgroundColor: `${reaction.color}26` }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={active ? `شيل تفاعل ${reaction.type}` : `تفاعل ${reaction.type}`}
+                  >
+                    <IText style={styles.reactionTileEmoji}>{reaction.emoji}</IText>
+                    <Text numberOfLines={1} style={[styles.reactionTileName, active && { color: reaction.color }]}>{reaction.type}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          );
+        })()}
+      />
 
       <Modal visible={!!receiptMessage} transparent animationType="fade" onRequestClose={() => setReceiptMessage(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setReceiptMessage(null)}>
           <Pressable style={styles.receiptCard} onPress={(event) => event.stopPropagation()}>
-            <Text style={styles.sheetTitle}>تفاصيل الرسالة</Text>
-            <Text style={styles.receiptDetail}>أُرسلت: {receiptMessage ? fmtTime(receiptMessage.created_at) : "—"}</Text>
-            <Text style={styles.receiptDetail}>تم التسليم: {receiptMessage?.delivered_at ? fmtTime(receiptMessage.delivered_at) : "لسه ما اتسلمتش"}</Text>
-            <Text style={styles.receiptDetail}>تمت القراءة: {receiptMessage?.read_at ? fmtTime(receiptMessage.read_at) : "لسه ما اتقريتش"}</Text>
-            <Pressable style={styles.closeSheetBtn} onPress={() => setReceiptMessage(null)}><Text style={styles.actionText}>تمام</Text></Pressable>
+            <Text style={styles.sheetTitle}>معلومات الرسالة</Text>
+            <Text style={styles.receiptSnippet} numberOfLines={2}>{messageSummary(receiptMessage)}</Text>
+            <View style={styles.receiptRows}>
+              <ReceiptRow icon="send-outline" label="اتبعتت" value={receiptMessage ? fmtTime(receiptMessage.created_at) : "—"} done />
+              <ReceiptRow icon="checkmark-outline" label="اتسلمت" value={receiptMessage?.delivered_at ? fmtTime(receiptMessage.delivered_at) : "لسه ما اتسلمتش"} done={!!receiptMessage?.delivered_at} />
+              <ReceiptRow icon="checkmark-done-outline" label="اتقرأت" value={receiptMessage?.read_at ? fmtTime(receiptMessage.read_at) : "لسه ما اتقريتش"} done={!!receiptMessage?.read_at} />
+              {receiptMessage?.media_type === "audio" && (
+                <ReceiptRow icon="headset-outline" label="اتسمعت" value={receiptMessage.played_at ? fmtTime(receiptMessage.played_at) : "لسه ما اتسمعتش"} done={!!receiptMessage.played_at} />
+              )}
+            </View>
+            <Pressable style={styles.closeSheetBtn} onPress={() => setReceiptMessage(null)}><Text style={styles.closeSheetText}>تمام</Text></Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1199,31 +1427,14 @@ export default function ChatScreen() {
             {onceMessage?.media_type?.startsWith("video") && <Pressable style={styles.onceOpenVideo} onPress={() => { setPlaying(mediaUrls[onceMessage.id]); setOnceMessage(null); }}><Ionicons name="play-circle" size={32} color={colors.ink} /><Text style={styles.onceOpenVideoText}>شغّل الفيديو</Text></Pressable>}
             {!!onceMessage?.body && onceMessage.media_type !== "audio" && <Text style={styles.onceBody}>{onceMessage.body}</Text>}
             {onceMessage?.media_type === "audio" && !!onceMessage.media_url && <VoiceNote path={onceMessage.media_url} label="رسالة صوتية لمرة واحدة" />}
-            <Pressable style={styles.closeSheetBtn} onPress={() => setOnceMessage(null)}><Text style={styles.actionText}>إغلاق</Text></Pressable>
+            <Pressable style={styles.closeSheetBtn} onPress={() => setOnceMessage(null)}><Text style={styles.closeSheetText}>إغلاق</Text></Pressable>
           </View>
         </View>
       </Modal>
 
-      <Modal visible={!!moreActionsMessage} transparent animationType="slide" onRequestClose={() => setMoreActionsMessage(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setMoreActionsMessage(null)}>
-          <Pressable style={styles.actionSheet} onPress={(event) => event.stopPropagation()}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>المزيد من خيارات الرسالة</Text>
-            {moreActionsMessage && <>
-              <Pressable style={styles.moreActionRow} onPress={() => { const message = moreActionsMessage; setMoreActionsMessage(null); void openForward(message); }}><Ionicons name="arrow-redo-outline" size={19} color={colors.text} /><Text style={styles.moreActionText}>تحويل</Text></Pressable>
-              <Pressable style={styles.moreActionRow} onPress={() => { const message = moreActionsMessage; setMoreActionsMessage(null); void togglePin(message); }}><Ionicons name="pin-outline" size={19} color={colors.text} /><Text style={styles.moreActionText}>{moreActionsMessage.pinned ? "فك التثبيت" : "تثبيت"}</Text></Pressable>
-              <Pressable style={styles.moreActionRow} onPress={() => { const message = moreActionsMessage; setMoreActionsMessage(null); void saveMessageLocally(message); }}><Ionicons name="bookmark-outline" size={19} color={colors.text} /><Text style={styles.moreActionText}>{localState?.savedMessageIds.includes(moreActionsMessage.id) ? "إلغاء الحفظ" : "حفظ على الجهاز"}</Text></Pressable>
-              <Pressable style={styles.moreActionRow} onPress={() => { const message = moreActionsMessage; setMoreActionsMessage(null); void deleteForMe(message); }}><Ionicons name="eye-off-outline" size={19} color={colors.red} /><Text style={[styles.moreActionText, { color: colors.red }]}>حذف عندي (على الجهاز)</Text></Pressable>
-              {moreActionsMessage.sender_id === me && <Pressable style={styles.moreActionRow} onPress={() => { const message = moreActionsMessage; setMoreActionsMessage(null); Alert.alert("حذف للجميع", "تحذف الرسالة نهائيًا من المحادثة؟", [{ text: "إلغاء", style: "cancel" }, { text: "حذف", style: "destructive", onPress: () => void deleteForEveryone(message) }]); }}><Ionicons name="trash-outline" size={19} color={colors.red} /><Text style={[styles.moreActionText, { color: colors.red }]}>حذف للجميع</Text></Pressable>}
-            </>}
-            <Pressable style={styles.closeSheetBtn} onPress={() => setMoreActionsMessage(null)}><Text style={styles.actionText}>إلغاء</Text></Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
       <Modal visible={forwardOpen} transparent animationType="slide" onRequestClose={() => setForwardOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setForwardOpen(false)}>
-          <Pressable style={styles.forwardSheet} onPress={(event) => event.stopPropagation()}>
+          <Pressable style={[styles.forwardSheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]} onPress={(event) => event.stopPropagation()}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>تحويل إلى…</Text>
             <TextInput value={forwardSearch} onChangeText={setForwardSearch} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} style={styles.forwardSearch} />
@@ -1262,9 +1473,10 @@ const styles = themedStyles(() => (StyleSheet.create({
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   peerName: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 16, textAlign: "right" },
   presence: { color: colors.green, fontSize: 11 },
-  pinnedStrip: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 8, borderLeftWidth: 3, borderLeftColor: colors.goldText },
-  pinnedText: { color: colors.text, fontSize: 12, flex: 1, textAlign: "right" },
-  pinnedUnpin: { color: colors.goldText, fontSize: 11 },
+  pinnedStrip: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 9, borderLeftWidth: 3, borderLeftColor: colors.goldText },
+  pinnedIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" },
+  pinnedLabel: { color: colors.goldText, fontSize: 10, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  pinnedText: { color: colors.text, fontSize: 12, textAlign: "right" },
   bubbleRow: { flexDirection: "row", paddingHorizontal: 4 },
   rowMine: { justifyContent: "flex-start" },
   rowTheirs: { justifyContent: "flex-end" },
@@ -1287,19 +1499,27 @@ const styles = themedStyles(() => (StyleSheet.create({
   translateText: { color: colors.muted, fontSize: 10.5 },
   timeKey: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   onceText: { color: colors.ink, fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
-  pinMark: { fontSize: 10, textAlign: "right" },
-  replyTag: { fontSize: 10, opacity: 0.7, textAlign: "right" },
-  reactionChip: { fontSize: 11, backgroundColor: "rgba(0,0,0,0.12)", alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: "hidden" },
+  pinRow: { flexDirection: "row-reverse", alignItems: "center", gap: 4 },
+  pinLabel: { fontSize: 10, fontFamily: "Cairo_700Bold", opacity: 0.85, textAlign: "right" },
+  quote: { flexDirection: "row-reverse", alignItems: "center", gap: 8, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6, marginBottom: 2 },
+  quoteBar: { width: 3, borderRadius: 2, alignSelf: "stretch", opacity: 0.7 },
+  quoteName: { fontSize: 11, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  quoteText: { fontSize: 12, opacity: 0.82, textAlign: "right", lineHeight: 17 },
+  reactionChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, borderWidth: 1, marginTop: 2 },
+  reactionEmoji: { fontSize: 13 },
+  reactionName: { fontSize: 10.5, fontFamily: "Cairo_700Bold", flexShrink: 1 },
   metaRow: { flexDirection: "row-reverse", gap: 6, alignItems: "center" },
+  statusRow: { flexDirection: "row-reverse", alignItems: "center", gap: 3 },
+  statusText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
   time: { fontSize: 10, opacity: 0.6 },
-  receipt: { fontSize: 10, opacity: 0.7 },
+  bubbleHighlight: { borderWidth: 2, borderColor: colors.goldText },
   forwardBtn: { alignSelf: "center", paddingHorizontal: 7, paddingVertical: 9 },
   fileLink: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingVertical: 5 },
   expiryTag: { color: colors.muted, fontSize: 10, textAlign: "right" },
-  reactionBar: { flexDirection: "row-reverse", justifyContent: "center", backgroundColor: colors.surface2, padding: 10, gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border },
-  reactionBtn: { padding: 6 },
-  replyPreview: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 8 },
-  replyPreviewText: { color: colors.muted, fontSize: 12, flex: 1, textAlign: "right" },
+  replyPreview: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: 0.5, borderTopColor: colors.border },
+  replyPreviewBar: { width: 3, alignSelf: "stretch", borderRadius: 2, backgroundColor: colors.goldText },
+  replyPreviewName: { color: colors.goldText, fontSize: 11, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  replyPreviewText: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 1 },
   composer: { flexDirection: "row-reverse", alignItems: "center", gap: 8, padding: 12, borderTopWidth: 0.5, borderTopColor: colors.border },
   recordBanner: { flexDirection: "row-reverse", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.goldSoft },
   recordText: { color: colors.text, fontSize: 12, fontWeight: "700" },
@@ -1317,33 +1537,32 @@ const styles = themedStyles(() => (StyleSheet.create({
   videoLabel: { color: "#fff", fontSize: 11 },
   lockBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 4, alignSelf: "flex-end", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.12)" },
   lockText: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-  toast: { position: "absolute", bottom: 90, alignSelf: "center", backgroundColor: colors.surface3, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 18, borderWidth: 1, borderColor: colors.border },
-  toastText: { color: colors.text, fontSize: 12 },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
-  actionSheet: { backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 30, borderWidth: 1, borderColor: colors.border },
   sheetHandle: { width: 42, height: 4, borderRadius: 4, backgroundColor: colors.muted, alignSelf: "center", marginBottom: 14 },
-  sheetTitle: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "center", marginBottom: 12 },
-  actionReactions: { flexDirection: "row-reverse", justifyContent: "space-around", alignItems: "center", paddingVertical: 8 },
-  actionReaction: { minWidth: 42, height: 46, alignItems: "center", justifyContent: "center" },
-  extraReactions: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "center", backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 8, marginBottom: 10 },
-  moreActionRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, minHeight: 48, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  moreActionText: { color: colors.text, fontSize: 14, textAlign: "right" },
-  moreReaction: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
-  moreReactionText: { color: colors.goldText, fontSize: 22, fontWeight: "700" },
-  actionRow: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, marginTop: 8 },
-  actionButton: { minWidth: "24%", alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: 12, backgroundColor: colors.surface2 },
+  sheetTitle: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", textAlign: "center", marginBottom: 12 },
   actionText: { color: colors.text, fontSize: 13, textAlign: "right" },
-  receiptCard: { backgroundColor: colors.surface, margin: 24, padding: 20, borderRadius: 24, borderWidth: 1, borderColor: colors.border, gap: 10 },
-  receiptDetail: { color: colors.text, fontSize: 14, textAlign: "right" },
+  reactionStrip: { flexDirection: "row-reverse", gap: 8, paddingVertical: 4, paddingHorizontal: 2 },
+  reactionTile: { alignItems: "center", justifyContent: "center", gap: 2, minWidth: 66, paddingHorizontal: 8, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2 },
+  reactionTileEmoji: { fontSize: 22 },
+  reactionTileName: { color: colors.muted, fontSize: 9.5, fontFamily: "Cairo_700Bold" },
+  receiptCard: { backgroundColor: colors.surface, margin: 24, padding: 20, borderRadius: 24, borderWidth: 1, borderColor: colors.border, gap: 12 },
+  receiptSnippet: { color: colors.muted, fontSize: 13, textAlign: "right", lineHeight: 19 },
+  receiptRows: { gap: 8 },
+  receiptRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
+  receiptIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+  receiptIconDone: { backgroundColor: colors.goldSoft },
+  receiptLabel: { color: colors.text, fontSize: 13, flex: 1, textAlign: "right" },
+  receiptValue: { color: colors.muted, fontSize: 12 },
   closeSheetBtn: { backgroundColor: colors.gold, alignItems: "center", padding: 12, borderRadius: 999, marginTop: 8 },
+  closeSheetText: { color: colors.ink, fontSize: 14, fontFamily: "Cairo_700Bold" },
   onceBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.88)", justifyContent: "center", padding: 22 },
   onceCard: { backgroundColor: colors.surface, padding: 18, borderRadius: 24, borderWidth: 1, borderColor: colors.border, gap: 12 },
   onceImage: { width: "100%", height: 320, borderRadius: 14, backgroundColor: colors.surface2 },
   onceBody: { color: colors.text, fontSize: 16, textAlign: "right", lineHeight: 24 },
   onceOpenVideo: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.gold, padding: 12, borderRadius: 14 },
   onceOpenVideoText: { color: colors.ink, fontSize: 14, fontWeight: "700" },
-  forwardSheet: { backgroundColor: colors.surface, maxHeight: "78%", borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18, paddingBottom: 28 },
+  forwardSheet: { backgroundColor: colors.surface, maxHeight: "78%", borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18 },
   forwardSearch: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 12, padding: 12, textAlign: "right", marginBottom: 10 },
   forwardUser: { flexDirection: "row-reverse", justifyContent: "space-between", paddingVertical: 13, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   forwardHandle: { color: colors.muted, fontSize: 12 },

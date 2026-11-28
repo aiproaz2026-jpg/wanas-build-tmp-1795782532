@@ -8,6 +8,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { uploadWithProgress } from "@/lib/upload";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /** تعليق صوتي سريع من أيقونة التعليق (ضغطة طويلة) من غير ما تفتح المنشور. أقصى مدة 60 ثانية. */
 export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visible: boolean; postId: string; onClose: () => void; onSent?: () => void }) {
@@ -72,7 +73,7 @@ export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visibl
     </Modal>
   );
 }
-const s = StyleSheet.create({
+const s = themedStyles(() => StyleSheet.create({
   back: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12, alignItems: "center" },
   title: { color: colors.text, fontSize: 18, fontWeight: "800" },
@@ -80,4 +81,4 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", gap: 24, alignItems: "center" },
   mic: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   note: { color: colors.muted, fontSize: 12, textAlign: "center" },
-});
+}));

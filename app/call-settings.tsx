@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { colors } from "@/constants/wanas";
 import { DEFAULT_CALL_SETTINGS, loadCallSettings, saveCallSettings, type CallSettings } from "@/lib/call-settings";
+import { themedStyles } from "@/lib/theme-runtime";
 
 const ROWS: { key: keyof CallSettings; title: string; hint: string }[] = [
   { key: "hqAudio", title: "جودة صوت عالية", hint: "صوت أنقى لكن بيستهلك إنترنت أكتر." },
@@ -32,10 +33,10 @@ export default function CallSettingsScreen() {
     </View>
   );
 }
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { padding: 16, gap: 10 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   title: { color: colors.text, fontSize: 15, fontWeight: "bold", textAlign: "right" },
   hint: { color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "right" },
-});
+}));

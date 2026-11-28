@@ -77,7 +77,8 @@ export default function WellbeingScreen() {
     }
   };
 
-  const progress = Math.min(1, settings.daily_limit_minutes ? used / settings.daily_limit_minutes : 0);
+  const unlimited = !(settings.daily_limit_minutes > 0);
+  const progress = unlimited ? 0 : Math.min(1, used / settings.daily_limit_minutes);
 
   return (
     <ScreenShell>
@@ -93,7 +94,7 @@ export default function WellbeingScreen() {
           </View>
           <Switch
             value={settings.enabled}
-            onValueChange={(v) => persist({ enabled: v })}
+            onValueChange={(v) => persist(v ? { enabled: true, daily_limit_minutes: unlimited ? 120 : settings.daily_limit_minutes } : { enabled: false })}
             trackColor={{ false: colors.surface3, true: colors.gold }}
             thumbColor={settings.enabled ? "#111" : "#eee"}
           />
@@ -104,12 +105,18 @@ export default function WellbeingScreen() {
           <Text style={styles.usageValue}>
             {Math.floor(used / 60)} س {used % 60} د
           </Text>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: progress > 0.9 ? colors.red : colors.yellow }]} />
-          </View>
-          <Text style={styles.usageHint}>
-            من حد {settings.daily_limit_minutes} دقيقة{progress > 0.9 ? " — خد بريك واشرب ميه" : ""}
-          </Text>
+          {unlimited ? (
+            <Text style={styles.usageHint}>بدون حد. وقتك مفتوح ومفيش تذكير.</Text>
+          ) : (
+            <>
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: progress > 0.9 ? colors.red : colors.yellow }]} />
+              </View>
+              <Text style={styles.usageHint}>
+                من حد {settings.daily_limit_minutes} دقيقة{progress > 0.9 ? " — خد بريك واشرب ميه" : ""}
+              </Text>
+            </>
+          )}
         </View>
 
         {loading ? (
@@ -119,11 +126,18 @@ export default function WellbeingScreen() {
             <SectionTitle icon="clock" title="الحد اليومي" />
             <View style={styles.card}>
               <View style={styles.chipRow}>
+                <Pressable
+                  onPress={() => persist({ daily_limit_minutes: 0, enabled: false })}
+                  style={[styles.chip, unlimited && styles.chipActive]}
+                  accessibilityState={{ selected: unlimited }}
+                >
+                  <Text style={[styles.chipText, unlimited && { color: colors.ink }]}>بدون حد</Text>
+                </Pressable>
                 {LIMITS.map((m) => (
                   <Pressable
                     key={m}
-                    onPress={() => persist({ daily_limit_minutes: m })}
-                    style={[styles.chip, settings.daily_limit_minutes === m && styles.chipActive]}
+                    onPress={() => persist({ daily_limit_minutes: m, enabled: true })}
+                    style={[styles.chip, !unlimited && settings.daily_limit_minutes === m && styles.chipActive]}
                   >
                     <Text style={[styles.chipText, settings.daily_limit_minutes === m && { color: colors.ink }]}>
                       {m >= 60 ? `${m / 60} ساعة` : `${m} د`}

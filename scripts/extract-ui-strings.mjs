@@ -9,7 +9,7 @@ function walk(d) {
     if (["node_modules", ".expo", "dev", "i18n-catalog"].includes(f.name)) continue;
     const p = path.join(d, f.name);
     if (f.isDirectory()) walk(p);
-    else if (/\.tsx?$/.test(f.name) && !/i18n(-extra|-world|-runtime)?\.tsx?$/.test(f.name)) scan(p);
+    else if (/\.tsx?$/.test(f.name) && !/i18n(-extra|-world|-runtime)?\.tsx?$/.test(f.name) && f.name !== "world-cities-data.ts") scan(p);
   }
 }
 function add(s) { s = s.replace(/\s+/g, " ").trim(); if (s && AR.test(s) && s.length <= 400) out.add(s); }

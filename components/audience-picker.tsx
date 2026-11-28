@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { themedStyles } from "@/lib/theme-runtime";
 
 export type Expiry = "none" | "24h" | "7d";
 type Person = { id: string; name: string };
@@ -99,7 +100,7 @@ export function AudiencePicker(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.surface3, padding: 16, gap: 8, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   title: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "right" },
@@ -113,4 +114,4 @@ const styles = StyleSheet.create({
   hint: { color: colors.muted, fontSize: 11, textAlign: "right" },
   done: { backgroundColor: colors.gold, padding: 13, borderRadius: 12, alignItems: "center", marginTop: 6 },
   doneText: { color: colors.ink, fontWeight: "700" },
-});
+}));

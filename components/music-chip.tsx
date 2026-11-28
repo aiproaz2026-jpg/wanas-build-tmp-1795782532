@@ -4,6 +4,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 export type MusicMeta = { id?: string; title: string; artist?: string; preview: string; artwork?: string | null };
 
@@ -44,8 +45,8 @@ export function MusicChip({ music, compact }: { music: MusicMeta | null | undefi
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   chip: { flexDirection: "row-reverse", alignItems: "center", gap: 7, backgroundColor: colors.gold, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, marginTop: 8, maxWidth: "92%" },
   title: { color: colors.ink, fontSize: 11.5, fontWeight: "800", textAlign: "right" },
   artist: { color: colors.ink, fontSize: 10, opacity: 0.75, textAlign: "right" },
-});
+}));

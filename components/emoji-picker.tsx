@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 const EMOJI = [
   "😀","😃","😄","😁","😆","😅","😂","🤣","🥹","😊","😍","🥰","😘","😎","🤩","🥳",
@@ -40,7 +41,7 @@ export function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; on
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 28, maxHeight: "60%" },
   handle: { width: 42, height: 4, borderRadius: 4, backgroundColor: colors.muted, alignSelf: "center", marginBottom: 14 },
@@ -51,4 +52,4 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "flex-start", gap: 5 },
   emojiCell: { width: "12%", aspectRatio: 1, alignItems: "center", justifyContent: "center", borderRadius: 10 },
   emoji: { fontSize: 27 },
-});
+}));

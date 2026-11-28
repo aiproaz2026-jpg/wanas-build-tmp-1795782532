@@ -4,6 +4,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * اقتراحات المنشن زي إنستجرام/فيسبوك:
@@ -115,7 +116,7 @@ export function mentionToken(u: MentionUser): string {
   return `@${u.username} `;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   box: {
     backgroundColor: colors.surface,
     borderRadius: 20,
@@ -137,4 +138,4 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 12.5, flex: 1, textAlign: "right" },
   handle: { color: colors.muted, fontSize: 11 },
   empty: { color: colors.muted, fontSize: 11.5, textAlign: "center", paddingVertical: 8 },
-});
+}));

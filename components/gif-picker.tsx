@@ -5,6 +5,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * منتقي GIF حقيقي من Giphy.
@@ -125,7 +126,7 @@ export function GifPicker({ visible, onClose, onPick }: { visible: boolean; onCl
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, height: "72%" },
   head: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
@@ -135,4 +136,4 @@ const styles = StyleSheet.create({
   cell: { flex: 1 / 3, aspectRatio: 1, borderRadius: 10, overflow: "hidden", backgroundColor: colors.surface3 },
   gif: { width: "100%", height: "100%" },
   credit: { color: colors.muted, fontSize: 10, textAlign: "center", marginTop: 6 },
-});
+}));

@@ -6,6 +6,7 @@ import * as Linking from "expo-linking";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/constants/wanas";
 import { useThemeContext } from "@/lib/theme-provider";
+import { themedStyles } from "@/lib/theme-runtime";
 
 /**
  * رجوع تسجيل الدخول بجوجل (Supabase OAuth):
@@ -67,10 +68,10 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 24 },
   title: { color: colors.text, fontSize: 18, fontFamily: "Cairo_700Bold", textAlign: "center" },
   body: { color: colors.muted, fontSize: 13, textAlign: "center", lineHeight: 21 },
   link: { color: colors.goldText, fontSize: 14, fontFamily: "Cairo_700Bold", marginTop: 8 },
-});
+}));
