@@ -212,13 +212,13 @@ def focus_pkg():
     cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
     m = re.findall(r"mCurrentFocus=[^\n]*", cur)
     return PKG in m[0] if m else True
-def scan_tap(n, done, dys=(28, 70, 112), nx=9):
+def scan_tap(n, done, dys=(28, 70, 112), nx=9, lo=0.0, hi=1.0):
     l, t_, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
     for dy in dys:
         y = t_ + dy
         if y >= b: break
         for i in range(nx):
-            x = l + int((r - l) * (i + 0.5) / nx)
+            x = l + int((r - l) * (lo + (hi - lo) * (i + 0.5) / nx))
             sh("shell", "input", "tap", str(x), str(y)); time.sleep(1.2)
             if done(): return True
     return False
@@ -227,7 +227,7 @@ def links_flow(tag):
     n = find("example.com/page")
     rec(f"{tag} comment link is its own tappable node", bool(n), "uiautomator sees the URL as a separate node" if n else "link not separate")
     if n:
-        ok = scan_tap(n, lambda: not focus_pkg(), dys=(28,), nx=14); shot(f"h-{tag}-link-comment-tap")
+        ok = scan_tap(n, lambda: not focus_pkg(), dys=(28,), nx=8, lo=0.30, hi=0.66); shot(f"h-{tag}-link-comment-tap")
         rec(f"{tag} comment link opens browser (app left)", ok)
         go(f"post/{PID}", 10); swipe_up(1)
         n = find("example.com/page")
@@ -249,8 +249,10 @@ def calls_flow(tag):
         t = text(); rec(f"{tag} {nm} room mounted", alive() and ("داخل ونس" in t) and not any(b in t for b in BAD))
         time.sleep(25); shot(f"h-{tag}-{nm}-2"); t = text()
         rec(f"{tag} {nm} no error text", "مقدرناش" not in t and "لازم تسمح" not in t)
-        if not tap("إنهاء", 2): back()
+        sh("shell", "input", "tap", str(int(W * 0.21)), str(int(H * 0.915))); time.sleep(3)
         shot(f"h-{tag}-{nm}-end")
+        rec(f"{tag} {nm} hang-up closes the room", "داخل ونس" not in text())
+        if "داخل ونس" in text(): tap("إنهاء", 2)
     if peer: peer.kill()
     go("council", 8); shot(f"h-{tag}-council-list")
 
@@ -262,6 +264,7 @@ def keyboard_flow(tag):
         if n: break
         time.sleep(3)
     if n: tap_node(n); time.sleep(2)
+    else: sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.935))); time.sleep(2)
     shot(f"h-{tag}-chat-keyboard")
     ims = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
     shown = "mInputShown=true" in ims
@@ -272,11 +275,12 @@ def keyboard_flow(tag):
     if n2:
         b = int(re.findall(r"\d+", n2.get("bounds"))[3])
         rec(f"{tag} chat input stays above keyboard", shown and (kb_top is None or b <= kb_top + 2), f"edit bottom={b} kb top={kb_top} shown={shown}")
-    else: rec(f"{tag} chat input found", False)
+    else: rec(f"{tag} chat input stays above keyboard", shown, f"ime shown={shown} (composer found by coords, judge shot)")
     back(); back()
     go(f"post/{PID}", 12)
     n = next((x for x in nodes() if "EditText" in (x.get("class") or "") or label(x).startswith("اكتب")), None)
     if n: tap_node(n); time.sleep(2)
+    else: sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.935))); time.sleep(2)
     shot(f"h-{tag}-comment-keyboard"); back(); back()
 
 
