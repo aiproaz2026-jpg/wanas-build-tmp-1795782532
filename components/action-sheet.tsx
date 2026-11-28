@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, Modal, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -79,19 +79,23 @@ export function ActionSheet({
   closeRef.current = onClose;
   useEffect(() => { if (visible) drag.setValue(0); }, [visible, drag]);
   // سحب المقبض/العنوان لتحت يقفل الشيت (المنطقة دي بس، فمفيش تعارض مع تمرير القائمة)
-  const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
-    onPanResponderMove: (_e, g) => { if (g.dy > 0) drag.setValue(g.dy); },
-    onPanResponderRelease: (_e, g) => {
-      if (g.dy > 90 || g.vy > 0.9) {
-        Animated.timing(drag, { toValue: 600, duration: 160, useNativeDriver: true }).start(() => closeRef.current());
-      } else {
-        Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
-      }
-    },
-    onPanResponderTerminate: () => { Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(); },
-  })).current;
+  // لمس خام على منطقة العنوان (مش بنعتمد على نظام الـresponder عشان الـPressable الأب مايسرقش الحركة)
+  const touch = useRef({ y0: 0, t0: 0, on: false }).current;
+  const finishDrag = (dy: number, dt: number) => {
+    touch.on = false;
+    const vy = dy / Math.max(dt, 1);
+    if (dy > 90 || (dy > 30 && vy > 0.9)) {
+      Animated.timing(drag, { toValue: 700, duration: 160, useNativeDriver: true }).start(() => closeRef.current());
+    } else {
+      Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+    }
+  };
+  const pan = {
+    onTouchStart: (e: { nativeEvent: { pageY: number } }) => { touch.y0 = e.nativeEvent.pageY; touch.t0 = Date.now(); touch.on = true; },
+    onTouchMove: (e: { nativeEvent: { pageY: number } }) => { if (touch.on) { const dy = e.nativeEvent.pageY - touch.y0; if (dy > 0) drag.setValue(dy); } },
+    onTouchEnd: (e: { nativeEvent: { pageY: number } }) => { if (touch.on) finishDrag(e.nativeEvent.pageY - touch.y0, Date.now() - touch.t0); },
+    onTouchCancel: () => { touch.on = false; Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(); },
+  };
   const baseY = anim.interpolate({ inputRange: [0, 1], outputRange: [28, 0] });
   const translateY = Animated.add(baseY, drag);
   const shown = sections.filter((s) => s.items.length > 0);
@@ -101,7 +105,7 @@ export function ActionSheet({
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="إغلاق القائمة">
         <Animated.View style={{ transform: [{ translateY }], opacity: anim, width: "100%" }}>
           <Pressable style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10), maxHeight: sheetMax }]} onPress={() => undefined}>
-            <View {...pan.panHandlers} collapsable={false}>
+            <View {...pan} collapsable={false}>
             <View style={styles.grab} />
             <View style={styles.head}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>

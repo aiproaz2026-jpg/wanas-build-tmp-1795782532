@@ -155,7 +155,7 @@ def stamps_flow(tag):
     if pick: tap_node(pick); time.sleep(3)
     else: sh("shell", "input", "tap", "200", "700"); time.sleep(3)
     shot(f"h-{tag}-stamps-picked")
-    tap("ختم مفرّ", 1); shot(f"h-{tag}-stamps-cutout-on")
+    tap("شيل الخلفية", 1); shot(f"h-{tag}-stamps-cutout-on")
     for i in range(6):
         time.sleep(15); shot(f"h-{tag}-stamps-wait{i}")
         t = text()
