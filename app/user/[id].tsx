@@ -24,6 +24,7 @@ type Profile = {
   avatar_url: string | null;
   cover_url: string | null;
   is_verified: boolean | null;
+  verification_tone?: string | null;
   city: string | null;
   work: string | null;
   link_url: string | null;
@@ -75,7 +76,7 @@ export default function UserProfileScreen() {
       const uid = auth.user?.id ?? null;
       setMe(uid);
 
-      const baseCols = "id, username, display_name, bio, avatar_url, cover_url, is_verified, city, work, link_url, status_text, status_expires_at, created_at";
+      const baseCols = "id, username, display_name, bio, avatar_url, cover_url, is_verified, verification_tone, city, work, link_url, status_text, status_expires_at, created_at";
       let { data: p, error: pe } = await supabase.from("profiles").select(baseCols + ", voice_path, field_privacy").eq("id", id).maybeSingle();
       if (pe) ({ data: p, error: pe } = await supabase.from("profiles").select(baseCols).eq("id", id).maybeSingle());
       if (pe) throw pe;
@@ -246,7 +247,7 @@ export default function UserProfileScreen() {
           </View>
           <View style={styles.nameRow}>
             <Text style={styles.name}>{profile?.display_name ?? profile?.username ?? "—"}</Text>
-            {profile?.is_verified && <VerificationBadge tone="yellow" small />}
+            {profile?.is_verified && <VerificationBadge tone={(profile.verification_tone as "yellow") ?? "yellow"} small />}
           </View>
           <Text style={styles.handle}>@{profile?.username ?? "—"}</Text>
           {!hidden && !!profile?.status_text && (!profile.status_expires_at || new Date(profile.status_expires_at) > new Date()) && <Text style={styles.status}>{profile.status_text}</Text>}

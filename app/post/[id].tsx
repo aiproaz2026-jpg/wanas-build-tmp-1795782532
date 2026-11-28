@@ -111,7 +111,7 @@ export default function PostDetailScreen() {
 
       const { data: c, error: ce } = await supabase
         .from("comments")
-        .select("id, post_id, parent_id, author_id, body, audio_path, sticker_url, image_url, video_url, gif_url, created_at, edited_at, pinned_at, profiles!comments_author_id_fkey(username, display_name, is_verified)")
+        .select("id, post_id, parent_id, author_id, body, audio_path, sticker_url, image_url, video_url, gif_url, created_at, edited_at, pinned_at, profiles!comments_author_id_fkey(username, display_name, verification_tone, is_verified)")
         .eq("post_id", id)
         .order("created_at", { ascending: true })
         .limit(300);
@@ -723,7 +723,7 @@ function CommentRow({
           <Text style={styles.author} onPress={onAuthor}>
             {c.profiles?.display_name ?? c.profiles?.username ?? "مستخدم"}
           </Text>
-          {c.profiles?.is_verified && <VerificationBadge tone="yellow" small />}
+          {c.profiles?.is_verified && <VerificationBadge tone={((c.profiles as { verification_tone?: string } | null)?.verification_tone as "yellow") ?? "yellow"} small />}
           <Text style={styles.time}>{new Date(c.created_at).toLocaleString("ar-EG-u-nu-latn")}{c.edited_at ? " · تم التعديل" : ""}</Text>
         </View>
         {!!c.body && <MentionText text={c.body} />}
