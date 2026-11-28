@@ -3,7 +3,8 @@ import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Alert, Image } from "react-native";
+import { View, Text, StyleSheet, Modal, Dimensions, Image } from "react-native";
+import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -277,7 +278,7 @@ export function ClipPlayer({
       setSaved(false);
     } else {
       const { error } = await supabase.from("saves").upsert({ user_id: uid, post_id: postId });
-      if (error) return Alert.alert("الحفظ فشل", error.message);
+      if (error) { showSnack("تعذّر الحفظ، جرّب تاني"); return; }
       setSaved(true);
     }
   }
@@ -358,7 +359,7 @@ export function ClipPlayer({
                   <Text style={styles.qualityTitle}>جودة العرض {playback.hasRenditions ? "" : "(الأصلي بس)"}</Text>
                   {QUALITY_OPTIONS.map((o) => (
                     <Pressable key={o.key} onPress={() => { void setMediaPrefs({ quality: o.key }); setQualityOpen(false); }} style={styles.moreItem} accessibilityRole="radio" accessibilityState={{ selected: prefs.quality === o.key }}>
-                      <IText style={styles.moreText}>{prefs.quality === o.key ? "✓ " : ""}{o.label}</IText>
+                      <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>{prefs.quality === o.key && <Ionicons name="checkmark" size={16} color={colors.goldText} />}<IText style={styles.moreText}>{o.label}</IText></View>
                     </Pressable>
                   ))}
                   <Text style={styles.qualityNote}>
@@ -398,6 +399,9 @@ export function ClipPlayer({
                   <Ionicons name="swap-horizontal" size={24} color="#fff" />
                 </Pressable>
                 <Text style={[styles.rxCount, { marginTop: -8 }]}>ريمكس</Text>
+                <Pressable style={styles.action} onPress={sharePost} disabled={!postId} accessibilityLabel="مشاركة">
+                  <Ionicons name="share-social-outline" size={24} color="#fff" />
+                </Pressable>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
                   <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
                 </Pressable>

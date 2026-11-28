@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -7,13 +7,18 @@ import { Pressable } from "@/components/sound-pressable";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { RemixSheet } from "@/components/remix-sheet";
 import { ShareSheet } from "@/components/share-sheet";
-import { colors } from "@/constants/wanas";
+import { colors, type ReactionType } from "@/constants/wanas";
+import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
+import { ReactionIcon } from "@/components/reaction-icon";
+import { playReactionSound } from "@/lib/reactions";
+import { showSnack } from "@/lib/dialog";
 import { supabase } from "@/lib/supabase";
 import { publicMediaUrl } from "@/lib/media";
 import { themedStyles } from "@/lib/theme-runtime";
 
 export type FeedVideo = {
   id: string;
+  author_id?: string | null;
   body: string;
   media_url: string | null;
   music?: { vc?: string } | null;
@@ -50,94 +55,133 @@ function usePoster(post: FeedVideo, videoUrl: string | null) {
 
 const fmtN = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
 
-export function VideoFeedCard({ post, onOpen }: { post: FeedVideo; onOpen: () => void }) {
-  const router = useRouter();
-  const videoUrl = publicMediaUrl(post.media_url);
-  const poster = usePoster(post, videoUrl);
-  const [liked, setLiked] = useState(false);
-  const [likes, setLikes] = useState(post.likes_count ?? 0);
-  const [saved, setSaved] = useState(false);
-  const [remixOpen, setRemixOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const name = post.profiles?.display_name ?? post.profiles?.username ?? "ونس";
-
-  useEffect(() => {
-    void (async () => {
-      const uid = (await supabase.auth.getUser()).data.user?.id;
-      if (!uid) return;
-      const [r, s] = await Promise.all([
-        supabase.from("post_reactions").select("reaction").eq("post_id", post.id).eq("user_id", uid).maybeSingle(),
-        supabase.from("saves").select("post_id").eq("post_id", post.id).eq("user_id", uid).maybeSingle(),
-      ]);
-      setLiked(!!r.data);
-      setSaved(!!s.data);
-    })();
-  }, [post.id]);
-
-  async function toggleLike() {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
-    if (!uid) return;
-    const was = liked;
-    setLiked(!was);
-    setLikes((n) => Math.max(0, n + (was ? -1 : 1)));
-    const q = was
-      ? await supabase.from("post_reactions").delete().eq("post_id", post.id).eq("user_id", uid)
-      : await supabase.from("post_reactions").upsert({ post_id: post.id, user_id: uid, reaction: "أحببته" }, { onConflict: "post_id,user_id" });
-    if (q.error) { setLiked(was); setLikes((n) => Math.max(0, n + (was ? 1 : -1))); }
-  }
-  async function toggleSave() {
-    const uid = (await supabase.auth.getUser()).data.user?.id;
-    if (!uid) return;
-    const was = saved;
-    setSaved(!was);
-    const q = was
-      ? await supabase.from("saves").delete().eq("user_id", uid).eq("post_id", post.id)
-      : await supabase.from("saves").upsert({ user_id: uid, post_id: post.id });
-    if (q.error) setSaved(was);
-  }
-
-  const Act = ({ icon, label, onPress, on, a11y }: { icon: keyof typeof Ionicons.glyphMap; label?: string; onPress: () => void; on?: boolean; a11y: string }) => (
-    <Pressable onPress={onPress} hitSlop={6} style={styles.act} accessibilityLabel={a11y}>
-      <Ionicons name={icon} size={22} color={on ? (icon.startsWith("heart") ? colors.red : colors.goldText) : colors.text} />
+type ActProps = { icon: keyof typeof Ionicons.glyphMap; label?: string; onPress: () => void; onLongPress?: () => void; on?: boolean; a11y: string; tint?: string };
+const Act = memo(function Act({ icon, label, onPress, onLongPress, on, a11y, tint }: ActProps) {
+  return (
+    <Pressable onPress={onPress} onLongPress={onLongPress} hitSlop={6} style={styles.act} accessibilityRole="button" accessibilityLabel={a11y}>
+      <Ionicons name={icon} size={22} color={on ? (tint ?? colors.goldText) : colors.text} />
       {!!label && <Text style={styles.actTx}>{label}</Text>}
     </Pressable>
   );
+});
+
+/**
+ * كارت فيديو في الفيد: صاحب الفيديو، الغلاف، العنوان، وصف التفاعل تحته (إعجاب/تفاعلات، تعليق، ريميكس، حفظ، مشاركة).
+ * حالة التفاعل (mine/saved) بتيجي مجمّعة من الشاشة بدل استعلامين لكل كارت، والشيتات بتتركّب بس لما تتفتح.
+ */
+export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = null, saved: savedProp = false }: { post: FeedVideo; onOpen: () => void; mine?: string | null; saved?: boolean }) {
+  const router = useRouter();
+  const videoUrl = publicMediaUrl(post.media_url);
+  const poster = usePoster(post, videoUrl);
+  const [myR, setMyR] = useState<string | null>(mine);
+  const [likes, setLikes] = useState(post.likes_count ?? 0);
+  const [saved, setSaved] = useState(savedProp);
+  const [remixOpen, setRemixOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [anchor, setAnchor] = useState<Anchor>(null);
+  const likeRef = useRef<View>(null);
+  const name = post.profiles?.display_name ?? post.profiles?.username ?? "ونس";
+  const avatar = publicMediaUrl(post.profiles?.avatar_url ?? null);
+
+  useEffect(() => { setMyR(mine); }, [mine]);
+  useEffect(() => { setSaved(savedProp); }, [savedProp]);
+  useEffect(() => { setLikes(post.likes_count ?? 0); }, [post.likes_count]);
+
+  const setReaction = useCallback(async (type: ReactionType | null) => {
+    setPickerOpen(false);
+    const was = myR;
+    if (was === type) return;
+    setMyR(type);
+    setLikes((n) => Math.max(0, n + (type && !was ? 1 : !type && was ? -1 : 0)));
+    if (type) playReactionSound(type);
+    const rollback = () => { setMyR(was); setLikes((n) => Math.max(0, n + (type && !was ? -1 : !type && was ? 1 : 0))); };
+    try {
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) throw new Error("no session");
+      const q = type === null
+        ? await supabase.from("post_reactions").delete().eq("post_id", post.id).eq("user_id", uid)
+        : await supabase.from("post_reactions").upsert({ post_id: post.id, user_id: uid, reaction: type }, { onConflict: "post_id,user_id" });
+      if (q.error) throw q.error;
+    } catch {
+      rollback();
+      showSnack("تعذّر حفظ التفاعل، جرّب تاني");
+    }
+  }, [myR, post.id]);
+
+  const toggleSave = useCallback(async () => {
+    const was = saved;
+    setSaved(!was);
+    try {
+      const uid = (await supabase.auth.getUser()).data.user?.id;
+      if (!uid) throw new Error("no session");
+      const q = was
+        ? await supabase.from("saves").delete().eq("user_id", uid).eq("post_id", post.id)
+        : await supabase.from("saves").upsert({ user_id: uid, post_id: post.id });
+      if (q.error) throw q.error;
+      showSnack(was ? "اتشال من المحفوظات" : "اتحفظ");
+    } catch {
+      setSaved(was);
+      showSnack("تعذّر الحفظ، جرّب تاني");
+    }
+  }, [saved, post.id]);
+
+  const openPicker = useCallback(() => {
+    likeRef.current?.measureInWindow((x, y, width, height) => { setAnchor({ x, y, width, height }); setPickerOpen(true); });
+  }, []);
+  const openComments = useCallback(() => router.push({ pathname: "/post/[id]", params: { id: post.id } }), [router, post.id]);
+  const openAuthor = useCallback(() => { if (post.author_id) router.push({ pathname: "/user/[id]", params: { id: post.author_id } } as never); }, [router, post.author_id]);
 
   return (
     <View style={styles.card}>
-      <Pressable onPress={onOpen} style={styles.posterBox} accessibilityLabel={`تشغيل: ${post.body || "فيديو"}`}>
+      <Pressable onPress={openAuthor} disabled={!post.author_id} style={styles.authorRow} accessibilityRole="button" accessibilityLabel={name}>
+        <View style={styles.av}>
+          {avatar ? <Image source={{ uri: avatar }} style={StyleSheet.absoluteFill} /> : <Text style={styles.avTx}>{name.slice(0, 1)}</Text>}
+        </View>
+        <Text numberOfLines={1} style={styles.author}>{name}</Text>
+      </Pressable>
+      <Pressable onPress={onOpen} style={styles.posterBox} accessibilityRole="button" accessibilityLabel={`تشغيل: ${post.body || "فيديو"}`}>
         {poster ? <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <ActivityIndicator color={colors.goldText} />}
         <View style={styles.shade} />
         <View style={styles.play}><Ionicons name="play" size={26} color="#fff" style={{ marginLeft: 3 }} /></View>
       </Pressable>
-      <View style={styles.meta}>
-        <Text numberOfLines={2} style={styles.title}>{post.body || "فيديو"}</Text>
-        <Text style={styles.author}>{name}</Text>
-      </View>
+      {!!post.body && <Text numberOfLines={2} style={styles.title}>{post.body}</Text>}
       <View style={styles.row}>
-        <Act icon={liked ? "heart" : "heart-outline"} on={liked} label={fmtN(likes)} onPress={() => void toggleLike()} a11y="إعجاب" />
-        <Act icon="chatbubble-outline" label={fmtN(post.comments_count)} onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} a11y="التعليقات" />
-        <Act icon="swap-horizontal" label="ريميكس" onPress={() => setRemixOpen(true)} a11y="ريميكس" />
-        <Act icon={saved ? "bookmark" : "bookmark-outline"} on={saved} label="حفظ" onPress={() => void toggleSave()} a11y="حفظ" />
-        <Act icon="share-social-outline" label="مشاركة" onPress={() => setShareOpen(true)} a11y="مشاركة" />
+        <View ref={likeRef} collapsable={false}>
+          {myR && myR !== "أحببته" ? (
+            <Pressable onPress={() => void setReaction(null)} onLongPress={openPicker} hitSlop={6} style={styles.act} accessibilityRole="button" accessibilityLabel="إلغاء التفاعل">
+              <ReactionIcon type={myR} size={24} />
+              <Text style={styles.actTx}>{fmtN(likes)}</Text>
+            </Pressable>
+          ) : (
+            <Act icon={myR ? "heart" : "heart-outline"} on={!!myR} tint={colors.red} label={fmtN(likes)} onPress={() => void setReaction(myR ? null : "أحببته")} onLongPress={openPicker} a11y="إعجاب (اضغط مطوّلاً لباقي التفاعلات)" />
+          )}
+        </View>
+        <Act icon="chatbubble-outline" label={fmtN(post.comments_count)} onPress={openComments} a11y="التعليقات" />
+        <Act icon="swap-horizontal" onPress={() => setRemixOpen(true)} a11y="ريميكس" />
+        <Act icon={saved ? "bookmark" : "bookmark-outline"} on={saved} onPress={() => void toggleSave()} a11y="حفظ" />
+        <Act icon="share-social-outline" onPress={() => setShareOpen(true)} a11y="مشاركة" />
       </View>
-      <SoftBoundary name="FeedRemix"><RemixSheet visible={remixOpen} postId={post.id} authorName={name} title={post.body} onClose={() => setRemixOpen(false)} /></SoftBoundary>
-      <SoftBoundary name="FeedShare"><ShareSheet visible={shareOpen} target={{ kind: "post", id: post.id, authorName: name, body: post.body, mediaUrl: post.media_url, mediaType: "video" }} onClose={() => setShareOpen(false)} /></SoftBoundary>
+      {pickerOpen && <ReactionPicker visible onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={myR as ReactionType | null} />}
+      {remixOpen && <SoftBoundary name="FeedRemix"><RemixSheet visible postId={post.id} authorName={name} title={post.body} onClose={() => setRemixOpen(false)} /></SoftBoundary>}
+      {shareOpen && <SoftBoundary name="FeedShare"><ShareSheet visible target={{ kind: "post", id: post.id, authorName: name, body: post.body, mediaUrl: post.media_url, mediaType: "video" }} onClose={() => setShareOpen(false)} /></SoftBoundary>}
     </View>
   );
-}
+});
 
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: { backgroundColor: colors.surface, borderRadius: 22, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-    posterBox: { height: 220, backgroundColor: "#0b0b10", alignItems: "center", justifyContent: "center" },
+    posterBox: { aspectRatio: 16 / 9, backgroundColor: "#0b0b10", alignItems: "center", justifyContent: "center" },
     shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "35%", backgroundColor: "rgba(0,0,0,0.25)" },
     play: { width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.42)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" },
-    meta: { paddingHorizontal: 14, paddingTop: 10, gap: 2 },
-    title: { color: colors.text, fontSize: 15, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
-    author: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_600SemiBold", textAlign: "right" },
+    authorRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, minHeight: 56 },
+    av: { width: 36, height: 36, borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.gold },
+    avTx: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 14 },
+    title: { color: colors.text, fontSize: 14.5, lineHeight: 22, fontFamily: "Cairo_700Bold", textAlign: "right", paddingHorizontal: 14, paddingTop: 10 },
+    author: { flex: 1, color: colors.text, fontSize: 13.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
     row: { flexDirection: "row-reverse", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginTop: 8 },
-    act: { alignItems: "center", gap: 2, minWidth: 54 },
+    act: { alignItems: "center", justifyContent: "center", gap: 2, minWidth: 54, minHeight: 44 },
     actTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_600SemiBold" },
   }),
 );

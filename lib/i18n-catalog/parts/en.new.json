@@ -1632,5 +1632,9 @@
 "We can't find this. It may have been deleted.",
 "You're not allowed to do this right now.",
 "Set a PIN first",
-"This device has no fingerprint. Open Messages > Lock and set a PIN to open locked chats."
+"This device has no fingerprint. Open Messages > Lock and set a PIN to open locked chats.",
+"Remove reaction",
+"Removed from saved",
+"Couldn't save, try again",
+"Couldn't save the reaction, try again"
 ]
