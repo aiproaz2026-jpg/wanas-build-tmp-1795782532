@@ -130,6 +130,23 @@ def extra_flow(tag):
     go("verify-email", 6); shot(f"h-{tag}-otp0")
     sh("shell", "input", "text", "12345678"); time.sleep(1); shot(f"h-{tag}-otp8")
 
+def ai_panel_flow(tag):
+    go("ai-chat", 6); shot(f"h-{tag}-ai2-fresh")
+    rec(f"{tag} ai chat opens as a NEW empty chat (old chat not auto-loaded)", alive() and "hello" not in text())
+    ok = tap("إرفاق", 2); shot(f"h-{tag}-ai2-tray"); t = text()
+    rec(f"{tag} ai attach tray opens (image/video/file/draw/video-gen icons)", ok and "صورة" in t and "فيديو" in t)
+    tap("إرفاق", 1)
+    ok = tap("المحادثات", 2.5); shot(f"h-{tag}-ai2-panel"); t = text()
+    rec(f"{tag} ai history panel opens with saved chat", ok and "محادثاتك" in t and "hello" in t)
+    ok = tap("تثبيت المحادثة", 2.5); shot(f"h-{tag}-ai2-pinned"); t = text()
+    rec(f"{tag} ai chat pin works (pin label flips)", ok and "إلغاء التثبيت" in t)
+    ok = tap("hello", 3); shot(f"h-{tag}-ai2-opened"); t = text()
+    rec(f"{tag} ai saved chat opens with full conversation", ok and "hello" in t and "المحادثات" in t)
+    tap("المحادثات", 2); ok = tap("امسح المحادثة", 1.5); shot(f"h-{tag}-ai2-del1"); t = text()
+    rec(f"{tag} ai delete asks inline confirm (no alert)", ok and "تأكيد المسح" in t)
+    tap("تأكيد المسح", 2.5); shot(f"h-{tag}-ai2-del2"); t = text()
+    rec(f"{tag} ai chat deleted from list", alive() and "مفيش محادثات قديمة لسه" in t)
+
 def sheet_flow(tag):
     go("video", 8); swipe_up(1)
     ok = tap("إعدادات الفيديو", 2); shot(f"h-{tag}-video-settings")
@@ -174,7 +191,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-extra_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
+extra_flow("dark"); ai_panel_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
 screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
