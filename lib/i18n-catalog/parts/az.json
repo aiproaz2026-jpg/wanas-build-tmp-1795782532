@@ -3452,5 +3452,19 @@
 "مين ينزّله": "Kim yükləyə bilər",
 "نسخ رابط التعليق": "Şərh keçidini kopyalayın",
 "نسخ ومشاركة": "Kopyalayın və paylaşın",
-"وسم مائي": "Su nişanı"
+"وسم مائي": "Su nişanı",
+"اتفعّلت شارتك": "Nişanınız aktivdir",
+"اختار لون الشارة الأول": "Əvvəlcə nişan rəngini seçin",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Tam kodu daxil edin (6-8 rəqəm).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Tam kodu e-poçtunuza çatdığı kimi daxil edin (6-8 rəqəm).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "E-poçtunuzu daxil edin və biz sizə kod göndərəcəyik. Parol tələb olunmur.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Aldığınız kimi tam bərpa kodunu daxil edin (6-8 rəqəm).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "E-poçtunuza göndərilən təsdiq kodunu daxil edin.",
+"بعتنالك كود على": "Sizə kod göndərdik",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "{0}-ə kod göndərdik. Sadəcə bura daxil edin.",
+"تأكيد الاختيار": "Seçimi təsdiqləyin",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Öz sirlərini saxla və öz qorunmaq üçün onları bura mənə göndərmə",
+"حصلت مشكلة صغيرة، جرّب تاني": "Kiçik problem oldu, yenidən cəhd edin",
+"كود الاستعادة": "Bərpa kodu",
+"كود التأكيد": "Təsdiq kodu"
 }

@@ -1550,5 +1550,19 @@
 "Qui peut télécharger",
 "Copier le lien du commentaire",
 "Copier et partager",
-"Filigrane"
+"Filigrane",
+"Ton badge est activé",
+"Choisis d'abord la couleur du badge",
+"Saisis le code complet (6 à 8 chiffres).",
+"Saisis le code complet reçu par e-mail (6 à 8 chiffres).",
+"Saisis ton e-mail et on t'envoie un code. Sans mot de passe.",
+"Saisis le code de récupération complet (6 à 8 chiffres).",
+"Saisis le code de confirmation reçu par e-mail.",
+"On t'a envoyé un code à",
+"On a envoyé un code à {0}. Saisis-le ici.",
+"Confirmer le choix",
+"Garde tes secrets et ne me les envoie pas ici, pour ta protection",
+"Un petit problème est survenu, réessaie",
+"Code de récupération",
+"Code de confirmation"
 ]

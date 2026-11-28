@@ -3452,5 +3452,19 @@
 "مين ينزّله": "¿Quién puede descargar?",
 "نسخ رابط التعليق": "Copiar enlace de comentario",
 "نسخ ومشاركة": "Copiar y compartir",
-"وسم مائي": "marca de agua"
+"وسم مائي": "marca de agua",
+"اتفعّلت شارتك": "Tu insignia está activa",
+"اختار لون الشارة الأول": "Elige el color de la insignia primero",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Ingrese el código completo (de 6 a 8 dígitos).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Ingrese el código completo exactamente como llegó a su correo electrónico (de 6 a 8 dígitos).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "Introduce tu correo electrónico y te enviaremos un código. No se necesita contraseña.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Ingrese el código de recuperación completo tal como lo recibió (de 6 a 8 dígitos).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "Ingrese el código de confirmación enviado a su correo electrónico.",
+"بعتنالك كود على": "Te enviamos un código a",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "Enviamos un código a {0}. Simplemente ingréselo aquí.",
+"تأكيد الاختيار": "Confirmar elección",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Guarda tus secretos y no me los envíes aquí, por tu propia protección.",
+"حصلت مشكلة صغيرة، جرّب تاني": "Ha ocurrido un pequeño problema, inténtalo de nuevo.",
+"كود الاستعادة": "Código de recuperación",
+"كود التأكيد": "Código de confirmación"
 }

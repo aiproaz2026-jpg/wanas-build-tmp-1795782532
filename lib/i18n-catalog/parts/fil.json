@@ -3452,5 +3452,19 @@
 "مين ينزّله": "Sino ang maaaring mag-download",
 "نسخ رابط التعليق": "Kopyahin ang link ng komento",
 "نسخ ومشاركة": "Kopyahin at ibahagi",
-"وسم مائي": "Watermark"
+"وسم مائي": "Watermark",
+"اتفعّلت شارتك": "Aktibo ang iyong badge",
+"اختار لون الشارة الأول": "Piliin muna ang kulay ng badge",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Ilagay ang buong code (6 hanggang 8 digit).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Ilagay ang buong code nang eksakto kung paano ito naabot sa iyong email (6 hanggang 8 digit).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "Ilagay ang iyong email at padadalhan ka namin ng code. Walang password na kailangan.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Ilagay ang buong code sa pagbawi habang natanggap mo ito (6 hanggang 8 digit).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "Ilagay ang confirmation code na ipinadala sa iyong email.",
+"بعتنالك كود على": "Nagpadala kami sa iyo ng code sa",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "Nagpadala kami ng code sa {0}. Ipasok mo na lang dito.",
+"تأكيد الاختيار": "Kumpirmahin ang pagpili",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Itago ang iyong mga sikreto at huwag ipadala sa akin dito, para sa iyong sariling proteksyon",
+"حصلت مشكلة صغيرة، جرّب تاني": "Isang maliit na problema ang nangyari, subukang muli",
+"كود الاستعادة": "Code sa pagbawi",
+"كود التأكيد": "Code ng kumpirmasyon"
 }

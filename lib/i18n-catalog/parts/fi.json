@@ -3452,5 +3452,19 @@
 "مين ينزّله": "Kuka voi ladata",
 "نسخ رابط التعليق": "Kopioi kommenttilinkki",
 "نسخ ومشاركة": "Kopioi ja jaa",
-"وسم مائي": "Vesileima"
+"وسم مائي": "Vesileima",
+"اتفعّلت شارتك": "Tunnus on aktiivinen",
+"اختار لون الشارة الأول": "Valitse ensin merkin väri",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Syötä koko koodi (6-8 numeroa).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Anna koko koodi täsmälleen samalla tavalla kuin se saapui sähköpostiisi (6-8 numeroa).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "Anna sähköpostiosoitteesi, niin lähetämme sinulle koodin. Salasanaa ei tarvita.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Anna täydellinen palautuskoodi sellaisena kuin sait sen (6-8 numeroa).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "Syötä sähköpostiisi lähetetty vahvistuskoodi.",
+"بعتنالك كود على": "Lähetimme sinulle koodin osoitteeseen",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "Lähetimme koodin {0}:lle. Kirjoita se tähän.",
+"تأكيد الاختيار": "Vahvista valinta",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Säilytä salaisuutesi äläkä lähetä niitä minulle tänne, oman turvasi vuoksi",
+"حصلت مشكلة صغيرة، جرّب تاني": "Pieni ongelma tapahtui, yritä uudelleen",
+"كود الاستعادة": "Palautuskoodi",
+"كود التأكيد": "Vahvistuskoodi"
 }

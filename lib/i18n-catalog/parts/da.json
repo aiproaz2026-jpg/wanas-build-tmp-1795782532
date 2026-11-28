@@ -3452,5 +3452,19 @@
 "مين ينزّله": "Hvem kan downloade",
 "نسخ رابط التعليق": "Kopiér kommentarlinket",
 "نسخ ومشاركة": "Kopier og del",
-"وسم مائي": "Vandmærke"
+"وسم مائي": "Vandmærke",
+"اتفعّلت شارتك": "Dit badge er aktivt",
+"اختار لون الشارة الأول": "Vælg badgefarven først",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Indtast den fulde kode (6 til 8 cifre).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Indtast den fulde kode, præcis som den nåede din e-mail (6 til 8 cifre).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "Indtast din e-mail, og vi sender dig en kode. Ingen adgangskode nødvendig.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Indtast den fulde gendannelseskode, som du modtog den (6 til 8 cifre).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "Indtast bekræftelseskoden sendt til din e-mail.",
+"بعتنالك كود على": "Vi har sendt dig en kode kl",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "Vi sendte en kode til {0}. Indtast det bare her.",
+"تأكيد الاختيار": "Bekræft valg",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Hold dine hemmeligheder og send dem ikke til mig her, for din egen beskyttelse",
+"حصلت مشكلة صغيرة، جرّب تاني": "Der opstod et lille problem. Prøv igen",
+"كود الاستعادة": "Gendannelseskode",
+"كود التأكيد": "Bekræftelseskode"
 }

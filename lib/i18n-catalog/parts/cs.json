@@ -3452,5 +3452,19 @@
 "مين ينزّله": "Kdo může stahovat",
 "نسخ رابط التعليق": "Kopírovat odkaz na komentář",
 "نسخ ومشاركة": "Kopírujte a sdílejte",
-"وسم مائي": "vodoznak"
+"وسم مائي": "vodoznak",
+"اتفعّلت شارتك": "Váš odznak je aktivní",
+"اختار لون الشارة الأول": "Nejprve vyberte barvu odznaku",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Zadejte celý kód (6 až 8 číslic).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Zadejte celý kód přesně tak, jak přišel na váš e-mail (6 až 8 číslic).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "Zadejte svůj e-mail a my vám zašleme kód. Není potřeba žádné heslo.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Zadejte úplný obnovovací kód tak, jak jste jej obdrželi (6 až 8 číslic).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "Zadejte potvrzovací kód zaslaný na váš e-mail.",
+"بعتنالك كود على": "Poslali jsme vám kód na",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "Poslali jsme kód do {0}. Stačí jej zadat zde.",
+"تأكيد الاختيار": "Potvrďte volbu",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Udržujte svá tajemství a neposílejte mi je sem, pro vaši vlastní ochranu",
+"حصلت مشكلة صغيرة، جرّب تاني": "Vyskytl se malý problém, zkuste to znovu",
+"كود الاستعادة": "Obnovovací kód",
+"كود التأكيد": "Potvrzovací kód"
 }

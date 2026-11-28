@@ -3452,5 +3452,19 @@
 "مين ينزّله": "Wer kann herunterladen?",
 "نسخ رابط التعليق": "Kommentarlink kopieren",
 "نسخ ومشاركة": "Kopieren und teilen",
-"وسم مائي": "Wasserzeichen"
+"وسم مائي": "Wasserzeichen",
+"اتفعّلت شارتك": "Ihr Abzeichen ist aktiv",
+"اختار لون الشارة الأول": "Wählen Sie zunächst die Farbe des Abzeichens aus",
+"اكتب الكود كامل (من 6 لـ 8 أرقام).": "Geben Sie den vollständigen Code ein (6 bis 8 Ziffern).",
+"اكتب الكود كامل زي ما وصلك على بريدك (من 6 لـ 8 أرقام).": "Geben Sie den vollständigen Code genau so ein, wie er Ihre E-Mail erhalten hat (6 bis 8 Ziffern).",
+"اكتب بريدك وهنبعتلك كود. من غير كلمة مرور.": "Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen Code. Kein Passwort erforderlich.",
+"اكتب كود الاستعادة كامل زي ما وصلك (من 6 لـ 8 أرقام).": "Geben Sie den vollständigen Wiederherstellungscode so ein, wie Sie ihn erhalten haben (6 bis 8 Ziffern).",
+"اكتب كود التأكيد اللي وصلك على بريدك.": "Geben Sie den Bestätigungscode ein, der an Ihre E-Mail-Adresse gesendet wurde.",
+"بعتنالك كود على": "Wir haben Ihnen einen Code an gesendet",
+"بعتنالك كود على {0}. اكتبه هنا وخلاص.": "Wir haben einen Code an {0} gesendet. Geben Sie es einfach hier ein.",
+"تأكيد الاختيار": "Auswahl bestätigen",
+"حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك": "Behalte deine Geheimnisse und schicke sie mir nicht hierher, zu deinem eigenen Schutz",
+"حصلت مشكلة صغيرة، جرّب تاني": "Es ist ein kleines Problem aufgetreten. Versuchen Sie es erneut",
+"كود الاستعادة": "Wiederherstellungscode",
+"كود التأكيد": "Bestätigungscode"
 }

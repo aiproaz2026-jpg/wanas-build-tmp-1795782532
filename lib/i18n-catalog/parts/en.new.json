@@ -1550,5 +1550,19 @@
 "Who can download",
 "Copy comment link",
 "Copy and share",
-"Watermark"
+"Watermark",
+"Your badge is active",
+"Pick the badge color first",
+"Enter the full code (6 to 8 digits).",
+"Enter the full code exactly as it reached your email (6 to 8 digits).",
+"Enter your email and we'll send you a code. No password needed.",
+"Enter the full recovery code as you received it (6 to 8 digits).",
+"Enter the confirmation code sent to your email.",
+"We sent you a code at",
+"We sent a code to {0}. Just enter it here.",
+"Confirm choice",
+"Keep your secrets and don't send them to me here, for your own protection",
+"A small problem happened, try again",
+"Recovery code",
+"Confirmation code"
 ]
