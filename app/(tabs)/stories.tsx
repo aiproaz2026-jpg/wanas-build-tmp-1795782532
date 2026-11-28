@@ -160,10 +160,14 @@ export default function StoriesScreen() {
               )}
               {!!open.caption && <Text style={styles.viewerCaption}>{open.caption}</Text>}
               <StoryEngage me={me} story={{ kind: "home", id: open.id, ownerId: open.user_id, mediaUrl: open.media_url, mediaType: open.media_type, caption: open.caption }} />
-              <Text style={styles.viewerMeta}>
-                {open.profiles?.display_name ?? open.profiles?.username ?? "ونس"} ·{" "}
-                {new Date(open.created_at).toLocaleString("ar-EG-u-nu-latn")}
-              </Text>
+              <View style={{ alignItems: "center", gap: 2 }}>
+                <Text style={styles.viewerMeta}>{open.profiles?.display_name ?? open.profiles?.username ?? "ونس"}</Text>
+                <Text style={styles.viewerMeta}>{(() => {
+                  const d = new Date(open.created_at); const h = d.getHours();
+                  const t = `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
+                  return `\u200E${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}\u200E  ·  \u200E${t.split(" ")[0]}\u200E ${t.split(" ")[1]}`;
+                })()}</Text>
+              </View>
             </View>
           )}
         </Pressable>
@@ -188,7 +192,7 @@ const styles = themedStyles(() =>
     viewerBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center", padding: 20 },
     viewer: { width: "100%", alignItems: "center", gap: 12 },
     viewerMedia: { width: "100%", height: "72%" },
-    viewerFallback: { height: 320, alignItems: "center", justifyContent: "center", gap: 10 },
+    viewerFallback: { minHeight: 320, width: "100%", alignItems: "center", justifyContent: "center", gap: 10 },
     viewerHint: { color: colors.muted, fontSize: 12 },
     viewerCaption: { color: colors.text, fontSize: 15, textAlign: "center" },
     viewerMeta: { color: colors.muted, fontSize: 11 },

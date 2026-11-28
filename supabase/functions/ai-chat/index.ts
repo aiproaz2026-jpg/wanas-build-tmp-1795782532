@@ -8,7 +8,7 @@ const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, 
 const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANAS الاجتماعي. رد بلهجة المستخدم وباختصار، وساعده في الكتابة والأفكار والأسئلة العامة.";
 
 type Msg = { role: "user" | "assistant"; content: string };
-type Result = { ok: true; text: string } | { ok: false; error: string; status: number };
+type Result = { ok: true; text: string; model?: string } | { ok: false; error: string; status: number };
 
 
 // ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
@@ -17,7 +17,7 @@ const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEM
   .filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const RETRYABLE = new Set([429, 500, 503, 504]);
-type GRes = { ok: true; text: string } | { ok: false; status: number; busy: boolean; trace: string[] };
+type GRes = { ok: true; text: string; model?: string; image?: { mime: string; data: string } } | { ok: false; status: number; busy: boolean; trace: string[] };
 
 /** يجرّب كل مفتاح × كل موديل. على 429/503: إعادة محاولة بتأخير تصاعدي، وبعدها المفتاح/الموديل التالي. */
 async function geminiGenerate(models: string[], body: Record<string, unknown>, timeoutMs = 20000): Promise<GRes> {
@@ -35,12 +35,15 @@ async function geminiGenerate(models: string[], body: Record<string, unknown>, t
         } catch { status = 504; busy = true; trace.push(`${model}:timeout`); break; }
         if (r.ok) {
           const d = await r.json().catch(() => ({}));
-          const text = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-          if (text) return { ok: true, text };
+          const parts = (d?.candidates?.[0]?.content?.parts ?? []) as { text?: string; inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } }[];
+          const text = parts.map((p) => p.text ?? "").join("").trim();
+          const img = parts.map((p) => p.inlineData ?? (p.inline_data ? { mimeType: p.inline_data.mime_type, data: p.inline_data.data } : null)).find((x) => x?.data);
+          if (img) return { ok: true, text, model, image: { mime: img.mimeType, data: img.data } };
+          if (text) return { ok: true, text, model };
           break; // رد فاضي: جرّب الموديل التالي
         }
         if (r.status === 400 && withStore) { withStore = false; trace.push("store-unsupported"); attempt--; continue; }
-        status = r.status; trace.push(`k${GEMINI_KEYS.indexOf(key)}:${model}:${r.status}`);
+        status = r.status; { const eb = await r.text().catch(() => ""); let em = ""; try { em = JSON.parse(eb)?.error?.message ?? ""; } catch { em = eb; } trace.push(`k${GEMINI_KEYS.indexOf(key)}:${model}:${r.status}:${String(em).slice(0, 110)}`); }
         if (RETRYABLE.has(r.status)) { busy = true; if (attempt === 0) { await sleep(600 + Math.random() * 400); continue; } }
         break; // 400/403/404: مفتاح أو موديل غلط، انتقل للتالي
       }
@@ -52,16 +55,25 @@ const FRIENDLY_BUSY = "ونس مزحوم دلوقتي شوية، جرّب تان
 const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تاني بعد شوية.";
 
 // أسماء موديلات Gemini بتتغير — بنجرّب بالترتيب لحد ما واحد يرد.
-const GEMINI_MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
+const GEMINI_MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.1-flash-lite", "gemini-3-flash-preview", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-flash-latest"]
   .filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
 
-async function askGemini(msgs: Msg[]): Promise<Result> {
+type Att = { mime: string; data: string; name?: string };
+const OK_MIME = /^(image\/(png|jpe?g|webp|heic|heif)|audio\/(mpeg|mp3|mp4|m4a|x-m4a|aac|wav|x-wav|ogg|webm|flac|3gpp|amr)|video\/(mp4|quicktime|webm|3gpp|mpeg|x-matroska)|application\/pdf|text\/(plain|csv|markdown|html)|application\/json)$/;
+let lastTrace: string[] = []; const dbg: string[] = [];
+async function askGemini(msgs: Msg[], atts: Att[] = []): Promise<Result> {
+  const contents = msgs.map((m, i) => {
+    const parts: Record<string, unknown>[] = [{ text: m.content }];
+    if (i === msgs.length - 1 && m.role === "user") for (const a of atts) parts.push({ inlineData: { mimeType: a.mime, data: a.data } });
+    return { role: m.role === "assistant" ? "model" : "user", parts };
+  });
   const r = await geminiGenerate(GEMINI_MODELS, {
     systemInstruction: { parts: [{ text: SYSTEM }] },
-    contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
-  });
+    contents,
+    generationConfig: { maxOutputTokens: atts.length ? 1500 : 800, temperature: 0.7 },
+  }, atts.length ? 90000 : 20000);
   if (r.ok) return r;
+  lastTrace = (r as { trace: string[] }).trace; console.log("askGemini failed", JSON.stringify(lastTrace));
   return { ok: false, error: r.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, status: r.busy ? 503 : 502 };
 }
 
@@ -78,6 +90,80 @@ async function askAnthropic(key: string, msgs: Msg[]): Promise<Result> {
   return { ok: true, text };
 }
 
+
+// ---- مزوّدين مجانيين احتياطيين (Gemini الحالي محتاج billing). أي مفتاح يتضاف في secrets بيشتغل من غير بيلد جديد. ----
+const GROQ_KEY = Deno.env.get("GROQ_API_KEY"); const OR_KEY = Deno.env.get("OPENROUTER_API_KEY");
+type OAIMsg = { role: string; content: string | Record<string, unknown>[] };
+async function oai(url: string, key: string | undefined, model: string, messages: OAIMsg[], extra: Record<string, unknown> = {}, ms = 40000): Promise<{ ok: true; text: string; model: string } | { ok: false; note: string }> {
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify({ model, messages, max_tokens: 900, temperature: 0.7, ...extra }), signal: AbortSignal.timeout(ms) });
+    if (!r.ok) return { ok: false, note: `${model}:${r.status}` };
+    const d = await r.json().catch(() => ({}));
+    const t = String(d?.choices?.[0]?.message?.content ?? "").trim();
+    return t ? { ok: true, text: t, model: String(d?.model ?? model) } : { ok: false, note: `${model}:empty` };
+  } catch { return { ok: false, note: `${model}:err` }; }
+}
+async function transcribeGroq(a: Att): Promise<string | null> {
+  if (!GROQ_KEY) return null;
+  try {
+    const bin = Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0));
+    const fd = new FormData(); fd.append("file", new Blob([bin], { type: a.mime }), a.name || "audio.m4a"); fd.append("model", "whisper-large-v3-turbo");
+    const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { authorization: `Bearer ${GROQ_KEY}` }, body: fd, signal: AbortSignal.timeout(60000) });
+    if (!r.ok) return null; const d = await r.json().catch(() => ({})); return String(d?.text ?? "").trim() || null;
+  } catch { return null; }
+}
+const SYS_MSG: OAIMsg = { role: "system", content: SYSTEM };
+/** مسار بدون Gemini: نص/ملفات نصية دايمًا، صور/صوت لو في مفتاح Groq أو OpenRouter، الباقي بنقول صراحة إنه مش متاح. */
+async function askFallback(msgs: Msg[], atts: Att[]): Promise<{ ok: true; text: string; model: string } | { ok: false; error: string; status: number }> {
+  const last = msgs[msgs.length - 1]; let userText = last.content; const imgs: Att[] = []; const unread: string[] = [];
+  for (const a of atts) {
+    if (a.mime.startsWith("text/") || a.mime === "application/json") { try { userText += `\n\n[ملف ${a.name ?? ""}]\n` + new TextDecoder().decode(Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0))).slice(0, 9000); } catch { unread.push(a.name ?? "ملف"); } }
+    else if (a.mime.startsWith("audio/")) { const t = await transcribeGroq(a); if (t) userText += `\n\n[تفريغ الفويس المرفق]\n${t.slice(0, 6000)}`; else unread.push("الفويس"); }
+    else if (a.mime.startsWith("image/") && (GROQ_KEY || OR_KEY) && a.data.length < 5_000_000) imgs.push(a);
+    else unread.push(a.mime.startsWith("image/") ? "الصورة" : a.mime.startsWith("video/") ? "الفيديو" : "الملف");
+  }
+  if (unread.length) return { ok: false, status: 501, error: `مش قادر أقرا ${[...new Set(unread)].join(" و")} دلوقتي: التحليل ده محتاج مزوّد ذكاء مجاني متوصّل بالسيرفر وهو مش متاح حاليًا. النص والرسم شغّالين.` };
+  const hist: OAIMsg[] = msgs.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
+  const userContent: OAIMsg["content"] = imgs.length ? [{ type: "text", text: userText }, ...imgs.map((a) => ({ type: "image_url", image_url: { url: `data:${a.mime};base64,${a.data}` } }))] : userText;
+  const chat: OAIMsg[] = [SYS_MSG, ...hist, { role: "user", content: userContent }];
+  const notes: string[] = [];
+  if (GROQ_KEY) for (const m of imgs.length ? ["meta-llama/llama-4-scout-17b-16e-instruct"] : ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct"]) {
+    const r = await oai("https://api.groq.com/openai/v1/chat/completions", GROQ_KEY, m, chat); if (r.ok) return { ok: true, text: r.text, model: `groq:${r.model}` }; notes.push(r.note);
+  }
+  if (OR_KEY) for (const m of imgs.length ? ["google/gemma-3-27b-it:free", "meta-llama/llama-3.2-11b-vision-instruct:free"] : ["meta-llama/llama-3.3-70b-instruct:free", "google/gemma-3-27b-it:free"]) {
+    const r = await oai("https://openrouter.ai/api/v1/chat/completions", OR_KEY, m, chat); if (r.ok) return { ok: true, text: r.text, model: `openrouter:${r.model}` }; notes.push(r.note);
+  }
+  if (!imgs.length) {
+    const flat: OAIMsg[] = chat.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : userText })); // حد Pollinations المجاني 16 ألف حرف
+    while (JSON.stringify(flat).length > 14000 && flat.length > 2) flat.splice(1, 1);
+    const r = await oai("https://text.pollinations.ai/openai", undefined, "openai", flat); if (r.ok) return { ok: true, text: r.text, model: `pollinations:${r.model}` }; notes.push(r.note);
+  }
+  console.log("fallback failed", notes.join(" | ")); dbg.push(...notes);
+  return { ok: false, status: 502, error: FRIENDLY_FAIL };
+}
+
+const IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+function b64(buf: ArrayBuffer): string { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
+/** توليد صورة: Gemini أولًا، ثم Pollinations (flux ثم turbo)، من غير أي خدمة مدفوعة. بنرجّع اسم المزوّد/الموديل اللي اشتغل فعلًا. */
+async function genImage(prompt: string): Promise<{ mime: string; data: string; via: string } | null> {
+  const trace: string[] = [];
+  if (GEMINI_KEYS.length) {
+    const r = await geminiGenerate(IMAGE_MODELS, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }, 20000);
+    if (r.ok && r.image) return { ...r.image, via: `gemini:${r.model}` };
+    trace.push(r.ok ? "gemini:no-image" : `gemini:${(r as { trace: string[] }).trace.join(",")}`);
+  }
+  for (const model of ["", "flux"]) {
+    try {
+      const r = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 500))}?${model ? `model=${model}&` : ""}width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`, { signal: AbortSignal.timeout(25000) });
+      const ct = r.headers.get("content-type") ?? "";
+      if (r.ok && ct.startsWith("image/")) { const buf = await r.arrayBuffer(); if (buf.byteLength > 2000) return { mime: ct.split(";")[0], data: b64(buf), via: `pollinations:${model || "default"}` }; }
+      trace.push(`pollinations:${model || "default"}:${r.status}`); await sleep(1500);
+    } catch { trace.push(`pollinations:${model || "default"}:err`); }
+  }
+  console.log("genImage failed", trace.join(" | ")); dbg.push(...trace);
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const auth = req.headers.get("Authorization") ?? "";
@@ -90,6 +176,8 @@ Deno.serve(async (req) => {
   if (!gemini && !anthropic) return J({ error: "مفتاح الذكاء الاصطناعي مش متضبط على السيرفر" }, 503);
 
   const body = await req.json().catch(() => ({}));
+  const atts: Att[] = (Array.isArray(body.attachments) ? body.attachments : []).slice(0, 4).filter((a: Att) => a && typeof a.data === "string" && typeof a.mime === "string" && OK_MIME.test(a.mime));
+  if (atts.reduce((n, a) => n + a.data.length, 0) > 24_000_000) return J({ error: "المرفقات كبيرة. ابعت ملف أصغر (لحد حوالي 15 ميجا)." }, 413);
   const msgs: Msg[] = (Array.isArray(body.messages) ? body.messages : []).slice(-20)
     .filter((m: { role?: string; content?: string }) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m: { role: string; content: string }) => ({ role: m.role as "user" | "assistant", content: m.content.slice(0, 4000) }));
@@ -110,9 +198,15 @@ Deno.serve(async (req) => {
     if (typeof n === "number" && n > Number(Deno.env.get("AI_CHAT_DAILY_CAP") ?? 40)) return J({ error: "وصلت للحد اليومي للمحادثة مع ونس، ارجع بكرة", code: "daily_cap" }, 429);
   }
 
+  if (body.mode === "image") {
+    const g = await genImage(merged[merged.length - 1].content);
+    if (!g) return J({ error: "مقدرتش أعمل الصورة دلوقتي، جرّب وصف تاني أو بعد شوية.", ...(body.debug ? { trace: dbg } : {}) }, 502);
+    return J({ reply: "اتفضّل الصورة", image: { mime: g.mime, data: g.data }, provider: g.via });
+  }
   let result: Result = { ok: false, error: FRIENDLY_FAIL, status: 502 }; let provider = "gemini";
-  if (gemini) result = await askGemini(merged);
+  if (gemini) result = await askGemini(merged, atts);
+  if (!result.ok) { const fb = await askFallback(merged, atts); if (fb.ok) return J({ reply: fb.text, provider: fb.model }); if (!anthropic || atts.length) return J({ error: fb.error, ...(body.debug ? { trace: dbg } : {}) }, fb.status); }
   if (!result.ok && anthropic) { result = await askAnthropic(anthropic, merged); provider = "anthropic"; }
-  if (!result.ok) return J({ error: result.error }, result.status);
-  return J({ reply: result.text, provider });
+  if (!result.ok) return J({ error: result.error, ...(body.debug ? { trace: lastTrace } : {}) }, result.status);
+  return J({ reply: result.text, provider: `${provider}${result.model ? ":" + result.model : ""}` });
 });

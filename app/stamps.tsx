@@ -131,10 +131,20 @@ export default function StampsScreen() {
       setCutWeb(true);
     } catch { setCutBusy(false); setCutMsg("تعذّر قراءة الصورة"); }
   }
+  // لو صفحة التفريغ ما قالتش "جاهز" في 15 ثانية (WebView مش شغّال)، نوقف الدوّامة ونقول الحقيقة بدل ما تفضل بتلف
+  const cutReady = React.useRef(false);
+  useEffect(() => {
+    if (!cutWeb) { cutReady.current = false; return; }
+    const t = setTimeout(() => {
+      if (!cutReady.current) { setCutBusy(false); setCutWeb(false); setCutMsg("صفحة التفريغ ما اشتغلتش على جهازك. جرّب تاني أو كمّل بالختم العادي."); }
+    }, 15000);
+    return () => clearTimeout(t);
+  }, [cutWeb]);
   function onCutMsg(raw: string) {
     try {
       const m = JSON.parse(raw);
-      if (m.t === "ready") cutRef.current?.postMessage(JSON.stringify({ t: "cut", id: "c1", data: cutData.current }));
+      if (m.t === "ready") { cutReady.current = true; cutRef.current?.postMessage(JSON.stringify({ t: "cut", id: "c1", data: cutData.current })); }
+      else if (m.t === "log" && __DEV__) console.log("[cutout]", m.message);
       else if (m.t === "progress") setCutMsg(`بينزّل النموذج… ${Math.round(m.pct || 0)}%`);
       else if (m.t === "done") { setCutUri(m.data); setCutBusy(false); setCutWeb(false); setCutMsg(m.fallback ? "اتفرّغ الختم بالطريقة السريعة (الخلفية الواضحة). لو في تفاصيل ناقصة جرّب صورة بخلفية سادة." : "اتفرّغ الختم"); }
       else if (m.t === "error") { setCutBusy(false); setCutWeb(false); setCutMsg("مقدرناش نفرّغ الصورة دي. جرّب صورة تانية أو كمّل بالختم العادي."); }
@@ -259,7 +269,7 @@ export default function StampsScreen() {
                 {cutBusy && <ActivityIndicator color={colors.goldText} />}
               </Pressable>
               {!cutBusy && !!cutMsg && !cutUri && <Text style={{ color: colors.muted, textAlign: "center", fontSize: 12 }}>{cutMsg}</Text>}
-              {cutWeb && <View style={{ width: 1, height: 1, opacity: 0 }}><WebView ref={cutRef} originWhitelist={["*"]} source={{ html: buildCutoutHtml(), baseUrl: "https://localhost/" }} onMessage={(e) => onCutMsg(e.nativeEvent.data)} javaScriptEnabled domStorageEnabled /></View>}
+              {cutWeb && <View style={{ width: 1, height: 1, opacity: 0 }}><WebView ref={cutRef} originWhitelist={["*"]} source={{ html: buildCutoutHtml(), baseUrl: "https://localhost/" }} onMessage={(e) => onCutMsg(e.nativeEvent.data)} onError={() => { setCutBusy(false); setCutWeb(false); setCutMsg("تعذّر تشغيل التفريغ. جرّب تاني."); }} onRenderProcessGone={() => { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ وقف فجأة. جرّب تاني."); }} javaScriptEnabled domStorageEnabled /></View>}
               <TextInput value={overlay} onChangeText={setOverlay} placeholder="كتابة فوق الختم (اختياري)" placeholderTextColor={colors.muted} style={styles.input} maxLength={24} />
               <Pressable style={styles.toggleRow} onPress={() => void toggleSoundRecord()}>
                 <Ionicons name={recordingSound ? "stop-circle" : "mic-outline"} size={22} color={colors.goldText} />

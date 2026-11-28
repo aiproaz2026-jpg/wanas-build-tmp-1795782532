@@ -43,16 +43,14 @@ describe("interface direction", () => {
     expect(RTL_LANGS).toContain(UI_LANGS[0].code);
   });
 
-  it("asks for a restart only when the layout direction really flips", () => {
-    expect(applyDirection("ar")).toBe(true);
-    expect(rn.I18nManager.forced).toEqual([true]);
-    rn.I18nManager.isRTL = true;
+  it("pins the native layout to LTR and asks for a reload only when RTL was persisted", () => {
     expect(applyDirection("ar")).toBe(false);
-    expect(applyDirection("en")).toBe(true);
-    expect(rn.I18nManager.forced).toEqual([true, false]);
+    expect(rn.I18nManager.allowed.at(-1)).toBe(false);
+    rn.I18nManager.isRTL = true;
+    expect(applyDirection("ar")).toBe(true);
+    expect(rn.I18nManager.forced).toEqual([false]);
     rn.I18nManager.isRTL = false;
     expect(applyDirection("en")).toBe(false);
-    expect(rn.I18nManager.allowed.at(-1)).toBe(false);
   });
 
   it("never touches direction on web", () => {

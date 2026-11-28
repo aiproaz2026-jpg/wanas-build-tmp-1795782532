@@ -187,6 +187,8 @@ export default function MessagesScreen() {
 
   useEffect(() => {
     if (!userId) return;
+    // supabase.channel بيرجّع نفس القناة لو الاسم متكرر؛ لو قناة قديمة (من شاشة الشات) لسه موجودة نشيلها الأول عشان ما نضيفش presence بعد subscribe
+    for (const old of supabase.getChannels()) if (old.topic === "realtime:wanas-messages-presence") void supabase.removeChannel(old);
     const channel = supabase
       .channel("wanas-messages-presence", { config: { presence: { key: userId } } })
       .on("presence", { event: "sync" }, () => setOnlineIds(Object.keys(channel.presenceState())))

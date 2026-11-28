@@ -97,7 +97,7 @@ export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = 
   useEffect(() => { setLikes(post.likes_count ?? 0); }, [post.likes_count]);
 
   const setReaction = useCallback(async (type: ReactionType | null) => {
-    setPickerOpen(false);
+    if (type === null) setPickerOpen(false); // الشريط بيقفل نفسه بعد حركة التفاعل
     const was = myR;
     if (was === type) return;
     setMyR(type);

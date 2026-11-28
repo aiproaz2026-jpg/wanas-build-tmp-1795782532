@@ -403,6 +403,8 @@ export default function ChatScreen() {
 
   useEffect(() => {
     if (!me || localState?.global.hideActivity) return;
+    // لو تاب الرسايل شغّال بنفس القناة وعامل track خلاص، ما نعيدش الاشتراك
+    if (supabase.getChannels().some((c) => c.topic === "realtime:wanas-messages-presence")) return;
     const presence = supabase.channel("wanas-messages-presence", { config: { presence: { key: me } } });
     presence.subscribe((status) => {
       if (status === "SUBSCRIBED") void presence.track({ userId: me, online: true, at: new Date().toISOString() });
