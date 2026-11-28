@@ -54,6 +54,34 @@ try {
 markBoot("module");
 let renderMarked = false;
 
+/**
+ * أول إطار مرسوم: أي شغل مش لازم للرسمة الأولى (شبكة/تخزين/أصوات/طابور مهام)
+ * بيتأجّل لحد ما الواجهة تظهر — الإقلاع بيبقى أسرع والـJS thread ما بيتزاحمش على
+ * أول رسمة. بيرجّع دالة إلغاء، وأي خطأ في الشغل المؤجّل ما يوقفش التطبيق.
+ */
+function afterFirstPaint(task: () => void | (() => void), delayMs = 0): () => void {
+  let cancelled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cleanup: void | (() => void);
+  const frame = requestAnimationFrame(() => {
+    if (cancelled) return;
+    timer = setTimeout(() => {
+      if (cancelled) return;
+      try {
+        cleanup = task();
+      } catch {
+        /* الشغل المؤجّل اختياري — ما يمنعش التطبيق */
+      }
+    }, delayMs);
+  });
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(frame);
+    if (timer) clearTimeout(timer);
+    if (typeof cleanup === "function") cleanup();
+  };
+}
+
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
@@ -85,7 +113,8 @@ export default function RootLayout() {
 
   // علامة تشغيل: بتتسجل على السيرفر أول ما الـJS يشتغل، عشان نعرف من بعيد
   // لو التطبيق بيقفل قبل ما الـJS يبدأ (كراش نيتف) ولا بعده.
-  useEffect(() => {
+  // مؤجّلة بعد أول رسمة: طلب شبكة + قراءة SecureStore مش لازمین للواجهة.
+  useEffect(() => afterFirstPaint(() => {
     void (async () => {
       try {
         const key = "wanas_boot_marker_v1";
@@ -96,7 +125,7 @@ export default function RootLayout() {
         /* اختياري */
       }
     })();
-  }, []);
+  }, 500), []);
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
@@ -104,16 +133,23 @@ export default function RootLayout() {
 
   // بلاغات التشغيل السابق: لو التطبيق قفل قبل ما يوصل «ready» أو سجّل خطأ قاتل،
   // بنبعته للسيرفر دلوقتي — التشغيل اللي بيموت مش بيلحق يبعت حاجة بنفسه.
+  // البلاغات مؤجّلة بعد أول رسمة (طلبين شبكة) لكن علامة «mounted» فورًا.
   useEffect(() => {
     markBoot("mounted");
-    void reportPreviousBoot();
-    void reportPreviousFatal();
     const t = setTimeout(() => markBoot("ready"), 3000);
-    return () => clearTimeout(t);
+    const stopReports = afterFirstPaint(() => {
+      void reportPreviousBoot();
+      void reportPreviousFatal();
+    }, 900);
+    return () => {
+      clearTimeout(t);
+      stopReports();
+    };
   }, []);
 
-  // Initialize Manus runtime for cookie injection from parent container
-  useEffect(() => {
+  // أصوات الواجهة وطابور المهام المؤجّلة: مش لازمین لأول رسمة، وطابور المهام
+  // بيعمل قراءة تخزين وطلب شبكة — بيتأجّلوا لحظة بسيطة بعد ظهور الواجهة.
+  useEffect(() => afterFirstPaint(() => {
     try {
       initUiSounds();
     } catch {
@@ -124,9 +160,9 @@ export default function RootLayout() {
     } catch {
       return undefined;
     }
-  }, []);
+  }, 250), []);
 
-  useEffect(() => {
+  useEffect(() => afterFirstPaint(() => {
     try {
       initManusRuntime();
     } catch (error) {
@@ -136,7 +172,7 @@ export default function RootLayout() {
         stack: error instanceof Error ? error.stack : null,
       });
     }
-  }, []);
+  }, 700), []);
 
   const handleSafeAreaUpdate = useCallback((metrics: Metrics) => {
     setInsets(metrics.insets);

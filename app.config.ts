@@ -217,7 +217,14 @@ const config: ExpoConfig = {
     [
       "expo-build-properties",
       {
+        // Hermes: من RN 0.84 مفيش غير Hermes، وjsEngine اتشال من schema إعدادات Expo
+        // (tsc بيرفضها). Hermes V1 = أسرع بدء وأقل ذاكرة، ومثبّت صراحةً هنا.
+        useHermesV1: true,
         android: {
+          // ثلاث معماريات = APK أكبر. arm64-v8a بيغطّي كل تليفون حديث،
+          // armeabi-v7a للأجهزة القديمة، وx86_64 للمحاكي بس (مش مستخدم حقيقي).
+          // شيل x86_64 من نسخة المستخدمين توفّر حوالي 20-30% من حجم مكتبات
+          // native، لكنها متسابة هنا لأن sweep المحاكي محتاجها.
           buildArchs: ["armeabi-v7a", "arm64-v8a", "x86_64"],
           minSdkVersion: 24,
         },
