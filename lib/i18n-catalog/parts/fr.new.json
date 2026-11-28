@@ -1630,5 +1630,7 @@
 "Trop de tentatives. Attends un peu et réessaie.",
 "Un problème de notre côté. Réessaie dans un instant.",
 "Introuvable. Il a peut-être été supprimé.",
-"Tu n'as pas l'autorisation de faire ça maintenant."
+"Tu n'as pas l'autorisation de faire ça maintenant.",
+"Crée d'abord un PIN",
+"Cet appareil n'a pas d'empreinte. Ouvre Messages > Verrou et crée un PIN pour ouvrir les discussions verrouillées."
 ]

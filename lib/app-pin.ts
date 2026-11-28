@@ -1,4 +1,24 @@
-import * as SecureStore from "expo-secure-store";
+import * as SecureStoreNative from "expo-secure-store";
+import { Platform } from "react-native";
+
+/** على الموبايل SecureStore. على الويب (أو لو فشل) localStorage، عشان الـPIN يشتغل في كل مكان. */
+const mem: Record<string, string> = {};
+const ls = (): Storage | null => { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; } };
+const SecureStore = {
+  async getItemAsync(k: string): Promise<string | null> {
+    if (Platform.OS !== "web") { try { return await SecureStoreNative.getItemAsync(k); } catch { /* fall through */ } }
+    return ls()?.getItem(k) ?? mem[k] ?? null;
+  },
+  async setItemAsync(k: string, v: string): Promise<void> {
+    if (Platform.OS !== "web") { try { await SecureStoreNative.setItemAsync(k, v); return; } catch { /* fall through */ } }
+    mem[k] = v; try { ls()?.setItem(k, v); } catch { /* memory only */ }
+  },
+  async deleteItemAsync(k: string): Promise<void> {
+    delete mem[k];
+    try { ls()?.removeItem(k); } catch { /* ignore */ }
+    if (Platform.OS !== "web") { try { await SecureStoreNative.deleteItemAsync(k); } catch { /* ignore */ } }
+  },
+};
 
 /** رمز PIN لقفل تطبيق ونس. بيتخزن مملّح ومتجزّأ (مش الرمز نفسه) في SecureStore على الجهاز بس. */
 const K_HASH = "wanas.pin.hash", K_SALT = "wanas.pin.salt", K_FAIL = "wanas.pin.fail";

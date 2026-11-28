@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type ReactElement } from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import * as LocalAuthentication from "expo-local-authentication";
+import { designedAlert } from "@/lib/dialog";
 import { hasPin } from "@/lib/app-pin";
 import { PinEntry } from "@/components/pin-lock";
 
@@ -11,10 +12,12 @@ export function useChatUnlock(): { unlock: (title: string) => Promise<boolean>; 
   const resolver = useRef<((ok: boolean) => void) | null>(null);
   const unlock = useCallback(async (promptTitle: string) => {
     try {
+      const hw = await LocalAuthentication.hasHardwareAsync().catch(() => false) && await LocalAuthentication.isEnrolledAsync().catch(() => false);
+      if (!hw) throw new Error("no-bio");
       const r = await LocalAuthentication.authenticateAsync({ promptMessage: promptTitle, cancelLabel: "استخدم الـPIN", fallbackLabel: "استخدم رمز الجهاز", disableDeviceFallback: false });
       if (r.success) return true;
     } catch { /* نكمّل للـPIN */ }
-    if (!(await hasPin())) return false;
+    if (!(await hasPin())) { designedAlert("اعمل PIN الأول", "الجهاز ده مفيهوش بصمة. افتح الرسائل > القفل واعمل رمز PIN عشان تفتح المحادثات المقفولة."); return false; }
     return new Promise<boolean>((res) => { resolver.current = res; setTitle(promptTitle); });
   }, []);
   const done = (ok: boolean) => { setTitle(null); resolver.current?.(ok); resolver.current = null; };

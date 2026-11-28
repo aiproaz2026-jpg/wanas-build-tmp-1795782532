@@ -1630,5 +1630,7 @@
 "Too many attempts. Wait a bit and try again.",
 "We have a problem on our side. Try again shortly.",
 "We can't find this. It may have been deleted.",
-"You're not allowed to do this right now."
+"You're not allowed to do this right now.",
+"Set a PIN first",
+"This device has no fingerprint. Open Messages > Lock and set a PIN to open locked chats."
 ]
