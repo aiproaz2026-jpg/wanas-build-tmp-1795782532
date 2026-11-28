@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
-import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Linking, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -261,7 +261,7 @@ export default function ProfileTab() {
             <Pressable onPress={() => router.push("/account")} accessibilityRole="button" accessibilityLabel="تعديل اسم المستخدم"><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Text style={styles.handle} numberOfLines={1}>@{profile?.username ?? "—"}</Text><DrawnIcon name="create-outline" size={14} color={colors.goldText} /></View></Pressable>
             {!!profile?.bio && <Text style={styles.bio}>{profile.bio}</Text>}
             {!!profile?.link_url && (
-              <Pressable onPress={() => router.push("/account")}>
+              <Pressable onPress={() => { const u = (profile.link_url ?? "").trim(); void Linking.openURL(/^https?:\/\//i.test(u) ? u : `https://${u}`).catch(() => undefined); }} accessibilityRole="link">
                 <IText style={styles.link}>🔗 {profile.link_url}</IText>
               </Pressable>
             )}
