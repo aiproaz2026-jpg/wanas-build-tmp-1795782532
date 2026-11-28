@@ -1,3 +1,4 @@
+import { uiSoundAllowed } from "@/lib/ringer";
 import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -27,7 +28,7 @@ export function setReactionQuiet(on: boolean) {
 }
 
 export function playReactionSound(type: ReactionType) {
-  if (Platform.OS === "web" || quiet || !isUiSoundsEnabled() || isUiSoundQuiet()) return;
+  if (Platform.OS === "web" || quiet || !isUiSoundsEnabled() || isUiSoundQuiet() || !uiSoundAllowed()) return;
   silentModeAudio();
   try {
     current?.remove();
