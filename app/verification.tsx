@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -34,6 +35,7 @@ type RequestRow = { id: string; status: string; created_at: string; reason: stri
  * والمستخدم بيبعت طلب بسبب واضح ورابط نشاط، وبيقدر يشوف حالة طلباته.
  */
 export default function VerificationScreen() {
+  const insets = useSafeAreaInsets();
   useThemeContext();
   const router = useRouter();
   const [uid, setUid] = useState<string | null>(null);
@@ -134,7 +136,7 @@ export default function VerificationScreen() {
       {loading ? (
         <ActivityIndicator color={colors.gold} style={{ marginTop: 40 }} />
       ) : (
-        <>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 96 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
             <View style={styles.statusRow}>
               {profile?.is_verified ? <VerificationBadge tone={profile.verification_tone ?? "yellow"} size={26} /> : <Ionicons name="shield-outline" size={26} color={colors.muted} />}
@@ -254,7 +256,7 @@ export default function VerificationScreen() {
               </View>
             ))
           )}
-        </>
+        </ScrollView>
       )}
     </ScreenShell>
   );
