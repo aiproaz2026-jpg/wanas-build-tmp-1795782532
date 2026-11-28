@@ -1,4 +1,5 @@
 import { usePullRefresh } from "@/lib/pull-refresh";
+import { softDone } from "@/lib/soft-done";
 import { areFriends } from "@/lib/social";
 import { IText } from "@/components/app-icon";
 import { useVideoGuard } from "@/lib/use-video-guard";
@@ -315,14 +316,14 @@ export default function PostDetailScreen() {
     const { error: err } = await supabase.from("muted_users").upsert({ muter_id: me, muted_user_id: c.author_id });
     if (err) return Alert.alert("مش تم", err.message);
     setHidden((h) => { const n = { ...h }; for (const x of comments) if (x.author_id === c.author_id) n[x.id] = true; return n; });
-    Alert.alert("اتكتم", "مش هتشوف تعليقات الشخص ده.");
+    softDone();
   }
   async function blockAuthor(c: Comment) {
     if (!me) return;
     const { error: err } = await supabase.from("blocks").insert({ blocker_id: me, blocked_id: c.author_id });
     if (err) return Alert.alert("مش تم", err.message);
     setHidden((h) => { const n = { ...h }; for (const x of comments) if (x.author_id === c.author_id) n[x.id] = true; return n; });
-    Alert.alert("اتحظر", "مش هتشوف الشخص ده تاني.");
+    softDone();
   }
   async function translateComment(c: Comment) {
     if (!c.body) return;

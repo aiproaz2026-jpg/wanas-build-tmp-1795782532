@@ -1,4 +1,5 @@
 import { SoftBoundary } from "@/components/soft-boundary";
+import { softDone } from "@/lib/soft-done";
 import { wanasAppLink, wanasWebLink } from "@/lib/links";
 import { copyText } from "@/lib/copy-text";
 import { showSnack } from "@/lib/dialog";
@@ -131,7 +132,6 @@ export function PostActionsSheet({
     try {
       const { error } = await supabase.from("saves").upsert({ user_id: (await supabase.auth.getUser()).data.user?.id, post_id: post.id });
       if (error) throw error;
-      Alert.alert("اتحفظ", "المنشور بقى في المحفوظات بتاعتك.");
       onClose();
     } catch (e) {
       Alert.alert("الحفظ فشل", e instanceof Error ? e.message : "جرّب تاني");
@@ -142,7 +142,7 @@ export function PostActionsSheet({
 
   async function copyLink() {
     await copyText(link);
-    Alert.alert("الرابط اتنسخ", link);
+    softDone();
     onClose();
   }
 
@@ -156,7 +156,7 @@ export function PostActionsSheet({
       const name = post.media_url.split("/").pop() ?? `wanas-${post.id}`;
       const r = await downloadPostMedia(post.id, post.media_url, name);
       if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح");
-      Alert.alert("اتنزّل", "الملف بقى في جهازك.");
+      softDone();
     } catch (e) {
       Alert.alert("التحميل فشل", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
@@ -203,7 +203,7 @@ export function PostActionsSheet({
       if (!uid) throw new Error("محتاج تسجيل دخول");
       const { error } = await supabase.from("hidden_posts").upsert({ user_id: uid, post_id: post.id }, { onConflict: "user_id,post_id" });
       if (error) throw error;
-      Alert.alert("اتخبّى", "المنشور ده مش هيظهرلك تاني في الموجز.");
+      softDone();
       onChanged?.();
       onClose();
     } catch (e) {
@@ -244,7 +244,7 @@ export function PostActionsSheet({
       if (!uid) throw new Error("محتاج تسجيل دخول");
       const { error } = await supabase.from("blocks").insert({ blocker_id: uid, blocked_id: post.author_id });
       if (error) throw error;
-      Alert.alert("اتحظر", "مش هتشوف منشورات الشخص ده تاني.");
+      softDone();
       onChanged?.();
       onClose();
     } catch (e) {
@@ -402,7 +402,7 @@ export function PostActionsSheet({
       const { error } = await supabase.from("posts").update({ body: draft.trim(), edited_at: new Date().toISOString() }).eq("id", post.id);
       if (error) throw error;
       setEditing(false);
-      Alert.alert("اتعدّل", "المنشور اتحدّث وبيظهر عليه «معدّل».");
+      softDone();
       onChanged?.();
       onClose();
     } catch (e) {
@@ -418,7 +418,7 @@ export function PostActionsSheet({
     try {
       const { error } = await supabase.from("posts").update({ archived_at: new Date().toISOString() }).eq("id", post.id);
       if (error) throw error;
-      Alert.alert("اتأرشف", "المنشور اتشال من الموجز بس محفوظ عندك.");
+      softDone();
       onChanged?.();
       onClose();
     } catch (e) {

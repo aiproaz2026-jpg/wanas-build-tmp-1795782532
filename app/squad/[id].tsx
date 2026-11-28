@@ -1,4 +1,5 @@
 import { usePullRefresh } from "@/lib/pull-refresh";
+import { softDone } from "@/lib/soft-done";
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -139,7 +140,7 @@ export default function SquadScreen() {
     setBusy(true);
     try {
       await inviteToSquad(squad.id, userId, [friendId]);
-      Alert.alert("اتبعتت الدعوة", "هتلاقيها في الشّلة عند صاحبك.");
+      softDone();
     } catch (error) {
       Alert.alert("مش قادر أدعو", error instanceof Error ? error.message : "");
     } finally {
