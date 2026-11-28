@@ -3,7 +3,7 @@
  * بنستخدم سيرفر meet.jit.si العام: كل مكالمة/مجلس له غرفة ثابتة مشتقة من مُعرّفه،
  * فالمتصلين بنفس المُعرّف يلاقوا بعض في نفس الغرفة.
  *
- * الغرفة بتفتح جوه التطبيق نفسه عبر components/jitsi-room.tsx (WebView) من غير ما تطلع لتطبيق Jitsi.
+ * الغرفة بتفتح جوه التطبيق نفسه عبر components/majlis-room.tsx (المجالس) / voice-call-room.tsx / video-call-room.tsx (المكالمات) (WebView) من غير ما تطلع لتطبيق Jitsi.
  * لو حبيت SDK أصلي بالكامل بعدين: @jitsi/react-native-sdk في بناء Android/iOS مخصص.
  */
 

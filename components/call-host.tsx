@@ -3,7 +3,9 @@ import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { JitsiRoom } from "@/components/jitsi-room";
+import { MajlisRoom } from "@/components/majlis-room";
+import { VoiceCallRoom } from "@/components/voice-call-room";
+import { VideoCallRoom } from "@/components/video-call-room";
 import { colors } from "@/constants/wanas";
 import { endActiveCall, setCallMinimized, useActiveCall } from "@/lib/active-call";
 import { supabase } from "@/lib/supabase";
@@ -61,7 +63,11 @@ export function CallHost() {
   return (
     <View style={[styles.host, box]} pointerEvents="box-none" accessibilityViewIsModal={!call.minimized}>
       <View style={{ flex: 1, opacity: call.video || !call.minimized ? 1 : 0 }}>
-        <JitsiRoom kind={call.kind ?? "call"} id={call.room} displayName={call.name} video={call.video} onClose={endActiveCall} />
+        {call.kind === "council"
+          ? <MajlisRoom kind="council" id={call.room} displayName={call.name} video={call.video} onClose={endActiveCall} />
+          : call.video
+            ? <VideoCallRoom id={call.room} displayName={call.name} onClose={endActiveCall} />
+            : <VoiceCallRoom id={call.room} displayName={call.name} onClose={endActiveCall} />}
       </View>
       {(recording || peerRecording) && (
         <View style={[styles.recBanner, { top: insets.top + (call.minimized ? 4 : 56) }]} pointerEvents="none">
