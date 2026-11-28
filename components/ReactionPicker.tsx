@@ -9,6 +9,7 @@ import { reactions, type ReactionType, colors } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
 import { ReactionIcon } from "@/components/reaction-icon";
 import { themedStyles } from "@/lib/theme-runtime";
+import { physLeft } from "@/lib/phys";
 
 export type Anchor = { x: number; y: number; width: number; height: number } | null;
 
@@ -91,7 +92,7 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         {hover && (
-          <View style={[styles.tipWrap, { left: left + PAD + ORDER.indexOf(hover) * itemW + itemW / 2 - 60, width: 120, top: top - 62 }]} pointerEvents="none">
+          <View style={[styles.tipWrap, { ...physLeft(left + PAD + ORDER.indexOf(hover) * itemW + itemW / 2 - 60), width: 120, top: top - 62 }]} pointerEvents="none">
             <Text style={styles.tipText}>{hover}</Text>
           </View>
         )}
@@ -99,14 +100,14 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
           {...pan.panHandlers}
           style={[
             styles.bar,
-            { width: barWidth, height: barHeight, left, top, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] },
+            { width: barWidth, height: barHeight, ...physLeft(left), top, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] },
           ]}
         >
           {ORDER.map((t, i) => {
             const r = reactions.find((x) => x.type === t)!;
             const on = hover === r.type;
             return (
-              <View key={r.type} style={[styles.item, { width: itemW, position: "absolute", left: PAD + i * itemW, top: 0, height: barHeight }]} pointerEvents="none">
+              <View key={r.type} style={[styles.item, { width: itemW, position: "absolute", ...physLeft(PAD + i * itemW), top: 0, height: barHeight }]} pointerEvents="none">
                 <View style={on ? styles.iconOn : undefined}><ReactionIcon type={r.type} size={on ? 48 : 34} idle={on} /></View>
                 {current === r.type && <View style={[styles.dot, { backgroundColor: r.color }]} />}
               </View>
