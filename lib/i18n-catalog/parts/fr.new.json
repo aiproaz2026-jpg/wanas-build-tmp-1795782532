@@ -1771,5 +1771,11 @@
 "Analyse cette pièce jointe et dis-moi ce qu'elle contient.",
 "Vocal",
 "Mode dessin : décris l'image que tu veux",
-"Voici l'image"
+"Voici l'image",
+"{0} (vidéo)",
+"Voici la vidéo",
+"La vidéo a pris trop de temps. Réessaie dans un moment.",
+"Génération de la vidéo… cela peut prendre une à deux minutes",
+"Mode vidéo : décris le clip que tu veux",
+"Générer une vidéo"
 ]

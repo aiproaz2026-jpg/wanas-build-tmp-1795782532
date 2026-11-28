@@ -1771,5 +1771,11 @@
 "Analyze this attachment and tell me what's in it.",
 "Voice",
 "Draw mode: describe the image you want",
-"Here is the image"
+"Here is the image",
+"{0} (video)",
+"Here is the video",
+"The video took too long. Try again in a bit.",
+"Generating the video… it can take one to two minutes",
+"Video mode: describe the clip you want",
+"Generate video"
 ]

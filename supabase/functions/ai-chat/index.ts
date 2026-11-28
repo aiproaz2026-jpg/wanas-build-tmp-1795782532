@@ -144,6 +144,46 @@ async function askFallback(msgs: Msg[], atts: Att[]): Promise<{ ok: true; text: 
 
 const IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
 function b64(buf: ArrayBuffer): string { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
+
+async function hfFlux(prompt: string, trace: string[]): Promise<{ mime: string; data: string; via: string } | null> {
+  const H = "https://black-forest-labs-flux-1-schnell.hf.space";
+  try {
+    const c = await fetch(`${H}/gradio_api/call/infer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ data: [prompt.slice(0, 500), 0, true, 768, 768, 4] }), signal: AbortSignal.timeout(15000) });
+    const { event_id } = await c.json().catch(() => ({} as { event_id?: string }));
+    if (!c.ok || !event_id) { trace.push(`hf-flux:${c.status}`); return null; }
+    const r = await fetch(`${H}/gradio_api/call/infer/${event_id}`, { signal: AbortSignal.timeout(45000) });
+    const txt = await r.text();
+    const m = txt.match(/event: complete\s*data: (.*)/);
+    if (!m) { trace.push("hf-flux:" + (txt.includes("event: error") ? "error" : "no-complete")); return null; }
+    const url = JSON.parse(m[1])?.[0]?.url as string | undefined;
+    if (!url) { trace.push("hf-flux:no-url"); return null; }
+    const img = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    const ct = (img.headers.get("content-type") ?? "image/webp").split(";")[0];
+    if (!img.ok || !ct.startsWith("image/")) { trace.push(`hf-flux:img:${img.status}`); return null; }
+    return { mime: ct, data: b64(await img.arrayBuffer()), via: "hf-space:FLUX.1-schnell" };
+  } catch { trace.push("hf-flux:err"); return null; }
+}
+async function horde(prompt: string, trace: string[]): Promise<{ mime: string; data: string; via: string } | null> {
+  const H = { "apikey": "0000000000", "content-type": "application/json", "Client-Agent": "wanas:1:app" };
+  try {
+    const s = await fetch("https://stablehorde.net/api/v2/generate/async", { method: "POST", headers: H, body: JSON.stringify({ prompt: prompt.slice(0, 500), params: { width: 512, height: 512, steps: 20, n: 1 }, nsfw: false, censor_nsfw: true, r2: true }), signal: AbortSignal.timeout(15000) });
+    const sj = await s.json().catch(() => ({}));
+    if (!s.ok || !sj.id) { trace.push(`horde:${s.status}`); return null; }
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000) {
+      await sleep(3000);
+      const c = await (await fetch(`https://stablehorde.net/api/v2/generate/check/${sj.id}`, { headers: H, signal: AbortSignal.timeout(10000) })).json().catch(() => ({}));
+      if (c.faulted) { trace.push("horde:faulted"); return null; }
+      if (c.done) {
+        const st = await (await fetch(`https://stablehorde.net/api/v2/generate/status/${sj.id}`, { headers: H, signal: AbortSignal.timeout(15000) })).json().catch(() => ({}));
+        const g = st?.generations?.[0]; if (!g?.img || g.censored) { trace.push("horde:no-img"); return null; }
+        const img = await fetch(g.img, { signal: AbortSignal.timeout(20000) }); if (!img.ok) { trace.push(`horde:img:${img.status}`); return null; }
+        return { mime: (img.headers.get("content-type") ?? "image/webp").split(";")[0], data: b64(await img.arrayBuffer()), via: "ai-horde" };
+      }
+    }
+    trace.push("horde:timeout"); return null;
+  } catch { trace.push("horde:err"); return null; }
+}
 /** توليد صورة: Gemini أولًا، ثم Pollinations (flux ثم turbo)، من غير أي خدمة مدفوعة. بنرجّع اسم المزوّد/الموديل اللي اشتغل فعلًا. */
 async function genImage(prompt: string): Promise<{ mime: string; data: string; via: string } | null> {
   const trace: string[] = [];
@@ -160,6 +200,7 @@ async function genImage(prompt: string): Promise<{ mime: string; data: string; v
       trace.push(`pollinations:${model || "default"}:${r.status}`); await sleep(1500);
     } catch { trace.push(`pollinations:${model || "default"}:err`); }
   }
+  { const h1 = await hfFlux(prompt, trace); if (h1) return h1; const h2 = await horde(prompt, trace); if (h2) return h2; }
   console.log("genImage failed", trace.join(" | ")); dbg.push(...trace);
   return null;
 }

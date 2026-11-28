@@ -3,6 +3,7 @@ import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image } from "react-native";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
+import { WanasVideo } from "@/components/wanas-video";
 import { pickImage, pickVideo, pickFile, type PickedMedia } from "@/lib/media";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
@@ -14,7 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
-type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string };
+type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
 const MAX_BYTES = 15 * 1024 * 1024;
 const kindIcon = (k: string) => (k === "image" ? "image-outline" : k === "video" ? "videocam-outline" : k === "audio" ? "mic-outline" : "document-outline") as React.ComponentProps<typeof Ionicons>["name"];
@@ -32,6 +33,8 @@ export default function AiChat() {
   const [atts, setAtts] = useState<Att[]>([]);
   const [tray, setTray] = useState(false);
   const [imgMode, setImgMode] = useState(false);
+  const [vidMode, setVidMode] = useState(false);
+  const [waitMsg, setWaitMsg] = useState<string | null>(null);
   const [rec, setRec] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   function addAtt(m: PickedMedia | null, kind: Att["kind"]) {
@@ -55,17 +58,40 @@ export default function AiChat() {
   React.useEffect(() => {
     void AsyncStorage.getItem("wanas:ai-chat").then((v) => { if (v) try { setMsgs(JSON.parse(v) as Msg[]); } catch { /* تاريخ تالف */ } }).catch(() => undefined);
   }, []);
-  React.useEffect(() => { void AsyncStorage.setItem("wanas:ai-chat", JSON.stringify(msgs.slice(-40).map((m) => ({ ...m, img: undefined, ...(m.img ? { content: `${m.content} (صورة)` } : {}) })))).catch(() => undefined); }, [msgs]);
+  React.useEffect(() => { void AsyncStorage.setItem("wanas:ai-chat", JSON.stringify(msgs.slice(-40).map((m) => ({ ...m, img: undefined, ...(m.img ? { content: `${m.content} (صورة)` } : {}), video: undefined, ...(m.video ? { content: `${m.content} (فيديو)` } : {}) })))).catch(() => undefined); }, [msgs]);
 
   async function send() {
     const raw = text.trim();
     if ((!raw && !atts.length) || busy || rec) return;
     const t = raw || "حلّل المرفق ده وقولي إيه فيه.";
     const wantImage = !atts.length && (imgMode || IMG_INTENT.test(t));
+    const wantVideo = vidMode && !atts.length;
     const sent = atts;
     const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
-    setMsgs(next); setText(""); setAtts([]); setImgMode(false); setTray(false); setBusy(true); setNotice(null);
+    setMsgs(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
     try {
+      if (wantVideo) {
+        setWaitMsg("بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين");
+        let id: string | undefined; let lastErr: unknown = null;
+        // المزوّد المجاني أحيانًا طابوره ممتلي (503): نعيد المحاولة كل 12 ثانية لحد دقيقتين
+        for (let k = 0; k < 10 && !id; k++) {
+          const st = await supabase.functions.invoke("ai-video", { body: { action: "start", prompt: t, seconds: 5 } });
+          id = (st.data as { id?: string } | null)?.id; lastErr = st.error;
+          if (!id) { const st2 = (st.error as { context?: Response } | null)?.context?.status; if (st2 && st2 !== 502) break; await new Promise((r) => setTimeout(r, 12000)); }
+        }
+        if (!id) throw lastErr ?? new Error("no id");
+        const t0 = Date.now();
+        while (Date.now() - t0 < 240000) {
+          await new Promise((r) => setTimeout(r, 4000));
+          const pr = await supabase.functions.invoke("ai-video", { body: { action: "poll", id } });
+          const pd = pr.data as { status?: string; url?: string } | null;
+          if (pd?.status === "completed" && pd.url) { setMsgs([...next, { role: "assistant", content: "اتفضّل الفيديو", video: pd.url }]); setWaitMsg(null); return; }
+          if (pd?.status === "failed") throw new Error("failed");
+        }
+        setWaitMsg(null);
+        setNotice("الفيديو أخد وقت طويل. جرّب تاني بعد شوية.");
+        return;
+      }
       if (wantImage) {
         // التوليد من جهاز المستخدم نفسه: Pollinations المجاني بيحدّد صورة كل 45 ثانية لكل IP، وسيرفرنا مشترك فبيتحدد بسرعة.
         const q = encodeURIComponent(t.slice(0, 400));
@@ -95,7 +121,7 @@ export default function AiChat() {
         if (j?.error && typeof j.error === "string") m = j.error;
       } catch { /* نفضل على الرسالة العامة */ }
       setNotice(m);
-    } finally { setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
+    } finally { setWaitMsg(null); setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
   }
 
   return (
@@ -113,6 +139,7 @@ export default function AiChat() {
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
+              {!!item.video && <View style={{ width: 250, marginBottom: 6 }}><WanasVideo url={item.video} /></View>}
               {!!item.img && <Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" />}
               <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>
             </View>
@@ -135,10 +162,13 @@ export default function AiChat() {
             <Pressable style={s.trayBtn} onPress={() => void pickImage().then((m) => addAtt(m, "image"))} accessibilityLabel="صورة"><Ionicons name="image-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>صورة</Text></Pressable>
             <Pressable style={s.trayBtn} onPress={() => void pickVideo().then((m) => addAtt(m, "video"))} accessibilityLabel="فيديو"><Ionicons name="videocam-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>فيديو</Text></Pressable>
             <Pressable style={s.trayBtn} onPress={() => void pickFile().then((m) => addAtt(m, m?.mime.startsWith("audio/") ? "audio" : "file"))} accessibilityLabel="ملف"><Ionicons name="document-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ملف</Text></Pressable>
-            <Pressable style={[s.trayBtn, imgMode && s.trayOn]} onPress={() => { setImgMode((v) => !v); setTray(false); }} accessibilityLabel="ارسم صورة"><Ionicons name="color-palette-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ارسم</Text></Pressable>
+            <Pressable style={[s.trayBtn, vidMode && s.trayOn]} onPress={() => { setVidMode((v) => !v); setImgMode(false); setTray(false); }} accessibilityLabel="ولّد فيديو"><Ionicons name="film-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ولّد فيديو</Text></Pressable>
+            <Pressable style={[s.trayBtn, imgMode && s.trayOn]} onPress={() => { setImgMode((v) => !v); setVidMode(false); setTray(false); }} accessibilityLabel="ارسم صورة"><Ionicons name="color-palette-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ارسم</Text></Pressable>
           </View>
         )}
         {rec && <Text style={[s.empty, { marginTop: 0, color: colors.red }]}>بيسجّل… اضغط الميكروفون تاني عشان توقّف</Text>}
+        {vidMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الفيديو: اكتب وصف المقطع اللي عايزه</Text>}
+        {waitMsg && <Text style={[s.empty, { marginTop: 0 }]}>{waitMsg}</Text>}
         {imgMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الرسم: اكتب وصف الصورة اللي عايزها</Text>}
         <View style={s.bar}>
           <Pressable onPress={() => setTray((v) => !v)} accessibilityRole="button" accessibilityLabel="إرفاق" style={s.attach}>
