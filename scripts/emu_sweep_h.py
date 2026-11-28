@@ -224,6 +224,8 @@ def links_flow(tag):
         tap_node(n); time.sleep(4); shot(f"h-{tag}-link-chat-tap")
 
 def calls_flow(tag):
+    import call_peer
+    peer = call_peer.start(); rec(f"{tag} call peer (QA2 headless) started", peer is not None)
     for perm in ("CAMERA", "RECORD_AUDIO"): sh("shell", "pm", "grant", PKG, f"android.permission.{perm}")
     for mode, nm in (("video", "vcall"), ("audio", "vocall")):
         go(f"call/{Q2}?name=Alice&mode={mode}&autostart=1", 18); shot(f"h-{tag}-{nm}-1")
@@ -232,6 +234,7 @@ def calls_flow(tag):
         rec(f"{tag} {nm} no error text", "مقدرناش" not in t and "لازم تسمح" not in t)
         if not tap("إنهاء", 2): back()
         shot(f"h-{tag}-{nm}-end")
+    if peer: peer.kill()
     go("council", 8); shot(f"h-{tag}-council-list")
 
 
