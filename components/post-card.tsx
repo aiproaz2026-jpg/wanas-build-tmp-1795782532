@@ -60,7 +60,7 @@ type ReactionRow = { post_id: string; user_id: string; reaction: string };
  * كارت المنشور: تفاعلات ونس التسعة حقيقية في قاعدة البيانات،
  * عدادات من `posts`، وترجمة فورية للنص باللغة اللي اختارها المستخدم.
  */
-export function PostCard(props: { post: FeedPost; onPressAuthor?: () => void }) {
+function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
   return (
     <SoftBoundary name="PostCard" resetKey={props.post?.id}>
       <PostCardInner {...props} />
@@ -550,3 +550,5 @@ const styles = themedStyles(() =>
     total: { color: colors.muted, fontSize: 10, textAlign: "right" },
   }),
 );
+
+export const PostCard = React.memo(PostCardImpl);

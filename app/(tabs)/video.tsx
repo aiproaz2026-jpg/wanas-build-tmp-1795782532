@@ -186,10 +186,18 @@ export default function VideoScreen() {
 
   return (
     <ScreenShell>
-      <ScrollView
+      <FlatList
+        ref={listRef}
+        data={shown}
+        keyExtractor={(p) => p.id}
         contentContainerStyle={{ paddingBottom: 90 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
-      >
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        removeClippedSubviews
+        ListHeaderComponent={(
+          <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.storyRow}>
           <Pressable onPress={() => router.push("/public-story/new")} style={[styles.storyCard, { backgroundColor: "#2A1B4D", borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="قصتك">
             <View style={styles.plusDot}><Ionicons name="add" size={26} color={colors.ink} /></View>
@@ -224,12 +232,14 @@ export default function VideoScreen() {
             <Text style={styles.empty}>مفيش فيديوهات لسه، ارفع أول فيديو وخلّي الناس تتفرج.</Text>
           </View>
         )}
-        <View style={{ paddingHorizontal: 14, gap: 14, marginTop: 8 }}>
-          {shown.map((p) => (
-            <SoftBoundary key={p.id} name="VideoFeedCard"><VideoFeedCard post={p as never} onOpen={() => open(p)} /></SoftBoundary>
-          ))}
-        </View>
-      </ScrollView>
+          </View>
+        )}
+        renderItem={({ item: p }) => (
+          <View style={{ paddingHorizontal: 14, marginTop: 14 }}>
+            <SoftBoundary name="VideoFeedCard"><VideoFeedCard post={p as never} onOpen={() => open(p)} /></SoftBoundary>
+          </View>
+        )}
+      />
       <Pressable onPress={() => router.push("/post/new")} style={styles.fab} accessibilityLabel="ارفع فيديو">
         <Ionicons name="videocam" size={22} color={colors.ink} />
       </Pressable>

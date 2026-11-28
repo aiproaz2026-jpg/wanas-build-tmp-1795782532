@@ -225,7 +225,7 @@ const config: ExpoConfig = {
           // armeabi-v7a للأجهزة القديمة، وx86_64 للمحاكي بس (مش مستخدم حقيقي).
           // شيل x86_64 من نسخة المستخدمين توفّر حوالي 20-30% من حجم مكتبات
           // native، لكنها متسابة هنا لأن sweep المحاكي محتاجها.
-          buildArchs: ["armeabi-v7a", "arm64-v8a", "x86_64"],
+          buildArchs: (process.env.WANAS_ARCHS ?? "armeabi-v7a,arm64-v8a,x86_64").split(","),
           minSdkVersion: 24,
         },
       },

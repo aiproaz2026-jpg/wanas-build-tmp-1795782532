@@ -98,7 +98,27 @@ def video_tab(tag):
     back()
 def lang_dialog(tag):
     go("settings/language", 8); shot(f"h-{tag}-lang")
-comment_sheet("dark"); owner_menu("dark"); video_tab("dark")
+
+def messages_flow(tag):
+    go("messages", 10); shot(f"h-{tag}-messages")
+    t = text(); rec(f"{tag} messages list", alive() and not any(b in t for b in BAD) and "الرسائل" in t)
+    for lab, nm in [("طلبات الونسة", "requests"), ("القفل", "locked"), ("النشطون", "active"), ("الأرشيف", "archive"), ("الإعدادات", "settings")]:
+        if tap(lab, 2):
+            shot(f"h-{tag}-msgtab-{nm}"); rec(f"{tag} msg tab {nm}", alive() and not any(b in text() for b in BAD))
+            tap(lab, 1)
+    if tap("مساعدك الخاص", 4):
+        shot(f"h-{tag}-ai"); t = text(); rec(f"{tag} ai chat open", alive() and "حافظ على أسرارك" in t and "بيتبعت لخدمة" not in t)
+        back()
+def profile_flow(tag):
+    go("(tabs)/profile", 10); shot(f"h-{tag}-profile")
+    t = text(); rec(f"{tag} profile has lock tile", alive() and "قفل الحساب" in t)
+    if tap("تعديل اسم المستخدم", 4): shot(f"h-{tag}-edit-handle"); rec(f"{tag} edit handle opens", alive() and ("اليوزر" in text() or "username" in text())); back()
+    if tap("قفل الحساب", 4): shot(f"h-{tag}-account-lock"); rec(f"{tag} account lock screen", alive() and "قفل الحساب" in text()); back()
+def verification_flow(tag):
+    go("verification", 8); shot(f"h-{tag}-verification")
+    swipe_up(2); shot(f"h-{tag}-verification-scrolled")
+    rec(f"{tag} verification confirm visible", alive() and "تأكيد الاختيار" in text())
+comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
-comment_sheet("light"); owner_menu("light", delete=True); video_tab("light")
+comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
