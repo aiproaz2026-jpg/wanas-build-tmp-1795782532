@@ -37,7 +37,10 @@ def swipe_up(n=1):
     for _ in range(n): sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
 BAD = ["حصلت مشكلة صغيرة", "Unmatched Route", "Page could not be found", "has stopped"]
 res = []
-def rec(n, ok, note=""): res.append(f"{'PASS' if ok else 'FAIL'} {n} {note}"); print(res[-1], flush=True)
+def rec(n, ok, note=""):
+    res.append(f"{'PASS' if ok else 'FAIL'} {n} {note}"); print(res[-1], flush=True)
+    try: open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
+    except Exception: pass
 def check(name, expect_any, setup, shotname=None):
     """setup() بيعمل التنقل/الضغط؛ بعدها نتحقق من وجود أي نص من expect_any."""
     try:
@@ -50,7 +53,7 @@ def check(name, expect_any, setup, shotname=None):
         rec(name, False, f"exception {e}")
 
 
-PID = "45547993-6c18-4cd8-bcfd-071d3decf5fc"
+PID = "dace4034-cc7b-428b-9a49-3e992150b985"
 def comment_sheet(tag):
     go(f"post/{PID}", 14)
     ok = longpress("تعليق تجربة")
@@ -156,9 +159,9 @@ def reactions_flow(tag):
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
     for idx in (0, 8, 3, 5):
-        n = find("تفاعل")
+        n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
-            swipe_up(1); n = find("تفاعل")
+            swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
         l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         cx, cy = (l + r) // 2, (tt + b) // 2
@@ -240,7 +243,10 @@ def calls_flow(tag):
 
 def keyboard_flow(tag):
     go(f"chat/{Q2}", 10)
-    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    for _ in range(3):
+        n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+        if n: break
+        time.sleep(3)
     if n: tap_node(n); time.sleep(2)
     shot(f"h-{tag}-chat-keyboard")
     ims = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
@@ -272,7 +278,16 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-links_flow("dark"); keyboard_flow("dark"); calls_flow("dark"); extra_flow("dark"); ai_panel_flow("dark"); reactions_flow("dark"); sheet_flow("dark"); stamps_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
-sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
-screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
+FLOWS = dict(links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+_only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
+for _n, _f in FLOWS.items():
+    if _only and _n not in _only: continue
+    try: _f("dark")
+    except Exception as e: rec(f"dark flow {_n} crashed", False, str(e)[:120])
+if not _only:
+    sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
+    for _f in (screens_flow, comment_sheet, owner_menu, video_tab, messages_flow, profile_flow, verification_flow):
+        try: _f("light")
+        except Exception as e: rec(f"light flow {_f.__name__} crashed", False, str(e)[:120])
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
