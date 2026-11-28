@@ -114,7 +114,7 @@ export function installRuntimeI18n() {
     for (const m of mods) {
       try { wrap("jsx", m); wrap("jsxs", m); wrap("jsxDEV", m); } catch { /* اختياري */ }
     }
-    const origAlert = Alert.alert.bind(Alert);
+    const origAlert = ((...a: Parameters<typeof Alert.alert>) => (require("./dialog") as { designedAlert: typeof Alert.alert }).designedAlert(...a)) as typeof Alert.alert;
     Alert.alert = ((title: string, message?: string, buttons?: any[], opts?: any) =>
       origAlert(
         tr(title),

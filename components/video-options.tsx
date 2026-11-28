@@ -1,6 +1,6 @@
 import { SoftBoundary } from "@/components/soft-boundary";
 import React, { useEffect, useState } from "react";
-import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import * as Sharing from "expo-sharing";
 import { colors } from "@/constants/wanas";
@@ -250,7 +250,9 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     </Pressable>
   );
   const Sw = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
-    <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={value ? colors.ink : colors.text} />
+    <Pressable onPress={() => onChange(!value)} hitSlop={8} style={{ width: 42, height: 24, borderRadius: 12, backgroundColor: value ? colors.gold : colors.surface3, justifyContent: "center", paddingHorizontal: 3, alignItems: value ? "flex-end" : "flex-start" }}>
+      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: value ? colors.ink : colors.muted }} />
+    </Pressable>
   );
 
   const playback = (

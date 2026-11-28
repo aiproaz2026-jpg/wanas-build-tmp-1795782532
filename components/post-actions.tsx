@@ -9,8 +9,9 @@ import { publicMediaUrl } from "@/lib/media";
 import { downloadPostMedia } from "@/lib/download";
 import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -458,10 +459,6 @@ export function PostActionsSheet({
     ]);
   }
 
-  const Sw = ({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) => (
-    <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={value ? colors.ink : colors.text} />
-  );
-
   const I = {
     save: { key: "save", label: "حفظ في المحفوظات", icon: "bookmark-outline" as const, onPress: () => void save(), busy: busy === "save" },
     share: { key: "share", label: "مشاركة على صفحتي", icon: "send-outline" as const, onPress: () => setShareOpen(true) },
@@ -477,25 +474,48 @@ export function PostActionsSheet({
       : null;
 
   const mineSections: SheetSection[] = [
-    { key: "actions", title: "إجراءات", items: [I.save, I.share, I.card, I.copy, ...textItems] },
+    { key: "actions", title: "إجراءات سريعة", layout: "grid", items: [I.save, I.share, I.card, I.copy, ...textItems] },
     {
-      key: "control",
-      title: "صاحب المنشور",
+      key: "privacy",
+      title: "الجمهور والخصوصية",
+      layout: "grid",
       items: [
-        { key: "edit", label: "تعديل المنشور", icon: "create-outline", onPress: () => setEditing(true) },
-        { key: "aud", label: "تغيير الجمهور", icon: "people-outline", onPress: setAudience },
-        { key: "dlpriv", label: "خصوصية التنزيل", icon: "download-outline", hint: "حسب النوع: صور · فيديو · ملفات · صوت", onPress: () => setDlOpen(true) },
-        { key: "comments", label: "التعليقات", icon: "chatbubble-outline", hint: allowComments ? "مفتوحة" : "مقفولة", trailing: <Sw value={allowComments} onChange={toggleComments} disabled={busy === "comments"} />, onPress: () => undefined },
-        ...(isVideo || media ? [{ key: "wm", label: "وسم مائي على التنزيل", icon: "bookmark-outline" as const, trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined }] : []),
-        { key: "hideprofile", label: "إخفاء من ملفي", icon: "eye-outline", hint: "من غير حذف", trailing: <Sw value={!!music.hidden_profile} onChange={() => void toggleHideOnProfile()} disabled={busy === "hideprofile"} />, onPress: () => undefined },
-        { key: "pin", label: "تثبيت في ملفي", icon: "pin-outline", onPress: () => void togglePin(), busy: busy === "pin" },
-        { key: "stats", label: "إحصائيات المنشور", icon: "stats-chart-outline", onPress: () => void insights() },
-        { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", onPress: () => router.push("/remix" as never) },
-        { key: "archive", label: "أرشفة (مش حذف)", icon: "archive-outline", onPress: () => void archive(), busy: busy === "archive" },
-        { key: "delete", label: "حذف المنشور", icon: "close", danger: true, onPress: remove, busy: busy === "delete" },
+        { key: "aud", label: "الجمهور", icon: "people-outline", state: "غيّر", onPress: setAudience },
+        { key: "dlpriv", label: "خصوصية التنزيل", icon: "download-outline", state: "حسب النوع", onPress: () => setDlOpen(true) },
+        { key: "hideprofile", label: "إخفاء من ملفي", icon: "eye-off-outline", toggle: !!music.hidden_profile, state: music.hidden_profile ? "مخفي" : "ظاهر", busy: busy === "hideprofile", onPress: () => void toggleHideOnProfile() },
+        ...(isVideo || media ? [{ key: "wm", label: "وسم مائي", icon: "bookmark-outline" as const, toggle: wmOn, state: wmOn ? "شغّال" : "مقفول", onPress: () => void toggleWatermark(!wmOn) }] : []),
+      ],
+    },
+    {
+      key: "interact",
+      title: "التفاعل",
+      layout: "grid",
+      items: [
+        { key: "comments", label: "التعليقات", icon: "chatbubble-outline", toggle: allowComments, state: allowComments ? "التعليقات: مفتوحة" : "التعليقات: مقفولة", busy: busy === "comments", onPress: () => void toggleComments(!allowComments) },
+        { key: "remixset", label: "الريميكس", icon: "git-compare-outline", state: "إعدادات", onPress: () => router.push("/remix" as never) },
+        { key: "stats", label: "إحصائيات", icon: "stats-chart-outline", state: "شوف الأرقام", onPress: () => void insights() },
+      ],
+    },
+    {
+      key: "manage",
+      title: "إدارة المنشور",
+      layout: "grid",
+      items: [
+        { key: "edit", label: "تعديل", icon: "create-outline", onPress: () => setEditing(true) },
+        { key: "pin", label: "تثبيت", icon: "pin-outline", state: "في ملفي", onPress: () => void togglePin(), busy: busy === "pin" },
+        { key: "archive", label: "أرشفة", icon: "archive-outline", state: "مش حذف", onPress: () => void archive(), busy: busy === "archive" },
       ],
     },
   ];
+  const dangerFooter = isMine ? (
+    <Pressable style={styles.dangerCard} onPress={() => { onClose(); setTimeout(remove, 120); }} accessibilityRole="button" accessibilityLabel="حذف المنشور">
+      <Ionicons name="trash-outline" size={20} color={colors.red} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.dangerTitle}>حذف المنشور</Text>
+        <Text style={styles.dangerHint}>بيختفي من عند الكل، وتقدر تتراجع بعدها</Text>
+      </View>
+    </Pressable>
+  ) : null;
 
   const otherSections: SheetSection[] = [
     {
@@ -562,6 +582,7 @@ export function PostActionsSheet({
           title="خيارات المنشور"
           pill={isMine ? "منشورك" : "منشور غيرك"}
           sections={isMine ? mineSections : otherSections}
+          footer={dangerFooter}
         />
       )}
     </>
@@ -584,6 +605,9 @@ function Modalish({ visible, onClose, title, children }: { visible: boolean; onC
 const styles = themedStyles(() =>
   StyleSheet.create({
     input: { backgroundColor: colors.background, borderRadius: 12, borderWidth: 1, borderColor: colors.border, color: colors.text, padding: 12, textAlign: "right", minHeight: 90, textAlignVertical: "top", fontFamily: "Cairo_400Regular" },
+    dangerCard: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: "rgba(237,85,101,0.12)", borderColor: "rgba(237,85,101,0.45)", borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+    dangerTitle: { color: colors.red, fontSize: 14.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+    dangerHint: { color: colors.muted, fontSize: 11.5, fontFamily: "Cairo_400Regular", textAlign: "right" },
     primary: { backgroundColor: colors.gold, borderRadius: 999, height: 48, alignItems: "center", justifyContent: "center" },
     primaryText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   })
