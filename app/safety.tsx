@@ -1,3 +1,4 @@
+import { showSnack } from "@/lib/dialog";
 import React, { useCallback, useEffect, useState } from "react";
 import { DrawnIcon, SectionTitle } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
@@ -49,6 +50,20 @@ export default function SafetyScreen() {
     setAccountLocked(v);
     const { error: err } = await supabase.rpc("set_account_locked", { p_locked: v });
     if (err) { setAccountLocked(!v); Alert.alert("تعذّر الحفظ", err.message); }
+  }
+  const [lp, setLp] = useState({ followers: false, following: false, friends: false });
+  useEffect(() => {
+    if (!me) return;
+    void supabase.from("profiles").select("hide_followers, hide_following, hide_friends").eq("id", me).maybeSingle().then(({ data }) => {
+      const d = data as { hide_followers?: boolean; hide_following?: boolean; hide_friends?: boolean } | null;
+      if (d) setLp({ followers: !!d.hide_followers, following: !!d.hide_following, friends: !!d.hide_friends });
+    });
+  }, [me]);
+  async function saveLp(next: { followers: boolean; following: boolean; friends: boolean }) {
+    const prev = lp;
+    setLp(next);
+    const { error: err } = await supabase.rpc("set_list_privacy", { p_followers: next.followers, p_following: next.following, p_friends: next.friends });
+    if (err) { setLp(prev); showSnack("ما قدرناش نحفظ، جرّب تاني"); }
   }
   const [reports, setReports] = useState<Report[]>([]);
   const [blocked, setBlocked] = useState<Person[]>([]);
@@ -174,6 +189,19 @@ export default function SafetyScreen() {
             <Switch value={accountLocked} onValueChange={(v) => void toggleAccountLock(v)} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} />
           </View>
           <Text style={styles.cardMeta}>لما يتفعّل: أي حد مش صديقك ومش متابعة متبادلة بيشوف بس الصورة والاسم واليوزر مع «الحساب مقفول». المنشورات والقصص والتفاصيل ما بتظهرش له، والمنع من السيرفر.</Text>
+        </View>
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <DrawnIcon name="people-outline" size={16} color={colors.goldText} />
+            <Text style={styles.cardTitle}>إخفاء القوائم</Text>
+          </View>
+          {([["followers", "إخفاء قائمة المتابعين"], ["following", "إخفاء قائمة اللي بتابعهم"], ["friends", "إخفاء قائمة الأصدقاء"]] as const).map(([k, label]) => (
+            <View key={k} style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 }}>
+              <Text style={{ color: colors.text, fontSize: 13.5, fontFamily: "Cairo_600SemiBold" }}>{label}</Text>
+              <Switch value={lp[k]} onValueChange={(v) => void saveLp({ ...lp, [k]: v })} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} accessibilityLabel={label} />
+            </View>
+          ))}
+          <Text style={styles.cardMeta}>لو شغّلتها، محدش غيرك بيشوف القايمة دي ولا عددها، والمنع من السيرفر. إنت بتشوف قوايمك عادي.</Text>
         </View>
         <SectionTitle icon="sign" title={`بلاغاتي (${reports.length})`} />
         {reports.length === 0 && !loading && <Text style={styles.empty}>مفيش بلاغات. لو حصلت مشكلة ابلّغ من المنشور أو المحادثة.</Text>}
