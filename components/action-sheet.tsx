@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Modal, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -74,7 +74,26 @@ export function ActionSheet({
       useNativeDriver: true,
     }).start();
   }, [visible, anim]);
-  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [28, 0] });
+  const drag = useRef(new Animated.Value(0)).current;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => { if (visible) drag.setValue(0); }, [visible, drag]);
+  // سحب المقبض/العنوان لتحت يقفل الشيت (المنطقة دي بس، فمفيش تعارض مع تمرير القائمة)
+  const pan = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+    onPanResponderMove: (_e, g) => { if (g.dy > 0) drag.setValue(g.dy); },
+    onPanResponderRelease: (_e, g) => {
+      if (g.dy > 90 || g.vy > 0.9) {
+        Animated.timing(drag, { toValue: 600, duration: 160, useNativeDriver: true }).start(() => closeRef.current());
+      } else {
+        Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+      }
+    },
+    onPanResponderTerminate: () => { Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(); },
+  })).current;
+  const baseY = anim.interpolate({ inputRange: [0, 1], outputRange: [28, 0] });
+  const translateY = Animated.add(baseY, drag);
   const shown = sections.filter((s) => s.items.length > 0);
 
   return (
@@ -82,6 +101,7 @@ export function ActionSheet({
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="إغلاق القائمة">
         <Animated.View style={{ transform: [{ translateY }], opacity: anim, width: "100%" }}>
           <Pressable style={[styles.sheet, { paddingBottom: Math.max(18, insets.bottom + 10), maxHeight: sheetMax }]} onPress={() => undefined}>
+            <View {...pan.panHandlers} collapsable={false}>
             <View style={styles.grab} />
             <View style={styles.head}>
               <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -92,6 +112,7 @@ export function ActionSheet({
                   <Ionicons name="close" size={19} color={colors.text} />
                 </Pressable>
               )}
+            </View>
             </View>
             {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
             {!!extra && <View style={{ marginBottom: 6 }}>{extra}</View>}
