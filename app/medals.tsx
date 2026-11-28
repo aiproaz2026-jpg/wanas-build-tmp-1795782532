@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -47,6 +48,7 @@ export default function MedalsScreen() {
       setLoading(false);
     }
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     void load();
@@ -63,7 +65,7 @@ export default function MedalsScreen() {
       {loading ? (
         <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
           {KINDS.map((k) => {
             const winners = top.filter((t) => t.kind === k.key);
             const mineCount = mine.filter((m) => m.medal === k.key).length;

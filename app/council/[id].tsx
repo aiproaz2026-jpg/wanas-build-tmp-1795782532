@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { DrawnIcon } from "@/components/premium-ui";
 import { IText, AppIcon } from "@/components/app-icon";
@@ -188,6 +189,7 @@ export default function CouncilRoom() {
       setLoading(false);
     }
   }, [roomId]);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     let active = true;
@@ -602,7 +604,7 @@ export default function CouncilRoom() {
 
       {!!error && <Text style={styles.error}>{error}</Text>}
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 30 + insets.bottom }}>
+      <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 30 + insets.bottom }}>
         {/* الصوت جوه ونس — زر الدخول الكبير 56dp */}
         {room?.status !== "ended" && (<Pressable style={styles.voiceBanner} onPress={() => roomId && startActiveCall({ kind: "council", room: String(roomId), name: room?.title ?? "مجلس", video: false })} accessibilityLabel="انضم بالصوت">
           <Ionicons name="mic" size={20} color={colors.ink} />

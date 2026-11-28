@@ -1,3 +1,6 @@
+import { SearchField } from "@/components/search-field";
+import { copyText } from "@/lib/copy-text";
+import { wanasWebLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
 import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -6,7 +9,7 @@ import { ActivityIndicator, Alert, Image, Modal, ScrollView, StyleSheet, Switch,
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScreenShell, Avatar } from "@/components/wanas-ui";
 import { VerificationBadge } from "@/components/verification-badge";
 import { colors } from "@/constants/wanas";
@@ -36,6 +39,7 @@ const AUDIENCES = [
 export default function ProfileTab() {
   useThemeContext();
   const router = useRouter();
+  const { edit: editParam } = useLocalSearchParams<{ edit?: string }>();
   const [uid, setUid] = useState<string | null>(null);
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,6 +48,7 @@ export default function ProfileTab() {
   const [earnings, setEarnings] = useState<{ total: number; rows: number }>({ total: 0, rows: 0 });
   const [pendingVerification, setPendingVerification] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  useEffect(() => { if (editParam === "1") setEditOpen(true); }, [editParam]);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -55,6 +60,7 @@ export default function ProfileTab() {
     return () => clearTimeout(t);
   }, [upload.state]);
   const [pinnedIds, setPinnedIds] = useState<string[]>([]);
+  const [pq, setPq] = useState("");
   const [postTab, setPostTab] = useState<"all" | "image" | "video" | "text">("all");
 
   const load = useCallback(async () => {
@@ -287,6 +293,23 @@ export default function ProfileTab() {
           </Pressable>
         </View>
 
+        <Pressable style={styles.row} onPress={() => router.push("/profile-settings" as never)} accessibilityRole="button" accessibilityLabel="إعدادات ركنك">
+          <DrawnIcon name="settings-outline" size={20} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>إعدادات ركنك</Text>
+            <Text style={styles.rowSub}>التوثيق · الخصوصية · الزوار · رابط ركنك</Text>
+          </View>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+        </Pressable>
+
+        <Pressable style={styles.row} onPress={() => void copyText(wanasWebLink(`/user/${uid ?? ""}`))} accessibilityRole="button" accessibilityLabel="انسخ رابط ركنك">
+          <DrawnIcon name="link-outline" size={20} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowTitle}>انسخ رابط ركنك</Text>
+            <Text style={styles.rowSub}>ابعته لأي حد يفتحه على ركنك في ونس</Text>
+          </View>
+        </Pressable>
+
         {/* اختصارات الركن: إنجازاتي · الزوار · بطاقتي · لوحة المعلومات */}
         <View style={styles.tiles}>
           {([
@@ -397,6 +420,7 @@ export default function ProfileTab() {
           </View>
         ) : (
           <>
+            <SearchField value={pq} onChangeText={setPq} placeholder="دوّر في منشوراتك" />
             <View style={{ flexDirection: "row-reverse", gap: 8 }}>
               {([["all", "الكل"], ["image", "صور"], ["video", "فيديو"], ["text", "كتابة"]] as const).map(([k, l]) => (
                 <Pressable key={k} onPress={() => setPostTab(k)} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: postTab === k ? colors.gold : colors.border, backgroundColor: postTab === k ? colors.gold : colors.surface }} accessibilityRole="button">
@@ -410,7 +434,9 @@ export default function ProfileTab() {
             {myPosts
               .filter((p) => {
                 const t = (p.media_type ?? "").toLowerCase();
-                return postTab === "all" || (postTab === "image" ? t === "image" : postTab === "video" ? t === "video" : !t);
+                const okType = postTab === "all" || (postTab === "image" ? t === "image" : postTab === "video" ? t === "video" : !t);
+                const q = pq.trim().toLowerCase();
+                return okType && (!q || String(p.body ?? "").toLowerCase().includes(q));
               })
               .map((item) => <PostCard key={item.id} post={item} />)}
           </>

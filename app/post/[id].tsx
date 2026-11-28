@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import { areFriends } from "@/lib/social";
 import { IText } from "@/components/app-icon";
 import { useVideoGuard } from "@/lib/use-video-guard";
@@ -134,6 +135,7 @@ export default function PostDetailScreen() {
       setLoading(false);
     }
   }, [id]);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
@@ -462,7 +464,7 @@ export default function PostDetailScreen() {
           <Text style={styles.title}>المنشور والتعليقات</Text>
         </View>
 
-        <ScrollView
+        <ScrollView {...pull}
           ref={scrollRef}
           contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"

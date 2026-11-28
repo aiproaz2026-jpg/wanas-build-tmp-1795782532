@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { ActivityIndicator, Alert, TextInput, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -61,6 +62,7 @@ export default function EarningsScreen() {
       setLoading(false);
     }
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     void load();
@@ -74,7 +76,7 @@ export default function EarningsScreen() {
         </Pressable>
         <Text style={styles.title}>نظام الربح ونقاط ونس</Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+      <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         <View style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>رصيدك الحالي</Text>
           <Text style={styles.balance}>{total.toFixed(2)} <Text style={styles.currency}>جنيه</Text></Text>

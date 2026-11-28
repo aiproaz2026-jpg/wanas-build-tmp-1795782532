@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
@@ -38,6 +39,7 @@ export default function VisitorsScreen() {
     }
     setRows((data ?? []) as unknown as Visit[]);
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => { void load(); }, [load]);
 
@@ -54,7 +56,7 @@ export default function VisitorsScreen() {
       {rows === null ? (
         <ActivityIndicator color={colors.gold} style={{ marginTop: 40 }} />
       ) : (
-        <FlatList
+        <FlatList {...pull}
           data={rows}
           keyExtractor={(r) => r.id}
           contentContainerStyle={{ padding: 16, gap: 10 }}

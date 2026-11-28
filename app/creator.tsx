@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { SectionTitle } from "@/components/premium-ui";
@@ -57,6 +58,7 @@ export default function CreatorScreen() {
       setLoading(false);
     }
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     void load();
@@ -73,7 +75,7 @@ export default function CreatorScreen() {
       {loading ? (
         <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
           <View style={styles.grid}>
             <Card icon="doc" label="منشورات" value={cards.posts} />
             <Card icon="heart" label="تفاعلات" value={cards.reactions} />

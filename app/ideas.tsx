@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -64,6 +65,7 @@ export default function IdeasScreen() {
     }
     setLoading(false);
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => { void load(); }, [load]);
 
@@ -122,7 +124,7 @@ export default function IdeasScreen() {
       {loading ? (
         <ActivityIndicator color={colors.gold} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }}>
+        <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }}>
           <Card title="اللحظات المميزة" sub="قصصك تتحفظ في دوائر دائمة على ركنك بدل ما تختفي.">
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: "row-reverse", gap: 14 }}>
               <Pressable style={styles.hl} onPress={() => setAddOpen(true)}>

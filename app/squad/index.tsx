@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle, EmptyState, HeroTile } from "@/components/premium-ui";
 import { IText, AppIcon } from "@/components/app-icon";
@@ -62,6 +63,7 @@ export default function SquadsScreen() {
       setLoading(false);
     }
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     let active = true;
@@ -120,7 +122,7 @@ export default function SquadsScreen() {
   return (
     <ScreenShell>
       <Header title="الشّلة" />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pull} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <HeroTile icon="users" size={56} />
           <View style={{ flex: 1 }}>
