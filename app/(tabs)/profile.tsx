@@ -236,7 +236,7 @@ export default function ProfileTab() {
             <Ionicons name="camera-outline" size={16} color="#fff" />
             <Text style={styles.coverEditText}>غيّر الغلاف</Text>
           </Pressable>
-          <Pressable style={styles.topAction} onPress={() => router.push("/guide")}>
+          <Pressable style={styles.topAction} onPress={() => router.push("/profile-settings" as never)} accessibilityRole="button" accessibilityLabel="إعدادات ركنك">
             <Ionicons name="menu" size={22} color="#fff" />
           </Pressable>
         </View>
