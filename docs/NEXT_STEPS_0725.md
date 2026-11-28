@@ -7,3 +7,9 @@ Pending:
 4. Contact profile link: header + ركن الونسة card -> /profile of user; show display name + avatar.
 5. Message requests routing: unknown senders -> طلبات الونسة (held rows exist: status pending), accept/delete/block/report bar.
 6. Emulator functional sweep dark/light (emu_sweep_h.py), QA user cleanup, gofile upload.
+
+## 07:29 update
+- DONE: verification screen scrolls + sticky "تأكيد الاختيار" (select then confirm); DM guard migration applied LIVE (missing message_settings row => friends only; unknown senders now go to message_requests). Root cause of "direct delivery": no message_settings rows => treated as 'everyone'.
+- New strings needing i18n (EN+FR+MT): "تأكيد الاختيار", "اختار لون الشارة الأول", "اتفعّلت شارتك" (run extract + i18n-sync hand.json again).
+- Remaining UI for requests: requests bar inside chat (قبول/حذف/حظر/إبلاغ), no read receipts/typing until accepted (check app/chat/[id].tsx), requests list rows (renderRequest exists).
+- Contact display_name for new signups is "@handle": fall back to username without "@" avatar -> initial letter.
