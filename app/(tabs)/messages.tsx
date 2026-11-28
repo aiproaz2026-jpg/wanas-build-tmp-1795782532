@@ -590,10 +590,10 @@ export default function MessagesScreen() {
               contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 10, flexGrow: 1 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
               ListHeaderComponent={section === "inbox" ? (
-                <Pressable onPress={() => router.push("/ai-chat" as never)} style={styles.aiRow} accessibilityLabel="مساعدك الخاص في الونس">
+                <Pressable onPress={() => router.push("/ai-chat" as never)} style={styles.aiRow} accessibilityLabel="مساعدك في WANAS">
                   <View style={styles.aiAv}><AppIcon name="sparkle" size={26} /></View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.aiName}>مساعدك الخاص في الونس</Text>
+                    <Text style={styles.aiName}>مساعدك في WANAS</Text>
                     <Text style={styles.aiSub} numberOfLines={1}>اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا</Text>
                   </View>
                   <View style={styles.aiPill}><Text style={styles.aiPillTx}>ذكي</Text></View>

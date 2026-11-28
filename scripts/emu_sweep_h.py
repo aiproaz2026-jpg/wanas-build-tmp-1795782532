@@ -106,7 +106,7 @@ def messages_flow(tag):
         if tap(lab, 2):
             shot(f"h-{tag}-msgtab-{nm}"); rec(f"{tag} msg tab {nm}", alive() and not any(b in text() for b in BAD))
             tap(lab, 1)
-    if tap("مساعدك الخاص", 4):
+    if tap("مساعدك في WANAS", 4):
         shot(f"h-{tag}-ai"); t = text(); rec(f"{tag} ai chat open", alive() and "حافظ على أسرارك" in t and "بيتبعت لخدمة" not in t)
         back()
 def profile_flow(tag):

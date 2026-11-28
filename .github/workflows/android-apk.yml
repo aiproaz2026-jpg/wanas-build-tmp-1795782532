@@ -19,7 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
-      - run: npx vitest run || true
+      - run: npx vitest run
 
   apk:
     needs: check
