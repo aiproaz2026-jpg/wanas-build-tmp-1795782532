@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -42,6 +43,7 @@ export default function PageScreen() {
       setLoading(false);
     }
   }, [id]);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     // تأجيل التحميل لما بعد أول رسم (بدون setState متزامن داخل الـeffect)
@@ -78,7 +80,7 @@ export default function PageScreen() {
       {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />}
       {!!error && <Text style={styles.error}>{error}</Text>}
       {page && (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
           <View style={styles.cover} />
           <View style={styles.head}>
             <View style={styles.avatar}>

@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -25,6 +26,7 @@ export default function MemoriesScreen() {
     else setRows((data ?? []) as Memory[]);
     setLoading(false);
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     // تأجيل التحميل لما بعد أول رسم (بدون setState متزامن داخل الـeffect)
@@ -43,7 +45,7 @@ export default function MemoriesScreen() {
       {loading ? (
         <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />
       ) : (
-        <FlatList
+        <FlatList {...pull}
           data={rows}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}

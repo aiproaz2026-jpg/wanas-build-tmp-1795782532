@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Switch, Text, View } from "react-native";
@@ -36,6 +37,7 @@ export default function OnThisDayScreen() {
     setRows((data ?? []) as Memo[]);
     setLoading(false);
   }, []);
+  const pull = usePullRefresh(() => load());
   useEffect(() => { void load(); }, [load]);
 
   async function toggle(v: boolean) {
@@ -59,7 +61,7 @@ export default function OnThisDayScreen() {
         <Text style={styles.setText}>إظهار ذكريات اليوم</Text>
       </View>
       {loading ? <ActivityIndicator color={colors.gold} style={{ marginTop: 40 }} /> : (
-        <FlatList
+        <FlatList {...pull}
           data={rows}
           keyExtractor={(m) => `${m.kind}:${m.id}`}
           contentContainerStyle={{ padding: 16, gap: 12 }}

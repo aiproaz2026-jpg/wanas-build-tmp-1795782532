@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -101,6 +102,7 @@ export default function SquadScreen() {
       setLoading(false);
     }
   }, [id]);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     let active = true;
@@ -263,7 +265,7 @@ export default function SquadScreen() {
   return (
     <ScreenShell>
       <Header title={squad?.name ?? "الشّلة"} />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pull} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {loading ? (
           <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />
         ) : !squad ? (

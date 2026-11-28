@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -65,6 +66,7 @@ export default function RemixScreen() {
     }
     setLoading(false);
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     void load();
@@ -103,7 +105,7 @@ export default function RemixScreen() {
         </Pressable>
         <Text style={styles.title}>الريميكس</Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }}>
+      <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }}>
         <Text style={styles.intro}>
           الريميكس بيعمل فيديو جديد فيه الأصل جنب كليبك انت، وباسم صاحب الأصل كريدت. مفيش ريميكس من غير موافقتك، إلا لو فعّلت الموافقة التلقائية.
         </Text>

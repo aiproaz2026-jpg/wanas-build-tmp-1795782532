@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { DrawnIcon } from "@/components/premium-ui";
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TextInput, View } from "react-native";
@@ -42,6 +43,7 @@ export default function StickersScreen() {
       setLoading(false);
     }
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     void load();
@@ -100,7 +102,7 @@ export default function StickersScreen() {
       {loading ? (
         <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} />
       ) : (
-        <FlatList
+        <FlatList {...pull}
           data={rows}
           keyExtractor={(s) => s.id}
           numColumns={3}

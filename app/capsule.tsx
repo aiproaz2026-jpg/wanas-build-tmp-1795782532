@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { IText, AppIcon } from "@/components/app-icon";
 import { HeroTile, EmptyState } from "@/components/premium-ui";
@@ -97,6 +98,7 @@ export default function CapsuleScreen() {
       setLoading(false);
     }
   }, []);
+  const pull = usePullRefresh(() => load());
 
   useEffect(() => {
     const timer = setInterval(() => setClock(Date.now()), 60_000);
@@ -225,7 +227,7 @@ export default function CapsuleScreen() {
   return (
     <ScreenShell>
       <Header title="كبسولة الذكرى" />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView {...pull} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <HeroTile icon="capsule" size={56} />
           <View style={{ flex: 1 }}>

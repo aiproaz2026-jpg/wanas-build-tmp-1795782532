@@ -1,3 +1,4 @@
+import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { ActivityIndicator, Alert, FlatList, Image, StyleSheet, Text, TextInput, View } from "react-native";
@@ -48,6 +49,7 @@ export default function HighlightScreen() {
     } else setOwner(uid);
     setLoading(false);
   }, [id, isNew]);
+  const pull = usePullRefresh(() => load());
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
 
   const mine = !!me && me === owner;
@@ -127,7 +129,7 @@ export default function HighlightScreen() {
         )}
       </View>
       {editing ? (
-        <FlatList
+        <FlatList {...pull}
           data={cands}
           numColumns={3}
           keyExtractor={key}
