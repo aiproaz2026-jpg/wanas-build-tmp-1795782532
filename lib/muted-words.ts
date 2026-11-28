@@ -37,5 +37,6 @@ export async function saveMutedWords(words: string[]): Promise<string[]> {
 export function hasMutedWord(text: string | null | undefined, words: string[]): boolean {
   if (!text || !words.length) return false;
   const t = text.toLowerCase();
-  return words.some((w) => w && t.includes(w));
+  // الكلمات ممكن تكون محفوظة بحروف كابيتال (نسخة قديمة أو مزامنة) — المقارنة لازم تكون موحّدة الحالة.
+  return words.some((w) => typeof w === "string" && !!w && t.includes(w.toLowerCase()));
 }

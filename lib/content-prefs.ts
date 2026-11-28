@@ -15,7 +15,13 @@ async function load(): Promise<Record<string, PrefValues>> {
     cache = raw ? (JSON.parse(raw) as Record<string, PrefValues>) : {};
   } catch { cache = {}; }
   const remote = await pullUserState<Record<string, PrefValues>>("content_prefs");
-  if (remote) cache = { ...remote, ...cache };
+  if (remote) {
+    // دمج لكل مفتاح جوه كل نوع: النسخة المحلية بتكسب في المفاتيح اللي اتغيّرت هنا بس،
+    // ومفاتيح الأجهزة التانية ما بتضيعش.
+    const mergedPrefs: Record<string, PrefValues> = { ...remote };
+    for (const [kind, vals] of Object.entries(cache)) mergedPrefs[kind] = { ...(remote[kind] ?? {}), ...vals };
+    cache = mergedPrefs;
+  }
   return cache;
 }
 
