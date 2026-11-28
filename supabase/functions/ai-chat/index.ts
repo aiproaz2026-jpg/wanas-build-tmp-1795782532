@@ -8,7 +8,7 @@ const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, 
 const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANAS الاجتماعي. رد بلهجة المستخدم وباختصار، وساعده في الكتابة والأفكار والأسئلة العامة.";
 
 type Msg = { role: "user" | "assistant"; content: string };
-type Result = { ok: true; text: string } | { ok: false; error: string; status: number };
+type Result = { ok: true; text: string; model?: string } | { ok: false; error: string; status: number };
 
 
 // ---- Gemini core (نسخة مضمّنة: نفس الكود في ai-chat وtranslate) ----
@@ -17,7 +17,7 @@ const GEMINI_KEYS: string[] = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEM
   .filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const RETRYABLE = new Set([429, 500, 503, 504]);
-type GRes = { ok: true; text: string } | { ok: false; status: number; busy: boolean; trace: string[] };
+type GRes = { ok: true; text: string; model?: string; image?: { mime: string; data: string } } | { ok: false; status: number; busy: boolean; trace: string[] };
 
 /** يجرّب كل مفتاح × كل موديل. على 429/503: إعادة محاولة بتأخير تصاعدي، وبعدها المفتاح/الموديل التالي. */
 async function geminiGenerate(models: string[], body: Record<string, unknown>, timeoutMs = 20000): Promise<GRes> {
@@ -35,8 +35,11 @@ async function geminiGenerate(models: string[], body: Record<string, unknown>, t
         } catch { status = 504; busy = true; trace.push(`${model}:timeout`); break; }
         if (r.ok) {
           const d = await r.json().catch(() => ({}));
-          const text = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-          if (text) return { ok: true, text };
+          const parts = (d?.candidates?.[0]?.content?.parts ?? []) as { text?: string; inlineData?: { mimeType: string; data: string }; inline_data?: { mime_type: string; data: string } }[];
+          const text = parts.map((p) => p.text ?? "").join("").trim();
+          const img = parts.map((p) => p.inlineData ?? (p.inline_data ? { mimeType: p.inline_data.mime_type, data: p.inline_data.data } : null)).find((x) => x?.data);
+          if (img) return { ok: true, text, model, image: { mime: img.mimeType, data: img.data } };
+          if (text) return { ok: true, text, model };
           break; // رد فاضي: جرّب الموديل التالي
         }
         if (r.status === 400 && withStore) { withStore = false; trace.push("store-unsupported"); attempt--; continue; }
@@ -55,12 +58,19 @@ const FRIENDLY_FAIL = "حصلت مشكلة صغيرة عندنا، جرّب تا
 const GEMINI_MODELS: string[] = [Deno.env.get("GEMINI_MODEL"), "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
   .filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
 
-async function askGemini(msgs: Msg[]): Promise<Result> {
+type Att = { mime: string; data: string; name?: string };
+const OK_MIME = /^(image\/(png|jpe?g|webp|heic|heif)|audio\/(mpeg|mp3|mp4|m4a|x-m4a|aac|wav|x-wav|ogg|webm|flac|3gpp|amr)|video\/(mp4|quicktime|webm|3gpp|mpeg|x-matroska)|application\/pdf|text\/(plain|csv|markdown|html)|application\/json)$/;
+async function askGemini(msgs: Msg[], atts: Att[] = []): Promise<Result> {
+  const contents = msgs.map((m, i) => {
+    const parts: Record<string, unknown>[] = [{ text: m.content }];
+    if (i === msgs.length - 1 && m.role === "user") for (const a of atts) parts.push({ inlineData: { mimeType: a.mime, data: a.data } });
+    return { role: m.role === "assistant" ? "model" : "user", parts };
+  });
   const r = await geminiGenerate(GEMINI_MODELS, {
     systemInstruction: { parts: [{ text: SYSTEM }] },
-    contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
-  });
+    contents,
+    generationConfig: { maxOutputTokens: atts.length ? 1500 : 800, temperature: 0.7 },
+  }, atts.length ? 90000 : 20000);
   if (r.ok) return r;
   return { ok: false, error: r.busy ? FRIENDLY_BUSY : FRIENDLY_FAIL, status: r.busy ? 503 : 502 };
 }
@@ -78,6 +88,28 @@ async function askAnthropic(key: string, msgs: Msg[]): Promise<Result> {
   return { ok: true, text };
 }
 
+const IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation", "gemini-2.0-flash-exp-image-generation"];
+function b64(buf: ArrayBuffer): string { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
+/** توليد صورة: Gemini أولًا، ثم Pollinations (flux ثم turbo)، من غير أي خدمة مدفوعة. بنرجّع اسم المزوّد/الموديل اللي اشتغل فعلًا. */
+async function genImage(prompt: string): Promise<{ mime: string; data: string; via: string } | null> {
+  const trace: string[] = [];
+  if (GEMINI_KEYS.length) {
+    const r = await geminiGenerate(IMAGE_MODELS, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }, 45000);
+    if (r.ok && r.image) return { ...r.image, via: `gemini:${r.model}` };
+    trace.push(r.ok ? "gemini:no-image" : `gemini:${(r as { trace: string[] }).trace.join(",")}`);
+  }
+  for (const model of ["flux", "turbo"]) {
+    try {
+      const r = await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 500))}?model=${model}&width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`, { signal: AbortSignal.timeout(50000) });
+      const ct = r.headers.get("content-type") ?? "";
+      if (r.ok && ct.startsWith("image/")) { const buf = await r.arrayBuffer(); if (buf.byteLength > 2000) return { mime: ct.split(";")[0], data: b64(buf), via: `pollinations:${model}` }; }
+      trace.push(`pollinations:${model}:${r.status}`);
+    } catch { trace.push(`pollinations:${model}:err`); }
+  }
+  console.log("genImage failed", trace.join(" | "));
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const auth = req.headers.get("Authorization") ?? "";
@@ -90,6 +122,8 @@ Deno.serve(async (req) => {
   if (!gemini && !anthropic) return J({ error: "مفتاح الذكاء الاصطناعي مش متضبط على السيرفر" }, 503);
 
   const body = await req.json().catch(() => ({}));
+  const atts: Att[] = (Array.isArray(body.attachments) ? body.attachments : []).slice(0, 4).filter((a: Att) => a && typeof a.data === "string" && typeof a.mime === "string" && OK_MIME.test(a.mime));
+  if (atts.reduce((n, a) => n + a.data.length, 0) > 24_000_000) return J({ error: "المرفقات كبيرة. ابعت ملف أصغر (لحد حوالي 15 ميجا)." }, 413);
   const msgs: Msg[] = (Array.isArray(body.messages) ? body.messages : []).slice(-20)
     .filter((m: { role?: string; content?: string }) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m: { role: string; content: string }) => ({ role: m.role as "user" | "assistant", content: m.content.slice(0, 4000) }));
@@ -110,9 +144,14 @@ Deno.serve(async (req) => {
     if (typeof n === "number" && n > Number(Deno.env.get("AI_CHAT_DAILY_CAP") ?? 40)) return J({ error: "وصلت للحد اليومي للمحادثة مع ونس، ارجع بكرة", code: "daily_cap" }, 429);
   }
 
+  if (body.mode === "image") {
+    const g = await genImage(merged[merged.length - 1].content);
+    if (!g) return J({ error: "مقدرتش أعمل الصورة دلوقتي، جرّب وصف تاني أو بعد شوية." }, 502);
+    return J({ reply: "اتفضّل الصورة", image: { mime: g.mime, data: g.data }, provider: g.via });
+  }
   let result: Result = { ok: false, error: FRIENDLY_FAIL, status: 502 }; let provider = "gemini";
-  if (gemini) result = await askGemini(merged);
+  if (gemini) result = await askGemini(merged, atts);
   if (!result.ok && anthropic) { result = await askAnthropic(anthropic, merged); provider = "anthropic"; }
   if (!result.ok) return J({ error: result.error }, result.status);
-  return J({ reply: result.text, provider });
+  return J({ reply: result.text, provider: `${provider}${result.model ? ":" + result.model : ""}` });
 });

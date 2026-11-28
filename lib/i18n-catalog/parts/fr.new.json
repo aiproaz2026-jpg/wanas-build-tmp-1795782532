@@ -1759,5 +1759,16 @@
 "Version WANAS {0} · build {1}",
 "Le détourage s'est arrêté. Réessaie.",
 "Impossible de lancer le détourage. Réessaie.",
-"La page de détourage n'a pas démarré sur ton appareil. Réessaie ou continue avec le tampon normal."
+"La page de détourage n'a pas démarré sur ton appareil. Réessaie ou continue avec le tampon normal.",
+"{0} (image)",
+"Joindre",
+"Dessiner",
+"Dessiner une image",
+"Autorise le micro pour enregistrer un vocal.",
+"L'enregistrement ne marche pas pour le moment.",
+"Le fichier est trop gros. Envoie-en un de moins de 15 Mo.",
+"Enregistrement… touche le micro pour arrêter",
+"Analyse cette pièce jointe et dis-moi ce qu'elle contient.",
+"Vocal",
+"Mode dessin : décris l'image que tu veux"
 ]

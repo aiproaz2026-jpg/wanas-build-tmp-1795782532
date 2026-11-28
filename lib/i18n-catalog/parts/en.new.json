@@ -1759,5 +1759,16 @@
 "WANAS version {0} · build {1}",
 "Cutout stopped suddenly. Try again.",
 "Couldn't start the cutout. Try again.",
-"The cutout page didn't run on your device. Try again or continue with the normal stamp."
+"The cutout page didn't run on your device. Try again or continue with the normal stamp.",
+"{0} (image)",
+"Attach",
+"Draw",
+"Draw an image",
+"Allow the microphone to record a voice note.",
+"Recording isn't working right now.",
+"The file is too big. Send one under 15 MB.",
+"Recording… tap the mic again to stop",
+"Analyze this attachment and tell me what's in it.",
+"Voice",
+"Draw mode: describe the image you want"
 ]
