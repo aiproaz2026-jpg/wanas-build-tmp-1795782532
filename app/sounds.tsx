@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { IText } from "@/components/app-icon";
+import { IText, AppIcon } from "@/components/app-icon";
 import { AppIcon } from "@/components/app-icon";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -125,7 +125,7 @@ export default function SoundsScreen() {
                 style={styles.soundRow}
                 onPress={() => playUiSound(item.name, { force: true })}
               >
-                <Ionicons name="play-circle" size={26} color={colors.goldText} />
+                <AppIcon name="speaker" size={26} />
                 <View style={{ flex: 1 }}>
                   <IText style={styles.soundLabel}>{item.label}</IText>
                   <IText style={styles.soundHint}>{item.hint}</IText>
