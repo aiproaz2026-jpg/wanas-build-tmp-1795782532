@@ -137,6 +137,8 @@ def sheet_flow(tag):
     n = find("خيارات الفيديو")
     if n:
         l, t_, r, b = map(int, re.findall(r"\d+", n.get("bounds"))); sh("shell", "input", "swipe", "540", str((t_ + b) // 2), "540", "2000", "250")
+    else:
+        sh("shell", "input", "swipe", str(W // 2), str(int(H * 0.2)), str(W // 2), str(int(H * 0.85)), "300")
     time.sleep(2); shot(f"h-{tag}-sheet-swiped")
     rec(f"{tag} sheet swipe-dismiss", alive() and "تشغيل تلقائي" not in text())
     go("squad", 6); shot(f"h-{tag}-squad-new")
