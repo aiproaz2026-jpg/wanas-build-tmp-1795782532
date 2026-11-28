@@ -264,17 +264,22 @@ export default function ChatInfoScreen() {
 
         {!!error && <Text style={styles.error}>{error}</Text>}
 
-        <View style={styles.profileCard}>
-          <Avatar initial={(peer?.display_name ?? name ?? "؟")[0]} color={colors.surface3} size={80} userId={peerId} />
+        <Pressable style={[styles.profileCard, { paddingVertical: 12, justifyContent: "space-between" }]} onPress={() => router.push({ pathname: "/user/[id]", params: { id: peerId } })} accessibilityRole="button">
+          <Text style={[styles.name, { fontSize: 15 }]}>عرض الملف الشخصي</Text>
+          <Ionicons name="chevron-back" size={20} color={colors.goldText} />
+        </Pressable>
+
+        <Pressable style={styles.profileCard} onPress={() => router.push({ pathname: "/user/[id]", params: { id: peerId } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي">
+          <Avatar initial={((peer?.display_name || peer?.username || name || "؟").replace(/^@/, "")[0] ?? "؟")} color={colors.surface3} size={80} userId={peerId} />
           <View style={{ flex: 1 }}>
             <View style={styles.nameRow}>
-              <Text style={styles.name}>{peer?.display_name ?? name ?? "—"}</Text>
+              <Text style={styles.name}>{(peer?.display_name && peer.display_name !== `@${peer.username}` ? peer.display_name : peer?.username) ?? name ?? "—"}</Text>
               {peer?.is_verified && <VerificationBadge tone={(peer.verification_tone as "yellow") ?? "yellow"} small />}
             </View>
             <Text style={styles.username}>@{peer?.username ?? "—"}</Text>
             {!!peer?.bio && <Text style={styles.bio}>{peer.bio}</Text>}
           </View>
-        </View>
+        </Pressable>
 
         <View style={styles.statsRow}>
           <Stat label="رسالة" value={counts.messages} />
