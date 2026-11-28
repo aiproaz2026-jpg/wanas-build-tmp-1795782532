@@ -145,6 +145,17 @@ async function askFallback(msgs: Msg[], atts: Att[]): Promise<{ ok: true; text: 
 const IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-2.5-flash-image"];
 function b64(buf: ArrayBuffer): string { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 
+async function cfFlux(prompt: string, trace: string[]): Promise<{ mime: string; data: string; via: string } | null> {
+  const acc = Deno.env.get("CF_ACCOUNT_ID"), tok = Deno.env.get("CF_API_TOKEN");
+  if (!acc || !tok) return null;
+  try {
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acc}/ai/run/@cf/black-forest-labs/flux-1-schnell`, { method: "POST", headers: { authorization: `Bearer ${tok}`, "content-type": "application/json" }, body: JSON.stringify({ prompt: prompt.slice(0, 2000), steps: 4 }), signal: AbortSignal.timeout(40000) });
+    const j = await r.json().catch(() => ({} as { result?: { image?: string } }));
+    const img = (j as { result?: { image?: string } }).result?.image;
+    if (!r.ok || !img) { trace.push(`cf-flux:${r.status}`); return null; }
+    return { mime: "image/jpeg", data: img, via: "cloudflare:flux-1-schnell" };
+  } catch { trace.push("cf-flux:err"); return null; }
+}
 async function hfFlux(prompt: string, trace: string[]): Promise<{ mime: string; data: string; via: string } | null> {
   const H = "https://black-forest-labs-flux-1-schnell.hf.space";
   const hfk = Deno.env.get("HF_TOKEN");
@@ -201,7 +212,7 @@ async function genImage(prompt: string): Promise<{ mime: string; data: string; v
       trace.push(`pollinations:${model || "default"}:${r.status}`); await sleep(1500);
     } catch { trace.push(`pollinations:${model || "default"}:err`); }
   }
-  { const h1 = await hfFlux(prompt, trace); if (h1) return h1; const h2 = await horde(prompt, trace); if (h2) return h2; }
+  { const c1 = await cfFlux(prompt, trace); if (c1) return c1; const h1 = await hfFlux(prompt, trace); if (h1) return h1; const h2 = await horde(prompt, trace); if (h2) return h2; }
   console.log("genImage failed", trace.join(" | ")); dbg.push(...trace);
   return null;
 }
