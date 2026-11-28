@@ -1,6 +1,6 @@
 import { loadMessageState, RINGTONES } from "@/lib/chat-preferences";
 import React, { useEffect, useRef, useState } from "react";
-import { Modal, StyleSheet, Text, Vibration, View } from "react-native";
+import { AppState, Modal, StyleSheet, Text, Vibration, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -20,6 +20,14 @@ export function IncomingCallListener() {
   const [me, setMe] = useState<string | null>(null);
   const [call, setCall] = useState<Incoming | null>(null);
   const player = useRef<AudioPlayer | null>(null);
+  const stopRing = () => {
+    const p = player.current;
+    player.current = null;
+    if (!p) return;
+    try { p.loop = false; } catch { /* اتقفل */ }
+    try { p.pause(); } catch { /* اتقفل */ }
+    try { p.remove(); } catch { /* اتقفل */ }
+  };
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
@@ -31,6 +39,7 @@ export function IncomingCallListener() {
     if (!me) return;
     return listenCalls(me, (s) => {
       if (s.type === "ring") {
+        if (s.from === me) return; // مفيش رنّة من نفسي لنفسي
         void (async () => {
           await loadCallSettings();
           if (getCallSettings().blockNonFriends && !(await isFriend(me, s.from))) {
@@ -60,6 +69,7 @@ export function IncomingCallListener() {
       } catch { /* نغمة افتراضية */ }
       if (cancelled) return;
       try {
+        stopRing(); // مفيش أكتر من نغمة في نفس الوقت
         const p = createAudioPlayer(src);
         p.loop = true;
         p.volume = 1;
@@ -68,26 +78,34 @@ export function IncomingCallListener() {
       } catch { /* النغمة اختيارية */ }
     })();
     Vibration.vibrate([0, 600, 700], true);
-    const stop = setTimeout(() => setCall(null), 45000); // مكالمة فايتة بعد ٤٥ ثانية
+    const stop = setTimeout(() => setCall(null), 30000); // مكالمة فايتة بعد ٣٠ ثانية
+    const hardStop = setTimeout(stopRing, 30000); // النغمة نفسها ماتزيدش عن ٣٠ ثانية مهما حصل
     return () => {
       cancelled = true;
       clearTimeout(stop);
+      clearTimeout(hardStop);
       Vibration.cancel();
-      try { player.current?.remove(); } catch { /* اتقفل */ }
-      player.current = null;
+      stopRing();
     };
   }, [call]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => { if (st !== "active") { stopRing(); Vibration.cancel(); } });
+    return () => { sub.remove(); stopRing(); Vibration.cancel(); };
+  }, []);
 
   if (!call || !me) return null;
 
   const accept = async () => {
     const c = call;
+    stopRing(); Vibration.cancel();
     setCall(null);
     void sendCallSignal(c.from, { type: "accepted", from: me });
     router.push({ pathname: "/call/[id]", params: { id: c.from, name: c.name, mode: c.mode, autostart: "1" } });
   };
   const reject = async (withMessage: boolean) => {
     const c = call;
+    stopRing(); Vibration.cancel();
     setCall(null);
     void sendCallSignal(c.from, { type: "rejected", from: me, message: withMessage });
     if (withMessage) {
