@@ -85,6 +85,8 @@ time.sleep(20)
 home = screen_text()
 rec("home-no-error", not any(b in home for b in BAD), "")
 shot("03-home")
+if os.environ.get("SWEEP_LOGIN_ONLY"):
+    sys.exit(0)
 ROUTES = ["", "video", "stories", "councils", "messages", "profile", "settings", "guide", "capsule", "squad", "thank-card", "wellbeing", "morning", "help", "prayer", "notifications", "verification", "moderation", "post/new", "story/new", "friends", "saved", "medals", "visitors", "ideas", "discover", "sounds", "quiet-mode", "whatsnew", "glossary", "creator", "earnings", "safety", "account", "stamps", "stickers", "memories", "my-card", "support", "dialect", "legal", "call-settings", "two-factor", "this-route-does-not-exist"]
 for r in ROUTES:
     name = r or "root"
