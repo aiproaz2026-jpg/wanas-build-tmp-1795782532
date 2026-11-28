@@ -31,8 +31,8 @@ export function ReactionPicker({ visible, onClose, onSelect, anchor, current }: 
   }, [visible, pop, reduceMotion]);
 
   const PAD = 8;
-  // ترتيب العرض من الشمال لليمين زي التصميم المعتمد (الإعجاب أقصى اليمين)
-  const ORDER: ReactionType[] = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أثر فيّ", "ونسّتني", "مبهر", "ورود", "أحببته"];
+  // ترتيب العرض من الشمال لليمين زي التصميم المعتمد (بالترتيب المعتمد في pr-2: أحببته في الوسط)
+  const ORDER: ReactionType[] = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أحببته", "مبهر", "أثر فيّ", "ورود", "ونسّتني"];
   const barWidth = Math.min(width - 16, 9 * 44 + PAD * 2);
   const itemW = (barWidth - PAD * 2) / 9;
   const barHeight = 60;
@@ -129,7 +129,7 @@ const styles = themedStyles(() =>
       borderRadius: 30,
       backgroundColor: colors.surface,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: "#F2C85B66",
       shadowColor: "#000",
       shadowOpacity: 0.3,
       shadowRadius: 16,

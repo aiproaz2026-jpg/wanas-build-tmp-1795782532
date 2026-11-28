@@ -161,6 +161,8 @@ export default function VideoScreen() {
   const tile = (p: VideoPost, i: number, big?: boolean) => (
     <Pressable key={p.id} onPress={() => open(p)} style={[big ? styles.feat : styles.gridTile, { backgroundColor: hue[i % hue.length] }]} accessibilityLabel={p.body || "فيديو"}>
       <GradientFill colors={[hue[i % hue.length], hue2[i % hue2.length]]} angle={160} />
+      <View style={{ position: "absolute", top: -40, right: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.12)" }} />
+      <View style={{ position: "absolute", top: 40, left: -40, width: 90, height: 90, borderRadius: 45, backgroundColor: "rgba(242,200,91,0.14)" }} />
       <View style={styles.tileShade} />
       {big ? (
         <>
@@ -171,7 +173,13 @@ export default function VideoScreen() {
           </View>
         </>
       ) : (
-        <View style={styles.tileViews}><Text style={styles.tileViewsTx}>{fmtN(p.likes_count)}</Text><Ionicons name="play" size={11} color="#fff" /></View>
+        <>
+          <View style={{ position: "absolute", top: "30%", alignSelf: "center", width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.38)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.7)", alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="play" size={18} color="#fff" />
+          </View>
+          <Text numberOfLines={2} style={{ position: "absolute", right: 8, left: 8, bottom: 26, color: "#fff", fontSize: 11.5, lineHeight: 16, textAlign: "right", fontFamily: "Cairo_700Bold" }}>{p.body || "فيديو"}</Text>
+          <View style={styles.tileViews}><Text style={styles.tileViewsTx}>{fmtN(p.likes_count)}</Text><Ionicons name="heart" size={11} color="#fff" /></View>
+        </>
       )}
     </Pressable>
   );
