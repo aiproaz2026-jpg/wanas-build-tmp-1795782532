@@ -130,6 +130,14 @@ def extra_flow(tag):
     go("verify-email", 6); shot(f"h-{tag}-otp0")
     sh("shell", "input", "text", "12345678"); time.sleep(1); shot(f"h-{tag}-otp8")
 
+def sheet_flow(tag):
+    go("video", 8); swipe_up(1)
+    ok = tap("إعدادات الفيديو", 2); shot(f"h-{tag}-video-settings")
+    t = text(); rec(f"{tag} video settings sheet opens", ok and alive() and ("تشغيل تلقائي" in t))
+    sh("shell", "input", "swipe", "540", "1250", "540", "2100", "250"); time.sleep(2); shot(f"h-{tag}-sheet-swiped")
+    rec(f"{tag} sheet swipe-dismiss", alive() and "تشغيل تلقائي" not in text())
+    go("squad", 6); shot(f"h-{tag}-squad-new")
+
 def verification_flow(tag):
     go("verification", 8); shot(f"h-{tag}-verification")
     swipe_up(2); shot(f"h-{tag}-verification-scrolled")
@@ -142,7 +150,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-extra_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
+extra_flow("dark"); sheet_flow("dark"); screens_flow("dark"); comment_sheet("dark"); owner_menu("dark"); video_tab("dark"); messages_flow("dark"); profile_flow("dark"); verification_flow("dark")
 sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
 screens_flow("light"); comment_sheet("light"); owner_menu("light", delete=True); video_tab("light"); messages_flow("light"); profile_flow("light"); verification_flow("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))
