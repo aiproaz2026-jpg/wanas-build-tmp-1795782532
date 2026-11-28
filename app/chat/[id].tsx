@@ -74,6 +74,13 @@ function wallClockMs() {
   return Date.now();
 }
 
+function DaySeparator({ iso }: { iso: string }) {
+  const d = new Date(iso);
+  const t = new Date();
+  const y = new Date(); y.setDate(t.getDate() - 1);
+  const label = d.toDateString() === t.toDateString() ? "النهارده" : d.toDateString() === y.toDateString() ? "امبارح" : d.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: d.getFullYear() === t.getFullYear() ? undefined : "numeric" });
+  return <View style={styles.daySep}><Text style={styles.daySepTx}>{label}</Text></View>;
+}
 const REACTION_MAP = Object.fromEntries(reactions.map((r) => [r.type, r]));
 
 let mentionSeq = 0;
@@ -203,6 +210,7 @@ export default function ChatScreen() {
   }, [messages, mediaUrls, meta.autoSaveMedia, me]);
 
   const listRef = useRef<FlatList<DM>>(null);
+  const [trayOpen, setTrayOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!me || !peerId || !accessChecked) return;
@@ -800,7 +808,7 @@ export default function ChatScreen() {
     return <AppIcon name="clock" size={12} />;
   }
 
-  function renderMessage(m: DM) {
+  function renderMessage(m: DM, grouped = false) {
     const mine = m.sender_id === me;
     const locked = m.unlock_at && new Date(m.unlock_at).getTime() > nowTs;
     const vanished = m.disappear_after && new Date(m.created_at).getTime() + parseInterval(m.disappear_after) < nowTs;
@@ -828,7 +836,7 @@ export default function ChatScreen() {
           onPress={(event) => onMessageTap(m, event.nativeEvent.timestamp)}
           onLongPress={() => { if (tapTimer.current) clearTimeout(tapTimer.current); tapTimer.current = null; setShowMoreReactions(false); if (m.body && !m.viewed_once && m.media_type !== "audio") { void Clipboard.setStringAsync(m.body); setToast("اتنسخ النص"); playUiSound("tap"); } setSelectedMessage(m); }}
           delayLongPress={350}
-          style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark]}
+          style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null]}
         >
           {m.pinned && <IText style={styles.pinMark}>📌</IText>}
           {locked && (
@@ -902,9 +910,9 @@ export default function ChatScreen() {
               )}
             </>
           )}
-          {m.reply_to && <Text style={styles.replyTag}>↩ رد على رسالة</Text>}
+          {m.reply_to && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="return-down-back" size={12} color={colors.muted} /><Text style={styles.replyTag}>رد على رسالة</Text></View>}
           {m.reaction && <IText style={styles.reactionChip}>{stamp?.emoji ?? m.reaction}</IText>}
-          {m.disappear_after && <Text style={styles.expiryTag}>⏱ رسالة مؤقتة</Text>}
+          {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={colors.muted} /><Text style={styles.expiryTag}>رسالة مؤقتة</Text></View>}
           <View style={styles.metaRow}>
             <Text style={styles.time}>{fmtTime(m.created_at)}</Text>
             {receipts(m)}
@@ -995,9 +1003,22 @@ export default function ChatScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(m) => m.id}
-          renderItem={({ item }) => renderMessage(item)}
+          renderItem={({ item, index }) => {
+            const older = messages[index + 1];
+            const newer = messages[index - 1];
+            const dayKey = (iso: string) => new Date(iso).toDateString();
+            const newDay = !older || dayKey(older.created_at) !== dayKey(item.created_at);
+            const sameAsOlder = !!older && !newDay && older.sender_id === item.sender_id && new Date(item.created_at).getTime() - new Date(older.created_at).getTime() < 5 * 60000;
+            const sameAsNewer = !!newer && dayKey(newer.created_at) === dayKey(item.created_at) && newer.sender_id === item.sender_id && new Date(newer.created_at).getTime() - new Date(item.created_at).getTime() < 5 * 60000;
+            return (
+              <View style={{ marginTop: sameAsOlder ? 0 : 8 }}>
+                {newDay ? <DaySeparator iso={item.created_at} /> : null}
+                {renderMessage(item, sameAsNewer)}
+              </View>
+            );
+          }}
           inverted
-          contentContainerStyle={{ padding: 16, gap: 6 }}
+          contentContainerStyle={{ padding: 16, gap: 3 }}
         />
       )}
 
@@ -1043,18 +1064,17 @@ export default function ChatScreen() {
           <Text style={styles.recordHint}>اسحب يمين للإلغاء</Text>
         </View>
       )}
+      {trayOpen ? (
+        <View style={styles.trayRow}>
+          <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setBagOpen(true); }}><Ionicons name="bag-handle-outline" size={18} color={colors.goldText} /><Text style={styles.trayTx}>الشنطة</Text></Pressable>
+          <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setGifOpen(true); }} accessibilityLabel="GIF"><Text style={styles.gifLabel}>GIF</Text></Pressable>
+          <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setEmojiOpen(true); }} accessibilityLabel="إيموجي"><Ionicons name="happy-outline" size={20} color={colors.goldText} /><Text style={styles.trayTx}>إيموجي</Text></Pressable>
+          <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setStickerOpen(true); }} accessibilityLabel="ستيكر"><Ionicons name="pricetag-outline" size={19} color={colors.goldText} /><Text style={styles.trayTx}>ستيكر</Text></Pressable>
+        </View>
+      ) : null}
       <View style={styles.composer}>
-        <Pressable style={styles.bagBtn} onPress={() => setBagOpen(true)}>
-          <IText style={{ fontSize: 20 }}>🎒</IText>
-        </Pressable>
-        <Pressable style={styles.bagBtn} onPress={() => setGifOpen(true)} accessibilityLabel="GIF">
-          <Text style={styles.gifLabel}>GIF</Text>
-        </Pressable>
-        <Pressable style={styles.bagBtn} onPress={() => setEmojiOpen(true)} accessibilityLabel="إيموجي">
-          <Ionicons name="happy-outline" size={22} color={colors.goldText} />
-        </Pressable>
-        <Pressable style={styles.bagBtn} onPress={() => setStickerOpen(true)} accessibilityLabel="ستيكر">
-          <Ionicons name="pricetag-outline" size={21} color={colors.goldText} />
+        <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
+          <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
         <TextInput
           value={draft}
@@ -1245,7 +1265,13 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleRow: { flexDirection: "row", paddingHorizontal: 4 },
   rowMine: { justifyContent: "flex-start" },
   rowTheirs: { justifyContent: "flex-end" },
-  bubble: { maxWidth: "80%", borderRadius: 20, padding: 12, gap: 4 },
+  bubble: { maxWidth: "80%", borderRadius: 20, paddingHorizontal: 13, paddingVertical: 9, gap: 3 },
+  bubbleGrouped: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  daySep: { alignSelf: "center", backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 10 },
+  daySepTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_700Bold" },
+  trayRow: { flexDirection: "row-reverse", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.surface },
+  trayBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: colors.surface2 },
+  trayTx: { color: colors.text, fontSize: 12, fontFamily: "Cairo_700Bold" },
   bubbleMine: { backgroundColor: colors.gold, borderBottomRightRadius: 6 },
   bubbleTheirs: { backgroundColor: colors.surface2, borderBottomLeftRadius: 6 },
   bubbleMineLight: { backgroundColor: "#000000", borderBottomRightRadius: 6 },
