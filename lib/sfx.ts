@@ -58,6 +58,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
+import { initRinger, uiSoundAllowed } from "@/lib/ringer";
 import type { ReactionType } from "@/constants/wanas";
 
 export type SfxName = "tab" | "publish" | "share" | "done" | ReactionType;
@@ -150,6 +151,7 @@ function readPref() {
 /** Read the saved preference once. Call at app boot; safe to call repeatedly. */
 export function initSfx() {
   readPref();
+  initRinger();
 }
 
 /** False only when the user switched sounds off in settings. */
@@ -213,6 +215,7 @@ export function preloadSfx(names: readonly SfxName[] = ["tab"]) {
 export function playSfx(name: SfxName, options?: { force?: boolean; volume?: number }) {
   readPref();
   if (Platform.OS === "web") return;
+  if (!uiSoundAllowed()) return; // موبايل صامت/اهتزاز: مفيش صوت واجهة خالص
   if (!options?.force && (!enabled || quiet)) return;
 
   const now = Date.now();

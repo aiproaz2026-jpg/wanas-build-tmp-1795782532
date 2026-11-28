@@ -1,3 +1,4 @@
+import { initRinger, uiSoundAllowed } from "@/lib/ringer";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -113,6 +114,7 @@ function readSettings() {
 /** بتتنادى مرة عند إقلاع التطبيق. */
 export function initUiSounds() {
   readSettings();
+  initRinger();
 }
 
 export function isUiSoundsEnabled() {
@@ -162,6 +164,7 @@ function player(name: UiSoundName) {
 export function playUiSound(name: UiSoundName, options?: { force?: boolean; volume?: number }) {
   readSettings();
   if (Platform.OS === "web") return;
+  if (!uiSoundAllowed()) return; // موبايل صامت/اهتزاز: مفيش صوت واجهة خالص
   if (!options?.force && (!enabled || quiet)) return;
 
   const now = Date.now();

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { DrawnIcon } from "@/components/premium-ui";
@@ -68,6 +69,7 @@ export default function ProfileSettingsScreen() {
             <Text style={styles.copyTx}>انسخ الرابط</Text>
           </Pressable>
         </View>
+        <Text style={styles.verTx} selectable>{`نسخة ونس ${Constants.expoConfig?.version ?? ""} · بيلد ${Constants.expoConfig?.android?.versionCode ?? ""}`}</Text>
       </ScrollView>
     </ScreenShell>
   );
@@ -75,6 +77,7 @@ export default function ProfileSettingsScreen() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    verTx: { color: colors.muted, fontSize: 12, textAlign: "center", marginTop: 8, fontFamily: "Cairo_400Regular" },
     row: { flexDirection: "row-reverse", alignItems: "center", gap: 14, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 14, minHeight: 60 },
     title: { color: colors.text, fontSize: 15, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
     sub: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 2 },
