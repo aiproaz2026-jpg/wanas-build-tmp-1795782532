@@ -1,8 +1,9 @@
 import React, { useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image } from "react-native";
+import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated } from "react-native";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
+import { WanasVideo } from "@/components/wanas-video";
 import { pickImage, pickVideo, pickFile, type PickedMedia } from "@/lib/media";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
@@ -14,7 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
-type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string };
+type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
 const MAX_BYTES = 15 * 1024 * 1024;
 const kindIcon = (k: string) => (k === "image" ? "image-outline" : k === "video" ? "videocam-outline" : k === "audio" ? "mic-outline" : "document-outline") as React.ComponentProps<typeof Ionicons>["name"];
@@ -32,6 +33,8 @@ export default function AiChat() {
   const [atts, setAtts] = useState<Att[]>([]);
   const [tray, setTray] = useState(false);
   const [imgMode, setImgMode] = useState(false);
+  const [vidMode, setVidMode] = useState(false);
+  const [waitMsg, setWaitMsg] = useState<string | null>(null);
   const [rec, setRec] = useState(false);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   function addAtt(m: PickedMedia | null, kind: Att["kind"]) {
@@ -52,20 +55,110 @@ export default function AiChat() {
       }
     } catch { setRec(false); setNotice("التسجيل مش شغّال دلوقتي."); }
   }
-  React.useEffect(() => {
-    void AsyncStorage.getItem("wanas:ai-chat").then((v) => { if (v) try { setMsgs(JSON.parse(v) as Msg[]); } catch { /* تاريخ تالف */ } }).catch(() => undefined);
+  // محادثات المساعد محفوظة في Supabase (جدول ai_chats، RLS للمالك). المحادثة القديمة اللي على الجهاز بتتنقل مرة واحدة.
+  type ChatRow = { id: string; title: string; updated_at: string; pinned: boolean };
+  const [chats, setChats] = useState<ChatRow[]>([]);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [panel, setPanel] = useState(false);
+  const [delId, setDelId] = useState<string | null>(null);
+  const loaded = useRef(false);
+  const dirty = useRef(false);
+  const slide = useRef(new Animated.Value(0)).current;
+  const strip = (m: Msg): Msg => ({ role: m.role, content: m.img ? `${m.content} (صورة)` : m.video ? `${m.content} (فيديو)` : m.content, files: m.files });
+  const refreshChats = React.useCallback(async () => {
+    const { data } = await supabase.from("ai_chats").select("id, title, updated_at, pinned").order("pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(60);
+    setChats((data ?? []) as ChatRow[]);
+    return (data ?? []) as ChatRow[];
   }, []);
-  React.useEffect(() => { void AsyncStorage.setItem("wanas:ai-chat", JSON.stringify(msgs.slice(-40).map((m) => ({ ...m, img: undefined, ...(m.img ? { content: `${m.content} (صورة)` } : {}) })))).catch(() => undefined); }, [msgs]);
+  React.useEffect(() => {
+    void (async () => {
+      try {
+        const rows = await refreshChats();
+        const { data: au } = await supabase.auth.getUser();
+        const old = await AsyncStorage.getItem("wanas:ai-chat").catch(() => null);
+        let legacy: Msg[] = [];
+        if (old) try { legacy = JSON.parse(old) as Msg[]; } catch { legacy = []; }
+        if (legacy.length && au.user) {
+          const first = legacy.find((m) => m.role === "user")?.content ?? "محادثة قديمة";
+          const ins = await supabase.from("ai_chats").insert({ user_id: au.user.id, title: first.slice(0, 40), messages: legacy.slice(-40).map(strip) }).select("id").single();
+          if (!ins.error) { await AsyncStorage.removeItem("wanas:ai-chat").catch(() => undefined); await refreshChats(); }
+        }
+        void rows;
+      } catch { /* مفيش نت: نبدأ محادثة جديدة */ }
+      loaded.current = true;
+    })();
+  }, [refreshChats]);
+  React.useEffect(() => {
+    if (!loaded.current || !dirty.current || !msgs.length) return;
+    const t = setTimeout(() => {
+      void (async () => {
+        const payload = msgs.slice(-40).map(strip);
+        if (chatId) { await supabase.from("ai_chats").update({ messages: payload, updated_at: new Date().toISOString() }).eq("id", chatId); }
+        else {
+          const { data: au } = await supabase.auth.getUser(); if (!au.user) return;
+          const first = msgs.find((m) => m.role === "user")?.content ?? "محادثة";
+          const ins = await supabase.from("ai_chats").insert({ user_id: au.user.id, title: first.slice(0, 40), messages: payload }).select("id").single();
+          if (!ins.error && ins.data) setChatId(ins.data.id as string);
+        }
+        dirty.current = false; void refreshChats();
+      })();
+    }, 600);
+    return () => clearTimeout(t);
+  }, [msgs, chatId, refreshChats]);
+  const setMsgsTracked = (v: Msg[]) => { dirty.current = true; setMsgs(v); };
+  function openPanel(open: boolean) {
+    if (open) { setPanel(true); void refreshChats(); }
+    Animated.timing(slide, { toValue: open ? 1 : 0, duration: 220, useNativeDriver: true }).start(() => { if (!open) setPanel(false); });
+  }
+  async function openChat(id: string) {
+    const { data } = await supabase.from("ai_chats").select("messages").eq("id", id).maybeSingle();
+    dirty.current = false; setChatId(id); setMsgs(((data?.messages as Msg[] | undefined) ?? [])); setNotice(null); openPanel(false);
+  }
+  function newChat() { dirty.current = false; setChatId(null); setMsgs([]); setNotice(null); openPanel(false); }
+  async function togglePin(c: ChatRow) {
+    await supabase.from("ai_chats").update({ pinned: !c.pinned }).eq("id", c.id);
+    void refreshChats();
+  }
+  async function deleteChat(id: string) {
+    if (delId !== id) { setDelId(id); return; }
+    setDelId(null);
+    await supabase.from("ai_chats").delete().eq("id", id);
+    if (id === chatId) { dirty.current = false; setChatId(null); setMsgs([]); }
+    void refreshChats();
+  }
 
   async function send() {
     const raw = text.trim();
     if ((!raw && !atts.length) || busy || rec) return;
     const t = raw || "حلّل المرفق ده وقولي إيه فيه.";
     const wantImage = !atts.length && (imgMode || IMG_INTENT.test(t));
+    const wantVideo = vidMode && !atts.length;
     const sent = atts;
     const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
-    setMsgs(next); setText(""); setAtts([]); setImgMode(false); setTray(false); setBusy(true); setNotice(null);
+    setMsgsTracked(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
     try {
+      if (wantVideo) {
+        setWaitMsg("بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين");
+        let id: string | undefined; let lastErr: unknown = null;
+        // المزوّد المجاني أحيانًا طابوره ممتلي (503): نعيد المحاولة كل 12 ثانية لحد دقيقتين
+        for (let k = 0; k < 10 && !id; k++) {
+          const st = await supabase.functions.invoke("ai-video", { body: { action: "start", prompt: t, seconds: 5 } });
+          id = (st.data as { id?: string } | null)?.id; lastErr = st.error;
+          if (!id) { const st2 = (st.error as { context?: Response } | null)?.context?.status; if (st2 && st2 !== 502) break; await new Promise((r) => setTimeout(r, 12000)); }
+        }
+        if (!id) throw lastErr ?? new Error("no id");
+        const t0 = Date.now();
+        while (Date.now() - t0 < 240000) {
+          await new Promise((r) => setTimeout(r, 4000));
+          const pr = await supabase.functions.invoke("ai-video", { body: { action: "poll", id } });
+          const pd = pr.data as { status?: string; url?: string } | null;
+          if (pd?.status === "completed" && pd.url) { setMsgsTracked([...next, { role: "assistant", content: "اتفضّل الفيديو", video: pd.url }]); setWaitMsg(null); return; }
+          if (pd?.status === "failed") throw new Error("failed");
+        }
+        setWaitMsg(null);
+        setNotice("الفيديو أخد وقت طويل. جرّب تاني بعد شوية.");
+        return;
+      }
       if (wantImage) {
         // التوليد من جهاز المستخدم نفسه: Pollinations المجاني بيحدّد صورة كل 45 ثانية لكل IP، وسيرفرنا مشترك فبيتحدد بسرعة.
         const q = encodeURIComponent(t.slice(0, 400));
@@ -74,7 +167,7 @@ export default function AiChat() {
           const r = await legacyFs.downloadAsync(`https://image.pollinations.ai/prompt/${q}?width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`, dest);
           if (r.status === 200 && (r.headers?.["Content-Type"] ?? r.headers?.["content-type"] ?? "").startsWith("image/")) {
             const b64 = await legacyFs.readAsStringAsync(r.uri, { encoding: "base64" });
-            setMsgs([...next, { role: "assistant", content: "اتفضّل الصورة", img: `data:image/jpeg;base64,${b64}` }]);
+            setMsgsTracked([...next, { role: "assistant", content: "اتفضّل الصورة", img: `data:image/jpeg;base64,${b64}` }]);
             return;
           }
         } catch { /* نكمّل بالسيرفر */ }
@@ -85,7 +178,7 @@ export default function AiChat() {
       if (error) throw error;
       const d = data as { reply?: string; image?: { mime: string; data: string } };
       if (!d?.reply) throw new Error("empty");
-      setMsgs([...next, { role: "assistant", content: d.reply, img: d.image ? `data:${d.image.mime};base64,${d.image.data}` : undefined }]);
+      setMsgsTracked([...next, { role: "assistant", content: d.reply, img: d.image ? `data:${d.image.mime};base64,${d.image.data}` : undefined }]);
     } catch (e) {
       // رسالة الخطأ بتظهر للمستخدم بس، ومش بتتحفظ في التاريخ (ما بتتبعتش للسيرفر)
       let m = "المساعد مش متاح دلوقتي. جرّب بعد شوية.";
@@ -95,14 +188,16 @@ export default function AiChat() {
         if (j?.error && typeof j.error === "string") m = j.error;
       } catch { /* نفضل على الرسالة العامة */ }
       setNotice(m);
-    } finally { setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
+    } finally { setWaitMsg(null); setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
   }
 
   return (
     <ScreenShell keyboardManaged>
       <View style={s.top}>
         <Pressable onPress={() => router.back()} hitSlop={12}><Ionicons name="arrow-forward" size={24} color={colors.text} /></Pressable>
-        <Text style={s.title}>مساعدك في WANAS</Text>
+        <Text style={[s.title, { flex: 1 }]}>مساعدك في WANAS</Text>
+        <Pressable onPress={() => openPanel(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="المحادثات"><Ionicons name="ellipsis-vertical" size={24} color={colors.goldText} /></Pressable>
+        <Pressable onPress={newChat} hitSlop={10} accessibilityRole="button" accessibilityLabel="محادثة جديدة"><Ionicons name="create-outline" size={24} color={colors.goldText} /></Pressable>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك</Text>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -113,6 +208,7 @@ export default function AiChat() {
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
+              {!!item.video && <View style={{ width: 250, marginBottom: 6 }}><WanasVideo url={item.video} /></View>}
               {!!item.img && <Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" />}
               <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>
             </View>
@@ -135,10 +231,13 @@ export default function AiChat() {
             <Pressable style={s.trayBtn} onPress={() => void pickImage().then((m) => addAtt(m, "image"))} accessibilityLabel="صورة"><Ionicons name="image-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>صورة</Text></Pressable>
             <Pressable style={s.trayBtn} onPress={() => void pickVideo().then((m) => addAtt(m, "video"))} accessibilityLabel="فيديو"><Ionicons name="videocam-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>فيديو</Text></Pressable>
             <Pressable style={s.trayBtn} onPress={() => void pickFile().then((m) => addAtt(m, m?.mime.startsWith("audio/") ? "audio" : "file"))} accessibilityLabel="ملف"><Ionicons name="document-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ملف</Text></Pressable>
-            <Pressable style={[s.trayBtn, imgMode && s.trayOn]} onPress={() => { setImgMode((v) => !v); setTray(false); }} accessibilityLabel="ارسم صورة"><Ionicons name="color-palette-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ارسم</Text></Pressable>
+            <Pressable style={[s.trayBtn, vidMode && s.trayOn]} onPress={() => { setVidMode((v) => !v); setImgMode(false); setTray(false); }} accessibilityLabel="ولّد فيديو"><Ionicons name="film-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ولّد فيديو</Text></Pressable>
+            <Pressable style={[s.trayBtn, imgMode && s.trayOn]} onPress={() => { setImgMode((v) => !v); setVidMode(false); setTray(false); }} accessibilityLabel="ارسم صورة"><Ionicons name="color-palette-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ارسم</Text></Pressable>
           </View>
         )}
         {rec && <Text style={[s.empty, { marginTop: 0, color: colors.red }]}>بيسجّل… اضغط الميكروفون تاني عشان توقّف</Text>}
+        {vidMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الفيديو: اكتب وصف المقطع اللي عايزه</Text>}
+        {waitMsg && <Text style={[s.empty, { marginTop: 0 }]}>{waitMsg}</Text>}
         {imgMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الرسم: اكتب وصف الصورة اللي عايزها</Text>}
         <View style={s.bar}>
           <Pressable onPress={() => setTray((v) => !v)} accessibilityRole="button" accessibilityLabel="إرفاق" style={s.attach}>
@@ -153,6 +252,32 @@ export default function AiChat() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      {panel && (
+        <View style={s.panelWrap} pointerEvents="box-none">
+          <Pressable style={s.panelBack} onPress={() => openPanel(false)} accessibilityLabel="قفل" />
+          <Animated.View style={[s.panel, { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }] }]}>
+            <View style={s.panelHead}>
+              <Text style={s.title}>محادثاتك</Text>
+              <Pressable onPress={() => openPanel(false)} hitSlop={10} accessibilityLabel="قفل"><Ionicons name="close" size={22} color={colors.text} /></Pressable>
+            </View>
+            <Pressable onPress={newChat} style={s.newBtn} accessibilityRole="button"><Ionicons name="add" size={20} color={colors.ink} /><Text style={s.newTx}>محادثة جديدة</Text></Pressable>
+            <FlatList data={chats} keyExtractor={(c) => c.id} contentContainerStyle={{ gap: 6, paddingBottom: 24 }}
+              ListEmptyComponent={<Text style={s.empty}>مفيش محادثات قديمة لسه</Text>}
+              renderItem={({ item }) => (
+                <View style={[s.chatRow, item.id === chatId && s.chatRowOn]}>
+                  <Pressable style={{ flex: 1 }} onPress={() => void openChat(item.id)} accessibilityRole="button">
+                    <Text numberOfLines={1} style={s.chatTitle}>{item.title || "محادثة"}</Text>
+                    <Text style={s.chatDate}>{new Date(item.updated_at).toLocaleDateString("ar-EG-u-nu-latn")}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => void togglePin(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={item.pinned ? "إلغاء التثبيت" : "تثبيت المحادثة"} style={{ marginHorizontal: 8 }}><Ionicons name={item.pinned ? "pin" : "pin-outline"} size={20} color={item.pinned ? colors.goldText : colors.muted} /></Pressable>
+                  <Pressable onPress={() => void deleteChat(item.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="امسح المحادثة" style={delId === item.id ? s.delOn : undefined}>
+                    {delId === item.id ? <Text style={s.delTx}>تأكيد المسح</Text> : <Ionicons name="trash-outline" size={20} color={colors.muted} />}
+                  </Pressable>
+                </View>
+              )} />
+          </Animated.View>
+        </View>
+      )}
     </ScreenShell>
   );
 }
@@ -177,5 +302,17 @@ const s = themedStyles(() => StyleSheet.create({
   trayTx: { color: colors.text, fontSize: 11 },
   fileRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginBottom: 4 },
   genImg: { width: 240, height: 240, borderRadius: 14, marginBottom: 6, alignSelf: "center" },
+  panelWrap: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, flexDirection: "row-reverse" },
+  panelBack: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(0,0,0,0.5)" },
+  panel: { width: "78%", maxWidth: 340, backgroundColor: colors.surface, padding: 16, gap: 10, borderTopLeftRadius: 24, borderBottomLeftRadius: 24 },
+  panelHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
+  newBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.gold, borderRadius: 18, paddingVertical: 10 },
+  newTx: { color: colors.ink, fontFamily: "Cairo_700Bold", fontSize: 14 },
+  chatRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, borderRadius: 16, padding: 12 },
+  chatRowOn: { borderWidth: 1, borderColor: colors.gold },
+  chatTitle: { color: colors.text, fontSize: 14, textAlign: "right" },
+  chatDate: { color: colors.muted, fontSize: 11, textAlign: "right" },
+  delOn: { backgroundColor: colors.red, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
+  delTx: { color: "#fff", fontSize: 12 },
   send: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
 }));
