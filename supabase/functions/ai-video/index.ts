@@ -7,6 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const AGNES = Deno.env.get("AGNES_API_KEY"); const BIG = Deno.env.get("BIGMODEL_API_KEY");
+const REP = Deno.env.get("REPLICATE_API_TOKEN");
 const NOV = Deno.env.get("NOVAI_API_KEY");
 const AG_BASE = "https://apihub.agnes-ai.com";
 const BUSY = "مولّد الفيديو مشغول دلوقتي، جرّب بعد دقيقة.";
@@ -79,6 +80,15 @@ async function animTry(prompt: string, token: string | null, uid: string): Promi
     return pub ? { id: `done:${pub}`, note: "ok" } : { note: `${tag}:store` };
   } catch { return { note: `${tag}:err` }; }
 }
+async function startRep(prompt: string): Promise<{ id?: string; note: string }> {
+  if (!REP) return { note: "rep:nokey" };
+  try {
+    const r = await fetch("https://api.replicate.com/v1/models/minimax/video-01/predictions", { method: "POST", headers: { authorization: `Bearer ${REP}`, "content-type": "application/json" }, body: JSON.stringify({ input: { prompt } }), signal: AbortSignal.timeout(30000) });
+    const d = await r.json().catch(() => ({}));
+    if ((r.status === 201 || r.status === 200 || r.status === 202) && d.id) return { id: `rep:${d.id}`, note: "ok" };
+    return { note: `rep:${r.status}` };
+  } catch { return { note: "rep:err" }; }
+}
 async function startAgnes(prompt: string, seconds: string): Promise<{ id?: string; note: string }> {
   try {
     const r = await fetch(`${AG_BASE}/v1/videos`, { method: "POST", headers: { authorization: `Bearer ${AGNES}`, "content-type": "application/json" },
@@ -100,6 +110,15 @@ async function startBig(prompt: string): Promise<{ id?: string; note: string }> 
 async function poll(id: string, uid: string): Promise<{ status: string; url?: string; progress?: number; note?: string }> {
   const [prov, vid] = [id.slice(0, id.indexOf(":")), id.slice(id.indexOf(":") + 1)];
   try {
+    if (prov === "rep" && REP) {
+      const r = await fetch(`https://api.replicate.com/v1/predictions/${encodeURIComponent(vid)}`, { headers: { authorization: `Bearer ${REP}` }, signal: AbortSignal.timeout(20000) });
+      const d = await r.json().catch(() => ({}));
+      const st = String(d.status ?? "");
+      const out = Array.isArray(d.output) ? d.output[0] : d.output;
+      if (st === "succeeded" && typeof out === "string") { const u2 = await storeMp4(out, uid); return u2 ? { status: "completed", url: u2 } : { status: "failed", note: "store" }; }
+      if (st === "failed" || st === "canceled") return { status: "failed" };
+      return { status: "pending" };
+    }
     if (prov === "nov" && NOV) {
       const r = await fetch(`https://aiapi-pro.com/v1/video/generations/${encodeURIComponent(vid)}`, { headers: { authorization: `Bearer ${NOV}` }, signal: AbortSignal.timeout(20000) });
       const d = await r.json().catch(() => ({}));
@@ -156,6 +175,7 @@ Deno.serve(async (req) => {
   const notes: string[] = [];
   const only = body.debug ? String(body.only ?? "") : "";
   const want = (k: string) => !only || only === k;
+  if (want("rep") && REP) { const r = await startRep(prompt); if (r.id) return await okId(r.id!); notes.push(r.note); }
   if (want("ltx")) { const ls = Math.max(2, Math.min(4, Number(body.seconds) || 3));
     const a = await ltxTry(prompt, ls, null, u.user.id); if (a.id) return await okId(a.id!); notes.push(a.note);
     const hf = Deno.env.get("HF_TOKEN"); if (hf) { const b = await ltxTry(prompt, ls, hf, u.user.id); if (b.id) return await okId(b.id!); notes.push(b.note); } }
