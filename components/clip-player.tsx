@@ -274,7 +274,8 @@ export function ClipPlayer({
     const uid = auth.user?.id;
     if (!uid) return;
     if (saved) {
-      await supabase.from("saves").delete().eq("user_id", uid).eq("post_id", postId);
+      const { error: delErr } = await supabase.from("saves").delete().eq("user_id", uid).eq("post_id", postId);
+      if (delErr) { showSnack("تعذّر الحفظ، جرّب تاني"); return; }
       setSaved(false);
     } else {
       const { error } = await supabase.from("saves").upsert({ user_id: uid, post_id: postId });
