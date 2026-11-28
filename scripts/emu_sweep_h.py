@@ -50,14 +50,55 @@ def check(name, expect_any, setup, shotname=None):
         rec(name, False, f"exception {e}")
 
 
-def post_comments():
-    go("", 20)
-    for _ in range(4):
-        if find("التعليقات"): break
+PID = "45547993-6c18-4cd8-bcfd-071d3decf5fc"
+def comment_sheet(tag):
+    go(f"post/{PID}", 14)
+    ok = longpress("تعليق تجربة")
+    time.sleep(1.5); shot(f"h-{tag}-comment-sheet")
+    rec(f"{tag} comment long-press sheet", ok and alive() and ("نسخ" in text() or "رد" in text()))
+    back(); back()
+def owner_menu(tag, delete=False):
+    go("", 25)
+    for _ in range(3):
+        if find("خيارات المنشور"): break
         swipe_up()
-    tap("التعليقات", 6)
-check("comments screen opens", ["تعليق", "اكتب", "التعليقات"], post_comments, "h-comments")
-shot("h-comments-2")
-back()
-go("", 25); shot("h-home-late")
+    ok = tap("خيارات المنشور", 2)
+    shot(f"h-{tag}-owner-menu"); t = text()
+    rec(f"{tag} post menu opens", ok and alive() and "إجراءات" in t)
+    if find("حذف المنشور"):
+        tap("حذف المنشور", 2); shot(f"h-{tag}-delete-dialog")
+        rec(f"{tag} delete dialog designed", "احذف" in text())
+        if delete:
+            tap("احذف", 2); shot(f"h-{tag}-delete-snack")
+            rec(f"{tag} undo snackbar", "تراجع" in text())
+        else:
+            tap("إلغاء", 1)
+    else:
+        rec(f"{tag} delete card visible", False)
+    back()
+def video_tab(tag):
+    go("video", 18); shot(f"h-{tag}-video-tab")
+    sh("shell", "input", "tap", "540", "900"); time.sleep(5)  # أول كليب
+    shot(f"h-{tag}-player")
+    t = text(); rec(f"{tag} player opened", alive() and not any(b in t for b in BAD) and ("خيارات الفيديو" in t or "التعليقات" in t))
+    # تحقق إن الأزرار الجانبية بتستجيب
+    if not find("خيارات الفيديو"): sh("shell", "input", "tap", "540", "700"); time.sleep(1)
+    tap("إعجاب", 2); shot(f"h-{tag}-player-like"); rec(f"{tag} like tap alive", alive() and not any(b in text() for b in BAD))
+    tap("حفظ", 2); shot(f"h-{tag}-player-save")
+    if tap("ريميكس", 2): shot(f"h-{tag}-player-remix"); back()
+    if tap("التعليقات", 3): shot(f"h-{tag}-player-comments"); rec(f"{tag} comments from player", "اكتب" in text() or "تعليق" in text()); back()
+    if tap("خيارات الفيديو", 2):
+        shot(f"h-{tag}-video-options"); rec(f"{tag} video options open", "إجراءات" in text())
+        for lab, nm in [("انسخ الرابط", "copy"), ("شارك", "share"), ("ليه ظهر لي", "why"), ("يهمني", "int")]:
+            if tap(lab, 2):
+                shot(f"h-{tag}-vo-{nm}"); rec(f"{tag} vo {nm} alive", alive() and not any(b in text() for b in BAD))
+                back()
+                if not find("إجراءات"): tap("خيارات الفيديو", 2)
+        back()
+    back()
+def lang_dialog(tag):
+    go("settings/language", 8); shot(f"h-{tag}-lang")
+comment_sheet("dark"); owner_menu("dark"); video_tab("dark")
+sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
+comment_sheet("light"); owner_menu("light", delete=True); video_tab("light")
 open(f"{OUT}/results_h.txt", "w").write("\n".join(res))

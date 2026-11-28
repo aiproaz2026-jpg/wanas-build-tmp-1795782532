@@ -249,12 +249,6 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       <Text style={[styles.chipText, on && { color: colors.ink }]}>{label}</Text>
     </Pressable>
   );
-  const Sw = ({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) => (
-    <Pressable onPress={() => onChange(!value)} hitSlop={8} style={{ width: 42, height: 24, borderRadius: 12, backgroundColor: value ? colors.gold : colors.surface3, justifyContent: "center", paddingHorizontal: 3, alignItems: value ? "flex-end" : "flex-start" }}>
-      <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: value ? colors.ink : colors.muted }} />
-    </Pressable>
-  );
-
   const playback = (
     <View style={styles.playBox}>
       <Text style={styles.sec}>التشغيل</Text>
@@ -281,21 +275,23 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
 
   const playRows: SheetSection = {
     key: "playrows",
+    layout: "grid",
     items: [
-      { key: "pure", label: "عرض من غير كتابة", icon: "play-circle-outline", hint: "يخفّي الأزرار والنصوص", trailing: <Sw value={false} onChange={() => { onClose(); ctl.purity(); }} />, onPress: () => undefined },
-      { key: "autonext", label: "تشغيل التالي تلقائيًا", icon: "play", trailing: <Sw value={ctl.autoNext} onChange={ctl.setAutoNext} />, onPress: () => undefined },
-      { key: "lang", label: "الترجمة والصوت واللغة", icon: "document-text-outline", badge: "جديد", onPress: () => router.push("/settings-media" as never) },
+      { key: "pure", label: "عرض نضيف", icon: "eye-off-outline", state: "من غير كتابة", onPress: () => { onClose(); ctl.purity(); } },
+      { key: "autonext", label: "تشغيل التالي", icon: "play-skip-forward-outline", toggle: ctl.autoNext, state: ctl.autoNext ? "شغّال" : "مقفول", onPress: () => ctl.setAutoNext(!ctl.autoNext) },
+      { key: "lang", label: "الترجمة والصوت", icon: "language-outline", state: "اللغة", onPress: () => router.push("/settings-media" as never) },
     ],
   };
   const actionsSection: SheetSection = {
     key: "share",
     title: "إجراءات",
+    layout: "grid",
     items: [
       { key: "share", label: "شارك", icon: "send-outline", onPress: () => setShareOpen(true) },
-      { key: "dl", label: "نزّله", icon: "download-outline", hint: mine ? undefined : "لو صاحبه سمح", onPress: () => void download(), busy: busy === "download" },
+      { key: "dl", label: "نزّله", icon: "download-outline", state: mine ? undefined : "لو صاحبه سمح", onPress: () => void download(), busy: busy === "download" },
       { key: "copy", label: "انسخ الرابط", icon: "link-outline", onPress: () => void copyToClipboard(link) },
-      { key: "save", label: saved ? "شيل اللقطة من المحفوظات" : "احفظ اللقطة", icon: saved ? "bookmark" : "bookmark-outline", onPress: () => void toggleSave(), busy: busy === "save" },
-      ...(post?.body ? [{ key: "copytext", label: "انسخ الكلام اللي مكتوب", icon: "copy-outline" as const, onPress: () => void copyToClipboard(post.body) }] : []),
+      { key: "save", label: saved ? "شيل الحفظ" : "احفظ", icon: saved ? "bookmark" : "bookmark-outline", state: saved ? "محفوظ" : undefined, onPress: () => void toggleSave(), busy: busy === "save" },
+      ...(post?.body ? [{ key: "copytext", label: "انسخ الكلام", icon: "copy-outline" as const, onPress: () => void copyToClipboard(post.body) }] : []),
     ],
   };
 
@@ -305,14 +301,15 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         {
           key: "owner",
           title: "صاحب الفيديو",
+          layout: "grid",
           items: [
-            { key: "stats", label: "إحصائيات الفيديو", icon: "stats-chart-outline", hint: ins ? `${ins.views} مشاهدة · ${ins.reach} وصول · ${ins.reactions} تفاعل` : "مشاهدات · وصول · تفاعلات · حفظ", onPress: () => undefined },
-            { key: "cover", label: busy === "cover" ? "برفع الغلاف…" : "غيّر غلاف الفيديو", icon: "image-outline", onPress: () => void changeCover() },
-            { key: "dlwho", label: "مين يقدر ينزّله", icon: "people-outline", hint: "الجميع / الأصدقاء / أنا بس", badge: "الجميع", onPress: () => setPostOpen(true) },
-            { key: "comm", label: "التعليقات", icon: "chatbubble-outline", hint: commentsOn ? "مفتوحة" : "مقفولة", onPress: () => void toggleComments(!commentsOn), trailing: <Sw value={commentsOn} onChange={(v) => void toggleComments(v)} /> },
-            { key: "wm", label: "علامة مائية على المنزّل", icon: "water-outline", hint: "اسمك وبطاقة نهاية ونس — مفتوحة افتراضيًا", trailing: <Sw value={wmOn} onChange={toggleWatermark} />, onPress: () => undefined },
-            { key: "all", label: "تعديل · الجمهور · تثبيت · أرشفة", icon: "document-text-outline", onPress: () => setPostOpen(true) },
-            { key: "remixset", label: "إعدادات الريميكس", icon: "git-compare-outline", hint: "مين يقدر يعمل ريميكس لفيديوهاتك", onPress: () => router.push("/remix" as never) },
+            { key: "stats", label: "إحصائيات", icon: "stats-chart-outline", state: ins ? `${ins.views} مشاهدة` : "الأرقام", onPress: () => setPostOpen(true) },
+            { key: "cover", label: "الغلاف", icon: "image-outline", state: busy === "cover" ? "برفع…" : "غيّره", onPress: () => void changeCover() },
+            { key: "dlwho", label: "مين ينزّله", icon: "people-outline", state: "الجميع", onPress: () => setPostOpen(true) },
+            { key: "comm", label: "التعليقات", icon: "chatbubble-outline", toggle: commentsOn, state: commentsOn ? "التعليقات: مفتوحة" : "التعليقات: مقفولة", onPress: () => void toggleComments(!commentsOn) },
+            { key: "wm", label: "علامة مائية", icon: "water-outline", toggle: wmOn, state: wmOn ? "شغّالة" : "مقفولة", onPress: () => void toggleWatermark(!wmOn) },
+            { key: "all", label: "إدارة المنشور", icon: "settings-outline", state: "تعديل · تثبيت · أرشفة", onPress: () => setPostOpen(true) },
+            { key: "remixset", label: "الريميكس", icon: "git-compare-outline", state: "إعدادات", onPress: () => router.push("/remix" as never) },
           ],
         },
         actionsSection,
@@ -322,21 +319,23 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         {
           key: "wanas",
           title: "اهتماماتي",
+          layout: "grid",
           items: [
-            { key: "interested", label: "يهمني", icon: "heart-outline", hint: "أكتر من ده", onPress: () => void interested() },
-            { key: "notint", label: "مش لي", icon: "close", hint: "أقل من ده", onPress: () => void notInterested() },
+            { key: "interested", label: "يهمني", icon: "heart-outline", state: "أكتر من ده", onPress: () => void interested() },
+            { key: "notint", label: "مش لي", icon: "close-circle-outline", state: "أقل من ده", onPress: () => void notInterested() },
             { key: "why", label: "ليه ظهر لي؟", icon: "search-outline", onPress: () => void why() },
-            { key: "remix", label: remix === "approved" ? "ريميكس (متاح)" : "ريميكس", icon: "git-compare-outline", hint: REMIX_LABEL[remix], badge: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : null, onPress: () => { onClose(); setTimeout(() => setRemixOpen(true), 250); } },
+            { key: "remix", label: "ريميكس", icon: "git-compare-outline", state: remix === "approved" ? "متاح" : remix === "pending" ? "مستني" : "اطلب", onPress: () => { setTimeout(() => setRemixOpen(true), 150); } },
           ],
         },
         actionsSection,
         {
           key: "safety",
           title: "الأمان",
+          layout: "grid",
           items: [
-            { key: "hideauthor", label: "ارتاح من صاحب الفيديو", icon: "person-outline", hint: "كتم الحساب", onPress: () => void hideAuthor() },
-            { key: "all", label: "حظر الحساب", icon: "person-outline", danger: true, onPress: () => setPostOpen(true) },
-            { key: "tech", label: "حصل خطأ ما (تقرير فني)", icon: "bug-outline", onPress: () => void techReport() },
+            { key: "hideauthor", label: "ارتاح منه", icon: "volume-mute-outline", state: "كتم الحساب", onPress: () => void hideAuthor() },
+            { key: "block", label: "حظر الحساب", icon: "ban-outline", danger: true, onPress: () => setPostOpen(true) },
+            { key: "tech", label: "خطأ ما", icon: "bug-outline", state: "تقرير فني", onPress: () => void techReport() },
           ],
         },
       ];
