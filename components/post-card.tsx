@@ -312,7 +312,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       if (!(await getAutoSuggest())) return;
       const target = await getTargetLang();
       if (on) setSuggestTr(!sameScriptAsTarget(post.body ?? "", target));
-    })();
+    })().catch(() => undefined);
     return () => { on = false; };
   }, [post.body]);
 

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, I18nManager, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, I18nManager, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { captureRef } from "react-native-view-shot";
 import { Ionicons } from "@expo/vector-icons";
@@ -113,6 +114,7 @@ export function TemplateStudio({
   const [spec, setSpec] = useState<TemplateSpec>({ ...DEFAULT_SPEC, grad: initialGrad && GRADIENTS.some((g) => g.key === initialGrad) ? initialGrad : DEFAULT_SPEC.grad });
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<View>(null);
+  const insets = useSafeAreaInsets();
   React.useEffect(() => { if (visible) setText(initialText); }, [visible, initialText]);
   const set = (p: Partial<TemplateSpec>) => setSpec((s) => ({ ...s, ...p }));
   const chips = useMemo(() => ({ g: GRADIENTS, p: PATTERNS, f: FONTS }), []);
@@ -132,15 +134,15 @@ export function TemplateStudio({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.wrap}>
-        <View style={styles.top}>
+      <KeyboardAvoidingView behavior="padding" style={styles.wrap}>
+        <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <Pressable onPress={onClose} hitSlop={12}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           <Text style={styles.title}>قوالب كتابة</Text>
           <Pressable onPress={done} disabled={busy || !text.trim()} style={[styles.use, (!text.trim() || busy) && { opacity: 0.5 }]}>
             {busy ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.useText}>استخدم</Text>}
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(40, insets.bottom + 16) }} keyboardShouldPersistTaps="handled">
           <View style={styles.preview}>
             <TemplateCard ref={cardRef} text={text} spec={spec} />
           </View>
@@ -199,7 +201,7 @@ export function TemplateStudio({
             ))}
           </HStrip>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

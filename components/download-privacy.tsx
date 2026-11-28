@@ -7,6 +7,7 @@ import { colors } from "@/constants/wanas";
 import { errorMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export type Scope = "all" | "friends" | "me";
 const SCOPES: [Scope, string][] = [["all", "الجميع"], ["friends", "الأصدقاء"], ["me", "أنا بس"]];
@@ -17,6 +18,7 @@ type Music = { dl?: Scope; dlt?: Record<string, Scope>; wm?: number } & Record<s
 
 /** خصوصية التنزيل (القسم 17): درجة عامة + استثناء لكل نوع + علامة مائية اختيارية + جعلها افتراضي. */
 export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: boolean; postId: string; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
   const [m, setM] = useState<Music>({});
   const [asDefault, setAsDefault] = useState(false);
   useEffect(() => {
@@ -26,7 +28,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
       setM((data?.music as Music | null) ?? {});
       const d = await AsyncStorage.getItem(DL_DEFAULT_KEY).catch(() => null);
       setAsDefault(!!d);
-    })();
+    })().catch(() => undefined);
   }, [visible, postId]);
 
   async function patch(p: Partial<Music>) {
@@ -52,7 +54,7 @@ export function DownloadPrivacySheet({ visible, postId, onClose }: { visible: bo
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.back} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+        <Pressable style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]} onPress={() => undefined}>
           <Text style={styles.title}>مين يقدر ينزّل محتوى المنشور؟</Text>
           <Text style={styles.note}>ده تقييد جوه ونس (الزر بيتقفل لغيرك)، مش حماية كاملة من حد بيصوّر الشاشة.</Text>
           <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 20 }}>

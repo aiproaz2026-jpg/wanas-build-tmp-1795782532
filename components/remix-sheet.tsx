@@ -7,6 +7,7 @@ import { colors } from "@/constants/wanas";
 import { errorMessage } from "@/lib/errors";
 import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const STATUS_HINT: Record<RemixStatus, string> = {
   self: "ده فيديوك",
@@ -27,6 +28,7 @@ const SHAPES = [
 /** الريميكس كمسار من 4 خطوات: طلب الموافقة، الشكل، التصوير (بنفس الجودة بدون ضغط)، النشر مع كريدت. */
 export function RemixSheet({ visible, postId, authorName, handle, title, onClose, demoStatus }: { visible: boolean; postId?: string; authorName?: string | null; handle?: string | null; title?: string | null; onClose: () => void; demoStatus?: RemixStatus }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [st, setSt] = useState<RemixStatus>(demoStatus ?? "none");
   const [shape, setShape] = useState<"stack" | "embed">("stack");
   const [busy, setBusy] = useState(false);
@@ -85,7 +87,7 @@ export function RemixSheet({ visible, postId, authorName, handle, title, onClose
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.back} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+        <Pressable style={[styles.sheet, { paddingBottom: Math.max(30, insets.bottom + 8) }]} onPress={() => undefined}>
           <View style={styles.grab} />
           <Text style={styles.head}>ريميكس</Text>
           <View style={styles.orig}>

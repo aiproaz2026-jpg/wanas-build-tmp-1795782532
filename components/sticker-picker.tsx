@@ -7,6 +7,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { signedMediaUrl } from "@/lib/media";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** منتقي الستيكرات — بيقرأ من `stickers` (كل الستيكرات المتاحة) وبيرجّع المسار المختار. */
 export type StickerItem = { id: string; image_path: string; label: string | null; url: string | null };
@@ -43,6 +44,7 @@ export function StickerPicker({
   onPick: (sticker: StickerItem) => void;
 }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { items, loading, load } = useStickers();
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function StickerPicker({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+        <Pressable style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 8) }]} onPress={() => undefined}>
           <View style={styles.head}>
             <Text style={styles.title}>ستيكرات</Text>
             <Pressable onPress={() => router.push("/stickers")} hitSlop={8}>

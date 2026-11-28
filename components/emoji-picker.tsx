@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 
@@ -11,12 +12,14 @@ const EMOJI = [
 ];
 
 export function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick: (emoji: string) => void }) {
+  const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
   const results = useMemo(() => query ? EMOJI.filter((emoji) => emoji.includes(query)) : EMOJI, [query]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable style={styles.backdrop} onPress={onClose}>
+          <Pressable style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 8) }]} onPress={(event) => event.stopPropagation()}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text style={styles.title}>الإيموجي</Text>
@@ -30,8 +33,9 @@ export function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; on
               </Pressable>
             ))}
           </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { IText } from "@/components/app-icon";
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -16,6 +17,7 @@ const TONES = [
 
 /** كاتب الكابشن: Gemini عن طريق ai-chat، بالعامية المصرية، 3 اقتراحات قصيرة بنبرة تختارها. */
 export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: boolean; seed: string; onClose: () => void; onPick: (t: string) => void }) {
+  const insets = useSafeAreaInsets();
   const [tone, setTone] = useState<(typeof TONES)[number]["key"]>("chill");
   const [topic, setTopic] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,8 +44,9 @@ export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: bo
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.back} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable style={styles.back} onPress={onClose}>
+          <Pressable style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]} onPress={() => undefined}>
           <Text style={styles.title}>اكتبلي كابشن</Text>
           <TextInput style={styles.input} value={topic} onChangeText={setTopic} placeholder={seed ? "هنستخدم كلام المنشور، أو اكتب فكرة تانية" : "المنشور عن إيه؟"} placeholderTextColor={colors.muted} multiline textAlign="right" />
           <View style={styles.tones}>
@@ -64,8 +67,9 @@ export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: bo
               </Pressable>
             ))}
           </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

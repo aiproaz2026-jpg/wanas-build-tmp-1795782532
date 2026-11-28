@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -56,6 +57,7 @@ function norm(s: string): string {
  * الاختيار بيرجع نص زي «سعيد 😄» وبيتسجل في عدّاد الاستخدام.
  */
 export function FeelingsSheet({ visible, onClose, onSelect }: { visible: boolean; onClose: () => void; onSelect: (value: string) => void }) {
+  const insets = useSafeAreaInsets();
   const [q, setQ] = useState("");
   const [usage, setUsage] = useState<Record<string, number>>({});
 
@@ -92,15 +94,16 @@ export function FeelingsSheet({ visible, onClose, onSelect }: { visible: boolean
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable style={styles.backdrop} onPress={onClose}>
+          <Pressable style={styles.sheet} onPress={() => undefined}>
           <View style={styles.handle} />
           <Text style={styles.title}>إيه شعورك؟</Text>
           <View style={styles.search}>
             <Ionicons name="search" size={18} color={colors.goldText} />
             <TextInput value={q} onChangeText={setQ} placeholder="ابحث عن شعور" placeholderTextColor={colors.muted} style={styles.input} textAlign="right" />
           </View>
-          <ScrollView contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+            <ScrollView contentContainerStyle={{ paddingBottom: Math.max(30, insets.bottom + 8) }} keyboardShouldPersistTaps="handled">
             {!needle && top.length > 0 && (
               <>
                 <Text style={styles.section}>الأكثر استخدامًا</Text>
@@ -114,9 +117,10 @@ export function FeelingsSheet({ visible, onClose, onSelect }: { visible: boolean
               </View>
             ))}
             {!groups.length && <Text style={styles.empty}>مفيش شعور بالاسم ده</Text>}
-          </ScrollView>
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
