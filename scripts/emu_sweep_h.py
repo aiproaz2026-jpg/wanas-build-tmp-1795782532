@@ -251,7 +251,16 @@ def calls_flow(tag):
         t = text(); rec(f"{tag} {nm} room mounted", alive() and ("داخل ونس" in t) and not any(b in t for b in BAD))
         time.sleep(25); shot(f"h-{tag}-{nm}-2"); t = text()
         rec(f"{tag} {nm} no error text", "مقدرناش" not in t and "لازم تسمح" not in t)
-        sh("shell", "input", "tap", str(int(W * 0.21)), str(int(H * 0.915))); time.sleep(3)
+        for fx in ((0.21, 0.94) if mode == "video" else (0.40, 0.955)):
+            pass
+        fx, fy = (0.21, 0.94) if mode == "video" else (0.40, 0.955)
+        sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(3)
+        if "داخل ونس" in text():
+            for fx2 in (0.21, 0.30, 0.40):
+                for fy2 in (0.92, 0.94, 0.955):
+                    sh("shell", "input", "tap", str(int(W * fx2)), str(int(H * fy2))); time.sleep(1.5)
+                    if "داخل ونس" not in text(): break
+                if "داخل ونس" not in text(): break
         shot(f"h-{tag}-{nm}-end")
         rec(f"{tag} {nm} hang-up closes the room", "داخل ونس" not in text())
         if "داخل ونس" in text(): tap("إنهاء", 2)
