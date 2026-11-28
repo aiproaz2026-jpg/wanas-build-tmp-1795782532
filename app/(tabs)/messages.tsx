@@ -1,11 +1,12 @@
 import { playSfx } from "@/lib/sfx";
-import { showSnack } from "@/lib/dialog";
+import { designedAlert, showSnack } from "@/lib/dialog";
+import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { peekContentPref } from "@/lib/content-prefs";
 import { AppIcon } from "@/components/app-icon";
 import { DrawnIcon } from "@/components/premium-ui";
 import { PinSettingsRow } from "@/components/pin-lock";
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Alert, Switch, Modal, Platform } from "react-native";
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Switch, Platform } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
@@ -13,7 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { ScreenShell, Header, Avatar } from "@/components/wanas-ui";
+import { ScreenShell, Header, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -28,8 +29,27 @@ type Conversation = {
   display_name: string;
   avatar_url: string | null;
   last_body: string | null;
+  last_type: string | null;
   last_at: string | null;
+  last_mine: boolean;
   unread: boolean;
+  unread_count: number;
+  is_verified: boolean | null;
+  verification_tone: string | null;
+};
+
+/** تسمية وأيقونة النوع لآخر رسالة في القائمة */
+const previewOf = (c: Conversation): { text: string; icon: React.ComponentProps<typeof Ionicons>["name"] | null } => {
+  if (c.last_body) return { text: c.last_body, icon: null };
+  const t = c.last_type ?? "";
+  if (t.startsWith("image")) return { text: "صورة", icon: "image-outline" };
+  if (t.startsWith("video")) return { text: "فيديو", icon: "videocam-outline" };
+  if (t === "audio") return { text: "رسالة صوتية", icon: "mic-outline" };
+  if (t === "file") return { text: "ملف", icon: "document-outline" };
+  if (t === "sticker") return { text: "ستيكر", icon: "pricetag-outline" };
+  if (t === "location") return { text: "موقع", icon: "location-outline" };
+  if (t === "poll") return { text: "استفتاء", icon: "stats-chart-outline" };
+  return { text: "", icon: null };
 };
 type Section = "inbox" | "active" | "archive" | "locked" | "requests" | "settings";
 type BlockedUser = { id: string; username: string; display_name: string | null };
@@ -64,7 +84,6 @@ export default function MessagesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const toast: string | null = null;
   const setToast = (t: string | null) => { if (t) showSnack(t); };
   const [held, setHeld] = useState<{ peer_id: string; status: string }[]>([]);
   const [whoCan, setWhoCan] = useState<"everyone" | "friends" | "nobody">("everyone");
@@ -97,15 +116,18 @@ export default function MessagesScreen() {
         .limit(1000);
       if (dmError) throw dmError;
 
-      const byPeer = new Map<string, { body: string; type: string | null; at: string; unread: boolean }>();
+      const byPeer = new Map<string, { body: string; type: string | null; at: string; unread: boolean; mine: boolean }>();
+      const unreadCounts = new Map<string, number>();
       for (const message of data ?? []) {
         const peer = message.sender_id === uid ? message.recipient_id : message.sender_id;
+        if (message.recipient_id === uid && !message.read_at) unreadCounts.set(peer, (unreadCounts.get(peer) ?? 0) + 1);
         if (!byPeer.has(peer)) {
           byPeer.set(peer, {
             body: message.body ?? "",
             type: message.media_type ?? null,
             at: message.created_at,
             unread: message.recipient_id === uid && !message.read_at,
+            mine: message.sender_id === uid,
           });
         }
       }
@@ -115,20 +137,24 @@ export default function MessagesScreen() {
       } else {
         const { data: profiles, error: profileError } = await supabase
           .from("profiles")
-          .select("id, username, display_name, avatar_url")
+          .select("id, username, display_name, avatar_url, is_verified, verification_tone")
           .in("id", peers);
         if (profileError) throw profileError;
         const list: Conversation[] = (profiles ?? []).map((profile) => {
           const last = byPeer.get(profile.id);
-          const mediaLabel = last?.type?.startsWith("image") ? "صورة" : last?.type?.startsWith("video") ? "فيديو" : last?.type === "audio" ? "رسالة صوتية" : last?.type === "file" ? "ملف" : "";
           return {
             peer_id: profile.id,
             username: profile.username,
             display_name: profile.display_name || profile.username,
             avatar_url: profile.avatar_url,
-            last_body: last?.body || mediaLabel || null,
+            last_body: (last?.body ?? "").trim() || null,
+            last_type: last?.type ?? null,
             last_at: last?.at ?? null,
+            last_mine: last?.mine ?? false,
             unread: last?.unread ?? false,
+            unread_count: unreadCounts.get(profile.id) ?? 0,
+            is_verified: profile.is_verified ?? null,
+            verification_tone: profile.verification_tone ?? null,
           };
         });
         setConversations(list);
@@ -324,16 +350,23 @@ export default function MessagesScreen() {
   }
 
   function renderRequest({ item }: { item: Conversation }) {
+    const preview = previewOf(item);
     return (
-      <View style={{ backgroundColor: colors.surface2, borderRadius: 14, padding: 12, gap: 8 }}>
-        <Pressable onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.peer_id, name: item.display_name } })}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "700", textAlign: "right" }}>{shownName(item)} <Text style={{ color: colors.muted, fontSize: 12 }}>@{item.username}</Text></Text>
-          <Text style={{ color: colors.muted, fontSize: 13, textAlign: "right" }} numberOfLines={2}>{item.last_body ?? "طلب ونسة"}</Text>
+      <View style={styles.requestCard}>
+        <Pressable style={styles.requestHead} onPress={() => router.push({ pathname: "/chat/[id]", params: { id: item.peer_id, name: item.display_name } })} accessibilityRole="button" accessibilityLabel={`فتح طلب ${shownName(item)}`}>
+          <Avatar initial={shownName(item).replace(/^@/, "")[0] ?? "؟"} color={colors.surface3} userId={item.peer_id} size={44} />
+          <View style={{ flex: 1 }}>
+            <View style={styles.nameLine}>
+              <Text style={styles.name} numberOfLines={1}>{shownName(item)}</Text>
+              {item.is_verified && <VerificationBadge tone={(item.verification_tone as "yellow") ?? "yellow"} small />}
+            </View>
+            <Text style={styles.requestPreview} numberOfLines={2}>{preview.text || "طلب ونسة"}</Text>
+          </View>
         </Pressable>
         <View style={{ flexDirection: "row-reverse", gap: 8 }}>
-          <Pressable onPress={() => void answerRequest(item.peer_id, true)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#1a1a1a", fontWeight: "700" }}>قبول</Text></Pressable>
-          <Pressable onPress={() => void answerRequest(item.peer_id, false)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.text, fontWeight: "700" }}>رفض</Text></Pressable>
-          <Pressable onPress={() => void blockPerson(item)} style={{ flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.red, fontWeight: "700" }}>حظر</Text></Pressable>
+          <Pressable onPress={() => void answerRequest(item.peer_id, true)} accessibilityRole="button" style={styles.requestAccept}><Text style={styles.requestAcceptText}>قبول</Text></Pressable>
+          <Pressable onPress={() => void answerRequest(item.peer_id, false)} accessibilityRole="button" style={styles.requestGhost}><Text style={styles.requestGhostText}>رفض</Text></Pressable>
+          <Pressable onPress={() => void blockPerson(item)} accessibilityRole="button" style={styles.requestGhost}><Text style={[styles.requestGhostText, { color: colors.red }]}>حظر</Text></Pressable>
         </View>
       </View>
     );
@@ -341,23 +374,47 @@ export default function MessagesScreen() {
 
   function renderConversation({ item }: { item: Conversation }) {
     const meta = localState?.conversations[item.peer_id] ?? {};
+    const preview = previewOf(item);
+    const online = onlineIds.includes(item.peer_id);
     return (
-      <Pressable style={styles.row} onPress={() => void openConversation(item)} onLongPress={() => conversationActions(item)} delayLongPress={350}>
+      <Pressable
+        style={[styles.row, item.unread && styles.rowUnread]}
+        onPress={() => void openConversation(item)}
+        onLongPress={() => conversationActions(item)}
+        delayLongPress={350}
+        accessibilityRole="button"
+        accessibilityLabel={`ونسة مع ${shownName(item)}${item.unread_count ? `، ${item.unread_count} رسالة جديدة` : ""}`}
+      >
         <Pressable onPress={() => router.push({ pathname: "/user/[id]", params: { id: item.peer_id } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي" hitSlop={4}>
-          <Avatar initial={shownName(item).replace(/^@/, "")[0] ?? "؟"} color={colors.surface3} userId={item.peer_id} />
+          <View style={[styles.avatarWrap, online && styles.avatarOnline]}>
+            <Avatar initial={shownName(item).replace(/^@/, "")[0] ?? "؟"} color={colors.surface3} userId={item.peer_id} size={50} />
+          </View>
+          {online && <View style={styles.onlineDot} />}
         </Pressable>
         <View style={styles.rowText}>
           <View style={styles.nameLine}>
             <Text style={[styles.name, item.unread && styles.unread]} numberOfLines={1}>{shownName(item)}</Text>
+            {item.is_verified && <VerificationBadge tone={(item.verification_tone as "yellow") ?? "yellow"} small />}
             {meta.pinned && <DrawnIcon name="pin-outline" size={11} color={colors.goldText} />}
             {meta.muted && <DrawnIcon name="notifications-off-outline" size={11} color={colors.muted} />}
             {meta.locked && <DrawnIcon name="lock-closed-outline" size={11} color={colors.goldText} />}
           </View>
-          <Text numberOfLines={1} style={styles.preview}>{item.last_body ?? "ابدأ الونسة…"}</Text>
+          <View style={styles.previewLine}>
+            {preview.icon ? <DrawnIcon name={preview.icon} size={12} color={colors.muted} /> : null}
+            <Text numberOfLines={1} style={[styles.preview, item.unread && styles.previewUnread]}>
+              {item.last_mine && preview.text ? "أنت: " : ""}{preview.text || "ابدأ الونسة…"}
+            </Text>
+          </View>
         </View>
-        <View style={{ alignItems: "flex-start", gap: 6 }}>
-          <Text style={{ color: item.unread ? colors.goldText : colors.muted, fontSize: 11, fontFamily: "Cairo_600SemiBold" }}>{fmtListTime(item.last_at)}</Text>
-          {item.unread ? <View style={styles.dot} /> : <View style={{ height: 10 }} />}
+        <View style={styles.rowEnd}>
+          <Text style={[styles.rowTime, item.unread && { color: colors.goldText }]}>{fmtListTime(item.last_at)}</Text>
+          {item.unread_count > 0 ? (
+            <View style={styles.unreadPill}><Text style={styles.unreadPillText}>{item.unread_count > 99 ? "99+" : item.unread_count}</Text></View>
+          ) : meta.pinned ? (
+            <DrawnIcon name="pin-outline" size={12} color={colors.muted} />
+          ) : (
+            <View style={{ height: 18 }} />
+          )}
         </View>
       </Pressable>
     );
@@ -373,21 +430,87 @@ export default function MessagesScreen() {
     const prev = whoCan;
     setWhoCan(v);
     const { error: err } = await supabase.rpc("set_message_settings", { p_who: v });
-    if (err) { setWhoCan(prev); Alert.alert("تعذّر الحفظ", err.message); }
+    if (err) { setWhoCan(prev); designedAlert("تعذّر الحفظ", err.message); }
   }
   const global = localState?.global;
   const actionMeta = actionConversation ? localState?.conversations[actionConversation.peer_id] ?? {} : {};
-  const menuActions = actionConversation ? [
-    { label: actionMeta.pinned ? "فك تثبيت المحادثة" : "تثبيت المحادثة", icon: "pin-outline" as const, run: () => void saveConversation(actionConversation.peer_id, { pinned: !actionMeta.pinned }) },
-    { label: actionMeta.muted ? "إلغاء كتم المحادثة" : "كتم المحادثة", icon: "notifications-off-outline" as const, run: () => void toggleMute(actionConversation.peer_id) },
-    { label: actionMeta.locked ? "إلغاء قفل المحادثة" : "قفل المحادثة بالبصمة" , icon: "lock-closed-outline" as const, run: async () => {
-      const next = !actionMeta.locked;
-      if (next && !(await authenticate("تحقق لتفعيل قفل المحادثة"))) { setToast("ما تمش تفعيل القفل لأن التحقق ما نجحش"); return; }
-      await saveConversation(actionConversation.peer_id, { locked: next });
-    } },
-    { label: actionMeta.archived ? "إلغاء الأرشفة" : "أرشفة المحادثة", icon: "archive-outline" as const, run: () => void saveConversation(actionConversation.peer_id, { archived: !actionMeta.archived }) },
-    { label: "حظر صاحبها", icon: "ban-outline" as const, danger: true, run: () => Alert.alert("حظر الحساب", `تأكيد حظر ${actionConversation.display_name}؟`, [{ text: "إلغاء", style: "cancel" }, { text: "حظر", style: "destructive", onPress: () => void blockPerson(actionConversation) }]) },
-    { label: "حذف المحادثة نهائيًا", icon: "trash-outline" as const, danger: true, run: () => Alert.alert("حذف نهائي", "هنحاول حذف رسائل المحادثة من قاعدة البيانات. الإجراء لا يمكن التراجع عنه.", [{ text: "إلغاء", style: "cancel" }, { text: "احذف", style: "destructive", onPress: () => void deleteConversation(actionConversation) }]) },
+  const menuSections: SheetSection[] = actionConversation ? [
+    {
+      key: "chat",
+      items: [
+        {
+          key: "pin",
+          label: actionMeta.pinned ? "فك تثبيت المحادثة" : "تثبيت المحادثة",
+          icon: "pin-outline",
+          hint: actionMeta.pinned ? "هترجع لترتيب آخر رسالة" : "تفضل فوق القائمة",
+          onPress: () => { const target = actionConversation; setActionConversation(null); void saveConversation(target.peer_id, { pinned: !actionMeta.pinned }); },
+        },
+        {
+          key: "mute",
+          label: actionMeta.muted ? "إلغاء كتم المحادثة" : "كتم المحادثة",
+          icon: "notifications-off-outline",
+          hint: actionMeta.muted ? "هترجع تنبهك تاني" : "بدون تنبيهات لحد ما تفكّه",
+          onPress: () => { const target = actionConversation; setActionConversation(null); void toggleMute(target.peer_id); },
+        },
+        {
+          key: "lock",
+          label: actionMeta.locked ? "إلغاء قفل المحادثة" : "قفل المحادثة بالبصمة",
+          icon: "lock-closed-outline",
+          hint: "بتحتاج تحقق الجهاز قبل الفتح",
+          onPress: () => {
+            const target = actionConversation;
+            setActionConversation(null);
+            void (async () => {
+              const next = !actionMeta.locked;
+              if (next && !(await authenticate("تحقق لتفعيل قفل المحادثة"))) { setToast("ما تمش تفعيل القفل لأن التحقق ما نجحش"); return; }
+              await saveConversation(target.peer_id, { locked: next });
+            })();
+          },
+        },
+        {
+          key: "archive",
+          label: actionMeta.archived ? "إلغاء الأرشفة" : "أرشفة المحادثة",
+          icon: "archive-outline",
+          hint: actionMeta.archived ? "هترجع للقائمة الرئيسية" : "تتشال من القائمة الرئيسية",
+          onPress: () => { const target = actionConversation; setActionConversation(null); void saveConversation(target.peer_id, { archived: !actionMeta.archived }); },
+        },
+      ],
+    },
+    {
+      key: "danger",
+      title: "خيارات تانية",
+      items: [
+        {
+          key: "block",
+          label: "حظر صاحبها",
+          icon: "ban-outline",
+          danger: true,
+          onPress: () => {
+            const target = actionConversation;
+            setActionConversation(null);
+            designedAlert("حظر الحساب", `تأكيد حظر ${target.display_name}؟`, [
+              { text: "إلغاء", style: "cancel" },
+              { text: "حظر", style: "destructive", onPress: () => void blockPerson(target) },
+            ]);
+          },
+        },
+        {
+          key: "delete",
+          label: "حذف المحادثة نهائيًا",
+          icon: "trash-outline",
+          danger: true,
+          hint: "مش هينفع نرجّعها",
+          onPress: () => {
+            const target = actionConversation;
+            setActionConversation(null);
+            designedAlert("حذف نهائي", "هنحاول حذف رسائل المحادثة من قاعدة البيانات. الإجراء لا يمكن التراجع عنه.", [
+              { text: "إلغاء", style: "cancel" },
+              { text: "احذف", style: "destructive", onPress: () => void deleteConversation(target) },
+            ]);
+          },
+        },
+      ],
+    },
   ] : [];
   return (
     <ScreenShell>
@@ -489,22 +612,13 @@ export default function MessagesScreen() {
           )}
         </>
       )}
-      {!!toast && <Pressable style={styles.toast} onPress={() => setToast(null)}><Text style={styles.toastText}>{toast}</Text></Pressable>}
-      <Modal visible={!!actionConversation} transparent animationType="slide" onRequestClose={() => setActionConversation(null)}>
-        <Pressable style={styles.actionBackdrop} onPress={() => setActionConversation(null)}>
-          <Pressable style={styles.actionSheet} onPress={(event) => event.stopPropagation()}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>{actionConversation?.display_name ?? "المحادثة"}</Text>
-            {menuActions.map((action) => (
-              <Pressable key={action.label} style={styles.actionRow} onPress={() => { setActionConversation(null); action.run(); }}>
-                <DrawnIcon name={action.icon} size={17} color={action.danger ? colors.red : colors.text} />
-                <Text style={[styles.actionLabel, action.danger && { color: colors.red }]}>{action.label}</Text>
-              </Pressable>
-            ))}
-            <Pressable style={styles.cancelAction} onPress={() => setActionConversation(null)}><Text style={styles.cancelText}>إلغاء</Text></Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <ActionSheet
+        visible={!!actionConversation}
+        onClose={() => setActionConversation(null)}
+        title={actionConversation ? shownName(actionConversation) : "المحادثة"}
+        subtitle={actionConversation ? `@${actionConversation.username}` : null}
+        sections={menuSections}
+      />
     </ScreenShell>
   );
 }
@@ -542,13 +656,29 @@ const styles = themedStyles(() => (StyleSheet.create({
   emptySub: { color: colors.muted, textAlign: "center", marginTop: 6, fontSize: 12 },
   emptyInline: { color: colors.muted, textAlign: "right", fontSize: 12, marginVertical: 8 },
   emptyState: { flex: 1, minHeight: 280, alignItems: "center", justifyContent: "center", padding: 28 },
-  row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: colors.border },
-  rowText: { flex: 1 },
-  nameLine: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
+  row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 20, padding: 12, borderWidth: 1, borderColor: colors.border },
+  rowUnread: { borderColor: colors.gold, backgroundColor: colors.surface2 },
+  rowText: { flex: 1, gap: 3 },
+  rowEnd: { alignItems: "center", justifyContent: "space-between", gap: 6, minHeight: 44, paddingVertical: 2 },
+  rowTime: { color: colors.muted, fontSize: 10.5, fontFamily: "Cairo_600SemiBold" },
+  avatarWrap: { borderRadius: 27, padding: 2, borderWidth: 1.5, borderColor: "transparent" },
+  avatarOnline: { borderColor: colors.green },
+  onlineDot: { position: "absolute", bottom: 2, left: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.green, borderWidth: 2, borderColor: colors.surface },
+  nameLine: { flexDirection: "row-reverse", alignItems: "center", gap: 5 },
   name: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 15, textAlign: "right", flexShrink: 1 },
   unread: { color: colors.goldText },
-  preview: { color: colors.muted, fontSize: 13, marginTop: 2, textAlign: "right" },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold },
+  previewLine: { flexDirection: "row-reverse", alignItems: "center", gap: 4 },
+  preview: { color: colors.muted, fontSize: 12.5, textAlign: "right", flexShrink: 1 },
+  previewUnread: { color: colors.text, fontFamily: "Cairo_600SemiBold" },
+  unreadPill: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  unreadPillText: { color: colors.ink, fontSize: 10.5, fontFamily: "Cairo_700Bold" },
+  requestCard: { backgroundColor: colors.surface, borderRadius: 20, padding: 12, gap: 10, borderWidth: 1, borderColor: colors.gold },
+  requestHead: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
+  requestPreview: { color: colors.muted, fontSize: 12.5, textAlign: "right", marginTop: 2 },
+  requestAccept: { flex: 1, minHeight: 44, borderRadius: 14, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  requestAcceptText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  requestGhost: { flex: 1, minHeight: 44, borderRadius: 14, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  requestGhostText: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   settingsList: { padding: 16, paddingBottom: 38, gap: 10 },
   sectionTitle: { color: colors.goldText, fontSize: 14, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", marginTop: 8, marginBottom: 2 },
   switchRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.border },
@@ -559,14 +689,5 @@ const styles = themedStyles(() => (StyleSheet.create({
   utilityHint: { color: colors.muted, fontSize: 11, textAlign: "right", marginTop: 3 },
   blockedRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center", padding: 13, backgroundColor: colors.surface, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
   unblock: { color: colors.goldText, fontSize: 12, fontWeight: "700" },
-  toast: { position: "absolute", bottom: 18, alignSelf: "center", maxWidth: "88%", backgroundColor: colors.surface3, paddingHorizontal: 18, paddingVertical: 11, borderRadius: 16, borderWidth: 1, borderColor: colors.border },
-  toastText: { color: colors.text, fontSize: 12, textAlign: "center" },
-  actionBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.52)", justifyContent: "flex-end" },
-  actionSheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 30, borderWidth: 1, borderColor: colors.border },
-  sheetHandle: { alignSelf: "center", width: 42, height: 4, borderRadius: 2, backgroundColor: colors.muted, opacity: 0.5, marginBottom: 14 },
-  sheetTitle: { color: colors.text, fontSize: 17, fontWeight: "800", textAlign: "center", marginBottom: 8 },
-  actionRow: { minHeight: 48, flexDirection: "row-reverse", alignItems: "center", gap: 13, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  actionLabel: { color: colors.text, fontSize: 14, flex: 1, textAlign: "right" },
-  cancelAction: { alignItems: "center", paddingVertical: 13, marginTop: 8, borderRadius: 13, backgroundColor: colors.surface2 },
-  cancelText: { color: colors.muted, fontWeight: "700" },
+
 })));
