@@ -1703,5 +1703,10 @@
 "Le détourage a pris trop de temps et s'est arrêté. Réessaie ou continue avec le tampon normal.",
 "Impossible de détourer cette image. Essaie une autre photo ou continue avec le tampon normal.",
 "Dans l'onglet vidéo, à la fin d'une vidéo on passe à la suivante. Désactivé par défaut, la vidéo s'arrête à la fin.",
-"Votre assistant dans WANAS"
+"Votre assistant dans WANAS",
+"Paramètres vidéo",
+"Lecture auto sur données mobiles : activée",
+"Lecture auto sur données mobiles : désactivée",
+"Lecture auto : activée",
+"Lecture auto : désactivée"
 ]
