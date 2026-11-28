@@ -74,7 +74,7 @@ check("share sheet opens (menu)", ["شارك", "انسخ الرابط", "مشا�
 check("share sheet: send step", ["ابعت لحد", "أصدقاء", "شلل"], lambda: tap("ابعت") or tap("أصدقاء"), "d-share-send")
 back(); back()
 def reaction_picker():
-    go("")
+    go("", 18)
     for _ in range(4):
         if find("تفاعل"): break
         swipe_up()
