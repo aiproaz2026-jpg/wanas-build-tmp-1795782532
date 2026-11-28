@@ -91,14 +91,14 @@ export default function HomeScreen() {
       const [feed, storyRows] = await Promise.all([
         supabase
           .from("posts")
-          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, archived_at, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
           .is("deleted_at", null)
           .is("archived_at", null)
           .order("created_at", { ascending: false })
           .limit(getMediaPrefs().feedOrder === "suggested" ? 60 : 30),
         supabase
           .from("stories")
-          .select("id, user_id, media_url, media_type, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
+          .select("id, user_id, media_url, media_type, audience, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: false })
           .limit(20),
@@ -212,7 +212,7 @@ export default function HomeScreen() {
           }
           renderItem={({ item: g }) => { const item = g.head; return (
             <Pressable style={styles.storyItem} onPress={() => router.push("/(tabs)/stories")}>
-              <StoryTrunk id={item.id} size={62} count={g.count} seenCount={g.seenCount} uri={item.media_type === "image" ? publicMediaUrl(item.media_url) : null} icon={item.media_type === "audio" ? "mic" : item.media_type === "image" ? undefined : "play"} initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} />
+              <StoryTrunk closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} id={item.id} size={62} count={g.count} seenCount={g.seenCount} uri={item.media_type === "image" ? publicMediaUrl(item.media_url) : null} icon={item.media_type === "audio" ? "mic" : item.media_type === "image" ? undefined : "play"} initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {item.user_id === me ? "قصتك" : item.profiles?.display_name ?? item.profiles?.username ?? "ونس"}
               </Text>

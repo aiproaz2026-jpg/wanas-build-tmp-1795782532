@@ -92,7 +92,7 @@ export default function UserProfileScreen() {
 
       const { data: userPosts } = await supabase
         .from("posts")
-        .select("id, author_id, body, media_type, created_at, likes_count, comments_count, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+        .select("id, author_id, body, media_type, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
         .eq("author_id", id)
         .is("deleted_at", null)
         .or("music->>hidden_profile.is.null,music->>hidden_profile.neq.true")

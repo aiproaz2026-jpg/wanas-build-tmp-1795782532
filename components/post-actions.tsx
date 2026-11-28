@@ -120,7 +120,7 @@ export function PostActionsSheet({
 
   async function makeCard() {
     if (!post) return;
-    const { data } = await supabase.from("posts").select("media_type, media_url, profiles!posts_author_id_fkey(username)").eq("id", post.id).maybeSingle();
+    const { data } = await supabase.from("posts").select("media_type, media_url, audience, profiles!posts_author_id_fkey(username)").eq("id", post.id).maybeSingle();
     const d = data as unknown as { media_type?: string | null; media_url?: string | null; profiles?: { username?: string } | null } | null;
     setCard({ text: post.body ?? "", handle: d?.profiles?.username ?? null, img: d?.media_type === "image" ? publicMediaUrl(d.media_url) : null });
   }

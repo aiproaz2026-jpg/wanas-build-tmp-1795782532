@@ -15,8 +15,10 @@ const MID = "M50 16C65 15 82 24 84 41 87 62 83 85 67 96 56 104 39 104 31 96 17 8
 const PERIM = 333;
 const GREY = "#5a5a64";
 
-export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, plus, icon, id }: {
-  size?: number; uri?: string | null; initial?: string; count?: number; seenCount?: number; plus?: boolean; icon?: "mic" | "play"; id: string;
+export const CLOSE_TAN = "#C19A6B"; // لبني: لون حلقة قصص الدائرة القريبة
+
+export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, plus, icon, id, closeFriends }: {
+  closeFriends?: boolean; size?: number; uri?: string | null; initial?: string; count?: number; seenCount?: number; plus?: boolean; icon?: "mic" | "play"; id: string;
 }) {
   const h = Math.round(size * 1.2);
   const cid = `trunk-${id}`;
@@ -30,13 +32,13 @@ export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, 
       <Svg width={size} height={h} viewBox="0 0 100 120">
         <Defs><ClipPath id={cid}><Path d={MID} /></ClipPath></Defs>
         <Path d={OUTER} fill={colors.surface} />
-        {count === 0 && <Path d={OUTER} fill="none" stroke={colors.gold} strokeWidth={3.4} />}
+        {count === 0 && <Path d={OUTER} fill="none" stroke={closeFriends ? CLOSE_TAN : colors.gold} strokeWidth={3.4} />}
         {Array.from({ length: count }).map((_, k) => (
           <Path
             key={k}
             d={OUTER}
             fill="none"
-            stroke={k < seenCount ? GREY : colors.gold}
+            stroke={k < seenCount ? GREY : closeFriends ? CLOSE_TAN : colors.gold}
             strokeOpacity={k < seenCount ? 0.95 : 1}
             strokeWidth={k < seenCount ? 3.2 : 3.6}
             strokeLinecap="round"
@@ -69,7 +71,7 @@ export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, 
   );
 }
 
-type Row = { id: string; user_id: string; media_type?: string | null; media_url?: string | null; profiles?: { username?: string | null; display_name?: string | null } | null };
+type Row = { id: string; user_id: string; audience?: string | null; media_type?: string | null; media_url?: string | null; profiles?: { username?: string | null; display_name?: string | null } | null };
 
 /** يجمّع القصص حسب الشخص: أحدث قصة للصورة، وعدد القصص، وكام اتشاف. */
 export function groupStories<T extends Row>(rows: T[], seen: Set<string>, me: string | null) {

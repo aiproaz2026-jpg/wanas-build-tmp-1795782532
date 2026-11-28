@@ -128,7 +128,7 @@ export default function VideoScreen() {
       setError(null);
       const { data, error: err } = await applyVideoCategory(supabase
         .from("posts")
-        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
+        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })

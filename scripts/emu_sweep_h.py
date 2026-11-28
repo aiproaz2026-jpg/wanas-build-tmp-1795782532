@@ -111,9 +111,10 @@ def messages_flow(tag):
         back()
 def profile_flow(tag):
     go("(tabs)/profile", 10); shot(f"h-{tag}-profile")
-    t = text(); rec(f"{tag} profile has lock tile", alive() and "قفل الحساب" in t)
+    t = text(); rec(f"{tag} profile has lock tile", alive() and "الخصوصية والقفل" in t)
     if tap("تعديل اسم المستخدم", 4): shot(f"h-{tag}-edit-handle"); rec(f"{tag} edit handle opens", alive() and ("اليوزر" in text() or "username" in text())); back()
-    if tap("قفل الحساب", 4): shot(f"h-{tag}-account-lock"); rec(f"{tag} account lock screen", alive() and "قفل الحساب" in text()); back()
+    if tap("الخصوصية والقفل", 4):
+        shot(f"h-{tag}-privacy"); rec(f"{tag} privacy screen", alive() and "إخفاء القوائم" in text() and "الدائرة القريبة" in text()); swipe_up(2); shot(f"h-{tag}-privacy2"); back()
 def verification_flow(tag):
     go("verification", 8); shot(f"h-{tag}-verification")
     swipe_up(2); shot(f"h-{tag}-verification-scrolled")
