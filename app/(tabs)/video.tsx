@@ -2,6 +2,7 @@ import { SoftBoundary } from "@/components/soft-boundary";
 import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
 import { GradientFill } from "@/components/gradient-box";
 import { AppIcon } from "@/components/app-icon";
+import { DeviceEventEmitter } from "react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -111,6 +112,12 @@ export default function VideoScreen() {
       listRef.current?.scrollToOffset({ offset: offRef.current + Dimensions.get("window").height * 0.7, animated: true });
     });
     return () => setEndedHandler(null);
+  }, []);
+  React.useEffect(() => {
+    const sub = DeviceEventEmitter.addListener("wanas:tab-reselect", (n: string) => {
+      if (n === "video") listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    });
+    return () => sub.remove();
   }, []);
   const [clip, setClip] = useState<{ uri: string; id: string; label: string; author?: { name: string; avatar?: string | null } } | null>(null);
 
