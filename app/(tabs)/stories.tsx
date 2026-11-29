@@ -18,6 +18,7 @@ import { MusicChip } from "@/components/music-chip";
 import { FilterLayers, filterByKey } from "@/components/media-filters";
 import { PostMedia } from "@/components/post-media";
 import { publicMediaUrl } from "@/lib/media";
+import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 
 type Story = {
   id: string;
@@ -46,7 +47,7 @@ export default function StoriesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
-  const [open, setOpen] = useState<Story | null>(null);
+  const [open, setOpen] = useState<{ items: ViewerStory[]; index: number } | null>(null);
   // لما الرئيسية تبعت ?open=<id>: نفتح القصة دي مباشرة في العارض
   const { open: openParam, t: openStamp } = useLocalSearchParams<{ open?: string; t?: string }>();
   const handledStamp = React.useRef<string | null>(null);
@@ -86,8 +87,7 @@ export default function StoriesScreen() {
     };
   }, [load]);
 
-  async function viewStory(story: Story) {
-    setOpen(story);
+  async function markSeen(story: ViewerStory) {
     setSeen((p) => new Set(p).add(story.id));
     if (!me || story.user_id === me) return;
     // تسجيل المشاهدة — لو اتسجلت قبل كده الخادم بيمنع التكرار
@@ -95,6 +95,10 @@ export default function StoriesScreen() {
       .from("story_views")
       .insert({ story_id: story.id, viewer_id: me })
       .then(() => undefined, () => undefined);
+  }
+  function viewStory(story: Story) {
+    const items = groupStories(stories, seen, me).find((g) => g.head.user_id === story.user_id)?.items ?? [story];
+    setOpen({ items: items as unknown as ViewerStory[], index: Math.max(0, items.findIndex((x) => x.id === story.id)) });
   }
 
   React.useEffect(() => {
@@ -152,43 +156,7 @@ export default function StoriesScreen() {
         )}
       </ScrollView>
 
-      <Modal visible={!!open} transparent animationType="fade" onRequestClose={() => setOpen(null)}>
-        <Pressable style={styles.viewerBackdrop} onPress={() => setOpen(null)}>
-          {!!open && (
-            <View style={styles.viewer}>
-              {open.media_type === "image" ? (
-                <Image source={{ uri: publicMediaUrl(open.media_url) ?? undefined }} style={styles.viewerMedia} resizeMode="contain" />
-              ) : (
-                <View style={styles.viewerFallback}>
-                  {open.media_type === "audio" && <AppIcon name="mic" size={44} />}
-                  <PostMedia path={open.media_url} type={open.media_type} />
-                </View>
-              )}
-              {!!open.music?.filter && (filterByKey(open.music.filter) ? (
-                <FilterLayers filter={open.music.filter} strength={(open.music as { strength?: number }).strength} uri={open.media_type === "image" ? publicMediaUrl(open.media_url) : null} />
-              ) : (
-                <View pointerEvents="none" style={[styles.filterLayer, { backgroundColor: filterOverlay(open.music.filter) }]} />
-              ))}
-              <StoryOverlayView overlays={open.overlays} />
-              {!!open.music?.preview && (
-                <View style={styles.viewerMusic}>
-                  <MusicChip music={open.music} compact />
-                </View>
-              )}
-              {!!open.caption && <Text style={styles.viewerCaption}>{open.caption}</Text>}
-              <StoryEngage me={me} story={{ kind: "home", id: open.id, ownerId: open.user_id, mediaUrl: open.media_url, mediaType: open.media_type, caption: open.caption }} />
-              <View style={{ alignItems: "center", gap: 2 }}>
-                <Text style={styles.viewerMeta}>{open.profiles?.display_name ?? open.profiles?.username ?? "ونس"}</Text>
-                <Text style={styles.viewerMeta}>{(() => {
-                  const d = new Date(open.created_at); const h = d.getHours();
-                  const t = `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
-                  return `\u200E${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}\u200E  ·  \u200E${t.split(" ")[0]}\u200E ${t.split(" ")[1]}`;
-                })()}</Text>
-              </View>
-            </View>
-          )}
-        </Pressable>
-      </Modal>
+      {!!open && <StoryViewer items={open.items} startIndex={open.index} me={me} onClose={() => setOpen(null)} onSeen={(st) => void markSeen(st)} />}
     </ScreenShell>
   );
 }

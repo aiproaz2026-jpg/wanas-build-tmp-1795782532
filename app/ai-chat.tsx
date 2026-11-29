@@ -68,9 +68,12 @@ export default function AiChat() {
   const insets = useSafeAreaInsets();
   const [viewImg, setViewImg] = useState<string | null>(null);
   async function saveMedia(src: string, ext: string) {
+    const netRe = /network|resolve host|offline|timed? ?out|connect|internet|unreachable|failed to fetch/i;
+    let stage = "perm";
     try {
       const perm = await MediaLibrary.requestPermissionsAsync(true);
-      if (!perm.granted) { showSnack("تعذّر الحفظ، جرّب تاني"); return; }
+      if (!perm.granted) { showSnack("حصلت مشكلة، جرّب تاني"); return; }
+      stage = "download";
       let local = src;
       if (/^https?:/i.test(src)) {
         const dest = `${legacyFs.cacheDirectory}wanas-ai-${Date.now()}.${ext}`;
@@ -81,11 +84,14 @@ export default function AiChat() {
         local = `${legacyFs.cacheDirectory}wanas-ai-${Date.now()}.${ext}`;
         await legacyFs.writeAsStringAsync(local, src.split(",")[1] ?? "", { encoding: "base64" });
       }
-      await MediaLibrary.saveToLibraryAsync(local);
-      showSnack("اتحفظ");
+      stage = "save";
+      try { await MediaLibrary.saveToLibraryAsync(local); }
+      catch { await MediaLibrary.createAssetAsync(local); }
+      showSnack(String.fromCharCode(0x62a, 0x645, 32, 0x627, 0x644, 0x62a, 0x62d, 0x645, 0x64a, 0x644));
     } catch (e) {
-      void reportCrash({ phase: "launch", message: "ai-save " + (e instanceof Error ? e.message : "failed") });
-      showSnack("تعذّر الحفظ، جرّب تاني");
+      const msg = e instanceof Error ? e.message : String(e);
+      void reportCrash({ phase: "launch", message: `ai-save ${stage}: ${msg}`.slice(0, 300) });
+      showSnack(stage === "download" && netRe.test(msg) ? "تعذّر الحفظ، جرّب تاني" : "حصلت مشكلة، جرّب تاني");
     }
   }
   const [panel, setPanel] = useState(false);
@@ -177,7 +183,7 @@ export default function AiChat() {
         }
         if (!id) throw lastErr ?? new Error("no id");
         const t0 = Date.now();
-        while (Date.now() - t0 < 240000) {
+        while (Date.now() - t0 < 420000) {
           await new Promise((r) => setTimeout(r, 4000));
           const pr = await supabase.functions.invoke("ai-video", { body: { action: "poll", id } });
           const pd = pr.data as { status?: string; url?: string } | null;
