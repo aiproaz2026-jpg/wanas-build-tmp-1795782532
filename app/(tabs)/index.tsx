@@ -130,7 +130,7 @@ export default function HomeScreen() {
         setSeenIds(new Set((sv ?? []).map((r: { story_id: string }) => r.story_id)));
       }
       if (uid) {
-        const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", uid).is("read_at", null);
+        const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", uid).is("read_at", null).not("kind", "in", "(call,message)");
         setUnread(count ?? 0);
       }
     } catch (e) {
