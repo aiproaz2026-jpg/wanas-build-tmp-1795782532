@@ -123,3 +123,15 @@
 11-29 20:28:56.348 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-29 20:29:02.430 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-29 20:29:08.509 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 20:29:15.344 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 20:29:18.878 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 20:29:20.775 W/ActivityManager(  518): setHasOverlayUi called on unknown pid: 4459
+11-29 20:29:21.672 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 20:29:22.855 W/ActivityManager(  518): Slow operation: 76ms so far, now at attachApplicationLocked: immediately before bindApplication
+11-29 20:29:22.856 W/ActivityManager(  518): Slow operation: 77ms so far, now at attachApplicationLocked: immediately after bindApplication
+11-29 20:29:22.856 W/ActivityManager(  518): Slow operation: 77ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+11-29 20:29:23.307 I/ReactNativeJS( 7327): Running "main"
+11-29 20:29:23.441 W/ReactNativeJS( 7327): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-29 20:29:28.095 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 20:29:34.175 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 20:29:37.822 W/ActivityManager(  518): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
