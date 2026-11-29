@@ -175,7 +175,7 @@ export default function AiChat() {
       tracked: tracked.current,
       isCancelled: () => run !== watchRun.current || chatIdRef.current !== cid,
       onFinished: async (j: JobRow) => {
-        if (j.status === "failed") setNotice(j.error && j.error.trim() ? j.error : "المساعد مش متاح دلوقتي. جرّب بعد شوية.");
+        if (j.status === "failed") setNotice("المساعد مش متاح دلوقتي. جرّب بعد شوية.");
         else await reloadChat(cid);
       },
     }).then((r) => { if (r !== "cancelled") { setBusy(false); setWaitMsg(null); } });

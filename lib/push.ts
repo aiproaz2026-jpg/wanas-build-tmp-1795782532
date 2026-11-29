@@ -127,7 +127,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
     }
 
     let token: string | null = null;
-    try {
+    if (!fcmToken) try {
       const projectId =
         (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
         Constants.easConfig?.projectId;
