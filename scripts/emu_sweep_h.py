@@ -181,10 +181,10 @@ def reactions_flow(tag):
     for idx in range(9):
         sh("shell", "am", "force-stop", PKG); time.sleep(2)
         go(f"post/{QP['image']}", 15)
-        n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+        n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).strip().startswith("تفاعلك")), None)
         if not n:
             for _k in range(4):
-                swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+                swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).strip().startswith("تفاعلك")), None)
                 if n: break
         if not n:
             shot(f"h-{tag}-react-nobtn-{idx}"); lbs = [label(x).strip()[:25] for x in nodes() if label(x).strip()][:40]
