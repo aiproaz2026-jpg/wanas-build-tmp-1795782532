@@ -121,3 +121,11 @@
 11-29 21:41:57.056 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-29 21:42:05.445 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-29 21:42:07.412 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 21:42:11.446 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 21:42:16.503 W/ActivityManager(  520): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-29 21:42:18.002 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 21:42:18.336 W/ActivityManager(  520): ProcessRecord{849ad4e 0:com.google.android.gms.ui/u0a130} is attached to a previous process 5561
+11-29 21:42:18.352 W/ActivityManager(  520): ProcessRecord{3b3b989 0:com.google.android.marvin.talkback/u0a138} is attached to a previous process 5571
+11-29 21:42:20.500 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 21:42:23.628 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-29 21:42:29.630 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
