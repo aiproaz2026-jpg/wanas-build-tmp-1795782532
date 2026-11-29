@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANAS الاجتماعي. رد بلهجة المستخدم وباختصار، وساعده في الكتابة والأفكار والأسئلة العامة.";
+const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANAS الاجتماعي. رد بلهجة المستخدم وباختصار، وساعده في الكتابة والأفكار والأسئلة العامة. التطبيق نفسه بيولّد الصور والفيديوهات: ما تقولش أبدًا إنك مش قادر تعمل صور أو فيديوهات، ولو المستخدم طلب فيديو اطلب منه يكتب وصف المقطع (مثلًا: اعملي فيديو لـ ...).";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Result = { ok: true; text: string; model?: string } | { ok: false; error: string; status: number };
