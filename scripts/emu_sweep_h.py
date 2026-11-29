@@ -232,10 +232,13 @@ def kinds_flow(tag):
     go("language", 8); shot(f"h-{tag}-language-list"); swipe_up(1); shot(f"h-{tag}-language-list2")
 
 def stories_flow(tag):
-    go("", 20); shot(f"h-{tag}-home")
-    n = find("قصتك") or find("إضافة قصة") or find("قصة")
-    rec(f"{tag} home shows story ring", bool(n))
-    if n: tap_node(n); time.sleep(5); shot(f"h-{tag}-story-viewer"); shot(f"h-{tag}-story-viewer2"); rec(f"{tag} story viewer open", alive() and not any(b in text() for b in BAD)); back()
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("stories", 14); shot(f"h-{tag}-stories-tab")
+    ns = [x for x in nodes() if "قصتك" in label(x)]
+    rec(f"{tag} stories tab shows own story ring", len(ns) >= 2, f"found {len(ns)}")
+    if len(ns) >= 2:
+        tap_node(ns[-1] if ns[-1] is not ns[0] else ns[0]); time.sleep(5); shot(f"h-{tag}-story-viewer"); time.sleep(3); shot(f"h-{tag}-story-viewer2")
+        rec(f"{tag} story viewer open", alive() and not any(b in text() for b in BAD)); back()
     go("public-stories", 8); shot(f"h-{tag}-public-stories")
     go("memories", 8); shot(f"h-{tag}-memories")
     go("highlight/new", 6); shot(f"h-{tag}-highlight")
