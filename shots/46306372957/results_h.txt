@@ -2,3 +2,7 @@ PASS dark stories tab shows own story ring found 4
 PASS dark story viewer open 
 PASS dark ai chat opens as a NEW empty chat (old chat not auto-loaded) 
 PASS dark ai attach tray opens (image/video/file/draw/video-gen icons) 
+FAIL dark ai history panel opens with saved chat 
+FAIL dark ai chat pin works (pin label flips) 
+FAIL dark ai saved chat opens with full conversation 
+FAIL dark ai delete asks inline confirm (no alert) 
