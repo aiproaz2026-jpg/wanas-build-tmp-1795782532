@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { StoryBubble, OwnAvatar } from "@/components/story-bubble";
 import { AppIcon } from "@/components/app-icon";
 import { StoryEngage } from "@/components/story-engage";
 import React, { useCallback, useEffect, useState } from "react";
@@ -6,7 +7,7 @@ import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Modal, Image } f
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -46,6 +47,9 @@ export default function StoriesScreen() {
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [open, setOpen] = useState<Story | null>(null);
+  // لما الرئيسية تبعت ?open=<id>: نفتح القصة دي مباشرة في العارض
+  const { open: openParam, t: openStamp } = useLocalSearchParams<{ open?: string; t?: string }>();
+  const handledStamp = React.useRef<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +97,18 @@ export default function StoriesScreen() {
       .then(() => undefined, () => undefined);
   }
 
+  React.useEffect(() => {
+    if (!openParam || !stories.length) return;
+    const key = `${openParam}:${openStamp ?? ""}`;
+    if (handledStamp.current === key) return;
+    const st = stories.find((x) => x.id === openParam);
+    if (!st) return;
+    handledStamp.current = key;
+    const tm = setTimeout(() => void viewStory(st), 0);
+    return () => clearTimeout(tm);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openParam, openStamp, stories]);
+
   const mine = stories.filter((s) => s.user_id === me);
   const others = stories.filter((s) => s.user_id !== me);
 
@@ -120,10 +136,11 @@ export default function StoriesScreen() {
           </Pressable>
           {groupStories(stories, seen, me).map((g) => { const s = g.head; return (
             <Pressable key={s.id} style={styles.storyItem} onPress={() => viewStory(g.items.find((x) => !seen.has(x.id)) ?? g.items[0])}>
-              <StoryTrunk closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} id={s.id} size={66} count={g.count} seenCount={g.seenCount} uri={s.media_type === "image" ? publicMediaUrl(s.media_url) : null} icon={s.media_type === "audio" ? "mic" : s.media_type === "image" ? undefined : "play"} initial={(s.profiles?.display_name ?? s.profiles?.username ?? "و")[0]} />
+              <StoryBubble mediaUrl={s.media_url} mediaType={s.media_type} closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} id={s.id} size={66} count={g.count} seenCount={g.seenCount} initial={(s.profiles?.display_name ?? s.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {s.user_id === me ? "قصتك" : s.profiles?.display_name ?? s.profiles?.username ?? "ونس"}
               </Text>
+              {s.user_id === me && <OwnAvatar url={s.profiles?.avatar_url} />}
             </Pressable>
           ); })}
         </ScrollView>
