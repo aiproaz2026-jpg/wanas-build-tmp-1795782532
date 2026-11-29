@@ -3,7 +3,7 @@ import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Image } from "react-native";
+import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder } from "react-native";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -49,6 +49,7 @@ export function ClipPlayer({
   label,
   postId,
   onNext,
+  onPrev,
   renditions,
   demoCounts,
   author,
@@ -65,8 +66,20 @@ export function ClipPlayer({
   postId?: string;
   /** تشغيل التالي تلقائيًا لما الفيديو يخلص (لو الأب مدّي التالي) */
   onNext?: () => void;
+  /** سحب لتحت = الفيديو السابق */
+  onPrev?: () => void;
 }) {
   const router = useRouter();
+  // سحب رأسي زي ريلز: لفوق = التالي، لتحت = السابق (بيلتقط السحب بس، واللمسات العادية بتوصل للأزرار)
+  const swipeRef = useRef({ onNext, onPrev });
+  swipeRef.current = { onNext, onPrev };
+  const swipe = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 18 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+    onPanResponderRelease: (_e, g) => {
+      if (g.dy < -60) swipeRef.current.onNext?.();
+      else if (g.dy > 60) swipeRef.current.onPrev?.();
+    },
+  })).current;
   const [mineR, setMineR] = useState<string | null>(null);
   const liked = mineR !== null;
   const [whoOpen, setWhoOpen] = useState(false);
@@ -306,7 +319,7 @@ export function ClipPlayer({
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} transparent>
       <View style={styles.backdrop}>
-        <View style={[styles.videoWrap, { width, height }]}>
+        <View style={[styles.videoWrap, { width, height }]} {...swipe.panHandlers}>
           <VideoView
             player={player}
             style={{ width, height }}

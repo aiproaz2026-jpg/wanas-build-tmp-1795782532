@@ -241,7 +241,8 @@ export default function VideoScreen() {
         <Ionicons name="videocam" size={22} color={colors.ink} />
       </Pressable>
       {clip && <SoftBoundary name="ClipPlayer"><ClipPlayer uri={clip.uri} visible postId={clip.id} label={clip.label} author={clip.author} onClose={() => setClip(null)}
-        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i >= 0 ? posts[i + 1] : undefined; if (n && n.media_url) open(n); else setClip(null); }} /></SoftBoundary>}
+        onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); if (i < 0 || !posts.length) { setClip(null); return; } const n = posts[(i + 1) % posts.length]; if (n && n.media_url) open(n); else setClip(null); }}
+        onPrev={() => { const i = posts.findIndex((x) => x.id === clip.id); if (i < 0 || !posts.length) return; const n = posts[(i - 1 + posts.length) % posts.length]; if (n && n.media_url) open(n); }} /></SoftBoundary>}
     </ScreenShell>
   );
 }
