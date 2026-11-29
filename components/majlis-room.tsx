@@ -8,11 +8,9 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { reportCrash } from "@/lib/crash-report";
 import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
-import { isUiSoundsEnabled, isUiSoundQuiet } from "@/lib/ui-sounds";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setPresence, clearPresence } from "@/lib/room-presence";
 import { themedStyles } from "@/lib/theme-runtime";
-import { startCallAudio, stopCallAudio, setSpeaker } from "@/lib/call-audio";
 
 /**
  * غرفة صوت حقيقية داخل التطبيق — مزوّد مجاني بدون تسجيل دخول (LiveKit) عبر WebView بشكل ونس مع صلاحية الميكروفون.
@@ -39,12 +37,6 @@ export function MajlisRoom({
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [speakerOn, setSpeakerOn] = useState(true);
-  useEffect(() => {
-    // وضع اتصال + سماعة خارجية بأعلى مستوى من أول المكالمة؛ الزرار يبدّل لسماعة الودن
-    startCallAudio(video, true);
-    return () => stopCallAudio();
-  }, [video]);
   const tried = useRef<string[]>([]);
   const autoRetries = useRef(0);
 
@@ -73,7 +65,7 @@ export function MajlisRoom({
         const { data, error: err } = await supabase.functions.invoke("voice-token", { body: { kind, id, exclude: tried.current } });
         if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
         tried.current = [...tried.current, String(data.provider)];
-        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: isUiSoundsEnabled() && !isUiSoundQuiet() });
+        const page = buildVoiceRoomHtml({ url: data.url, token: data.token, name: data.name ?? displayName ?? "ونس", title: displayName ?? "", video, recorded, role: data.role ?? "speaker", sounds: false, pair: false });
         if (!dead) setHtml(page);
       } catch (e) {
         tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
@@ -125,15 +117,6 @@ export function MajlisRoom({
         <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10 }}>
           <Pressable onPress={onClose} hitSlop={10} style={styles.close}>
             <Ionicons name="close" size={22} color="#fff" />
-          </Pressable>
-          <Pressable
-            onPress={() => { const next = !speakerOn; setSpeakerOn(next); setSpeaker(next); }}
-            hitSlop={10}
-            style={styles.close}
-            accessibilityRole="button"
-            accessibilityLabel={speakerOn ? "سماعة خارجية شغّالة، اضغط لسماعة الودن" : "سماعة الودن شغّالة، اضغط للسماعة الخارجية"}
-          >
-            <Ionicons name={speakerOn ? "volume-high" : "ear-outline"} size={22} color="#fff" />
           </Pressable>
         </View>
       </View>
