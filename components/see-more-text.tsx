@@ -14,11 +14,13 @@ export function SeeMoreText({
   style,
   lines = 5,
   children,
+  onLongPress,
 }: {
   text: string;
   style?: StyleProp<TextStyle>;
   lines?: number;
   children?: React.ReactNode;
+  onLongPress?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const guess = text.length > 220 || text.split("\n").length > lines;
@@ -33,7 +35,7 @@ export function SeeMoreText({
           const n = e.nativeEvent.lines?.length ?? 0;
           if (n > lines) setOverflow(true);
         }}
-        onLongPress={() => void copyText(text)}
+        onLongPress={onLongPress ?? (() => void copyText(text))}
         suppressHighlighting
       >
         {children ?? linkify(text)}
