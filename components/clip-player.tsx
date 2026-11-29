@@ -3,7 +3,7 @@ import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder } from "react-native";
+import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated } from "react-native";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -51,6 +51,8 @@ export function ClipPlayer({
   postId,
   onNext,
   onPrev,
+  nextUri,
+  prevUri,
   renditions,
   demoCounts,
   author: authorProp,
@@ -69,18 +71,55 @@ export function ClipPlayer({
   onNext?: () => void;
   /** سحب لتحت = الفيديو السابق */
   onPrev?: () => void;
+  /** روابط الفيديو التالي والسابق للتحميل المسبق وإظهار أول لقطة أثناء السحب */
+  nextUri?: string;
+  prevUri?: string;
 }) {
   const router = useRouter();
   // سحب رأسي زي ريلز: لفوق = التالي، لتحت = السابق (بيلتقط السحب بس، واللمسات العادية بتوصل للأزرار)
-  const swipeRef = useRef({ onNext, onPrev });
-  swipeRef.current = { onNext, onPrev };
+  const { height: winH } = Dimensions.get("window");
+  const swipeRef = useRef({ onNext, onPrev, h: winH });
+  swipeRef.current = { onNext, onPrev, h: swipeRef.current.h };
+  const ty = useRef(new Animated.Value(0)).current;
+  const [cover, setCover] = useState<null | "next" | "prev">(null);
   const swipe = useRef(PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 18 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
-    onPanResponderRelease: (_e, g) => {
-      if (g.dy < -60) swipeRef.current.onNext?.();
-      else if (g.dy > 60) swipeRef.current.onPrev?.();
+    onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
+    onPanResponderMove: (_e, g) => {
+      const r = swipeRef.current;
+      if ((g.dy < 0 && !r.onNext) || (g.dy > 0 && !r.onPrev)) { ty.setValue(g.dy / 4); return; }
+      ty.setValue(g.dy);
     },
+    onPanResponderRelease: (_e, g) => {
+      const r = swipeRef.current;
+      const go = (dir: "next" | "prev") => {
+        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: 170, useNativeDriver: true }).start(() => {
+          setCover(dir);
+          ty.setValue(0);
+          if (dir === "next") r.onNext?.(); else r.onPrev?.();
+        });
+      };
+      if ((g.dy < -70 || g.vy < -0.8) && r.onNext) go("next");
+      else if ((g.dy > 70 || g.vy > 0.8) && r.onPrev) go("prev");
+      else Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
+    },
+    onPanResponderTerminate: () => { Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(); },
   })).current;
+  // مصادر الجيران بتتجمّد وقت الغطاء عشان أول لقطة تفضل ظاهرة لحد ما الفيديو الجديد يجهز
+  const [nSrc, setNSrc] = useState("");
+  const [pSrc, setPSrc] = useState("");
+  useEffect(() => { if (!cover) { setNSrc(visible && nextUri ? nextUri : ""); setPSrc(visible && prevUri ? prevUri : ""); } }, [cover, nextUri, prevUri, visible]);
+  useEffect(() => {
+    if (!cover) return;
+    const t = setTimeout(() => setCover(null), 1000);
+    return () => clearTimeout(t);
+  }, [cover]);
+  const warm = (p: { muted: boolean; loop: boolean; play: () => void; pause: () => void; addListener: (e: string, f: (x: { status?: string }) => void) => unknown }) => {
+    p.muted = true; p.loop = false;
+    try { p.addListener("statusChange", (x) => { if (x?.status === "readyToPlay") { try { p.pause(); } catch { /* خلص */ } } }); } catch { /* مش متاح */ }
+    p.play();
+  };
+  const nextP = useVideoPlayer(nSrc, (p) => warm(p as never));
+  const prevP = useVideoPlayer(pSrc, (p) => warm(p as never));
   // اسم الرافع وتاريخ الرفع والعنوان فوق الفيديو: لو الأب ما مرّرهمش بنجيبهم من المنشور نفسه
   const [meta, setMeta] = useState<{ id: string; created_at: string; body: string | null; name: string | null; avatar: string | null } | null>(null);
   useEffect(() => {
@@ -261,6 +300,7 @@ export function ClipPlayer({
 
   const width = portrait ? screen.width : Math.min(screen.width, (screen.height * 16) / 9);
   const height = portrait ? Math.min(screen.height * 0.78, (width * 16) / 9) : (width * 9) / 16;
+  swipeRef.current.h = height;
 
   const changeSpeed = (next: number) => setSpeed(next);
   const toggleMute = () => setMuted((v) => !v);
@@ -341,13 +381,30 @@ export function ClipPlayer({
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} transparent>
       <View style={styles.backdrop}>
         <View style={[styles.videoWrap, { width, height }]} {...swipe.panHandlers}>
-          <VideoView
-            player={player}
-            style={{ width, height }}
-            contentFit={portrait ? "cover" : "contain"}
-            nativeControls={false}
-            allowsPictureInPicture={false}
-          />
+          <Animated.View style={{ width, height, transform: [{ translateY: ty }] }}>
+            {!!pSrc && (
+              <View pointerEvents="none" style={{ position: "absolute", left: 0, top: -height, width, height, backgroundColor: "#000" }}>
+                <VideoView player={prevP} style={{ width, height }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
+              </View>
+            )}
+            {!!nSrc && (
+              <View pointerEvents="none" style={{ position: "absolute", left: 0, top: height, width, height, backgroundColor: "#000" }}>
+                <VideoView player={nextP} style={{ width, height }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
+              </View>
+            )}
+            <VideoView
+              player={player}
+              style={{ width, height }}
+              contentFit={portrait ? "cover" : "contain"}
+              nativeControls={false}
+              allowsPictureInPicture={false}
+            />
+            {cover && (
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
+                <VideoView player={cover === "next" ? nextP : prevP} style={{ width, height }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
+              </View>
+            )}
+          </Animated.View>
           {/* طبقة اللمس خلف الأزرار (مش أب ليها) عشان أزرار الجنب تستجيب */}
           <Pressable
             style={StyleSheet.absoluteFill}
