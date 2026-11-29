@@ -3,6 +3,7 @@ import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager } from "react-native";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
+import { reportCrash } from "@/lib/crash-report";
 import { WanasVideo } from "@/components/wanas-video";
 import { pickImage, pickVideo, pickFile, type PickedMedia } from "@/lib/media";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -168,8 +169,7 @@ export default function AiChat() {
         try {
           const r = await legacyFs.downloadAsync(`https://image.pollinations.ai/prompt/${q}?width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`, dest);
           if (r.status === 200 && (r.headers?.["Content-Type"] ?? r.headers?.["content-type"] ?? "").startsWith("image/")) {
-            const b64 = await legacyFs.readAsStringAsync(r.uri, { encoding: "base64" });
-            setMsgsTracked([...next, { role: "assistant", content: "اتفضّل الصورة", img: `data:image/jpeg;base64,${b64}` }]);
+            setMsgsTracked([...next, { role: "assistant", content: "اتفضّل الصورة", img: r.uri }]);
             return;
           }
         } catch { /* نكمّل بالسيرفر */ }
@@ -180,7 +180,16 @@ export default function AiChat() {
       if (error) throw error;
       const d = data as { reply?: string; image?: { mime: string; data: string } };
       if (!d?.reply) throw new Error("empty");
-      setMsgsTracked([...next, { role: "assistant", content: d.reply, img: d.image ? `data:${d.image.mime};base64,${d.image.data}` : undefined }]);
+      // الصورة بتتكتب في ملف مؤقت وتتعرض منه: الـdata URI الكبير بيطلع فاضي على أندرويد
+      let imgUri: string | undefined;
+      if (d.image) {
+        try {
+          const ext = d.image.mime.includes("png") ? "png" : d.image.mime.includes("webp") ? "webp" : "jpg";
+          imgUri = `${legacyFs.cacheDirectory}ai-gen-${Date.now()}.${ext}`;
+          await legacyFs.writeAsStringAsync(imgUri, d.image.data, { encoding: "base64" });
+        } catch { imgUri = `data:${d.image.mime};base64,${d.image.data}`; }
+      }
+      setMsgsTracked([...next, { role: "assistant", content: d.reply, img: imgUri }]);
     } catch (e) {
       // رسالة الخطأ بتظهر للمستخدم بس، ومش بتتحفظ في التاريخ (ما بتتبعتش للسيرفر)
       let m = "المساعد مش متاح دلوقتي. جرّب بعد شوية.";
@@ -211,7 +220,7 @@ export default function AiChat() {
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
               {!!item.video && <View style={{ width: 250, marginBottom: 6 }}><WanasVideo url={item.video} /></View>}
-              {!!item.img && <Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" />}
+              {!!item.img && <Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} />}
               <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>
             </View>
           )} />
