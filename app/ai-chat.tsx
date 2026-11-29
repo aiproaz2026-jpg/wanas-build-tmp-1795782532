@@ -1,6 +1,8 @@
 import React, { useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager } from "react-native";
+import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager, Modal } from "react-native";
+import * as MediaLibrary from "expo-media-library";
+import { showSnack } from "@/lib/dialog";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
 import { reportCrash } from "@/lib/crash-report";
@@ -22,6 +24,8 @@ type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | 
 const MAX_BYTES = 15 * 1024 * 1024;
 const kindIcon = (k: string) => (k === "image" ? "image-outline" : k === "video" ? "videocam-outline" : k === "audio" ? "mic-outline" : "document-outline") as React.ComponentProps<typeof Ionicons>["name"];
 const IMG_INTENT = /(ارسم|ارسملي|ولّد|ولد|صمم|اعمل|اعملي|سوي|generate|draw|create|make)[^\n]{0,24}(صورة|صوره|صور|رسمة|لوجو|شعار|image|picture|logo|poster|photo)/i;
+
+const VID_INTENT = /(اعمل|اعملي|سوي|ولّد|ولد|صمم|generate|create|make)[^\n]{0,24}(فيديو|فديو|مقطع|clip|video)/i;
 
 /** مساعد ونس الذكي — بيمر على Edge Function «ai-chat» عشان المفتاح يفضل على السيرفر. */
 export default function AiChat() {
@@ -62,6 +66,28 @@ export default function AiChat() {
   const [chats, setChats] = useState<ChatRow[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
+  const [viewImg, setViewImg] = useState<string | null>(null);
+  async function saveMedia(src: string, ext: string) {
+    try {
+      const perm = await MediaLibrary.requestPermissionsAsync(true);
+      if (!perm.granted) { showSnack("تعذّر الحفظ، جرّب تاني"); return; }
+      let local = src;
+      if (/^https?:/i.test(src)) {
+        const dest = `${legacyFs.cacheDirectory}wanas-ai-${Date.now()}.${ext}`;
+        const r = await legacyFs.downloadAsync(src, dest);
+        if (r.status !== 200) throw new Error("download " + r.status);
+        local = r.uri;
+      } else if (src.startsWith("data:")) {
+        local = `${legacyFs.cacheDirectory}wanas-ai-${Date.now()}.${ext}`;
+        await legacyFs.writeAsStringAsync(local, src.split(",")[1] ?? "", { encoding: "base64" });
+      }
+      await MediaLibrary.saveToLibraryAsync(local);
+      showSnack("اتحفظ");
+    } catch (e) {
+      void reportCrash({ phase: "launch", message: "ai-save " + (e instanceof Error ? e.message : "failed") });
+      showSnack("تعذّر الحفظ، جرّب تاني");
+    }
+  }
   const [panel, setPanel] = useState(false);
   const [delId, setDelId] = useState<string | null>(null);
   const loaded = useRef(false);
@@ -135,7 +161,7 @@ export default function AiChat() {
     if ((!raw && !atts.length) || busy || rec) return;
     const t = raw || "حلّل المرفق ده وقولي إيه فيه.";
     const wantImage = !atts.length && (imgMode || IMG_INTENT.test(t));
-    const wantVideo = vidMode && !atts.length;
+    const wantVideo = (vidMode || VID_INTENT.test(t)) && !atts.length;
     const sent = atts;
     const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
     setMsgsTracked(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
@@ -155,24 +181,12 @@ export default function AiChat() {
           await new Promise((r) => setTimeout(r, 4000));
           const pr = await supabase.functions.invoke("ai-video", { body: { action: "poll", id } });
           const pd = pr.data as { status?: string; url?: string } | null;
-          if (pd?.status === "completed" && pd.url) { setMsgsTracked([...next, { role: "assistant", content: "اتفضّل الفيديو", video: pd.url }]); setWaitMsg(null); return; }
+          if (pd?.status === "completed" && pd.url) { setMsgsTracked([...next, { role: "assistant", content: "(video)", video: pd.url }]); setWaitMsg(null); return; }
           if (pd?.status === "failed") throw new Error("failed");
         }
         setWaitMsg(null);
         setNotice("الفيديو أخد وقت طويل. جرّب تاني بعد شوية.");
         return;
-      }
-      if (wantImage) {
-        // التوليد من جهاز المستخدم نفسه: Pollinations المجاني بيحدّد صورة كل 45 ثانية لكل IP، وسيرفرنا مشترك فبيتحدد بسرعة.
-        const q = encodeURIComponent(t.slice(0, 400));
-        const dest = `${legacyFs.cacheDirectory}ai-gen-${Date.now()}.jpg`;
-        try {
-          const r = await legacyFs.downloadAsync(`https://image.pollinations.ai/prompt/${q}?width=768&height=768&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`, dest);
-          if (r.status === 200 && (r.headers?.["Content-Type"] ?? r.headers?.["content-type"] ?? "").startsWith("image/")) {
-            setMsgsTracked([...next, { role: "assistant", content: "اتفضّل الصورة", img: r.uri }]);
-            return;
-          }
-        } catch { /* نكمّل بالسيرفر */ }
       }
       const attachments = [];
       for (const a of sent) attachments.push({ name: a.name, mime: a.mime, data: await legacyFs.readAsStringAsync(a.uri, { encoding: "base64" }) });
@@ -215,13 +229,13 @@ export default function AiChat() {
         <FlatList ref={list} data={msgs} keyExtractor={(_, i) => String(i)} contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
           renderItem={({ item }) => (
-            <View style={[s.bub, item.role === "user" ? s.me : s.bot]}>
+            <View style={[s.bub, item.role === "user" ? s.me : s.bot, (!!item.img || !!item.video) && s.mediaBub]}>
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
-              {!!item.video && <View style={{ width: 250, marginBottom: 6 }}><WanasVideo url={item.video} /></View>}
-              {!!item.img && <Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} />}
-              <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>
+              {!!item.video && <View style={{ width: 250 }}><WanasVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
+              {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
+              {!item.img && !item.video && <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>}
             </View>
           )} />
         {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}
@@ -289,6 +303,15 @@ export default function AiChat() {
           </Animated.View>
         </View>
       )}
+      <Modal visible={!!viewImg} transparent animationType="fade" onRequestClose={() => setViewImg(null)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.95)", paddingTop: insets.top, paddingBottom: insets.bottom }}>
+          <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", padding: 14 }}>
+            <Pressable onPress={() => setViewImg(null)} hitSlop={12} accessibilityLabel="إغلاق"><Ionicons name="close" size={28} color="#fff" /></Pressable>
+            <Pressable onPress={() => viewImg && void saveMedia(viewImg, "jpg")} hitSlop={12} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={26} color="#fff" /></Pressable>
+          </View>
+          {!!viewImg && <Image source={{ uri: viewImg }} style={{ flex: 1 }} resizeMode="contain" />}
+        </View>
+      </Modal>
     </ScreenShell>
   );
 }
@@ -297,6 +320,8 @@ const s = themedStyles(() => StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
   title: { color: colors.text, fontSize: 20, fontFamily: "Cairo_900Black" },
   empty: { color: colors.muted, textAlign: "center", marginTop: 40, lineHeight: 24 },
+  mediaBub: { backgroundColor: "transparent", borderWidth: 0, padding: 0 },
+  dl: { position: "absolute", top: 8, left: 8, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   bub: { maxWidth: "85%", borderRadius: 20, padding: 12 },
   me: { alignSelf: "flex-end", backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
   bot: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000", borderBottomLeftRadius: 6 },
