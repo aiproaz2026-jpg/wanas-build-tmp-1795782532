@@ -197,8 +197,18 @@ async function horde(prompt: string, trace: string[]): Promise<{ mime: string; d
   } catch { trace.push("horde:err"); return null; }
 }
 /** توليد صورة: Gemini أولًا، ثم Pollinations (flux ثم turbo)، من غير أي خدمة مدفوعة. بنرجّع اسم المزوّد/الموديل اللي اشتغل فعلًا. */
+/** يحوّل طلب المستخدم (عربي/عامية) لوصف إنجليزي واضح للصورة، من غير كلمات الأمر («اعملي صورة»). لو فشل نرجع النص الأصلي. */
+async function toEnglishPrompt(text: string): Promise<string> {
+  try {
+    const r = await askGemini([{ role: "user", content: `Rewrite this image request as ONE detailed English prompt for a text-to-image model. Describe only the subject, setting, lighting and style, drop request words like "make me a picture of". Keep the exact subject, gender and place the user asked for. Output only the prompt, no quotes.\n\nRequest: ${text.slice(0, 600)}` }], []);
+    const t = (r.ok ? r.text : "").trim().replace(/^["'`]+|["'`]+$/g, "");
+    if (t && t.length > 8 && t.length < 900) return t;
+  } catch { /* نكمّل بالأصل */ }
+  return text;
+}
 async function genImage(prompt: string): Promise<{ mime: string; data: string; via: string } | null> {
   const trace: string[] = [];
+  { const c1 = await cfFlux(prompt, trace); if (c1) return c1; const h1 = await hfFlux(prompt, trace); if (h1) return h1; }
   if (GEMINI_KEYS.length) {
     const r = await geminiGenerate(IMAGE_MODELS, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }, 20000);
     if (r.ok && r.image) return { ...r.image, via: `gemini:${r.model}` };
@@ -212,7 +222,7 @@ async function genImage(prompt: string): Promise<{ mime: string; data: string; v
       trace.push(`pollinations:${model || "default"}:${r.status}`); await sleep(1500);
     } catch { trace.push(`pollinations:${model || "default"}:err`); }
   }
-  { const c1 = await cfFlux(prompt, trace); if (c1) return c1; const h1 = await hfFlux(prompt, trace); if (h1) return h1; const h2 = await horde(prompt, trace); if (h2) return h2; }
+  { const h2 = await horde(prompt, trace); if (h2) return h2; }
   console.log("genImage failed", trace.join(" | ")); dbg.push(...trace);
   return null;
 }
@@ -252,9 +262,9 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === "image") {
-    const g = await genImage(merged[merged.length - 1].content);
+    const g = await genImage(await toEnglishPrompt(merged[merged.length - 1].content));
     if (!g) return J({ error: "مقدرتش أعمل الصورة دلوقتي، جرّب وصف تاني أو بعد شوية.", ...(body.debug ? { trace: dbg } : {}) }, 502);
-    return J({ reply: "اتفضّل الصورة", image: { mime: g.mime, data: g.data }, provider: g.via });
+    return J({ reply: "(صورة)", image: { mime: g.mime, data: g.data }, provider: g.via });
   }
   let result: Result = { ok: false, error: FRIENDLY_FAIL, status: 502 }; let provider = "gemini";
   if (gemini) result = await askGemini(merged, atts);
