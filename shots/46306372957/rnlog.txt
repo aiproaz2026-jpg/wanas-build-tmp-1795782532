@@ -1,0 +1,18 @@
+--------- beginning of system
+11-29 20:27:18.523 W/ActivityManager(  518): Slow operation: 108ms so far, now at attachApplicationLocked: immediately before bindApplication
+11-29 20:27:18.527 W/ActivityManager(  518): Slow operation: 113ms so far, now at attachApplicationLocked: immediately after bindApplication
+11-29 20:27:18.528 W/ActivityManager(  518): Slow operation: 113ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+11-29 20:27:19.079 W/ActivityManager(  518): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+11-29 20:27:19.451 W/ActivityManager(  518): registerReceiverWithFeature: no app for null
+11-29 20:27:20.336 W/ActivityManager(  518): Slow operation: 118ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+11-29 20:27:22.746 I/ReactNativeJS( 4459): Running "main"
+11-29 20:27:23.145 W/ReactNativeJS( 4459): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-29 20:27:23.224 W/ReactNativeJS( 4459): Linking found multiple possible URI schemes in your Expo config.
+11-29 20:27:23.224 W/ReactNativeJS( 4459): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-29 20:27:23.224 W/ReactNativeJS( 4459): Provide the preferred URI scheme to the Linking API.
+11-29 20:27:24.815 I/ReactNativeJS( 4459): Running "main"
+11-29 20:27:25.270 W/ReactNativeJS( 4459): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-29 20:27:25.435 W/ReactNativeJS( 4459): Linking found multiple possible URI schemes in your Expo config.
+11-29 20:27:25.435 W/ReactNativeJS( 4459): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-29 20:27:25.435 W/ReactNativeJS( 4459): Provide the preferred URI scheme to the Linking API.
