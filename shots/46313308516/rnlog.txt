@@ -1,0 +1,31 @@
+--------- beginning of system
+11-29 21:40:53.278 W/ActivityManager(  520): Slow operation: 59ms so far, now at startProcess: done updating battery stats
+11-29 21:40:53.279 W/ActivityManager(  520): Slow operation: 60ms so far, now at startProcess: building log message
+11-29 21:40:53.279 W/ActivityManager(  520): Slow operation: 60ms so far, now at startProcess: starting to update pids map
+11-29 21:40:53.279 W/ActivityManager(  520): Slow operation: 60ms so far, now at startProcess: done updating pids map
+11-29 21:40:54.906 W/ActivityManager(  520): registerReceiverWithFeature: no app for null
+11-29 21:40:55.418 W/ActivityManager(  520): Slow operation: 61ms so far, now at startProcess: done creating new process record
+11-29 21:40:55.418 W/ActivityManager(  520): Slow operation: 61ms so far, now at startProcess: stepping in to startProcess
+11-29 21:40:55.501 W/ActivityManager(  520): Slow operation: 83ms so far, now at startProcess: getting gids from package manager
+11-29 21:40:55.501 W/ActivityManager(  520): Slow operation: 83ms so far, now at startProcess: building args
+11-29 21:40:55.515 W/ActivityManager(  520): Slow operation: 158ms so far, now at startProcess: done starting proc!
+11-29 21:40:55.516 W/ActivityManager(  520): Slow operation: 97ms so far, now at startProcess: asking zygote to start proc
+11-29 21:40:55.523 W/ActivityManager(  520): Slow operation: 105ms so far, now at startProcess: returned from zygote!
+11-29 21:40:55.567 W/ActivityManager(  520): Slow operation: 149ms so far, now at startProcess: done updating battery stats
+11-29 21:40:55.567 W/ActivityManager(  520): Slow operation: 149ms so far, now at startProcess: building log message
+11-29 21:40:55.567 W/ActivityManager(  520): Slow operation: 149ms so far, now at startProcess: starting to update pids map
+11-29 21:40:55.568 W/ActivityManager(  520): Slow operation: 150ms so far, now at startProcess: done updating pids map
+11-29 21:40:55.692 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+--------- beginning of main
+11-29 21:40:56.381 I/ReactNativeJS( 4155): Running "main"
+11-29 21:40:56.716 W/ReactNativeJS( 4155): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-29 21:40:56.826 W/ReactNativeJS( 4155): Linking found multiple possible URI schemes in your Expo config.
+11-29 21:40:56.826 W/ReactNativeJS( 4155): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-29 21:40:56.826 W/ReactNativeJS( 4155): Provide the preferred URI scheme to the Linking API.
+11-29 21:40:58.300 I/ReactNativeJS( 4155): Running "main"
+11-29 21:40:58.565 W/ReactNativeJS( 4155): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-29 21:40:58.603 W/ReactNativeJS( 4155): Linking found multiple possible URI schemes in your Expo config.
+11-29 21:40:58.603 W/ReactNativeJS( 4155): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-29 21:40:58.603 W/ReactNativeJS( 4155): Provide the preferred URI scheme to the Linking API.
+11-29 21:40:59.524 W/ActivityManager(  520): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+11-29 21:40:59.524 W/ActivityManager(  520): Unbind failed: could not find connection for android.os.BinderProxy@5643273
