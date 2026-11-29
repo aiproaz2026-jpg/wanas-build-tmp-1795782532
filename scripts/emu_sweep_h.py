@@ -186,7 +186,9 @@ def reactions_flow(tag):
             for _k in range(4):
                 swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
                 if n: break
-        if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
+        if not n:
+            shot(f"h-{tag}-react-nobtn-{idx}"); lbs = [label(x).strip()[:25] for x in nodes() if label(x).strip()][:40]
+            rec(f"{tag} reaction button found for index {idx}", False, " | ".join(lbs)); continue
         l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         cx, cy = (l + r) // 2, (tt + b) // 2
         sh("shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"); time.sleep(1.5)
@@ -237,7 +239,9 @@ def stories_flow(tag):
     ns = [x for x in nodes() if "قصتك" in label(x)]
     rec(f"{tag} stories tab shows own story ring", len(ns) >= 2, f"found {len(ns)}")
     if len(ns) >= 2:
-        tap_node(ns[-1] if ns[-1] is not ns[0] else ns[0]); time.sleep(5); shot(f"h-{tag}-story-viewer"); time.sleep(3); shot(f"h-{tag}-story-viewer2")
+        tap_node(ns[0]); time.sleep(5)
+        if "قصة جديدة" in text(): back(); time.sleep(2); tap_node(ns[1]); time.sleep(5)
+        shot(f"h-{tag}-story-viewer"); time.sleep(3); shot(f"h-{tag}-story-viewer2")
         rec(f"{tag} story viewer open", alive() and not any(b in text() for b in BAD)); back()
     go("public-stories", 8); shot(f"h-{tag}-public-stories")
     go("memories", 8); shot(f"h-{tag}-memories")
