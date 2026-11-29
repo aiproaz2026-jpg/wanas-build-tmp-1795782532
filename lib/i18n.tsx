@@ -332,7 +332,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback(async (next: UiLang) => {
     setLangState(next);
     if (applyDirection(next)) {
-      Alert.alert("Language", "Please close and reopen the app to apply the layout direction.");
+      // بنعرض الرسالة بلغة الاختيار نفسها ومن غير المرور على مترجم وقت التشغيل (كان بيبدّلها برسالة خطأ عامة)
+      const rtlNext = RTL_LANGS.includes(next);
+      const msg = rtlNext ? "اقفل التطبيق وافتحه تاني عشان اتجاه الشاشة يتظبط." : next === "fr" ? "Fermez et rouvrez l'application pour appliquer le sens de l'affichage." : "Please close and reopen the app to apply the layout direction.";
+      try { (require("./dialog") as { designedAlert: typeof Alert.alert }).designedAlert(rtlNext ? "اللغة" : next === "fr" ? "Langue" : "Language", msg); } catch { Alert.alert("Language", msg); }
     }
     await AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
     // بنزامن الاختيار مع الملف الشخصي (profiles.lang) لو المستخدم مسجل دخول
