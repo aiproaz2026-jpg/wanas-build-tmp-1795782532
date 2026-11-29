@@ -3,11 +3,35 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
+import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
 import { silenceReasonNow } from "@/lib/focus";
 
 let handlerInstalled = false;
+let responseListenerInstalled = false;
+
+/** Where a tapped notification should go. Only ai_done (or an explicit /ai-chat route) is handled here. */
+export function routeForNotificationData(data: Record<string, unknown> | null | undefined): string | null {
+  if (!data) return null;
+  if (data.kind === "ai_done" || data.route === "/ai-chat") return "/ai-chat";
+  return null;
+}
+
+function openFromResponse(response: Notifications.NotificationResponse | null | undefined) {
+  const route = routeForNotificationData(response?.notification?.request?.content?.data as Record<string, unknown> | undefined);
+  if (!route) return;
+  setTimeout(() => { try { router.push(route as never); } catch { /* router not ready */ } }, 400);
+}
+
+function installResponseListener() {
+  if (responseListenerInstalled || Platform.OS === "web") return;
+  responseListenerInstalled = true;
+  try {
+    Notifications.addNotificationResponseReceivedListener(openFromResponse);
+    void Notifications.getLastNotificationResponseAsync().then(openFromResponse).catch(() => undefined);
+  } catch { /* best effort */ }
+}
 
 /**
  * تثبيت معالج عرض الإشعارات. بيتنادى من داخل دالة (مش على مستوى الموديول)
@@ -16,6 +40,7 @@ let handlerInstalled = false;
 export function installNotificationHandler() {
   if (handlerInstalled || Platform.OS === "web") return;
   handlerInstalled = true;
+  installResponseListener();
   try {
     Notifications.setNotificationHandler({
       handleNotification: async (incoming) => {
@@ -48,6 +73,7 @@ export function installNotificationHandler() {
  * push isn't configured for this build.
  */
 let currentToken: string | null = null;
+let currentFcmToken: string | null = null;
 
 export async function registerForPushNotifications(userId: string): Promise<string | null> {
   if (Platform.OS === "web") return null;
@@ -77,27 +103,47 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       });
     }
 
-    const projectId =
-      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
-      Constants.easConfig?.projectId;
-    const tokenResponse = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-    const token = tokenResponse.data;
+    const base = {
+      user_id: userId,
+      platform: Platform.OS,
+      device_id: Device.modelName ?? null,
+      app_version: Constants.expoConfig?.version ?? null,
+      last_seen_at: new Date().toISOString(),
+    };
 
-    const { error } = await supabase.from("push_tokens").upsert(
-      {
-        user_id: userId,
-        token,
-        platform: Platform.OS,
-        device_id: Device.modelName ?? null,
-        app_version: Constants.expoConfig?.version ?? null,
-        last_seen_at: new Date().toISOString(),
-      },
-      { onConflict: "token" },
-    );
-    if (error) {
-      if (__DEV__) console.warn("Could not save push token:", error.message);
-      return null;
+    // Native FCM token (closed-app delivery through Firebase). Independent of the Expo path below.
+    let fcmToken: string | null = null;
+    if (Platform.OS === "android") {
+      try {
+        const native = await Notifications.getDevicePushTokenAsync();
+        if (typeof native.data === "string" && native.data) {
+          fcmToken = `fcm:${native.data}`;
+          const { error: fcmError } = await supabase.from("push_tokens").upsert({ ...base, token: fcmToken }, { onConflict: "token" });
+          if (fcmError) { fcmToken = null; if (__DEV__) console.warn("Could not save FCM token:", fcmError.message); }
+        }
+      } catch (error) {
+        if (__DEV__) console.warn("[WANAS] FCM token unavailable:", error);
+      }
     }
+
+    let token: string | null = null;
+    try {
+      const projectId =
+        (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
+        Constants.easConfig?.projectId;
+      const tokenResponse = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+      token = tokenResponse.data;
+      const { error } = await supabase.from("push_tokens").upsert({ ...base, token }, { onConflict: "token" });
+      if (error) {
+        if (__DEV__) console.warn("Could not save push token:", error.message);
+        token = null;
+      }
+    } catch (error) {
+      if (__DEV__) console.warn("[WANAS] Expo push token skipped:", error);
+    }
+    token = token ?? fcmToken;
+    if (!token) return null;
+    currentFcmToken = fcmToken;
     currentToken = token;
     return token;
   } catch (error) {
@@ -131,5 +177,9 @@ export async function unregisterCurrentDevice(): Promise<void> {
   if (currentToken) {
     await unregisterPushToken(currentToken);
     currentToken = null;
+  }
+  if (currentFcmToken) {
+    await unregisterPushToken(currentFcmToken);
+    currentFcmToken = null;
   }
 }

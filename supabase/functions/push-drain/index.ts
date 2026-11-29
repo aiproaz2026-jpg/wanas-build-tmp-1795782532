@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 // prayer.ts = نسخة من lib/prayer.ts (انسخها بـ scripts/sync-prayer-fn.sh بعد أي تعديل)
+import { drainFcmRows } from "./fcm.ts";
 import { cityTzOffset, isQuietNow, prayerTimes, type MethodKey, type PrayerKey } from "./prayer.ts";
 
 type ClaimedMessage = {
@@ -141,8 +142,9 @@ Deno.serve(async (request: Request) => {
       if (silent) silentIds.add(r.id);
     }
   } catch { /* لو الحساب فشل نبعت بصوت عادي */ }
+  const fcmRows = rows.filter((row) => !mutedIds.has(row.id) && typeof row.token === "string" && row.token.startsWith("fcm:"));
   const valid = rows.filter((row) => !mutedIds.has(row.id) && typeof row.token === "string" && row.token.startsWith("ExponentPushToken["));
-  const malformed = rows.filter((row) => !valid.includes(row));
+  const malformed = rows.filter((row) => !valid.includes(row) && !fcmRows.includes(row));
   let failed = 0;
   let retried = 0;
   let removed = 0;
@@ -162,6 +164,9 @@ Deno.serve(async (request: Request) => {
       failed++;
     }
   }
+
+  const fcm = await drainFcmRows(admin, fcmRows, genericIds, silentIds);
+  sent += fcm.sent; failed += fcm.failed; retried += fcm.retried; removed += fcm.removed; persistenceErrors += fcm.errors;
 
   if (valid.length === 0) {
     return json({ ok: persistenceErrors === 0, sent, failed, retried, removed, persistenceErrors }, persistenceErrors ? 500 : 200);
