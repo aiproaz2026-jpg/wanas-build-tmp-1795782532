@@ -7,3 +7,5 @@ FAIL dark ai chat pin works (pin label flips)
 FAIL dark ai saved chat opens with full conversation 
 FAIL dark ai delete asks inline confirm (no alert) 
 PASS dark ai chat deleted from list hello rows 0->0
+PASS dark player opened 
+PASS dark like tap alive 
