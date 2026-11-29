@@ -15,6 +15,7 @@ import * as ExpoLinking from "expo-linking";
 import { colors } from "@/constants/wanas";
 import { ReactionIcon } from "@/components/reaction-icon";
 import { supabase } from "@/lib/supabase";
+import { publicMediaUrl } from "@/lib/media";
 import { RemixSheet } from "@/components/remix-sheet";
 import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
@@ -46,13 +47,13 @@ export function ClipPlayer({
   uri,
   visible,
   onClose,
-  label,
+  label: labelProp,
   postId,
   onNext,
   onPrev,
   renditions,
   demoCounts,
-  author,
+  author: authorProp,
 }: {
   author?: { name: string; avatar?: string | null };
   demoCounts?: { rx: number; comments: number };
@@ -80,6 +81,26 @@ export function ClipPlayer({
       else if (g.dy > 60) swipeRef.current.onPrev?.();
     },
   })).current;
+  // اسم الرافع وتاريخ الرفع والعنوان فوق الفيديو: لو الأب ما مرّرهمش بنجيبهم من المنشور نفسه
+  const [meta, setMeta] = useState<{ id: string; created_at: string; body: string | null; name: string | null; avatar: string | null } | null>(null);
+  useEffect(() => {
+    if (!postId || !visible) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.from("posts").select("created_at, body, profiles!posts_author_id_fkey(username, display_name, avatar_url)").eq("id", postId).maybeSingle();
+        if (!alive || !data) return;
+        const p = (data as unknown as { profiles?: { username?: string | null; display_name?: string | null; avatar_url?: string | null } | { username?: string | null; display_name?: string | null; avatar_url?: string | null }[] | null }).profiles;
+        const pr = Array.isArray(p) ? p[0] : p;
+        setMeta({ id: postId, created_at: String((data as { created_at: string }).created_at), body: (data as { body?: string | null }).body ?? null, name: pr?.display_name ?? pr?.username ?? null, avatar: pr?.avatar_url ? publicMediaUrl(pr.avatar_url) : null });
+      } catch { /* بنكمّل بالمتاح */ }
+    })();
+    return () => { alive = false; };
+  }, [postId, visible]);
+  const m0 = meta && meta.id === postId ? meta : null;
+  const author = authorProp ?? (m0?.name ? { name: m0.name, avatar: m0.avatar } : undefined);
+  const label = labelProp || m0?.body || undefined;
+  const dateText = m0?.created_at ? new Date(m0.created_at).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }) : "";
   const [mineR, setMineR] = useState<string | null>(null);
   const liked = mineR !== null;
   const [whoOpen, setWhoOpen] = useState(false);
@@ -428,7 +449,7 @@ export function ClipPlayer({
                     <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: colors.gold, backgroundColor: "#1d1b26", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                       {author.avatar ? <Image source={{ uri: author.avatar }} style={{ width: "100%", height: "100%" }} /> : <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 16 }}>{author.name.slice(0, 1)}</Text>}
                     </View>
-                    <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 15 }}>{author.name}</Text>
+                    <View><Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 15 }}>{author.name}</Text>{!!dateText && <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11.5 }}>{dateText}</Text>}</View>
                   </View>
                 )}
                 {!!label && <Text style={styles.caption} numberOfLines={2}>{label}</Text>}
