@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { StoryBubble, OwnAvatar } from "@/components/story-bubble";
 import { loadMutedWords, hasMutedWord } from "@/lib/muted-words";
 import { IText, AppIcon } from "@/components/app-icon";
@@ -52,6 +53,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unread, setUnread] = useState(0);
+  const [storyOpen, setStoryOpen] = useState<{ items: ViewerStory[]; index: number } | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const firstLoad = useRef(true);
   const [lastVisit, setLastVisit] = useState<number | null>(null);
@@ -99,7 +101,7 @@ export default function HomeScreen() {
           .limit(getMediaPrefs().feedOrder === "suggested" ? 60 : 30),
         supabase
           .from("stories")
-          .select("id, user_id, media_url, media_type, audience, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
+          .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: false })
           .limit(20),
@@ -212,7 +214,7 @@ export default function HomeScreen() {
             </Pressable>
           }
           renderItem={({ item: g }) => { const item = g.head; return (
-            <Pressable style={styles.storyItem} onPress={() => router.push({ pathname: "/(tabs)/stories", params: { open: (g.items.find((x) => !seenIds.has(x.id)) ?? g.items[0]).id, t: String(Date.now()) } })}>
+            <Pressable style={styles.storyItem} onPress={() => { const first = g.items.find((x) => !seenIds.has(x.id)) ?? g.items[0]; setStoryOpen({ items: g.items as unknown as ViewerStory[], index: Math.max(0, g.items.findIndex((x) => x.id === first.id)) }); }}>
               <StoryBubble mediaUrl={item.media_url} mediaType={item.media_type} closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} id={item.id} size={62} count={g.count} seenCount={g.seenCount} initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {item.user_id === me ? "قصتك" : item.profiles?.display_name ?? item.profiles?.username ?? "ونس"}
@@ -341,6 +343,18 @@ export default function HomeScreen() {
             ))}
           </View>
         </Pressable>
+      )}
+      {!!storyOpen && (
+        <StoryViewer
+          items={storyOpen.items}
+          startIndex={storyOpen.index}
+          me={me}
+          onClose={() => setStoryOpen(null)}
+          onSeen={(st) => {
+            setSeenIds((p) => new Set(p).add(st.id));
+            if (me && st.user_id !== me) void supabase.from("story_views").insert({ story_id: st.id, viewer_id: me }).then(() => undefined, () => undefined);
+          }}
+        />
       )}
     </View>
   );
