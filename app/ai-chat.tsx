@@ -18,6 +18,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, type JobsClient, type JobRow } from "@/lib/ai-jobs";
 
 type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
@@ -27,8 +28,6 @@ const IMG_INTENT = /(ارسم|ارسملي|ولّد|ولد|صمم|اعمل|اع�
 
 const VID_INTENT = /(اعمل|اعملي|اعملّي|سوي|سوّي|ولّد|ولد|صمم|عايز|عاوز|عايزة|هات|جيب|محتاج|أريد|اريد|ابغى|generate|create|make|i want|give me)[^\n]{0,30}(فيديو|فديو|مقطع|clip|video)/i;
 
-const pendingGen = new Map<string, "image" | "video">();
-const genDone = new Set<(cid: string, res: Msg | null, err: string | null) => void>();
 const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img && /^https?:/i.test(m.img) ? m.img : undefined, video: m.video });
 const isPlaceholder = (m: Msg) => m.role === "assistant" && !m.img && !m.video && m.content.trim().length < 40 && /\((صورة|فيديو|video)\)\s*$/.test(m.content.trim());
 async function errText(e: unknown): Promise<string> {
@@ -40,52 +39,6 @@ async function errText(e: unknown): Promise<string> {
   } catch { /* نفضل على الرسالة العامة */ }
   return m;
 }
-async function appendToChat(cid: string, msg: Msg) {
-  const { data } = await supabase.from("ai_chats").select("messages").eq("id", cid).maybeSingle();
-  const cur = ((data?.messages as Msg[] | undefined) ?? []);
-  await supabase.from("ai_chats").update({ messages: [...cur, persistable(msg)].slice(-40), updated_at: new Date().toISOString() }).eq("id", cid);
-}
-/** بيولّد صورة أو فيديو ويرجّع رسالة المساعد برابط دايم (مش ملف مؤقت). */
-async function generateMedia(kind: "image" | "video", t: string, next: Msg[]): Promise<Msg> {
-  if (kind === "video") {
-    let id: string | undefined; let lastErr: unknown = null;
-    // المزوّد المجاني أحيانًا طابوره ممتلي (503): نعيد المحاولة كل 12 ثانية لحد دقيقتين
-    for (let k = 0; k < 10 && !id; k++) {
-      const st = await supabase.functions.invoke("ai-video", { body: { action: "start", prompt: t, seconds: 5 } });
-      id = (st.data as { id?: string } | null)?.id; lastErr = st.error;
-      if (!id) { const st2 = (st.error as { context?: Response } | null)?.context?.status; if (st2 && st2 !== 502) break; await new Promise((r) => setTimeout(r, 12000)); }
-    }
-    if (!id) throw lastErr ?? new Error("no id");
-    const t0 = Date.now();
-    while (Date.now() - t0 < 420000) {
-      await new Promise((r) => setTimeout(r, 4000));
-      const pr = await supabase.functions.invoke("ai-video", { body: { action: "poll", id } });
-      const pd = pr.data as { status?: string; url?: string } | null;
-      if (pd?.status === "completed" && pd.url) return { role: "assistant", content: "(video)", video: pd.url };
-      if (pd?.status === "failed") throw new Error("failed");
-    }
-    throw Object.assign(new Error("slow"), { context: { json: async () => ({ error: "الفيديو أخد وقت طويل. جرّب تاني بعد شوية." }) } });
-  }
-  const { data, error } = await supabase.functions.invoke("ai-chat", { body: { messages: next.map((m) => ({ role: m.role, content: m.content })), attachments: [], mode: "image" } });
-  if (error) throw error;
-  const d = data as { reply?: string; image?: { mime: string; data: string } };
-  if (!d?.reply || !d.image) throw new Error("empty");
-  const ext = d.image.mime.includes("png") ? "png" : d.image.mime.includes("webp") ? "webp" : "jpg";
-  const local = `${legacyFs.cacheDirectory}ai-gen-${Date.now()}.${ext}`;
-  await legacyFs.writeAsStringAsync(local, d.image.data, { encoding: "base64" });
-  // نرفع الصورة في التخزين عشان تفضل في المحادثة بعد الخروج والرجوع
-  try {
-    const { data: au } = await supabase.auth.getUser();
-    if (au.user) {
-      const blob = await (await fetch(local)).blob();
-      const path = `${au.user.id}/ai/${Date.now()}.${ext}`;
-      const up = await supabase.storage.from("chat-media").upload(path, blob, { contentType: d.image.mime, upsert: false });
-      if (!up.error) return { role: "assistant", content: d.reply, img: supabase.storage.from("chat-media").getPublicUrl(path).data.publicUrl };
-    }
-  } catch { /* نعرض الملف المحلي */ }
-  return { role: "assistant", content: d.reply, img: local };
-}
-
 /** مساعد ونس الذكي — بيمر على Edge Function «ai-chat» عشان المفتاح يفضل على السيرفر. */
 export default function AiChat() {
   useThemeContext();
@@ -180,6 +133,10 @@ export default function AiChat() {
           if (!ins.error) { await AsyncStorage.removeItem("wanas:ai-chat").catch(() => undefined); await refreshChats(); }
         }
         void rows;
+        // رجعنا للشاشة وفي مهمة شغّالة: نفتح محادثتها ونكمّل المراقبة
+        const { data: act } = await supabase.from("ai_jobs").select("chat_id, created_at").in("status", ["queued", "running"]).order("created_at", { ascending: false }).limit(1);
+        const a0 = (act ?? [])[0] as { chat_id: string; created_at: string } | undefined;
+        if (a0 && Date.now() - new Date(a0.created_at).getTime() < 15 * 60 * 1000 && !chatIdRef.current) void openChatRef.current(a0.chat_id);
       } catch { /* مفيش نت: نبدأ محادثة جديدة */ }
       loaded.current = true;
     })();
@@ -201,32 +158,52 @@ export default function AiChat() {
     }, 600);
     return () => clearTimeout(t);
   }, [msgs, chatId, refreshChats]);
-  React.useEffect(() => {
-    const l = (cid: string, res: Msg | null, err: string | null) => {
-      if (cid !== chatIdRef.current) return;
-      if (res) setMsgs((m) => (m.some((x) => (x.img && x.img === res.img) || (x.video && x.video === res.video)) ? m : [...m, res]));
-      if (err) setNotice(err);
-      setBusy(false); setWaitMsg(null);
-      setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
-    };
-    genDone.add(l);
-    // رجعت للشاشة وفي توليد شغّال: نفتح المحادثة دي ونرجّع حالة التحميل
-    const first = pendingGen.keys().next().value as string | undefined;
-    if (first) void openChat(first);
-    return () => { genDone.delete(l); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // مراقبة مهام المحادثة (ai_jobs): بتشتغل لما نبدأ مهمة أو نرجع للشاشة ولسه فيه مهمة شغّالة
+  const tracked = useRef<Set<string>>(new Set());
+  const watchRun = useRef(0);
+  const jc = supabase as unknown as JobsClient;
+  const reloadChat = React.useCallback(async (cid: string) => {
+    const { data } = await supabase.from("ai_chats").select("messages").eq("id", cid).maybeSingle();
+    if (cid !== chatIdRef.current || !data) return;
+    dirty.current = false; setMsgs((data.messages as Msg[] | undefined) ?? []);
+    setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
   }, []);
+  const watch = React.useCallback((cid: string) => {
+    const run = ++watchRun.current;
+    setBusy(true);
+    void watchJobs(jc, cid, {
+      tracked: tracked.current,
+      isCancelled: () => run !== watchRun.current || chatIdRef.current !== cid,
+      onFinished: async (j: JobRow) => {
+        if (j.status === "failed") setNotice("المساعد مش متاح دلوقتي. جرّب بعد شوية.");
+        else await reloadChat(cid);
+      },
+    }).then((r) => { if (r !== "cancelled") { setBusy(false); setWaitMsg(null); } });
+  }, [jc, reloadChat]);
   const setMsgsTracked = (v: Msg[]) => { dirty.current = true; setMsgs(v); };
   function openPanel(open: boolean) {
     if (open) { setPanel(true); void refreshChats(); }
     Animated.timing(slide, { toValue: open ? 1 : 0, duration: 220, useNativeDriver: true }).start(() => { if (!open) setPanel(false); });
   }
+  const openChatRef = useRef<(id: string) => Promise<void>>(async () => undefined);
   async function openChat(id: string) {
     const { data } = await supabase.from("ai_chats").select("messages").eq("id", id).maybeSingle();
     dirty.current = false; setChatId(id); chatIdRef.current = id; setMsgs(((data?.messages as Msg[] | undefined) ?? [])); setNotice(null); openPanel(false);
-    const pk = pendingGen.get(id); setBusy(!!pk); setWaitMsg(pk === "video" ? "بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين" : null);
+    setBusy(false); setWaitMsg(null); watchRun.current++;
+    // لو فيه مهمة شغّالة للمحادثة دي نرجّع حالة التحميل ونكمّل المراقبة
+    void (async () => {
+      try {
+        const { data: js } = await supabase.from("ai_jobs").select("id, kind, status, created_at").eq("chat_id", id).in("status", ["queued", "running"]).order("created_at", { ascending: false }).limit(5);
+        const act = ((js ?? []) as Pick<JobRow, "id" | "kind" | "status" | "created_at">[]).filter((j) => Date.now() - new Date(j.created_at).getTime() < 15 * 60 * 1000);
+        if (!act.length || chatIdRef.current !== id) return;
+        act.forEach((j) => { tracked.current.add(j.id); kick(jc, j.id); });
+        if (act.some((j) => j.kind === "video")) setWaitMsg("بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين");
+        watch(id);
+      } catch { /* مفيش نت */ }
+    })();
   }
-  function newChat() { dirty.current = false; setChatId(null); chatIdRef.current = null; setMsgs([]); setNotice(null); setBusy(false); setWaitMsg(null); openPanel(false); }
+  openChatRef.current = openChat;
+  function newChat() { watchRun.current++; dirty.current = false; setChatId(null); chatIdRef.current = null; setMsgs([]); setNotice(null); setBusy(false); setWaitMsg(null); openPanel(false); }
   async function togglePin(c: ChatRow) {
     await supabase.from("ai_chats").update({ pinned: !c.pinned }).eq("id", c.id);
     void refreshChats();
@@ -260,25 +237,34 @@ export default function AiChat() {
     const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
     setMsgsTracked(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
     if (wantVideo || wantImage) {
-      // التوليد بيكمّل في الخلفية ونتيجته بتتحفظ في المحادثة حتى لو خرج من الشاشة
+      // التوليد بيتم على السيرفر (ai_jobs): نتيجته بتتحفظ في المحادثة حتى لو التطبيق اتقفل
       const kind = wantVideo ? "video" : "image";
       const cid = await ensureChat(next);
       if (!cid) { setBusy(false); setNotice("المساعد مش متاح دلوقتي. جرّب بعد شوية."); return; }
-      pendingGen.set(cid, kind);
       if (kind === "video") setWaitMsg("بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين");
-      void (async () => {
-        let res: Msg | null = null; let err: string | null = null;
-        try { res = await generateMedia(kind, t, next); } catch (e) { err = await errText(e); }
-        try { if (res) await appendToChat(cid, res); } catch { /* الشاشة لسه هتعرض النتيجة */ }
-        pendingGen.delete(cid);
-        genDone.forEach((l) => l(cid, res, err));
-      })();
+      try {
+        const id = await submitJob(jc, { chatId: cid, kind, prompt: t, context: next.map(strip) });
+        tracked.current.add(id);
+        watch(cid);
+      } catch (e) { setBusy(false); setWaitMsg(null); setNotice(await errText(e)); }
       return;
     }
     try {
       const attachments = [];
       for (const a of sent) attachments.push({ name: a.name, mime: a.mime, data: await legacyFs.readAsStringAsync(a.uri, { encoding: "base64" }) });
-      const { data, error } = await supabase.functions.invoke("ai-chat", { body: { messages: next.map((m) => ({ role: m.role, content: m.content })), attachments, mode: wantImage ? "image" : "chat" } });
+      const direct = supabase.functions.invoke("ai-chat", { body: { messages: next.map((m) => ({ role: m.role, content: m.content })), attachments, mode: wantImage ? "image" : "chat" } });
+      const first = await Promise.race([direct, new Promise<"slow">((r) => setTimeout(() => r("slow"), CHAT_HANDOFF_MS))]);
+      if (first === "slow") {
+        // أخد أكتر من 20 ثانية: نكمّل على السيرفر عشان الرد يوصل حتى لو خرج (المرفقات مش بتتنقل، فبنستنى الرد المباشر)
+        const cid = attachments.length ? null : await ensureChat(next);
+        if (cid) {
+          void direct.catch(() => undefined);
+          const id = await submitJob(jc, { chatId: cid, kind: "chat", prompt: t, context: next.map(strip) });
+          tracked.current.add(id); watch(cid);
+          return;
+        }
+      }
+      const { data, error } = await direct;
       if (error) throw error;
       const d = data as { reply?: string; image?: { mime: string; data: string } };
       if (!d?.reply) throw new Error("empty");
