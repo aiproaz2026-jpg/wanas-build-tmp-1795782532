@@ -63,3 +63,16 @@ describe("ai jobs", () => {
     expect(await watchJobs(c, "c1", { tracked: new Set(), isCancelled: () => k++ > 2, sleep: async () => {}, onFinished: () => {} })).toBe("cancelled");
   });
 });
+
+import { isPlaceholder } from "@/lib/ai-jobs";
+describe("isPlaceholder", () => {
+  it("hides legacy placeholder-only assistant messages", () => {
+    for (const c of ["(صورة) (صورة)", "(video) (فيديو)", "(صورة)", " (فيديو) ", "[صورة]"]) expect(isPlaceholder({ role: "assistant", content: c })).toBe(true);
+  });
+  it("keeps real messages and media", () => {
+    expect(isPlaceholder({ role: "assistant", content: "تمام، دي الصورة", img: "https://x/y.jpg" })).toBe(false);
+    expect(isPlaceholder({ role: "assistant", content: "(صورة)", img: "https://x/y.jpg" })).toBe(false);
+    expect(isPlaceholder({ role: "assistant", content: "ازيك يا باشا" })).toBe(false);
+    expect(isPlaceholder({ role: "user", content: "(صورة)" })).toBe(false);
+  });
+});

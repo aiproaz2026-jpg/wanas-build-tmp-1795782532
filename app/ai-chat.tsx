@@ -6,7 +6,7 @@ import { showSnack } from "@/lib/dialog";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
 import { reportCrash } from "@/lib/crash-report";
-import { WanasVideo } from "@/components/wanas-video";
+import { ChatVideo } from "@/components/chat-video";
 import { pickImage, pickVideo, pickFile, type PickedMedia } from "@/lib/media";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
@@ -18,7 +18,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, type JobsClient, type JobRow } from "@/lib/ai-jobs";
+import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, type JobsClient, type JobRow } from "@/lib/ai-jobs";
 
 type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
@@ -29,7 +29,6 @@ const IMG_INTENT = /(ارسم|ارسملي|ولّد|ولد|صمم|اعمل|اع�
 const VID_INTENT = /(اعمل|اعملي|اعملّي|سوي|سوّي|ولّد|ولد|صمم|عايز|عاوز|عايزة|هات|جيب|محتاج|أريد|اريد|ابغى|generate|create|make|i want|give me)[^\n]{0,30}(فيديو|فديو|مقطع|clip|video)/i;
 
 const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img && /^https?:/i.test(m.img) ? m.img : undefined, video: m.video });
-const isPlaceholder = (m: Msg) => m.role === "assistant" && !m.img && !m.video && m.content.trim().length < 40 && /\((صورة|فيديو|video)\)\s*$/.test(m.content.trim());
 async function errText(e: unknown): Promise<string> {
   let m = "المساعد مش متاح دلوقتي. جرّب بعد شوية.";
   try {
@@ -301,7 +300,7 @@ export default function AiChat() {
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
-              {!!item.video && <View style={{ width: 250 }}><WanasVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
+              {!!item.video && <View style={{ width: 250 }}><ChatVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
               {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
               {!item.img && !item.video && <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>}
             </View>

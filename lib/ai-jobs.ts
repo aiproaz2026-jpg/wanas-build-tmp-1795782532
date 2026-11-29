@@ -65,3 +65,7 @@ export async function watchJobs(c: JobsClient, chatId: string, o: {
     await sleep(POLL_MS);
   }
 }
+
+/** رسائل قديمة اتحفظت كنص بس ("(صورة) (صورة)" / "(video) (فيديو)") من غير الميديا نفسها: بنخبّيها. */
+export const isPlaceholder = (m: { role: string; content: string; img?: string; video?: string }) =>
+  m.role === "assistant" && !m.img && !m.video && /^(\s*[\[(]\s*(صورة|صوره|فيديو|فديو|video|image|photo|picture)\s*[\])]\s*)+$/i.test(m.content);
