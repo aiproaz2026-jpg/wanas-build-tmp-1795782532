@@ -155,6 +155,8 @@ export default function CouncilRoom() {
       if (rerr) ({ data: r, error: rerr } = await supabase.from("majlis_rooms").select(cols).eq("id", roomId).single());
       if (rerr) throw rerr;
       setRoom(r as unknown as Room);
+      // البث المباشر له شاشة مستقلة: أي مدخل (قايمة، إشعار، اكتشاف) يتحوّل لها
+      if ((r as unknown as { settings?: { live?: boolean }; status?: string }).settings?.live && (r as unknown as { status?: string }).status !== "ended") { router.replace(`/live/${roomId}` as never); return; }
 
       const { data: mem } = await supabase
         .from("majlis_members")

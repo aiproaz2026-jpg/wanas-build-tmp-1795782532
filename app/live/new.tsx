@@ -1,7 +1,6 @@
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
 import { formatLocal } from "@/lib/timezones";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { startActiveCall } from "@/lib/active-call";
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -61,17 +60,18 @@ export default function LiveSettingsScreen() {
       if (!uid) throw new Error("الجلسة انتهت — سجّل دخولك تاني");
       if (schedIso) {
         if (new Date(schedIso).getTime() < Date.now() + 60000) throw new Error("اختار وقت في المستقبل");
-        await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record, scheduledAt: schedIso });
+        const sched = await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record, scheduledAt: schedIso });
+        await supabase.from("majlis_rooms").update({ settings: { live: true } }).eq("id", sched.id);
         Alert.alert("البث اتجدول", `هيبدأ ${formatLocal(schedIso)} بتوقيتك.`);
         router.back();
         return;
       }
       const room = await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record });
       await supabase.from("majlis_rooms").update({ is_live: true }).eq("id", room.id);
+      await supabase.from("majlis_rooms").update({ settings: { live: true } }).eq("id", room.id);
       // إشعار لمتابعيني (أول ٣٠٠) إن البث بدأ — بدالة على السيرفر (الإدراج المباشر كان بيترفض)
       if (visibility === "public") { try { await supabase.rpc("notify_room_followers", { p_room: room.id, p_kind: "live" }); } catch { /* الإشعار اختياري */ } }
-      startActiveCall({ kind: "council", room: String(room.id), name: title.trim(), video: cameraOn });
-      router.replace(`/council/${room.id}`);
+      router.replace(`/live/${room.id}` as never);
     } catch (e) {
       Alert.alert("مقدرناش نبدأ البث", errorMessage(e));
     } finally {
