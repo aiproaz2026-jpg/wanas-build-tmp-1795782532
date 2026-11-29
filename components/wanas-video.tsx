@@ -9,6 +9,7 @@ import { Alert } from "react-native";
 import { setAudioModeAsync } from "expo-audio";
 import * as SecureStore from "expo-secure-store";
 import { colors } from "@/constants/wanas";
+import { publicMediaUrl } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 import { themedStyles } from "@/lib/theme-runtime";
 
@@ -68,6 +69,28 @@ export function WanasVideo({
   const [dur, setDur] = useState(0);
   const [ended, setEnded] = useState(false);
   const [full, setFull] = useState(false);
+  // قايمة فيديوهات نفس صاحب المنشور (لو اتفتح من الملف الشخصي أو الخبر): سحب لفوق/تحت يتنقل بينهم
+  const [pl, setPl] = useState<{ id: string; uri: string; label: string }[]>([]);
+  const [curId, setCurId] = useState<string | null>(postId ?? null);
+  useEffect(() => {
+    if (!full || !postId || pl.length) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data: me } = await supabase.from("posts").select("author_id").eq("id", postId).maybeSingle();
+        const aid = (me as { author_id?: string | null } | null)?.author_id;
+        if (!aid) return;
+        const { data } = await supabase.from("posts").select("id, body, media_url").eq("author_id", aid).eq("media_type", "video").is("deleted_at", null).order("created_at", { ascending: false }).limit(40);
+        const rows = ((data ?? []) as { id: string; body: string | null; media_url: string | null }[])
+          .map((r) => ({ id: r.id, uri: publicMediaUrl(r.media_url) ?? "", label: r.body ?? "" })).filter((r) => r.uri);
+        if (alive && rows.length > 1) setPl(rows);
+      } catch { /* بنفضل على الفيديو الحالي بس */ }
+    })();
+    return () => { alive = false; };
+  }, [full, postId, pl.length]);
+  const curIdx = pl.findIndex((r) => r.id === curId);
+  const cur = curIdx >= 0 ? pl[curIdx] : null;
+  const step = (d: number) => { if (curIdx < 0 || pl.length < 2) return; setCurId(pl[(curIdx + d + pl.length) % pl.length].id); };
   const [barW, setBarW] = useState(1);
   const barRef = useRef<View>(null);
   const viewRef = useRef<VideoView>(null);
@@ -226,7 +249,7 @@ export function WanasVideo({
           <View style={[styles.fill, { width: `${pct}%` }]} />
         </Pressable>
       </View>
-      {full && <ClipPlayer uri={url} visible postId={postId} label={label} onClose={() => setFull(false)} />}
+      {full && <ClipPlayer uri={cur?.uri ?? url} visible postId={cur?.id ?? postId} label={cur ? cur.label : label} onClose={() => { setFull(false); setCurId(postId ?? null); }} onNext={pl.length > 1 ? () => step(1) : undefined} onPrev={pl.length > 1 ? () => step(-1) : undefined} />}
     </View>
   );
 }
