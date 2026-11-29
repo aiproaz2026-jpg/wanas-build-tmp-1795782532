@@ -208,6 +208,14 @@ async function toEnglishPrompt(text: string): Promise<string> {
   } catch { /* نكمّل بالأصل */ }
   return text;
 }
+async function toVideoPrompt(text: string): Promise<string> {
+  try {
+    const r = await askGemini([{ role: "user", content: `Rewrite this video request as ONE detailed English prompt for a text-to-video model (one sentence, 25-45 words). Describe the exact subject, what it is doing (the motion), the setting, lighting and camera. Keep the exact subject, gender, action and place the user asked for. Drop request words like "make me a video of". Output only the prompt, no quotes.\n\nRequest: ${text.slice(0, 600)}` }], []);
+    const t = (r.ok ? r.text : "").trim().replace(/^["'`]+|["'`]+$/g, "");
+    if (t && t.length > 12 && t.length < 700) return t;
+  } catch { /* نكمّل بالأصل */ }
+  return text;
+}
 async function genImage(prompt: string): Promise<{ mime: string; data: string; via: string } | null> {
   const trace: string[] = [];
   { const c1 = await cfFlux(prompt, trace); if (c1) return c1; const h1 = await hfFlux(prompt, trace); if (h1) return h1; }
@@ -453,9 +461,10 @@ async function runVideo(j: Job): Promise<string> {
   const age = Date.now() - new Date(j.created_at).getTime();
   if (!j.provider_ref) {
     if (age > MAX_AGE_VIDEO_MS) return fail(j, "video:timeout-start", "الفيديو أخد وقت طويل. جرّب تاني بعد شوية.");
-    const prompt = (j.prompt ?? "").trim().slice(0, 600);
-    if (!prompt) return fail(j, "empty");
+    const rawPrompt = (j.prompt ?? "").trim().slice(0, 600);
+    if (!rawPrompt) return fail(j, "empty");
     if (!(await capOk(j.user_id, "video"))) return fail(j, "daily_cap", "وصلت للحد اليومي لتوليد الفيديو. جرّب بكرة.");
+    const prompt = await toVideoPrompt(rawPrompt);
     const notes: string[] = []; let id: string | undefined;
     const uid = j.user_id; const hf = Deno.env.get("HF_TOKEN");
     if (REP) { const r = await startRep(prompt); id = r.id; notes.push(r.note); }
