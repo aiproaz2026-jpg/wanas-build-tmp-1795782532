@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1057019818636",
+    "project_id": "wanas-push-2026",
+    "storage_bucket": "wanas-push-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1057019818636:android:ea8c2f7f1665ba1386c1a9",
+        "android_client_info": {
+          "package_name": "space.manus.wanas.t236350328582319"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA54B6-AIDyltYsCcsLVTnl2ieaC3kQTv8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
