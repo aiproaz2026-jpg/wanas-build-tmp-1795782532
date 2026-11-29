@@ -55,16 +55,33 @@ def check(name, expect_any, setup, shotname=None):
         rec(name, False, f"exception {e}")
 
 
-PID = "dace4034-cc7b-428b-9a49-3e992150b985"
+import json as _j
+QP = _j.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "qa_posts.json")))
+PID = QP["text"]
 def comment_sheet(tag):
-    go(f"post/{PID}", 14)
-    ok = longpress("تعليق تجربة")
-    time.sleep(1.5); shot(f"h-{tag}-comment-sheet")
-    rec(f"{tag} comment long-press sheet", ok and alive() and ("نسخ" in text() or "رد" in text()))
-    back(); back()
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"post/{PID}", 16); shot(f"h-{tag}-comment-before")
+    ok = False
+    for pat in ("تعليق تجربة", "QA qa2"):
+        n = find(pat)
+        if not n: continue
+        l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        for fx in (0.5, 0.8, 0.2):
+            x, y = int(l + (r - l) * fx), (tt + b) // 2
+            sh("shell", "input", "swipe", str(x), str(y), str(x + 1), str(y + 1), "1300"); time.sleep(2)
+            t = text()
+            if "تثبيت التعليق" in t or "حذف التعليق" in t or "نسخ" in t or "إبلاغ" in t: ok = True; break
+        if ok: break
+    shot(f"h-{tag}-comment-sheet")
+    rec(f"{tag} comment long-press sheet", ok and alive())
+    if ok:
+        sh("shell", "input", "swipe", str(W // 2), str(int(H * 0.6)), str(W // 2), str(int(H * 0.95)), "250"); time.sleep(2); shot(f"h-{tag}-comment-sheet-swiped")
+        rec(f"{tag} comment sheet swipe-dismiss", "حذف التعليق" not in text())
+    back()
 def owner_menu(tag, delete=False):
-    go("", 25)
-    for _ in range(3):
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"post/{QP['image']}", 16)
+    for _ in range(1):
         if find("خيارات المنشور"): break
         swipe_up()
     ok = tap("خيارات المنشور", 2)
@@ -153,7 +170,7 @@ def ai_panel_flow(tag):
     n_after = len([x for x in nodes() if label(x).strip().startswith("hello")])
     rec(f"{tag} ai chat deleted from list", alive() and (n_after < n_before or "مفيش محادثات قديمة لسه" in t), f"hello rows {n_before}->{n_after}")
 
-REAL = "3211538b-839c-4118-b932-8a520becd40a"
+REAL = QP["qa"]
 ORDER = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أحببته", "مبهر", "أثر فيّ", "ورود", "ونسّتني"]
 def reactions_flow(tag):
     # ملف مستخدم تاني: لازم الفيديو يتعرض فيديو والنص نص (مش كله نص)، والتفاعلات: الفيهم من الشمال ليمين بالترتيب
@@ -161,11 +178,14 @@ def reactions_flow(tag):
     rec(f"{tag} other-user profile opens", alive() and not any(b in text() for b in BAD))
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
-    for idx in (0, 8, 3, 5):
-        go(f"user/{REAL}", 10); swipe_up(1)
+    for idx in range(9):
+        sh("shell", "am", "force-stop", PKG); time.sleep(2)
+        go(f"post/{QP['image']}", 15)
         n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
-            swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+            for _k in range(4):
+                swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+                if n: break
         if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
         l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         cx, cy = (l + r) // 2, (tt + b) // 2
@@ -178,6 +198,69 @@ def reactions_flow(tag):
         time.sleep(1.2); shot(f"h-{tag}-react-{idx}"); t = text(); p.wait()
         rec(f"{tag} reaction at screen-left index {idx} shows its own name ({ORDER[idx]})", ORDER[idx] in t)
         time.sleep(1.5)
+
+
+def majlis_flow(tag):
+    import call_peer
+    peer = call_peer.start(); rec(f"{tag} majlis peer (QA2 host, 3 rooms) started", peer is not None)
+    for perm in ("RECORD_AUDIO",): sh("shell", "pm", "grant", PKG, f"android.permission.{perm}")
+    go(f"council/{QP['majlis']}", 15); shot(f"h-{tag}-majlis-1")
+    t = text(); rec(f"{tag} majlis room opens", alive() and not any(b in t for b in BAD))
+    time.sleep(20); shot(f"h-{tag}-majlis-2"); t = text()
+    rec(f"{tag} majlis no error", "مقدرناش" not in t and "المجلس مش موجود" not in t)
+    if tap("انضم", 8) or tap("ادخل", 8): shot(f"h-{tag}-majlis-joined")
+    time.sleep(12); shot(f"h-{tag}-majlis-3")
+    audio = sh("shell", "dumpsys", "audio").stdout.decode("utf8", "ignore")
+    rec(f"{tag} majlis audio track active", "AudioTrack" in audio or "state:started" in audio.replace(" ", "") , "dumpsys audio (judge shots)")
+    open(f"{OUT}/majlis-audio.txt", "w").write(audio[-4000:])
+    for l in ("مغادرة", "خروج", "إنهاء", "غادر"):
+        if tap(l, 3): break
+    sh("shell", "input", "tap", str(int(W * 0.09)), str(int(H * 0.955))); time.sleep(3)
+    shot(f"h-{tag}-majlis-left"); back(); back()
+    if peer: peer.kill()
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+
+def kinds_flow(tag):
+    for k in ("text", "image", "video", "audio", "file"):
+        go(f"post/{QP[k]}", 14); shot(f"h-{tag}-post-{k}")
+        t = text(); rec(f"{tag} post page {k} opens", alive() and not any(b in t for b in BAD))
+        if k == "audio":
+            ok = tap("تشغيل", 4) or tap("شغل", 4); shot(f"h-{tag}-post-audio-play"); rec(f"{tag} audio play tap", alive())
+        if k == "file":
+            ok = tap("فتح", 4) or tap("تنزيل", 4) or tap("ملف", 4); shot(f"h-{tag}-post-file-tap"); rec(f"{tag} file tap alive", alive())
+    go("profile", 12); swipe_up(1); shot(f"h-{tag}-profile-posts1"); swipe_up(2); shot(f"h-{tag}-profile-posts2"); swipe_up(2); shot(f"h-{tag}-profile-posts3")
+    go("language", 8); shot(f"h-{tag}-language-list"); swipe_up(1); shot(f"h-{tag}-language-list2")
+
+def stories_flow(tag):
+    go("", 20); shot(f"h-{tag}-home")
+    n = find("قصتك") or find("إضافة قصة") or find("قصة")
+    rec(f"{tag} home shows story ring", bool(n))
+    if n: tap_node(n); time.sleep(5); shot(f"h-{tag}-story-viewer"); shot(f"h-{tag}-story-viewer2"); rec(f"{tag} story viewer open", alive() and not any(b in text() for b in BAD)); back()
+    go("public-stories", 8); shot(f"h-{tag}-public-stories")
+    go("memories", 8); shot(f"h-{tag}-memories")
+    go("highlight/new", 6); shot(f"h-{tag}-highlight")
+
+def i18n_flow(tag):
+    go("language", 8)
+    for lang in ("English", "Français"):
+        ok = tap(lang, 6); shot(f"h-{tag}-lang-{lang}-pick")
+        for r in ("", "profile", "settings", "notifications", "messages"):
+            go(r, 10 if r else 18); t = text(); shot(f"h-{tag}-{lang}-{r or 'home'}")
+            ar = len(re.findall(r"[\u0600-\u06FF]+", t))
+            rec(f"{tag} {lang} route '{r or 'home'}' arabic words left={ar}", alive() and ok, "judge shot")
+        go("language", 8)
+    tap("العربية", 6); go("", 12); shot(f"h-{tag}-lang-back-ar")
+
+def perf_flow(tag):
+    sh("shell", "am", "force-stop", PKG)
+    r = sh("shell", "am", "start", "-W", "-n", PKG + "/.MainActivity").stdout.decode("utf8", "ignore")
+    rec(f"{tag} cold start", True, " ".join(re.findall(r"(?:TotalTime|WaitTime): \d+", r)))
+    time.sleep(10); sh("shell", "dumpsys", "gfxinfo", PKG, "reset")
+    for _ in range(6): swipe_up(1)
+    g = sh("shell", "dumpsys", "gfxinfo", PKG).stdout.decode("utf8", "ignore")
+    open(f"{OUT}/gfxinfo.txt", "w").write(g)
+    m = re.findall(r"(Total frames rendered: \d+|Janky frames: [^\n]*|90th percentile: \w+|95th percentile: \w+)", g)
+    rec(f"{tag} feed scroll jank", True, " | ".join(m)[:200])
 
 def sheet_flow(tag):
     go("video", 8)
@@ -211,7 +294,7 @@ def stamps_flow(tag):
         if "اتفرّغ" in t or "تفريغ" in t and "جاري" not in t: break
     rec(f"{tag} stamps cutout flow", alive() and opened, "see shots h-*-stamps-*")
 
-Q2 = "816f4675-720c-493a-82ff-034dcc40f612"
+Q2 = QP["qa2"]
 def focus_pkg():
     cur = sh("shell", "dumpsys", "window").stdout.decode("utf8", "ignore")
     m = re.findall(r"mCurrentFocus=[^\n]*", cur)
@@ -309,7 +392,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+FLOWS = dict(majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
