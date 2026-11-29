@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { reportCrash } from "@/lib/crash-report";
 import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
 import { isUiSoundsEnabled, isUiSoundQuiet } from "@/lib/ui-sounds";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setPresence, clearPresence } from "@/lib/room-presence";
 import { themedStyles } from "@/lib/theme-runtime";
 import { startCallAudio, stopCallAudio, setSpeaker } from "@/lib/call-audio";
@@ -33,6 +34,7 @@ export function MajlisRoom({
   recorded?: boolean;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -117,7 +119,7 @@ export function MajlisRoom({
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom - 8, 0) }]}>
       <View style={styles.head}>
         <Text style={styles.title}>{video ? "مكالمة فيديو" : "غرفة الصوت"} · داخل ونس</Text>
         <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10 }}>
