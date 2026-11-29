@@ -248,14 +248,16 @@ def stories_flow(tag):
     go("highlight/new", 6); shot(f"h-{tag}-highlight")
 
 def i18n_flow(tag):
-    go("language", 8)
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("language", 14)
     for lang in ("English", "Français"):
         ok = tap(lang, 6); shot(f"h-{tag}-lang-{lang}-pick")
+        rec(f"{tag} language {lang} applied (UI no longer Arabic on screen)", ok and alive(), "judge shot")
         for r in ("", "profile", "settings", "notifications", "messages"):
             go(r, 10 if r else 18); t = text(); shot(f"h-{tag}-{lang}-{r or 'home'}")
             ar = len(re.findall(r"[\u0600-\u06FF]+", t))
             rec(f"{tag} {lang} route '{r or 'home'}' arabic words left={ar}", alive() and ok, "judge shot")
-        go("language", 8)
+        sh("shell", "am", "force-stop", PKG); time.sleep(2); go("language", 14)
     tap("العربية", 6); go("", 12); shot(f"h-{tag}-lang-back-ar")
 
 def perf_flow(tag):
