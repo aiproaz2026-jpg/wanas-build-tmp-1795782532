@@ -1,0 +1,81 @@
+import { LIVEKIT_CLIENT_SRC, LIVEKIT_CLIENT_FALLBACK } from "@/lib/voice-room-html";
+
+/**
+ * صفحة البث المباشر (Live) — مستقلة تمامًا عن المكالمات والمجالس.
+ * المضيف بيذيع كاميرا وصوت، والمشاهدين بيشوفوا ويسمعوا بس (من غير مايك)، مع قلوب عائمة وعدّاد مشاهدين.
+ * الرسائل للتطبيق: {t:"state"|"leave"|"ended"|"error"|"warn", message?}
+ */
+export type LiveRoomOptions = { url: string; token: string; name: string; title: string; host: boolean };
+
+export function buildLiveRoomHtml(o: LiveRoomOptions): string {
+  const cfg = JSON.stringify({ url: o.url, token: o.token, name: o.name, host: o.host }).replace(/</g, "\\u003c");
+  const title = o.title.replace(/[<>&]/g, "");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#v.me{transform:scaleX(-1)}
+#shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.55),transparent 22%,transparent 70%,rgba(0,0,0,.6));pointer-events:none}
+#top{position:absolute;top:10px;inset-inline:12px;display:flex;align-items:center;gap:8px}
+.badge{background:#d62d20;border-radius:6px;padding:3px 9px;font-size:12px;font-weight:800;letter-spacing:.5px}
+.cnt{background:rgba(0,0,0,.5);border-radius:12px;padding:3px 10px;font-size:12px;display:flex;align-items:center;gap:5px}
+#ttl{flex:1;font-size:14px;font-weight:700;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#status{position:absolute;top:44%;inset-inline:20px;text-align:center;color:#ddd;font-size:15px}
+#bar{position:absolute;bottom:0;inset-inline:0;display:flex;justify-content:center;gap:14px;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+button{border:0;border-radius:28px;min-width:54px;padding:0 20px;height:54px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(30,30,34,.85);color:#fff}
+button.off{background:#3a1212;color:#ff8a8a}
+button.end{background:#c0392b}
+#hearts{position:absolute;bottom:90px;inset-inline-end:18px;width:60px;height:300px;pointer-events:none;overflow:hidden}
+.h{position:absolute;bottom:0;animation:up 2.4s ease-out forwards}
+@keyframes up{to{transform:translateY(-280px);opacity:0}}
+</style></head><body>
+<video id="v" autoplay playsinline muted></video><div id="shade"></div>
+<div id="top"><span class="badge">LIVE</span><span class="cnt"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><b id="n">0</b></span><span id="ttl">${title}</span></div>
+<div id="status">بنجهّز البث…</div><div id="hearts"></div>
+<div id="bar"></div>
+<script>
+var CFG=${cfg};
+var HEART='<svg viewBox="0 0 24 24" width="30" height="30" fill="#ff4d6d"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(m))}catch(e){}}
+function st(t){var s=document.getElementById('status');s.textContent=t||'';s.style.display=t?'block':'none'}
+function fail(m){st(m);post({t:'error',message:m})}
+window.addEventListener('error',function(e){post({t:'warn',message:'live js: '+(e&&e.message)})});
+window.addEventListener('unhandledrejection',function(e){post({t:'warn',message:'live promise: '+(e&&e.reason&&(e.reason.message||e.reason))})});
+function load(src,cb,bad){var s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=bad;document.head.appendChild(s)}
+load(${JSON.stringify(LIVEKIT_CLIENT_SRC)},start,function(){load(${JSON.stringify(LIVEKIT_CLIENT_FALLBACK)},start,function(){fail('مقدرناش نحمّل مكتبة البث — اتأكد من النت')})});
+var room,L,micOn=true,ended=false,vEl=document.getElementById('v');
+function pm(p){try{return JSON.parse(p.metadata||'{}')}catch(e){return{}}}
+function count(){document.getElementById('n').textContent=String(Math.max(0,room.remoteParticipants.size+1-1))}
+function heart(){var d=document.createElement('div');d.className='h';d.style.insetInlineEnd=(Math.random()*30)+'px';d.innerHTML=HEART;document.getElementById('hearts').appendChild(d);setTimeout(function(){d.remove()},2500)}
+function leaveNow(){try{if(room){try{room.localParticipant.setMicrophoneEnabled(false)}catch(e){}try{room.localParticipant.setCameraEnabled(false)}catch(e){}room.disconnect(true)}}catch(e){}try{document.querySelectorAll('audio,video').forEach(function(e){try{e.srcObject=null}catch(x){}e.remove()})}catch(e){}}
+function btn(id,html,cls,fn){var b=document.createElement('button');b.id=id;b.className=cls||'';b.innerHTML=html;b.onclick=fn;document.getElementById('bar').appendChild(b);return b}
+function start(){
+  L=window.LivekitClient;
+  room=new L.Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{facingMode:'user'},audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  room.on(L.RoomEvent.ParticipantConnected,count)
+   .on(L.RoomEvent.ParticipantDisconnected,function(p){count();if(!CFG.host&&pm(p).role==='host'&&!ended){ended=true;st('البث خلص');post({t:'ended'});setTimeout(function(){leaveNow();post({t:'leave'})},2500)}})
+   .on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='video'){t.attach(vEl);vEl.muted=true;st('')}else if(t.kind==='audio'){var a=t.attach();a.style.display='none';a.volume=1;document.body.appendChild(a)}})
+   .on(L.RoomEvent.TrackUnsubscribed,function(t){if(t.kind==='audio')t.detach().forEach(function(e){e.remove()});else{t.detach(vEl);if(!ended)st('البث واقف لحظة…')}})
+   .on(L.RoomEvent.LocalTrackPublished,function(pub){if(pub.kind==='video'&&pub.track){pub.track.attach(vEl);vEl.classList.add('me');st('')}})
+   .on(L.RoomEvent.DataReceived,function(buf){try{var m=JSON.parse(new TextDecoder().decode(buf));if(m.t==='h')heart()}catch(e){}})
+   .on(L.RoomEvent.Disconnected,function(){if(!ended){ended=true;post({t:'leave'})}});
+  room.connect(CFG.url,CFG.token).then(function(){
+    post({t:'state',state:'connected'});count();
+    if(CFG.host){
+      st('بنفتح الكاميرا…');
+      room.localParticipant.setCameraEnabled(true).catch(function(e){st('الكاميرا مش متاحة — اسمح بيها من إعدادات الهاتف');post({t:'warn',message:'camera '+(e&&e.message)})});
+      room.localParticipant.setMicrophoneEnabled(true).catch(function(e){post({t:'warn',message:'mic '+(e&&e.message)})});
+      btn('mic','<span id="ml">المايك</span>','',function(){micOn=!micOn;room.localParticipant.setMicrophoneEnabled(micOn);this.className=micOn?'':'off';document.getElementById('ml').textContent=micOn?'المايك':'المايك مقفول'});
+      btn('flip','قلب الكاميرا','',function(){try{L.Room.getLocalDevices('videoinput').then(function(ds){if(ds.length<2)return;var cur=room.getActiveDevice('videoinput');var i=ds.findIndex(function(d){return d.deviceId===cur});room.switchActiveDevice('videoinput',ds[(i+1)%ds.length].deviceId)})}catch(e){}});
+      btn('end','إنهاء البث','end',function(){ended=true;leaveNow();post({t:'leave'})});
+    }else{
+      var any=false;room.remoteParticipants.forEach(function(p){if(pm(p).role==='host')any=true});
+      st(any?'':'البث لسه ما بدأش… ثواني');
+      btn('hrt',HEART,'',function(){heart();try{room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'h'})),{reliable:false})}catch(e){}});
+      btn('exit','خروج','end',function(){ended=true;leaveNow();post({t:'leave'})});
+    }
+  }).catch(function(e){fail('مقدرناش ندخل البث: '+(e&&e.message||e))});
+}
+</script></body></html>`;
+}

@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return J({ error: "محتاج تسجيل دخول" }, 401);
   const { kind, id, exclude, action, target } = await req.json().catch(() => ({}));
-  if (!["call", "vcall", "council", "squad"].includes(kind) || typeof id !== "string") return J({ error: "طلب غير صحيح" }, 400);
+  if (!["call", "vcall", "council", "squad", "live"].includes(kind) || typeof id !== "string") return J({ error: "طلب غير صحيح" }, 400);
   const room = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
   // دور المستخدم في المجلس (من قاعدة البيانات): المضيف/المشرف/المتحدث بيتكلموا، المستمع بيسمع بس.
   let role = "speaker";
@@ -122,6 +122,14 @@ Deno.serve(async (req) => {
     isStaff = role === "host" || role === "moderator";
     const { data: ban } = await sb.from("majlis_bans").select("user_id").eq("room_id", id).eq("user_id", u.user.id).maybeSingle();
     if (ban) return J({ error: "تم منعك من المجلس ده" }, 403);
+  }
+  if (kind === "live") {
+    // البث المباشر: المضيف بس بيذيع، الباقي مشاهدين (subscribe فقط). مستقل عن المجالس.
+    const { data: lv } = await sb.from("majlis_rooms").select("host_id,status,ended_at,deleted_at,visibility").eq("id", id).maybeSingle();
+    if (!lv) return J({ error: "البث مش موجود" }, 404);
+    if (lv.status === "ended" || lv.ended_at || lv.deleted_at) return J({ error: "البث خلص" }, 410);
+    if (lv.visibility === "private" && lv.host_id !== uid) return J({ error: "البث ده خاص" }, 403);
+    role = lv.host_id === uid ? "host" : "listener";
   }
   if (action === "sync" && kind === "council") {
     // majlis-sync: بعد أي تغيير دور/كتم (RPC) بنعيد قراءة قاعدة البيانات ونحدّث صلاحيات LiveKit للعضو فورًا (بدون إعادة دخول)
