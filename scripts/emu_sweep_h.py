@@ -59,14 +59,29 @@ import json as _j
 QP = _j.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "qa_posts.json")))
 PID = QP["text"]
 def comment_sheet(tag):
-    go(f"post/{PID}", 14)
-    ok = longpress("تعليق تجربة")
-    time.sleep(1.5); shot(f"h-{tag}-comment-sheet")
-    rec(f"{tag} comment long-press sheet", ok and alive() and ("نسخ" in text() or "رد" in text()))
-    back(); back()
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"post/{PID}", 16); shot(f"h-{tag}-comment-before")
+    ok = False
+    for pat in ("تعليق تجربة", "QA qa2"):
+        n = find(pat)
+        if not n: continue
+        l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        for fx in (0.5, 0.8, 0.2):
+            x, y = int(l + (r - l) * fx), (tt + b) // 2
+            sh("shell", "input", "swipe", str(x), str(y), str(x + 1), str(y + 1), "1300"); time.sleep(2)
+            t = text()
+            if "تثبيت التعليق" in t or "حذف التعليق" in t or "نسخ" in t or "إبلاغ" in t: ok = True; break
+        if ok: break
+    shot(f"h-{tag}-comment-sheet")
+    rec(f"{tag} comment long-press sheet", ok and alive())
+    if ok:
+        sh("shell", "input", "swipe", str(W // 2), str(int(H * 0.6)), str(W // 2), str(int(H * 0.95)), "250"); time.sleep(2); shot(f"h-{tag}-comment-sheet-swiped")
+        rec(f"{tag} comment sheet swipe-dismiss", "حذف التعليق" not in text())
+    back()
 def owner_menu(tag, delete=False):
-    go("", 25)
-    for _ in range(3):
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"post/{QP['image']}", 16)
+    for _ in range(1):
         if find("خيارات المنشور"): break
         swipe_up()
     ok = tap("خيارات المنشور", 2)
@@ -164,7 +179,8 @@ def reactions_flow(tag):
     dens = int(re.findall(r"\d+", sh("shell", "wm", "density").stdout.decode())[-1]) / 160.0
     sz = re.findall(r"\d+", sh("shell", "wm", "size").stdout.decode()); Wdp = int(sz[0]) / dens
     for idx in range(9):
-        go(f"post/{QP['image']}", 14)
+        sh("shell", "am", "force-stop", PKG); time.sleep(2)
+        go(f"post/{QP['image']}", 15)
         n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
         if not n:
             for _k in range(4):
@@ -199,8 +215,10 @@ def majlis_flow(tag):
     open(f"{OUT}/majlis-audio.txt", "w").write(audio[-4000:])
     for l in ("مغادرة", "خروج", "إنهاء", "غادر"):
         if tap(l, 3): break
-    shot(f"h-{tag}-majlis-left"); back()
+    sh("shell", "input", "tap", str(int(W * 0.09)), str(int(H * 0.955))); time.sleep(3)
+    shot(f"h-{tag}-majlis-left"); back(); back()
     if peer: peer.kill()
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
 
 def kinds_flow(tag):
     for k in ("text", "image", "video", "audio", "file"):
