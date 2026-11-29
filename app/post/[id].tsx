@@ -730,7 +730,7 @@ function CommentRow({
           {c.profiles?.is_verified && <VerificationBadge tone={((c.profiles as { verification_tone?: string } | null)?.verification_tone as "yellow") ?? "yellow"} small />}
           <Text style={styles.time}>{new Date(c.created_at).toLocaleString("ar-EG-u-nu-latn")}{c.edited_at ? " · تم التعديل" : ""}</Text>
         </View>
-        {!!c.body && <MentionText text={c.body} />}
+        {!!c.body && <MentionText text={c.body} onLongPress={onLongPress} />}
         {!!c.stickerSrc && <Image source={{ uri: c.stickerSrc }} style={styles.sticker} resizeMode="contain" />}
         {!!imageUrl && <Image source={{ uri: imageUrl }} style={styles.commentImage} resizeMode="cover" />}
         {!!videoUrl && <VideoComment url={videoUrl} />}
@@ -769,11 +769,11 @@ function CommentRow({
 }
 
 /** بيعرض @الاسم بلون ذهبي ويدوس عليه يفتح الملف الشخصي. */
-function MentionText({ text }: { text: string }) {
+function MentionText({ text, onLongPress }: { text: string; onLongPress?: () => void }) {
   const router = useRouter();
   const parts = text.split(/(@[A-Za-z0-9_]{3,30})/g); // الروابط داخل الأجزاء العادية
   return (
-    <SeeMoreText text={text} style={styles.body}>
+    <SeeMoreText text={text} style={styles.body} onLongPress={onLongPress}>
       {parts.map((part, i) =>
         /^@[A-Za-z0-9_]{3,30}$/.test(part) ? (
           <Text

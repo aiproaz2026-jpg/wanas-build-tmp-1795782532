@@ -181,12 +181,14 @@ def reactions_flow(tag):
     for idx in range(9):
         sh("shell", "am", "force-stop", PKG); time.sleep(2)
         go(f"post/{QP['image']}", 15)
-        n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+        n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).strip().startswith("تفاعلك")), None)
         if not n:
             for _k in range(4):
-                swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).startswith("تفاعلك")), None)
+                swipe_up(1); n = next((x for x in nodes() if label(x).strip() == "تفاعل" or label(x).strip().startswith("تفاعلك")), None)
                 if n: break
-        if not n: rec(f"{tag} reaction button found for index {idx}", False); continue
+        if not n:
+            shot(f"h-{tag}-react-nobtn-{idx}"); lbs = [label(x).strip()[:25] for x in nodes() if label(x).strip()][:40]
+            rec(f"{tag} reaction button found for index {idx}", False, " | ".join(lbs)); continue
         l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         cx, cy = (l + r) // 2, (tt + b) // 2
         sh("shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "900"); time.sleep(1.5)
@@ -232,23 +234,30 @@ def kinds_flow(tag):
     go("language", 8); shot(f"h-{tag}-language-list"); swipe_up(1); shot(f"h-{tag}-language-list2")
 
 def stories_flow(tag):
-    go("", 20); shot(f"h-{tag}-home")
-    n = find("قصتك") or find("إضافة قصة") or find("قصة")
-    rec(f"{tag} home shows story ring", bool(n))
-    if n: tap_node(n); time.sleep(5); shot(f"h-{tag}-story-viewer"); shot(f"h-{tag}-story-viewer2"); rec(f"{tag} story viewer open", alive() and not any(b in text() for b in BAD)); back()
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("stories", 14); shot(f"h-{tag}-stories-tab")
+    ns = [x for x in nodes() if "قصتك" in label(x)]
+    rec(f"{tag} stories tab shows own story ring", len(ns) >= 2, f"found {len(ns)}")
+    if len(ns) >= 2:
+        tap_node(ns[0]); time.sleep(5)
+        if "قصة جديدة" in text(): back(); time.sleep(2); tap_node(ns[1]); time.sleep(5)
+        shot(f"h-{tag}-story-viewer"); time.sleep(3); shot(f"h-{tag}-story-viewer2")
+        rec(f"{tag} story viewer open", alive() and not any(b in text() for b in BAD)); back()
     go("public-stories", 8); shot(f"h-{tag}-public-stories")
     go("memories", 8); shot(f"h-{tag}-memories")
     go("highlight/new", 6); shot(f"h-{tag}-highlight")
 
 def i18n_flow(tag):
-    go("language", 8)
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("language", 14)
     for lang in ("English", "Français"):
         ok = tap(lang, 6); shot(f"h-{tag}-lang-{lang}-pick")
+        rec(f"{tag} language {lang} applied (UI no longer Arabic on screen)", ok and alive(), "judge shot")
         for r in ("", "profile", "settings", "notifications", "messages"):
             go(r, 10 if r else 18); t = text(); shot(f"h-{tag}-{lang}-{r or 'home'}")
             ar = len(re.findall(r"[\u0600-\u06FF]+", t))
             rec(f"{tag} {lang} route '{r or 'home'}' arabic words left={ar}", alive() and ok, "judge shot")
-        go("language", 8)
+        sh("shell", "am", "force-stop", PKG); time.sleep(2); go("language", 14)
     tap("العربية", 6); go("", 12); shot(f"h-{tag}-lang-back-ar")
 
 def perf_flow(tag):
