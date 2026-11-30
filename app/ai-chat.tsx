@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, TextInput, FlatList, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager, Modal } from "react-native";
+import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager, Modal } from "react-native";
 import * as MediaLibrary from "expo-media-library/legacy";
 import { showSnack } from "@/lib/dialog";
 import * as legacyFs from "expo-file-system/legacy";
@@ -18,7 +18,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, type JobsClient, type JobRow } from "@/lib/ai-jobs";
+import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, detectMedia, isMediaComplaint, stripMd, type JobsClient, type JobRow } from "@/lib/ai-jobs";
 
 type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
@@ -84,8 +84,8 @@ export default function AiChat() {
     const netRe = /network|resolve host|offline|timed? ?out|connect|internet|unreachable|failed to fetch/i;
     let stage = "perm";
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync(true);
-      if (!perm.granted) { showSnack("حصلت مشكلة، جرّب تاني"); return; }
+      // الكتابة في المعرض مش بتحتاج إذن على أندرويد 10+؛ لو الإذن اترفض نجرّب الحفظ برضه وبنبلّغ لو فشل فعلًا
+      await MediaLibrary.requestPermissionsAsync(true).catch(() => null);
       stage = "download";
       let local = src;
       if (/^https?:/i.test(src)) {
@@ -179,6 +179,12 @@ export default function AiChat() {
       },
     }).then((r) => { if (r !== "cancelled") { setBusy(false); setWaitMsg(null); } });
   }, [jc, reloadChat]);
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    const cid = chatIdRef.current; if (!cid) return;
+    setRefreshing(true);
+    try { await reloadChat(cid); const { data: js } = await supabase.from("ai_jobs").select("id, kind, status, created_at").eq("chat_id", cid).in("status", ["queued", "running"]).limit(5); (js ?? []).forEach((j) => { tracked.current.add(j.id as string); kick(jc, j.id as string); }); if ((js ?? []).length) watch(cid); } finally { setRefreshing(false); }
+  };
   const setMsgsTracked = (v: Msg[]) => { dirty.current = true; setMsgs(v); };
   function openPanel(open: boolean) {
     if (open) { setPanel(true); void refreshChats(); }
@@ -230,8 +236,14 @@ export default function AiChat() {
     const raw = text.trim();
     if ((!raw && !atts.length) || busy || rec) return;
     const t = raw || "حلّل المرفق ده وقولي إيه فيه.";
-    const wantImage = !atts.length && (imgMode || IMG_INTENT.test(t));
-    const wantVideo = (vidMode || VID_INTENT.test(t)) && !atts.length;
+    // شكوى «فين الصورة؟»: نعيد آخر طلب صورة/فيديو بدل ما نسأل الموديل
+    let promptT = t; let det = !atts.length ? detectMedia(t) : null;
+    if (!atts.length && isMediaComplaint(t)) {
+      const prev = [...msgs].reverse().find((m) => m.role === "user" && detectMedia(m.content));
+      if (prev) { promptT = prev.content; det = detectMedia(prev.content); }
+    }
+    const wantImage = !atts.length && (imgMode || det === "image");
+    const wantVideo = (vidMode || det === "video") && !atts.length;
     const sent = atts;
     const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
     setMsgsTracked(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
@@ -242,7 +254,7 @@ export default function AiChat() {
       if (!cid) { setBusy(false); setNotice("المساعد مش متاح دلوقتي. جرّب بعد شوية."); return; }
       if (kind === "video") setWaitMsg("بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين");
       try {
-        const id = await submitJob(jc, { chatId: cid, kind, prompt: t, context: next.map(strip) });
+        const id = await submitJob(jc, { chatId: cid, kind, prompt: promptT, context: next.map(strip) });
         tracked.current.add(id);
         watch(cid);
       } catch (e) { setBusy(false); setWaitMsg(null); setNotice(await errText(e)); }
@@ -293,7 +305,7 @@ export default function AiChat() {
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك</Text>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <FlatList ref={list} data={msgs.filter((m) => !isPlaceholder(m))} keyExtractor={(_, i) => String(i)} contentContainerStyle={{ padding: 16, gap: 10 }}
+        <FlatList ref={list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.goldText} />} data={msgs.filter((m) => !isPlaceholder(m))} keyExtractor={(_, i) => String(i)} contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
           renderItem={({ item }) => (
             <View style={[s.bub, item.role === "user" ? s.me : s.bot, (!!item.img || !!item.video) && s.mediaBub]}>
@@ -302,7 +314,7 @@ export default function AiChat() {
               ))}
               {!!item.video && <View style={{ width: 250 }}><ChatVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
               {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
-              {!item.img && !item.video && <Text selectable style={[s.tx, { color: "#000000" }]}>{item.content}</Text>}
+              {!item.img && !item.video && <Text selectable style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
             </View>
           )} />
         {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}

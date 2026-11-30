@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { friendIds } from "@/lib/social";
 import { shareWanas } from "@/lib/share";
 import { errorMessage } from "@/lib/errors";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { themedStyles } from "@/lib/theme-runtime";
 
 export type StoryRef = { kind: "home" | "public"; id: string; ownerId: string; mediaUrl: string; mediaType: string; caption?: string | null; allowComments?: boolean };
@@ -18,6 +19,7 @@ type Cmt = { id: string; user_id: string; body: string; profiles?: { username: s
 
 /** شريط تفاعل القصة (رد، تفاعل، تعليقات، مشاركة) — واحد لقصص الرئيسية وحكايات العامة. */
 export function StoryEngage({ story, me }: { story: StoryRef; me: string | null }) {
+  const { lift } = useKeyboardLift();
   const [reply, setReply] = useState("");
   const [mine, setMine] = useState<string | null>(null);
   const [counts, setCounts] = useState(0);
@@ -108,7 +110,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
         </View>
       )}
       <Modal visible={cOpen} transparent animationType="slide" onRequestClose={() => setCOpen(false)}>
-        <View style={styles.sheetBack}><View style={styles.sheet}>
+        <View style={[styles.sheetBack, { paddingBottom: lift }]}><View style={styles.sheet}>
           <View style={styles.sheetHead}><Text style={styles.sheetTitle}>تعليقات القصة</Text><Pressable onPress={() => setCOpen(false)}><Ionicons name="close" size={22} color={colors.text} /></Pressable></View>
           <FlatList data={cmts} keyExtractor={(c) => c.id} style={{ maxHeight: 280 }} ListEmptyComponent={<Text style={styles.empty}>مفيش تعليقات لسه</Text>}
             renderItem={({ item }) => (
@@ -124,7 +126,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
         </View></View>
       </Modal>
       <Modal visible={sOpen} transparent animationType="slide" onRequestClose={() => setSOpen(false)}>
-        <View style={styles.sheetBack}><View style={styles.sheet}>
+        <View style={[styles.sheetBack, { paddingBottom: lift }]}><View style={styles.sheet}>
           <View style={styles.sheetHead}><Text style={styles.sheetTitle}>شارك القصة</Text><Pressable onPress={() => setSOpen(false)}><Ionicons name="close" size={22} color={colors.text} /></Pressable></View>
           <Pressable style={styles.shareRow} onPress={() => void shareWanas({ message: link })}><Ionicons name="link-outline" size={20} color={colors.goldText} /><Text style={styles.cmtText}>انسخ/شارك الرابط</Text></Pressable>
           <Pressable style={styles.shareRow} onPress={() => void asPost()}><Ionicons name="newspaper-outline" size={20} color={colors.goldText} /><Text style={styles.cmtText}>انشرها كمنشور على صفحتي</Text></Pressable>

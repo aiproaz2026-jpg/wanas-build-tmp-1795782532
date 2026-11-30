@@ -1,7 +1,18 @@
 import { useSyncExternalStore } from "react";
 
 /** المكالمة الشغّالة حاليًا — بتفضل شغالة حتى لو خرجت من شاشة المكالمة (نافذة عائمة). */
-export type ActiveCall = { kind?: "call" | "council"; room: string; name: string; video: boolean; minimized: boolean; startedAt: number };
+export type ActiveCall = {
+  kind?: "call" | "council";
+  room: string;
+  name: string;
+  video: boolean;
+  minimized: boolean;
+  startedAt: number;
+  /** الطرف التاني في المكالمة (عشان نقدر نبلغه إن المكالمة خلصت) */
+  peer?: string;
+  /** أنا (صاحب الجهاز) */
+  self?: string;
+};
 
 let current: ActiveCall | null = null;
 const listeners = new Set<() => void>();

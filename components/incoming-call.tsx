@@ -8,6 +8,7 @@ import { createAudioPlayer, type AudioPlayer } from "expo-audio";
 import { Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { listenCalls, sendCallSignal, type CallMode } from "@/lib/calls";
+import { getActiveCall } from "@/lib/active-call";
 import { getCallSettings, isFriend, loadCallSettings } from "@/lib/call-settings";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -46,10 +47,16 @@ export function IncomingCallListener() {
             void sendCallSignal(s.from, { type: "rejected", from: me, message: false });
             return;
           }
-          setCall({ from: s.from, name: s.name, mode: s.mode });
+          // في مكالمة شغالة بالفعل: منقبلش مكالمة تانية فوقها
+          if (getActiveCall()) {
+            void sendCallSignal(s.from, { type: "rejected", from: me, message: false });
+            return;
+          }
+          // الرنين بيتبعت أكتر من مرة لحد ما نرد: منعملش مودال جديد ولا نعيد النغمة من الأول
+          setCall((cur) => (cur && cur.from === s.from && cur.mode === s.mode ? cur : { from: s.from, name: s.name, mode: s.mode }));
         })();
       }
-      if (s.type === "cancelled") setCall((cur) => (cur?.from === s.from ? null : cur));
+      if (s.type === "cancelled" || s.type === "ended") setCall((cur) => (cur?.from === s.from ? null : cur));
     });
   }, [me]);
 

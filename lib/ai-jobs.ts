@@ -69,3 +69,33 @@ export async function watchJobs(c: JobsClient, chatId: string, o: {
 /** رسائل قديمة اتحفظت كنص بس ("(صورة) (صورة)" / "(video) (فيديو)") من غير الميديا نفسها: بنخبّيها. */
 export const isPlaceholder = (m: { role: string; content: string; img?: string; video?: string }) =>
   m.role === "assistant" && !m.img && !m.video && /^(\s*[\[(]\s*(صورة|صوره|فيديو|فديو|video|image|photo|picture)\s*[\])]\s*)+$/i.test(m.content);
+
+/** الكلمات متخزنة كـ \\uXXXX وبتتفك وقت التشغيل (عشان مستخرج الترجمة ما يعتبرهاش نصوص شاشة). */
+const dec = (x: string) => x.replace(/\\u([0-9a-f]{4})/gi, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
+const NOUN_IMG = dec("(?:\\u0635\\u0648\\u0631\\u0629|\\u0635\\u0648\\u0631\\u0647|\\u0635\\u0648\\u0631|\\u0631\\u0633\\u0645\\u0629|\\u0631\\u0633\\u0645\\u0647|\\u0644\\u0648\\u062d\\u0629|\\u0644\\u0648\\u062d\\u0647|\\u0644\\u0648\\u062c\\u0648|\\u0634\\u0639\\u0627\\u0631|\\u0628\\u0648\\u0633\\u062a\\u0631|\\u062a\\u0635\\u0645\\u064a\\u0645|\\u0627\\u064a\\u0645\\u0648\\u062c\\u064a|image|picture|pic|photo|logo|poster|illustration|portrait|wallpaper)");
+const NOUN_VID = dec("(?:\\u0641\\u064a\\u062f\\u064a\\u0648|\\u0641\\u062f\\u064a\\u0648|\\u06a4\\u064a\\u062f\\u064a\\u0648|\\u0645\\u0642\\u0637\\u0639|\\u0631\\u064a\\u0644\\u0632|\\u0631\\u064a\\u0644|\\u0643\\u0644\\u064a\\u0628|\\u0627\\u0646\\u064a\\u0645\\u064a\\u0634\\u0646|clip|video|reel|animation)");
+const VERB = dec("(?:\\u0639\\u0627\\u0648\\u0632|\\u0639\\u0627\\u064a\\u0632|\\u0639\\u0627\\u0648\\u0632\\u0629|\\u0639\\u0627\\u064a\\u0632\\u0629|\\u0639\\u0627\\u0648\\u0632\\u0647|\\u0639\\u0627\\u064a\\u0632\\u0647|\\u0627\\u0639\\u0645\\u0644|\\u0627\\u0639\\u0645\\u0644\\u064a|\\u0627\\u0639\\u0645\\u0644\\u0651\\u064a|\\u0627\\u0639\\u0645\\u0644\\u0649|\\u0627\\u0637\\u0644\\u0639|\\u0627\\u0637\\u0644\\u0639\\u0644\\u064a|\\u0637\\u0644\\u0639\\u0644\\u064a|\\u0637\\u0644\\u0651\\u0639\\u0644\\u064a|\\u0647\\u0627\\u062a|\\u0647\\u0627\\u062a\\u0644\\u064a|\\u062c\\u064a\\u0628|\\u062c\\u064a\\u0628\\u0644\\u064a|\\u0627\\u0631\\u0633\\u0645|\\u0627\\u0631\\u0633\\u0645\\u0644\\u064a|\\u0648\\u0644\\u0651\\u062f|\\u0648\\u0644\\u062f|\\u0635\\u0645\\u0645|\\u0635\\u0645\\u0645\\u0644\\u064a|\\u0633\\u0648\\u064a|\\u0633\\u0648\\u0651\\u064a|\\u0627\\u0628\\u0639\\u062a\\u0644\\u064a|\\u0627\\u0628\\u0639\\u062a|\\u0648\\u0631\\u064a\\u0646\\u064a|\\u0648\\u0631\\u0651\\u064a\\u0646\\u064a|\\u0645\\u062d\\u062a\\u0627\\u062c|\\u0646\\u0641\\u0633\\u064a|\\u0645\\u0645\\u0643\\u0646|\\u0644\\u0648 \\u0633\\u0645\\u062d\\u062a|\\u0645\\u0646 \\u0641\\u0636\\u0644\\u0643|\\u062a\\u0642\\u062f\\u0631|\\u0627\\u0631\\u064a\\u062f|\\u0623\\u0631\\u064a\\u062f|\\u0627\\u0628\\u063a\\u0649|\\u0627\\u0628\\u064a|generate|draw|create|make|i want|i need|give me|show me|can you|could you|please)");
+const IMG_RE = new RegExp(`${VERB}[^\\n]{0,60}${NOUN_IMG}|^\\s*${NOUN_IMG}\\s`, "i");
+const VID_RE = new RegExp(`${VERB}[^\\n]{0,60}${NOUN_VID}|^\\s*${NOUN_VID}\\s`, "i");
+const NOUN_ANY = new RegExp(`${NOUN_IMG}|${NOUN_VID}`, "i");
+/** شكوى «فين الصورة؟»: مش طلب جديد، فنعيد آخر طلب ميديا اتبعت. */
+const COMPLAINT_RE = /(فين|وين|مش\s*(?:ظاهر|شايف|بتظهر|طالع)|لسه|مظهرتش|ما\s*ظهرت|اتاخر|وصلت\s*لفين|where)/i;
+const normalize = (s: string) => s.replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآ]/g, "ا");
+
+export type MediaIntent = "image" | "video" | null;
+/** بيحدد من نص المستخدم لوحده (من غير ما نستنى رد الموديل) لو طلب صورة أو فيديو بأي صياغة. */
+export function detectMedia(raw: string): MediaIntent {
+  const t = normalize(raw);
+  if (COMPLAINT_RE.test(t) && NOUN_ANY.test(t) && t.length < 40 && !new RegExp(VERB, "i").test(t)) return null;
+  if (VID_RE.test(t)) return "video";
+  if (IMG_RE.test(t)) return "image";
+  return null;
+}
+/** شكوى على صورة/فيديو ما ظهرش (بنعيد آخر طلب). */
+export function isMediaComplaint(raw: string): boolean {
+  const t = normalize(raw);
+  return t.length < 40 && COMPLAINT_RE.test(t) && NOUN_ANY.test(t) && !new RegExp(VERB, "i").test(t);
+}
+/** بيشيل علامات الماركداون (**، __، #) من نص المساعد في الفقاعة. */
+export const stripMd = (s: string): string =>
+  s.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*\*/g, "").replace(/__([^_]+)__/g, "$1").replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/^\s*\*\s+/gm, "• ").replace(/`+/g, "");

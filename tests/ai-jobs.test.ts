@@ -76,3 +76,24 @@ describe("isPlaceholder", () => {
     expect(isPlaceholder({ role: "user", content: "(صورة)" })).toBe(false);
   });
 });
+
+import { detectMedia, isMediaComplaint, stripMd } from "@/lib/ai-jobs";
+describe("detectMedia", () => {
+  it("يلقط صياغات طبيعية", () => {
+    expect(detectMedia("عاوز صورة لوحده ست بتقرأ قرآن في بيتها بزي اسلامي محتشم")).toBe("image");
+    expect(detectMedia("عايزة صوره لقطة")).toBe("image");
+    expect(detectMedia("ممكن تطلعلي صورة غروب")).toBe("image");
+    expect(detectMedia("صورة قطة")).toBe("image");
+    expect(detectMedia("اعملي فيديو لرجل في الصحرا")).toBe("video");
+    expect(detectMedia("عاوز فيديو عن البحر")).toBe("video");
+    expect(detectMedia("i want a picture of a cat")).toBe("image");
+  });
+  it("مش بيلقط كلام عادي ولا شكوى", () => {
+    expect(detectMedia("اهلا")).toBeNull();
+    expect(detectMedia("فين الصورة")).toBeNull();
+    expect(detectMedia("وصلت لفين")).toBeNull();
+    expect(isMediaComplaint("فين الصورة")).toBe(true);
+    expect(isMediaComplaint("عاوز صورة")).toBe(false);
+  });
+  it("بيشيل النجوم", () => { expect(stripMd('**صورة** "x" **')).toBe('صورة "x" '); });
+});

@@ -1,4 +1,5 @@
 import { createAudioPlayer } from "expo-audio";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { SectionTitle, DrawnIcon } from "@/components/premium-ui";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Switch, Modal, Linking, TextInput, Image } from "react-native";
@@ -34,6 +35,7 @@ type Peer = {
  * معلومات المحادثة، الوسائط المشتركة، كتم، حظر، إبلاغ، وتفاصيل الحساب.
  */
 export default function ChatInfoScreen() {
+  const { lift } = useKeyboardLift();
   useThemeContext();
   const { id: peerId, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const router = useRouter();
@@ -413,7 +415,7 @@ export default function ChatInfoScreen() {
         </Pressable>
       </Modal>
       <Modal visible={nick !== null} transparent animationType="fade" onRequestClose={() => setNick(null)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setNick(null)}>
+        <Pressable style={[styles.modalBackdrop, { paddingBottom: lift }]} onPress={() => setNick(null)}>
           <Pressable style={[styles.sharedSheet, { paddingBottom: Math.max(20, insets.bottom + 12) }]} onPress={(e) => e.stopPropagation()}>
             <Text style={styles.sharedTitle}>لقب للطرف ده</Text>
             <TextInput value={nick ?? ""} onChangeText={setNick} maxLength={30} placeholder="اكتب لقب (يظهر عندك بس)" placeholderTextColor={colors.muted} style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.border, color: colors.text, paddingHorizontal: 14, textAlign: "right" }} />
