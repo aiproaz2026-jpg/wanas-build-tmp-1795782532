@@ -12,3 +12,4 @@ PASS dark voice download no crash
 FAIL dark story owner sees viewers button rings=4
 PASS dark QA2 starts live efe6558c-e5f1-4f5c-9fc1-66322be773ed
 PASS dark live host shows on home row 
+FAIL dark live page has comment box 
