@@ -113,3 +113,13 @@
 11-30 22:36:21.466 W/ActivityManager(  520): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
 11-30 22:36:21.475 W/ActivityManager(  520): Unbind failed: could not find connection for android.os.BinderProxy@187402d
 11-30 22:36:22.298 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:31.224 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:32.841 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:35.202 W/ActivityManager(  520): Slow operation: 99ms so far, now at startProcess: returned from zygote!
+11-30 22:36:35.226 W/ActivityManager(  520): Slow operation: 123ms so far, now at startProcess: done updating battery stats
+11-30 22:36:35.226 W/ActivityManager(  520): Slow operation: 123ms so far, now at startProcess: building log message
+11-30 22:36:35.226 W/ActivityManager(  520): Slow operation: 123ms so far, now at startProcess: starting to update pids map
+11-30 22:36:35.226 W/ActivityManager(  520): Slow operation: 123ms so far, now at startProcess: done updating pids map
+11-30 22:36:38.884 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:42.676 W/ActivityManager(  520): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+11-30 22:36:45.069 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
