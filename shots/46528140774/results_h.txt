@@ -77,3 +77,5 @@ PASS light screen medals
 PASS light screen sounds 
 PASS light screen account 
 FAIL light comment long-press sheet 
+PASS light post menu opens 
+FAIL light delete card visible 
