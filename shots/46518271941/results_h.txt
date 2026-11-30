@@ -80,3 +80,6 @@ PASS dark file tap alive
 PASS dark stories tab shows own story ring found 4
 PASS dark story viewer open 
 PASS dark language English applied (UI no longer Arabic on screen) judge shot
+PASS dark English route 'home' arabic words left=1 judge shot
+PASS dark English route 'profile' arabic words left=1 judge shot
+PASS dark English route 'settings' arabic words left=1 judge shot
