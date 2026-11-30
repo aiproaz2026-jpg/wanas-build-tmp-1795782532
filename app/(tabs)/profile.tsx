@@ -1,5 +1,4 @@
 import { SearchField } from "@/components/search-field";
-import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { copyText } from "@/lib/copy-text";
 import { wanasWebLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
@@ -503,7 +502,6 @@ function EditSheet({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const { lift } = useKeyboardLift();
   const [name, setName] = useState(profile?.display_name ?? "");
   const [bio, setBio] = useState(profile?.bio ?? "");
   const [link, setLink] = useState(profile?.link_url ?? "");
@@ -544,7 +542,7 @@ function EditSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={[styles.sheetBackdrop, { paddingBottom: lift }]}>
+      <View style={styles.sheetBackdrop}>
         <View style={styles.sheet}>
           <View style={styles.sheetHead}>
             <Pressable onPress={onClose} hitSlop={10}>
@@ -611,7 +609,6 @@ function Field({ label, value, onChange, multiline }: { label: string; value: st
 }
 
 function VerifySheet({ visible, uid, onClose, onSent }: { visible: boolean; uid: string; onClose: () => void; onSent: () => void }) {
-  const { lift } = useKeyboardLift();
   const [reason, setReason] = useState("");
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
@@ -637,7 +634,7 @@ function VerifySheet({ visible, uid, onClose, onSent }: { visible: boolean; uid:
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={[styles.sheetBackdrop, { paddingBottom: lift }]}>
+      <View style={styles.sheetBackdrop}>
         <View style={styles.sheet}>
           <View style={styles.sheetHead}>
             <Pressable onPress={onClose} hitSlop={10}>

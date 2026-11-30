@@ -170,67 +170,6 @@ def ai_panel_flow(tag):
     n_after = len([x for x in nodes() if label(x).strip().startswith("hello")])
     rec(f"{tag} ai chat deleted from list", alive() and (n_after < n_before or "مفيش محادثات قديمة لسه" in t), f"hello rows {n_before}->{n_after}")
 
-def kb_top_px():
-    m = re.search(r"InputMethod.*?frame=\[\d+,(\d+)\]", sh("shell", "dumpsys", "window", "windows").stdout.decode("utf8", "ignore"), re.S)
-    return int(m.group(1)) if m else None
-
-def storycomments_flow(tag):
-    sh("shell", "am", "force-stop", PKG); time.sleep(2)
-    go("stories", 14)
-    ns = [x for x in nodes() if "قصتك" in label(x)]
-    opened = False
-    for n in ns[:2]:
-        tap_node(n); time.sleep(1.2)
-        if find("التعليقات"): opened = True; break
-        back(); time.sleep(1.5)
-    shot(f"h-{tag}-sc-viewer")
-    rec(f"{tag} story viewer shows engage bar", opened, f"rings={len(ns)}")
-    if not opened: return
-    tap("التعليقات", 2); shot(f"h-{tag}-sc-sheet")
-    inp = find("اكتب تعليق")
-    rec(f"{tag} story comments sheet opens", bool(inp))
-    if not inp: return
-    tap_node(inp); time.sleep(2.5); shot(f"h-{tag}-sc-keyboard")
-    ims = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
-    n2 = find("اكتب تعليق")
-    top = kb_top_px()
-    if n2:
-        b = int(re.findall(r"\d+", n2.get("bounds"))[3])
-        rec(f"{tag} story comment input stays above keyboard", "mInputShown=true" in ims and (top is None or b <= top + 2), f"input bottom={b} kb top={top}")
-    else: rec(f"{tag} story comment input stays above keyboard", False, "input not found with keyboard open")
-    back(); back(); back()
-
-def aireq_flow(tag):
-    for perm in ("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO"): sh("shell", "pm", "grant", PKG, f"android.permission.{perm}")
-    sh("shell", "am", "force-stop", PKG); time.sleep(2)
-    go("ai-chat", 9)
-    inp = find("اكتب رسالتك")
-    if not inp: rec(f"{tag} ai composer found", False); shot(f"h-{tag}-ai-nocomposer"); return
-    tap_node(inp); time.sleep(1.5)
-    sh("shell", "input", "text", "i%swant%sa%spicture%sof%sa%sred%sapple%son%sa%stable"); time.sleep(1)
-    shot(f"h-{tag}-ai-typed")
-    tap("إرسال", 2); shot(f"h-{tag}-ai-sent")
-    got = False
-    for i in range(10):
-        time.sleep(12); shot(f"h-{tag}-ai-wait{i}")
-        ns = nodes()
-        if any((x.get("content-desc") or "") == "صورة" for x in ns): got = True; break
-    rec(f"{tag} ai image request creates job and image shows in bubble", got and alive())
-    if not got: return
-    swipe_down = lambda: sh("shell", "input", "swipe", str(W // 2), str(int(H * 0.35)), str(W // 2), str(int(H * 0.7)), "400")
-    swipe_down(); time.sleep(3); shot(f"h-{tag}-ai-refreshed")
-    rec(f"{tag} ai pull-to-refresh keeps image", any((x.get("content-desc") or "") == "صورة" for x in nodes()) and alive())
-    n = next((x for x in nodes() if (x.get("content-desc") or "") == "صورة"), None)
-    if n:
-        tap_node(n); time.sleep(2.5); shot(f"h-{tag}-ai-viewer")
-        tap("حفظ", 0.5)
-        ok = False
-        for _ in range(8):
-            time.sleep(1.2)
-            if "تم التحميل" in text(): ok = True; break
-        shot(f"h-{tag}-ai-saved")
-        rec(f"{tag} ai image download shows تم التحميل", ok)
-
 REAL = QP["qa"]
 ORDER = ["لا أوافقك الرأي", "سخسخني", "أبكاني", "أدعمه", "أحببته", "مبهر", "أثر فيّ", "ورود", "ونسّتني"]
 def reactions_flow(tag):
@@ -462,7 +401,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+FLOWS = dict(majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():

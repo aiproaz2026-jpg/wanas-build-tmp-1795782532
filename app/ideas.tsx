@@ -1,5 +1,4 @@
 import { usePullRefresh } from "@/lib/pull-refresh";
-import { useKeyboardLift } from "@/lib/keyboard-lift";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -18,7 +17,6 @@ type Friend = { id: string; name: string };
 
 /** أفكار جديدة لونس — اللحظات المميزة · بطاقة ونس · الدائرة القريبة · الزوار · الإنجازات · الحالة المؤقتة. */
 export default function IdeasScreen() {
-  const { lift } = useKeyboardLift();
   useThemeContext();
   const router = useRouter();
   const [uid, setUid] = useState<string | null>(null);
@@ -181,7 +179,7 @@ export default function IdeasScreen() {
       )}
 
       <Modal visible={addOpen} transparent animationType="fade" onRequestClose={() => setAddOpen(false)}>
-        <Pressable style={[styles.backdrop, { paddingBottom: lift }]} onPress={() => setAddOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setAddOpen(false)}>
           <Pressable style={styles.dialog} onPress={() => undefined}>
             <Text style={styles.cardTitle}>اسم الدايرة الجديدة</Text>
             <TextInput style={styles.input} value={newTitle} onChangeText={setNewTitle} placeholder="مثال: رحلاتي" placeholderTextColor={colors.muted} maxLength={24} textAlign="right" autoFocus />
@@ -191,7 +189,7 @@ export default function IdeasScreen() {
       </Modal>
 
       <Modal visible={circleOpen} transparent animationType="slide" onRequestClose={() => setCircleOpen(false)}>
-        <Pressable style={[styles.backdrop, { paddingBottom: lift }]} onPress={() => setCircleOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setCircleOpen(false)}>
           <Pressable style={[styles.dialog, { maxHeight: "75%" }]} onPress={() => undefined}>
             <Text style={styles.cardTitle}>الأقربون ({circle.size})</Text>
             <ScrollView>

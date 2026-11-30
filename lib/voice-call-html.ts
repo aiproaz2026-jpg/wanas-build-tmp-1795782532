@@ -38,14 +38,14 @@ function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMe
 function load(src,cb,fail){var s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=fail;document.head.appendChild(s)}
 function fail(msg){var s=document.getElementById('status');if(s)s.textContent=msg;post({t:'error',message:msg})}
 
-var room=null,muted=false,left=false,hadPeer=false;
+var room=null,muted=false;
 function start(){
   var L=window.LivekitClient;
   room=new L.Room({adaptiveStream:false,dynacast:false,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},publishDefaults:{dtx:true}});
   room.on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';el.volume=1;document.body.appendChild(el)}})
    .on(L.RoomEvent.TrackUnsubscribed,function(t){try{t.detach().forEach(function(e){e.remove()})}catch(e){}})
-   .on(L.RoomEvent.ParticipantConnected,function(){hadPeer=true;document.getElementById('status').textContent='متصل'})
-   .on(L.RoomEvent.ParticipantDisconnected,function(){document.getElementById('status').textContent='الطرف التاني خرج';if(hadPeer&&room.remoteParticipants.size===0)setTimeout(function(){if(room&&room.remoteParticipants.size===0)leaveNow()},1200)})
+   .on(L.RoomEvent.ParticipantConnected,function(){document.getElementById('status').textContent='متصل'})
+   .on(L.RoomEvent.ParticipantDisconnected,function(){document.getElementById('status').textContent='الطرف التاني خرج'})
    .on(L.RoomEvent.ActiveSpeakersChanged,function(sp){document.getElementById('av').className='av'+(sp.some(function(p){return p!==room.localParticipant})?' sp':'')})
    .on(L.RoomEvent.Disconnected,function(){post({t:'leave'})});
   room.connect(CFG.url,CFG.token).then(function(){
@@ -55,8 +55,7 @@ function start(){
   }).catch(function(e){fail('مقدرناش ندخل المكالمة — '+(e&&e.message?e.message:'جرّب تاني'))});
 }
 document.getElementById('mic').onclick=function(){if(!room)return;muted=!muted;room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});this.className=muted?'off':'on';this.querySelector('.ic').innerHTML=IC[muted?'micoff':'mic']};
-function leaveNow(){if(left)return;left=true;try{room&&room.localParticipant.setMicrophoneEnabled(false)}catch(e){}try{room&&room.disconnect(true)}catch(e){}try{document.querySelectorAll('audio,video').forEach(function(m){try{m.srcObject=null;m.remove()}catch(e){}})}catch(e){}post({t:'leave'})}
-document.getElementById('leave').onclick=leaveNow;
+document.getElementById('leave').onclick=function(){try{room&&room.disconnect()}catch(e){}post({t:'leave'})};
 
 load(${JSON.stringify(LIVEKIT_CLIENT_SRC)},start,function(){load(${JSON.stringify(LIVEKIT_CLIENT_FALLBACK)},start,function(){fail('مقدرناش نحمّل مكتبة المكالمة — اتأكد من النت')})});
 </script></body></html>`;
