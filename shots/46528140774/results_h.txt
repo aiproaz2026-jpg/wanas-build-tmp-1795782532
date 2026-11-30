@@ -95,3 +95,6 @@ PASS light system back returns to list from active
 PASS light msg section archive opens (chip shown) 
 PASS light system back returns to list from archive 
 PASS light msg section settings opens (chip shown) 
+PASS light system back returns to list from settings 
+PASS light chip tap returns to list 
+PASS light ai chat open 
