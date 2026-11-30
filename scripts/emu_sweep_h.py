@@ -768,9 +768,10 @@ sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
     if _only and _n not in _only: continue
+    if _n == 'majlis' and 'majlis' not in QP: rec('dark majlis flow skipped (no seeded room in qa_posts)', True); continue
     try: _f("dark")
     except Exception as e: rec(f"dark flow {_n} crashed", False, str(e)[:120])
-if not _only:
+if (not _only) or "light" in _only:
     sh("shell", "cmd", "uimode", "night", "no"); time.sleep(4)
     for _f in (screens_flow, comment_sheet, owner_menu, video_tab, messages_flow, profile_flow, verification_flow):
         try: _f("light")
