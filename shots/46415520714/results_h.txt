@@ -2,3 +2,4 @@ PASS dark seed comment img
 PASS dark seed comment vid 
 PASS dark seed comment aud 
 PASS dark seed story view 
+PASS dark comment image tile present 
