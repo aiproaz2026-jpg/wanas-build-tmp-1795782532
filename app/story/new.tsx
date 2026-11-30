@@ -49,6 +49,29 @@ export default function NewStoryScreen() {
   const schedIso = sched.enabled && sched.utc ? sched.utc.toISOString() : null;
   const [audience, setAudience] = useState<StoryAudience>("friends");
   const [specificIds, setSpecificIds] = useState<string[]>([]);
+  const [circleOpen, setCircleOpen] = useState(false);
+  const [circle, setCircle] = useState<string[]>([]);
+  const circleBase = React.useRef<string[]>([]);
+  // الدائرة القريبة قايمة محفوظة (جدول close_circle) بتتعدّل من هنا ومن الخصوصية؛ بنقرأها ونحفظ الفرق لما يقفل الاختيار
+  async function openCircle() {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth.user?.id;
+    if (!uid) return;
+    const { data } = await supabase.from("close_circle").select("friend_id").eq("user_id", uid);
+    const ids = (data ?? []).map((r) => String((r as { friend_id: string }).friend_id));
+    setCircle(ids); circleBase.current = ids; setCircleOpen(true);
+  }
+  async function saveCircle() {
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth.user?.id;
+    if (!uid) return;
+    const base = circleBase.current;
+    const add = circle.filter((x) => !base.includes(x));
+    const del = base.filter((x) => !circle.includes(x));
+    if (add.length) await supabase.from("close_circle").insert(add.map((f) => ({ user_id: uid, friend_id: f })) as never);
+    if (del.length) await supabase.from("close_circle").delete().eq("user_id", uid).in("friend_id", del);
+    circleBase.current = circle;
+  }
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [overlays, setOverlays] = useState<StoryOverlay[]>([]);
@@ -288,7 +311,7 @@ export default function NewStoryScreen() {
             {AUDIENCES.map((a) => (
               <Pressable
                 key={a.key}
-                onPress={() => { setAudience(a.key); if (a.key === "specific") setPickerOpen(true); }}
+                onPress={() => { setAudience(a.key); if (a.key === "specific") setPickerOpen(true); if (a.key === "close_friends") void openCircle(); }}
                 style={[styles.chip, audience === a.key && styles.chipActive]}
               >
                 <Text style={[styles.chipText, audience === a.key && styles.chipTextActive]}>{a.label}</Text>
@@ -301,6 +324,7 @@ export default function NewStoryScreen() {
           </Text>
         </ScrollView>
         <AudiencePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} selected={specificIds} onChange={setSpecificIds} />
+        <AudiencePicker visible={circleOpen} onClose={() => { setCircleOpen(false); void saveCircle(); }} selected={circle} onChange={setCircle} title="الدائرة القريبة" />
         <MusicPicker visible={musicOpen} onClose={() => setMusicOpen(false)} onPick={(t) => { setMusic(t); setMusicOpen(false); }} />
       </KeyboardAvoidingView>
     </ScreenShell>

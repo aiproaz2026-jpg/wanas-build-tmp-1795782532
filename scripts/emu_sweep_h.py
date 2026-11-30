@@ -124,13 +124,48 @@ def lang_dialog(tag):
 def messages_flow(tag):
     go("messages", 10); shot(f"h-{tag}-messages")
     t = text(); rec(f"{tag} messages list", alive() and not any(b in t for b in BAD) and "الرسائل" in t)
+    rec(f"{tag} hamburger menu button present", find("القائمة") is not None)
+    rec(f"{tag} old shortcut row gone from list", find("الأرشيف") is None)
+    tap("القائمة", 2); shot(f"h-{tag}-msgmenu-open"); t = text()
+    rec(f"{tag} menu lists all five", all(x in t for x in ("طلبات الونسة", "القفل", "النشطون", "الأرشيف", "الإعدادات")))
+    back(); time.sleep(1)
+    rec(f"{tag} back closes menu, still on messages", alive() and "الرسائل" in text() and find("الأرشيف") is None)
     for lab, nm in [("طلبات الونسة", "requests"), ("القفل", "locked"), ("النشطون", "active"), ("الأرشيف", "archive"), ("الإعدادات", "settings")]:
+        tap("القائمة", 2)
         if tap(lab, 2):
-            shot(f"h-{tag}-msgtab-{nm}"); rec(f"{tag} msg tab {nm}", alive() and not any(b in text() for b in BAD))
-            tap(lab, 1)
+            shot(f"h-{tag}-msgtab-{nm}"); in_sec = find(lab) is not None
+            rec(f"{tag} msg section {nm} opens (chip shown)", alive() and in_sec and not any(b in text() for b in BAD))
+            back(); time.sleep(1); shot(f"h-{tag}-msgtab-{nm}-back")
+            rec(f"{tag} system back returns to list from {nm}", alive() and find(lab) is None and find("القائمة") is not None)
+        else: rec(f"{tag} msg section {nm} opens (chip shown)", False, "item not found")
+    # الشريحة: ضغطة عليها ترجع للقائمة
+    tap("القائمة", 2); tap("الأرشيف", 2)
+    n = find("الأرشيف")
+    if n: tap_node(n); time.sleep(1.5)
+    rec(f"{tag} chip tap returns to list", alive() and find("الأرشيف") is None)
     if tap("مساعدك في WANAS", 4):
         shot(f"h-{tag}-ai"); t = text(); rec(f"{tag} ai chat open", alive() and "حافظ على أسرارك" in t and "بيتبعت لخدمة" not in t)
         back()
+def scrollbar_flow(tag):
+    """شريط التمرير الرمادي: لقطة أثناء التمرير في الرئيسية والرسائل والبروفايل (لازم مفيش شريط على الحافة)."""
+    for r in ("", "messages", "profile", "councils"):
+        go(r, 10)
+        p = subprocess.Popen(["adb", "shell", "input", "swipe", "540", "1900", "540", "500", "1800"]); time.sleep(0.7)
+        shot(f"h-{tag}-scroll-{r or 'home'}"); p.wait(); time.sleep(0.5)
+        rec(f"{tag} scroll {r or 'home'} no crash (judge shot for bar)", alive())
+
+def storynew_flow(tag):
+    """قصة جديدة على شاشة ضيقة 360dp: الأزرار الأربعة جوه الشاشة."""
+    sh("shell", "wm", "size", "1080x2400"); sh("shell", "wm", "density", "480"); time.sleep(4)
+    try:
+        go("story/new", 12); shot(f"h-{tag}-story-new-360")
+        rec(f"{tag} story new 360dp opens", alive() and "فيديو" in text())
+        ns = [n for n in nodes() if any(k in label(n) for k in ("صورة", "موسيقى", "صوت", "فيديو"))]
+        bs = [tuple(map(int, re.findall(r"\d+", n.get("bounds")))) for n in ns]
+        rec(f"{tag} story new buttons inside screen", bool(bs) and all(b[0] >= 0 and b[2] <= 1080 for b in bs), str(bs)[:200])
+    finally:
+        sh("shell", "wm", "size", "reset"); sh("shell", "wm", "density", "reset"); time.sleep(3)
+
 def profile_flow(tag):
     go("profile", 10); shot(f"h-{tag}-profile")
     t = text(); rec(f"{tag} profile has lock tile", alive() and "الخصوصية والقفل" in t)
@@ -633,7 +668,48 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+def closecircle_flow(tag):
+    """قصة جديدة: اختيار «للدائرة القريبة» يفتح اختيار الناس."""
+    go("story/new", 12); shot(f"h-{tag}-cc-new")
+    ok = tap("للدائرة القريبة", 3); shot(f"h-{tag}-cc-picker"); t = text()
+    rec(f"{tag} close circle option opens picker", alive() and ok and "الدائرة القريبة" in t and ("خلّص" in t or "تم" in t or "ابحث" in t or "صحاب" in t or "أصدقاء" in t), t[:160])
+    back(); time.sleep(1)
+
+def storydelete_flow(tag):
+    """حذف قصتي من العارض: أيقونة الحذف، شيت التأكيد، الحذف، ويقفل/يكمل."""
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("stories", 14)
+    ns = [x for x in nodes() if "قصتك" in label(x)]
+    for n in ns[:2]:
+        tap_node(n); time.sleep(5)
+        if "قصة جديدة" in text(): back(); time.sleep(2); continue
+        break
+    shot(f"h-{tag}-sd-viewer")
+    dn = [x for x in nodes() if "حذف القصة" in label(x)]
+    rec(f"{tag} delete icon on own story", bool(dn))
+    if dn:
+        tap_node(dn[0]); time.sleep(2); shot(f"h-{tag}-sd-sheet")
+        dn2 = [x for x in nodes() if "حذف القصة" in label(x)]
+        rec(f"{tag} confirm sheet shown", len(dn2) >= 2, str(len(dn2)))
+        if dn2:
+            dn2.sort(key=lambda x: int(re.findall(r"\d+", x.get("bounds"))[1]))
+            tap_node(dn2[-1]); time.sleep(4); shot(f"h-{tag}-sd-after")
+            rec(f"{tag} after delete viewer moved/closed", alive() and not any(b in text() for b in BAD))
+
+def blockvis_flow(tag):
+    """حظر من القائمة: الونسة تفضل ظاهرة بوسم محظور."""
+    go("messages", 10)
+    n = [x for x in nodes() if "ونسة مع" in label(x)]
+    if not n: rec(f"{tag} blocked chat stays visible", False, "no conversation row"); return
+    longpress(label(n[0]).strip()[:20], 2); shot(f"h-{tag}-bv-actions")
+    if tap("حظر", 2):
+        shot(f"h-{tag}-bv-confirm"); tap("حظر", 3); time.sleep(2); shot(f"h-{tag}-bv-after")
+        t = text(); rec(f"{tag} chat still listed with tag", "محظور" in t and "ونسة مع" in t, t[:200])
+        tap("القائمة", 2); tap("الإعدادات", 2); shot(f"h-{tag}-bv-settings")
+        tap("فك الحظر", 3); time.sleep(2); back(); shot(f"h-{tag}-bv-unblocked")
+    else: rec(f"{tag} blocked chat stays visible", False, "no block item")
+
+FLOWS = dict(closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():

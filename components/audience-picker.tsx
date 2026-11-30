@@ -30,8 +30,9 @@ export function AudiencePicker(props: {
   onChange: (ids: string[]) => void;
   expiry?: Expiry;
   onExpiry?: (e: Expiry) => void;
+  title?: string;
 }) {
-  const { visible, onClose, selected, onChange, expiry, onExpiry } = props;
+  const { visible, onClose, selected, onChange, expiry, onExpiry, title } = props;
   const insets = useSafeAreaInsets();
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,7 +62,7 @@ export function AudiencePicker(props: {
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
-          <Text style={styles.title}>ناس معيّنين بس</Text>
+          <Text style={styles.title}>{title ?? "ناس معيّنين بس"}</Text>
           {loading && <ActivityIndicator color={colors.goldText} />}
           {!loading && people.length === 0 && <Text style={styles.empty}>مفيش أصدقاء لسه تختار منهم.</Text>}
           <FlatList
