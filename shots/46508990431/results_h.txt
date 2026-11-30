@@ -2,3 +2,4 @@ PASS dark chat opens with messages
 PASS dark link card visible 
 PASS dark bag sheet opens 
 FAIL dark close circle option opens picker                الحقيبة, اختار اللي عايز تبعته   الحقيبة  اختار اللي عايز تبعته   , فيديو     فيديو   , كاميرا     كاميرا   , صورة     صورة   , جهة اتصال 
+FAIL dark delete icon on own story 
