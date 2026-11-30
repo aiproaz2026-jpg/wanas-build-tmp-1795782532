@@ -34,3 +34,11 @@ PASS dark host starts live 04154112-4e1d-4086-ad23-c7958389565c
 PASS dark host sees end button 
 FAIL dark host comment input above buttons inp=False end=False (judge shot)
 PASS dark host toggles visible 
+PASS dark comments toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': False, 'reactions': True}
+PASS dark viewer comment blocked by server {"code":"P0001","details":null,"hint":null,"message":"comments_off"}
+PASS dark host label shows comments off 
+PASS dark comments toggle back on 
+PASS dark reactions toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': False}
+PASS dark viewer reaction blocked by server {"code":"P0001","details":null,"hint":null,"message":"reactions_off"}
+FAIL dark reaction accepted when on 
+PASS dark QA2 requests to join 
