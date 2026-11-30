@@ -5,3 +5,5 @@ PASS dark contact no deprecated error                                           
 PASS dark tab order right-to-left ['الرئيسية', 'فيديو', 'المجالس', 'الونسة', 'الملف']
 FAIL dark settings search field present 
 PASS dark search finds privacy screen                                   إعدادات ركنك            ابحث في الإعدادات ابحث في الإعدادات    عدّل ركنك عدّل ركنك  الاسم والصورة والغلاف والنبذة          
+PASS dark tap jumps to privacy 
+FAIL dark close circle option opens picker                                انشر انشر  قصة جديدة                                                اختار صورة أو مقطع           سؤال     سؤال   رسم     رسم 
