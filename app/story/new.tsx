@@ -32,7 +32,7 @@ const AUDIENCES = [
   { key: "except_friends", label: "للجميع ما عدا الأصدقاء" },
   { key: "specific", label: "ناس معيّنين" },
 ] as const;
-const AUD_COLOR: Record<string, string> = { close_friends: "#C19A6B", friends: "#3FB67A", private: "#E5586E", friends_of_friends: "#8E6BE8", public: "#4A90E2", except_friends: "#F08A3C", specific: "#2CB5B0" };
+const AUD_COLOR: Record<string, string> = { close_friends: "#C19A6B", friends: "#3FB67A", private: "#FFFFFF", friends_of_friends: "#8E6BE8", public: "#F5C842", except_friends: "#E5586E", specific: "#2CB5B0" };
 type StoryAudience = (typeof AUDIENCES)[number]["key"];
 
 /**
