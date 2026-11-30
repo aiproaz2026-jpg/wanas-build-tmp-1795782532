@@ -7,11 +7,12 @@ PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exis
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def shot(n): open(f"{OUT}/{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
 def nodes():
-    for _ in range(3):
+    for _ in range(5):
         sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
         x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
         try: return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
-        except Exception: time.sleep(1.5)
+        except Exception:
+            sh("shell", "pkill", "-f", "uiautomator"); time.sleep(2.5)
     return []
 def label(n): return (n.get("text") or "") + " " + (n.get("content-desc") or "")
 def text(): return " ".join(label(n) for n in nodes())
