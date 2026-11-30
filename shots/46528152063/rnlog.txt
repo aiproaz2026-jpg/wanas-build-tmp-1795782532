@@ -37,3 +37,16 @@
 11-30 22:35:26.038 W/ActivityManager(  523): Slow operation: 67ms so far, now at startProcess: building log message
 11-30 22:35:26.038 W/ActivityManager(  523): Slow operation: 67ms so far, now at startProcess: starting to update pids map
 11-30 22:35:26.039 W/ActivityManager(  523): Slow operation: 67ms so far, now at startProcess: done updating pids map
+11-30 22:35:42.157 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:35:42.750 W/ActivityManager(  523): Receiver with filter android.content.IntentFilter@7fa4258 already registered for pid 4761, callerPackage is com.google.android.googlequicksearchbox
+11-30 22:35:42.926 W/ActivityManager(  523): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 22:35:42.968 E/ActivityManager(  523): Unable to freeze binder for 4480: -11
+11-30 22:35:42.969 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+11-30 22:35:42.969 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 11000ms for connection
+11-30 22:35:44.470 W/ActivityManager(  523): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 22:35:45.772 W/ActivityManager(  523): ProcessRecord{4c03a29 0:com.android.traceur/u0a116} is attached to a previous process 3402
+11-30 22:35:46.457 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:35:47.178 W/ActivityManager(  523): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+11-30 22:35:47.749 W/ActivityManager(  523): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+11-30 22:35:49.351 W/ActivityManager(  523): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+11-30 22:35:53.682 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
