@@ -1,0 +1,25 @@
+--------- beginning of system
+11-30 11:08:35.652 W/ActivityManager(  523): Slow operation: 195ms so far, now at attachApplicationLocked: immediately before bindApplication
+11-30 11:08:35.653 W/ActivityManager(  523): Slow operation: 196ms so far, now at attachApplicationLocked: immediately after bindApplication
+11-30 11:08:35.659 W/ActivityManager(  523): Slow operation: 201ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+11-30 11:08:36.665 W/ActivityManager(  523): registerReceiverWithFeature: no app for null
+11-30 11:08:37.043 W/ActivityManager(  523): Slow operation: 65ms so far, now at startProcess: done creating new process record
+11-30 11:08:37.043 W/ActivityManager(  523): Slow operation: 88ms so far, now at startProcess: stepping in to startProcess
+11-30 11:08:37.044 W/ActivityManager(  523): Slow operation: 89ms so far, now at startProcess: done starting proc!
+11-30 11:08:37.116 W/ActivityManager(  523): Slow operation: 72ms so far, now at startProcess: returned from zygote!
+11-30 11:08:37.125 W/ActivityManager(  523): Slow operation: 81ms so far, now at startProcess: done updating battery stats
+11-30 11:08:37.125 W/ActivityManager(  523): Slow operation: 82ms so far, now at startProcess: building log message
+11-30 11:08:37.125 W/ActivityManager(  523): Slow operation: 82ms so far, now at startProcess: starting to update pids map
+11-30 11:08:37.125 W/ActivityManager(  523): Slow operation: 82ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+11-30 11:08:39.216 I/ReactNativeJS( 4344): Running "main"
+11-30 11:08:40.140 W/ReactNativeJS( 4344): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 11:08:40.267 W/ReactNativeJS( 4344): Linking found multiple possible URI schemes in your Expo config.
+11-30 11:08:40.267 W/ReactNativeJS( 4344): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 11:08:40.267 W/ReactNativeJS( 4344): Provide the preferred URI scheme to the Linking API.
+11-30 11:08:42.566 I/ReactNativeJS( 4344): Running "main"
+11-30 11:08:42.867 W/ReactNativeJS( 4344): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 11:08:42.900 W/ReactNativeJS( 4344): Linking found multiple possible URI schemes in your Expo config.
+11-30 11:08:42.900 W/ReactNativeJS( 4344): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 11:08:42.900 W/ReactNativeJS( 4344): Provide the preferred URI scheme to the Linking API.
+11-30 11:08:50.700 W/ActivityManager(  523): Receiver with filter android.content.IntentFilter@a264fca already registered for pid 4713, callerPackage is com.google.android.googlequicksearchbox
