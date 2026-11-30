@@ -71,3 +71,4 @@ FAIL dark story viewer shows engage bar rings=4
 FAIL dark ai composer found 
 FAIL dark flow majlis crashed 'majlis'
 PASS dark post page text opens 
+PASS dark post page image opens 
