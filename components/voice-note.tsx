@@ -90,7 +90,7 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
         ))}
       </View>
       <Text style={styles.label}>{failed ? "الصوت مش متاح" : label}</Text>
-      <Pressable onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }} hitSlop={8} style={styles.speed}>
+      <Pressable onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }} hitSlop={8} style={styles.speed} accessibilityLabel="تنزيل">
         <Ionicons name="download-outline" size={15} color={colors.goldText} />
       </Pressable>
       <Pressable

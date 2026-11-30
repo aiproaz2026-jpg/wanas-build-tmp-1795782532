@@ -32,8 +32,8 @@ function Viewer({ visible, onClose, url, ext, children }: { visible: boolean; on
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={s.backdrop}>
         <View style={s.bar}>
-          <Pressable onPress={onClose} hitSlop={12}><Ionicons name="close" size={26} color="#fff" /></Pressable>
-          <Pressable onPress={() => void downloadCommentMedia(url, ext)} hitSlop={12}><Ionicons name="download-outline" size={24} color="#fff" /></Pressable>
+          <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="إغلاق"><Ionicons name="close" size={26} color="#fff" /></Pressable>
+          <Pressable onPress={() => void downloadCommentMedia(url, ext)} hitSlop={12} accessibilityLabel="تنزيل"><Ionicons name="download-outline" size={24} color="#fff" /></Pressable>
         </View>
         <View style={s.body}>{children}</View>
       </View>
@@ -45,7 +45,7 @@ export function CommentImage({ url, style }: { url: string; style: object }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)}>
+      <Pressable onPress={() => setOpen(true)} accessibilityLabel="صورة التعليق">
         <Image source={{ uri: url }} style={style} resizeMode="cover" />
       </Pressable>
       {open && (
@@ -67,7 +67,7 @@ export function CommentVideo({ url, boxStyle }: { url: string; boxStyle: object 
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={[boxStyle, { alignItems: "center", justifyContent: "center", backgroundColor: "#000" }]}>
+      <Pressable onPress={() => setOpen(true)} accessibilityLabel="فيديو التعليق" style={[boxStyle, { alignItems: "center", justifyContent: "center", backgroundColor: "#000" }]}>
         <View style={s.playDisc}><Ionicons name="play" size={26} color="#fff" /></View>
       </Pressable>
       {open && (
