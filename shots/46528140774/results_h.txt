@@ -81,3 +81,8 @@ PASS light post menu opens
 FAIL light delete card visible 
 FAIL light player opened 
 PASS light like tap alive 
+PASS light messages list 
+PASS light hamburger menu button present 
+PASS light old shortcut row gone from list 
+PASS light menu lists all five 
+PASS light back closes menu, still on messages 
