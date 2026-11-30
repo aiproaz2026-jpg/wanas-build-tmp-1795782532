@@ -12,3 +12,6 @@ PASS dark voice download no crash
 FAIL dark story owner sees viewers button rings=0
 PASS dark QA2 starts live 372f40eb-fe8b-41da-a38b-1fc121a5cc67
 PASS dark live host shows on home row 
+PASS dark live page has comment box 
+FAIL dark live comment input found 
+PASS dark live comment reaches server [{'kind': 'join', 'body': None}, {'kind': 'comment', 'body': 'hello live'}]
