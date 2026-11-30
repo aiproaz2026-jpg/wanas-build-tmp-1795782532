@@ -444,24 +444,27 @@ def livecm_flow(tag):
         if nm == "image" and "تنزيل" in t:
             tap("تنزيل", 5); shot(f"h-{tag}-cm-{nm}-download"); rec(f"{tag} comment image download no crash", alive())
         tap("إغلاق", 2)
-    sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
-    rec(f"{tag} voice comment shows play + download", alive() and "تعليق صوتي" in text() and find("تنزيل") is not None)
+    found = False
+    for _ in range(6):
+        if find("سرعة التشغيل"): found = True; break
+        sh("shell", "input", "swipe", "540", "700", "540", "1700", "300"); time.sleep(1)
+    shot(f"h-{tag}-cm-voice")
+    rec(f"{tag} voice comment shows play + download", alive() and found and find("تنزيل") is not None)
+    if found and find("تنزيل"):
+        tap("تنزيل", 4); shot(f"h-{tag}-cm-voice-dl"); rec(f"{tag} voice download no crash", alive())
     shot(f"h-{tag}-cm-voice")
     back()
     # --- مشاهدين القصة
-    go("stories", 14)
-    ns = [x for x in nodes() if "قصتك" in label(x)]
-    opened = False
-    for n in ns[:2]:
-        tap_node(n); time.sleep(1.5)
-        if find("المشاهدون"): opened = True; break
-        back(); time.sleep(1.5)
+    opened = False; ns = []
+    go("", 16)
+    sh("shell", "input", "tap", str(int(W*0.324)), str(int(H*0.325))); time.sleep(6)
+    if find("المشاهدون"): opened = True
     shot(f"h-{tag}-sv-owner")
-    rec(f"{tag} story owner sees viewers button", opened)
+    rec(f"{tag} story owner sees viewers button", opened, f"rings={len(ns)}")
     if opened:
         tap("المشاهدون", 3); shot(f"h-{tag}-sv-list")
-        rec(f"{tag} story viewers list shows QA2", "QA qa2" in text() or "qa2" in text())
-        back(); back()
+        rec(f"{tag} story viewers list shows QA2", "QA qa2" in text())
+        go("", 8)
     # --- البث المباشر
     lp.req("POST", "/rest/v1/follows", {"follower_id": lp.QA, "followed_id": lp.QA2}, j1)
     code, sid = lp.req("POST", "/rest/v1/rpc/start_live", {"p_title": "بث تجربة", "p_visibility": "public"}, j2)
@@ -469,14 +472,21 @@ def livecm_flow(tag):
     sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go("", 18); shot(f"h-{tag}-live-home")
     rec(f"{tag} live host shows on home row", "لايف" in text() or "QA qa2" in text())
-    ln = [x for x in nodes() if "QA qa2" in label(x) or "لايف" in label(x)]
+    ln = [x for x in nodes() if "QA qa2" in label(x)]
     if ln: tap_node(ln[0]); time.sleep(12)
     else: go(f"live/{sid}", 14)
     shot(f"h-{tag}-live-room")
     t = text(); rec(f"{tag} live page has comment box", alive() and "اكتب تعليق" in t)
-    inp = find("اكتب تعليق")
-    if inp:
-        tap_node(inp); time.sleep(1.5); sh("shell", "input", "text", "hello%slive"); time.sleep(1); sh("shell", "input", "keyevent", "66"); time.sleep(4)
+    inp = None
+    for _ in range(4):
+        inp = find("اكتب تعليق")
+        if inp: break
+        time.sleep(2)
+    rec(f"{tag} live comment input found", bool(inp))
+    if True:
+        if inp: tap_node(inp)
+        else: sh("shell", "input", "tap", str(int(W*0.6)), str(int(H*0.862)))
+        time.sleep(1.5); sh("shell", "input", "text", "hello%slive"); time.sleep(1); sh("shell", "input", "keyevent", "66"); time.sleep(4)
         shot(f"h-{tag}-live-commented")
         rows = lp.req("GET", f"/rest/v1/live_comments?session_id=eq.{sid}&select=kind,body", None, j2)[1]
         rec(f"{tag} live comment reaches server", any(r.get("body") == "hello live" for r in rows if isinstance(r, dict)), str(rows)[:120])
