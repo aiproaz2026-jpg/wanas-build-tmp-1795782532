@@ -1,0 +1,2 @@
+PASS dark language English applied (UI no longer Arabic on screen) judge shot
+PASS dark English route 'home' arabic words left=1 judge shot
