@@ -35,7 +35,7 @@ function orderedFor(room: string): Srv[] {
   return [...all.slice(start), ...all.slice(0, start)];
 }
 
-async function livekitToken(identity: string, name: string, room: string, canPublish: boolean, role = "speaker", skip: string[] = []) {
+async function livekitToken(identity: string, name: string, room: string, canPublish: boolean, role = "speaker", skip: string[] = [], sources?: string[]) {
   const srv = orderedFor(room).find((x) => !skip.includes(x.name));
   if (!srv) return null;
   const { url, key, secret } = srv;
@@ -43,7 +43,7 @@ async function livekitToken(identity: string, name: string, room: string, canPub
   const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const body = b64url(JSON.stringify({
     iss: key, sub: identity, name, metadata: JSON.stringify({ role }), nbf: now - 10, exp: now + 3600,
-    video: { room, roomJoin: true, canPublish, canSubscribe: true, canPublishData: true },
+    video: { room, roomJoin: true, canPublish, canSubscribe: true, canPublishData: true, ...(sources ? { canPublishSources: sources } : {}) },
   }));
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${head}.${body}`));
@@ -95,6 +95,7 @@ Deno.serve(async (req) => {
   let role = "speaker";
   let isStaff = false;
   let mutedByMod = false;
+  let guestMuted = false;
   const uid = u.user.id;
   if (kind === "call" || kind === "vcall") {
     // غرفة المكالمة = معرّفا الطرفين مرتبين؛ لازم تكون أحدهم، ومفيش حظر بينكم.
@@ -135,6 +136,30 @@ Deno.serve(async (req) => {
     if (lv.status === "ended" || lv.ended_at || lv.deleted_at) return J({ error: "البث خلص" }, 410);
     if (lv.visibility === "private" && lv.host_id !== uid) return J({ error: "البث ده خاص" }, 403);
     role = lv.host_id === uid ? "host" : "listener";
+    if (role === "listener") {
+      // ضيف البث: لو المضيف قبله (حالته live) بياخد صلاحية النشر؛ والكتم من المضيف بيشيل صلاحية المايك على مستوى السيرفر
+      const { data: gs } = await sb.from("live_guests").select("status,muted_by_host").eq("session_id", id).eq("user_id", uid).maybeSingle();
+      if (gs?.status === "live") { role = "guest"; guestMuted = !!gs.muted_by_host; }
+    }
+  }
+  if (action === "sync" && kind === "live") {
+    // بعد أي تغيير في الضيف (قبول/إنهاء/كتم) بنقرأ قاعدة البيانات ونحدّث صلاحيات LiveKit فورًا. المضيف لأي مشارك، والضيف لنفسه.
+    const who = typeof target === "string" && target ? target : uid;
+    const { data: ls2 } = await sb.from("live_sessions").select("host_id").eq("id", id).maybeSingle();
+    if (!ls2) return J({ error: "البث مش موجود" }, 404);
+    if (who !== uid && ls2.host_id !== uid) return J({ error: "الإجراء ده للمضيف بس" }, 403);
+    const { data: g2 } = await sb.from("live_guests").select("status,muted_by_host").eq("session_id", id).eq("user_id", who).maybeSingle();
+    const isG = g2?.status === "live";
+    const mutedG = isG && !!g2?.muted_by_host;
+    try {
+      await lk("UpdateParticipant", room, { identity: who, metadata: JSON.stringify({ role: isG ? "guest" : "listener" }), permission: { can_subscribe: true, can_publish: isG, can_publish_data: true, ...(mutedG ? { can_publish_sources: [1] } : {}) } }).catch(() => ({}));
+      if (!isG || mutedG) {
+        const lp = await lk("ListParticipants", room, {}).catch(() => ({ participants: [] }));
+        const part = (lp.participants ?? []).find((x: { identity: string }) => x.identity === who);
+        for (const t of part?.tracks ?? []) if (t.type === "AUDIO" || t.type === 0) await lk("MutePublishedTrack", room, { identity: who, track_sid: t.sid, muted: true }).catch(() => ({}));
+      }
+      return J({ ok: true, guest: isG, muted: mutedG });
+    } catch (e) { return J({ error: String((e as Error).message) }, 502); }
   }
   if (action === "sync" && kind === "council") {
     // majlis-sync: بعد أي تغيير دور/كتم (RPC) بنعيد قراءة قاعدة البيانات ونحدّث صلاحيات LiveKit للعضو فورًا (بدون إعادة دخول)
@@ -185,7 +210,7 @@ Deno.serve(async (req) => {
   const name = p?.display_name ?? p?.username ?? "ونس";
   const skip: string[] = Array.isArray(exclude) ? exclude : [];
   const providers: Array<() => Promise<{ provider: string; url: string; token: string } | null>> = [
-    () => (livekitToken(u.user.id, name, room, role !== "listener" && !mutedByMod, role, skip)),
+    () => (livekitToken(u.user.id, name, room, role !== "listener" && !mutedByMod, role, skip, guestMuted ? ["camera"] : undefined)),
   ];
   for (const make of providers) {
     const s = await make();
