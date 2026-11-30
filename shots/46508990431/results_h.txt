@@ -15,3 +15,6 @@ FAIL dark reactions hidden when off
 FAIL dark request reaches server []
 FAIL dark viewer sees request-sent state 
 PASS dark QA2 invites viewer 
+FAIL dark viewer sees invite card 
+FAIL dark accept -> live on server [{'status': 'invited'}]
+FAIL dark guest sees end-participation 
