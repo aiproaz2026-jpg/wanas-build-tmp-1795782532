@@ -80,3 +80,4 @@ FAIL light comment long-press sheet
 PASS light post menu opens 
 FAIL light delete card visible 
 FAIL light player opened 
+PASS light like tap alive 
