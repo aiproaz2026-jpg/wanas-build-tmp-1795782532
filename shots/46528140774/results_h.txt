@@ -34,3 +34,5 @@ PASS dark screen account
 FAIL dark comment long-press sheet 
 PASS dark post menu opens 
 FAIL dark delete card visible 
+PASS dark player opened 
+PASS dark like tap alive 
