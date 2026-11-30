@@ -2,3 +2,6 @@ PASS dark chat opens with messages
 PASS dark link card visible 
 PASS dark bag sheet opens 
 PASS dark contact no deprecated error                                                            عرض الملف الشخصي الونسة  غير متصل   عرض الملف الشخصي   ؟               رسالة طويلة للتجربة عشان نشوف التفاف النص جوه الفقاعة ونتأكد إ
+PASS dark tab order right-to-left ['الرئيسية', 'فيديو', 'المجالس', 'الونسة', 'الملف']
+FAIL dark settings search field present 
+PASS dark search finds privacy screen                                   إعدادات ركنك            ابحث في الإعدادات ابحث في الإعدادات    عدّل ركنك عدّل ركنك  الاسم والصورة والغلاف والنبذة          
