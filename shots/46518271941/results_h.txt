@@ -10,3 +10,5 @@ FAIL dark close circle option opens picker                                انش
 FAIL dark delete icon on own story 
 FAIL dark chat still listed with tag                                           الرسائل       القائمة     ابحث بالاسم أو @المستخدم             مساعدك في WANAS   ذكي  مساعدك في WANAS  اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا         
 PASS dark scroll home no crash (judge shot for bar) 
+PASS dark scroll messages no crash (judge shot for bar) 
+PASS dark scroll profile no crash (judge shot for bar) 
