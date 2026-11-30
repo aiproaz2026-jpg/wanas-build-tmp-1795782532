@@ -1053,3 +1053,91 @@
 11-30 22:44:54.024 E/AndroidRuntime(11435): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
 11-30 22:44:54.499 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 22:44:56.607 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:44:59.539 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:45:04.530 E/AndroidRuntime(11523): FATAL EXCEPTION: main
+11-30 22:45:04.530 E/AndroidRuntime(11523): PID: 11523
+11-30 22:45:04.530 E/AndroidRuntime(11523): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@3aee62balready registered!
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.os.Parcel.createException(Parcel.java:3041)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.os.Parcel.readException(Parcel.java:3024)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.os.Parcel.readException(Parcel.java:2966)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+11-30 22:45:04.530 E/AndroidRuntime(11523): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 	at android.os.Binder.execTransact(Binder.java:1275)
+11-30 22:45:04.530 E/AndroidRuntime(11523): 
+11-30 22:45:04.531 E/AndroidRuntime(11523): Error reporting crash
+11-30 22:45:04.531 E/AndroidRuntime(11523): java.lang.RuntimeException: Bad file descriptor
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.os.BinderProxy.transactNative(Native Method)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.util.Singleton.get(Singleton.java:43)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+11-30 22:45:04.531 E/AndroidRuntime(11523): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+11-30 22:45:05.084 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:45:09.787 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:45:14.764 E/AndroidRuntime(11602): FATAL EXCEPTION: main
+11-30 22:45:14.764 E/AndroidRuntime(11602): PID: 11602
+11-30 22:45:14.764 E/AndroidRuntime(11602): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@27bbbfdalready registered!
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.os.Parcel.createException(Parcel.java:3041)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.os.Parcel.readException(Parcel.java:3024)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.os.Parcel.readException(Parcel.java:2966)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+11-30 22:45:14.764 E/AndroidRuntime(11602): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 	at android.os.Binder.execTransact(Binder.java:1275)
+11-30 22:45:14.764 E/AndroidRuntime(11602): 
+11-30 22:45:14.765 E/AndroidRuntime(11602): Error reporting crash
+11-30 22:45:14.765 E/AndroidRuntime(11602): java.lang.RuntimeException: Bad file descriptor
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.os.BinderProxy.transactNative(Native Method)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.util.Singleton.get(Singleton.java:43)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+11-30 22:45:14.765 E/AndroidRuntime(11602): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+11-30 22:45:14.976 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:45:15.086 W/ActivityManager(  520): Scheduling restart of crashed service com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService in 1000ms for connection
+11-30 22:45:20.012 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:45:23.216 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:45:26.156 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
