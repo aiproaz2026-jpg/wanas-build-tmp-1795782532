@@ -2,6 +2,7 @@ import { playSfx } from "@/lib/sfx";
 import { softDone } from "@/lib/soft-done";
 import { playUiSound } from "@/lib/ui-sounds";
 import React, { useEffect, useState } from "react";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
@@ -61,6 +62,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
     setBusy(null);
   }, [visible]);
 
+  const { lift: kbLift, onLayout: kbLayout } = useKeyboardLift();
   if (!target) return null;
   const path = target.kind === "post" ? `/post/${target.id}` : target.kind === "public_story" ? "/public-stories" : "/stories";
   const link = wanasWebLink(path);
@@ -209,7 +211,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.back} onPress={onClose} accessibilityLabel="إغلاق المشاركة">
-        <Pressable style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 10) }]} onPress={() => undefined}>
+        <Pressable onLayout={kbLayout} style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 10) + kbLift }]} onPress={() => undefined}>
           <View style={styles.grab} />
           <View style={styles.head}>
             <Text style={styles.title}>{step === "menu" ? "شارك" : step === "repost" ? "شارك على صفحتي" : "ابعت لحد"}</Text>

@@ -734,7 +734,17 @@ def settingssearch_flow(tag):
     tap("الخصوصية والقفل", 4); shot(f"h-{tag}-ss-jump")
     rec(f"{tag} tap jumps to privacy", alive() and "الخصوصية" in text())
 
-FLOWS = dict(tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+def contact_flow(tag):
+    """الحقيبة: جهة اتصال بتفتح اختيار الجهات بدل الخطأ الأحمر."""
+    go(f"chat/{Q2}", 10)
+    tap("الحقيبة", 2) or tap("إضافة", 2)
+    shot(f"h-{tag}-bag")
+    ok = tap("جهة اتصال", 4); shot(f"h-{tag}-contact-1")
+    sh("shell", "pm", "grant", PKG, "android.permission.READ_CONTACTS"); time.sleep(1)
+    t = text(); rec(f"{tag} contact no deprecated error", "deprecated" not in t.lower() and "getContactsAsync" not in t, t[:200])
+    shot(f"h-{tag}-contact-2")
+
+FLOWS = dict(contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
