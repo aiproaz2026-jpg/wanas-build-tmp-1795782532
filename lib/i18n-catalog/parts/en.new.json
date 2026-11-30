@@ -1807,5 +1807,7 @@
 "This account doesn't exist",
 "Saved to gallery",
 "Watermark failed, the video was saved without it",
-"Couldn't save to gallery, check photo permission"
+"Couldn't save to gallery, check photo permission",
+"Reactions off",
+"The host turned comments off"
 ]

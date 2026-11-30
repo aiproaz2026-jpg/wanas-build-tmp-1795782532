@@ -11,7 +11,7 @@ import { buildLiveRoomHtml } from "@/lib/live-room-html";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /** البث المباشر: مكوّن مستقل (مش مرتبط بغرفة المكالمات ولا المجالس). المضيف بيذيع، والباقي بيشاهد. */
-export function LiveRoom({ id, host, title, onClose, onEnded, onLike, onBar }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onLike?: () => void; onBar?: (h: number) => void }) {
+export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, flags }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onReact?: (k: string) => void; onBar?: (h: number) => void; flags?: { reactions: boolean; comments: boolean } }) {
   const insets = useSafeAreaInsets();
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +19,9 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onLike, onBar }: {
   const [attempt, setAttempt] = useState(0);
   const tried = useRef<string[]>([]);
   const retries = useRef(0);
+  const wv = useRef<WebView>(null);
+  const push = React.useCallback(() => { wv.current?.injectJavaScript(`window.setFlags&&window.setFlags(${JSON.stringify({ reactions: flags?.reactions !== false, comments: flags?.comments !== false })});true;`); }, [flags?.reactions, flags?.comments]);
+  useEffect(() => { push(); }, [push]);
 
   useEffect(() => {
     let dead = false;
@@ -49,9 +52,9 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onLike, onBar }: {
   function onMessage(e: { nativeEvent: { data: string } }) {
     try {
       const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string; h?: number };
-      if (m.t === "state") setLoaded(true);
+      if (m.t === "state") { setLoaded(true); push(); }
       else if (m.t === "ended") onEnded?.();
-      else if (m.t === "like") onLike?.();
+      else if (m.t === "react") onReact?.(String((m as { k?: string }).k ?? "heart"));
       else if (m.t === "bar") onBar?.(Number(m.h) || 0);
       else if (m.t === "leave") onClose();
       else if (m.t === "warn") void reportCrash({ phase: "launch", message: "live-warn " + String(m.message ?? "") });
@@ -78,6 +81,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onLike, onBar }: {
       )}
       {html && !error && (
         <WebView
+          ref={wv}
           source={{ html, baseUrl: "https://wanas.app/" }}
           style={{ flex: 1, backgroundColor: "#000" }}
           onMessage={onMessage}

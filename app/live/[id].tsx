@@ -14,7 +14,8 @@ export default function LiveScreen() {
   const [info, setInfo] = useState<{ title: string; host: boolean; legacy: boolean } | null>(null);
   const [gone, setGone] = useState<string | null>(null);
   const [bump, setBump] = useState(0);
-  const pendingLikes = useRef(0);
+  const pendingLikes = useRef<Record<string, number>>({});
+  const [flags, setFlags] = useState({ reactions: true, comments: true, guests: true });
   const likeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -49,13 +50,14 @@ export default function LiveScreen() {
     leave();
   }
 
-  function like() {
+  function react(k: string) {
+    if (!["heart", "fire", "star", "bolt"].includes(k)) k = "heart";
     setBump((n) => n + 1);
-    pendingLikes.current += 1;
+    pendingLikes.current[k] = (pendingLikes.current[k] ?? 0) + 1;
     if (likeTimer.current) return;
     likeTimer.current = setTimeout(() => {
-      const n = pendingLikes.current; pendingLikes.current = 0; likeTimer.current = null;
-      void supabase.rpc("live_like", { p_id: String(id), p_n: n }).then(() => undefined, () => undefined);
+      const batch = pendingLikes.current; pendingLikes.current = {}; likeTimer.current = null;
+      Object.entries(batch).forEach(([kind, n]) => { void supabase.rpc("live_react", { p_id: String(id), p_kind: kind, p_n: n }).then(() => undefined, () => undefined); });
     }, 1200);
   }
 
@@ -68,9 +70,9 @@ export default function LiveScreen() {
           <Text onPress={leave} style={{ color: colors.goldText, fontSize: 14 }}>رجوع</Text>
         </View>
       )}
-      {!!info && <LiveRoom id={String(id)} host={info.host} title={info.title} onClose={() => void close()} onLike={like} onBar={setBarH} />}
+      {!!info && <LiveRoom id={String(id)} host={info.host} title={info.title} onClose={() => void close()} onReact={react} onBar={setBarH} flags={flags} />}
       {!!info && !info.legacy && (
-        <LiveOverlay barH={barH} id={String(id)} host={info.host} likesBump={bump} onGone={() => { setInfo(null); setGone("البث ده خلص أو مش موجود."); }} />
+        <LiveOverlay barH={barH} id={String(id)} host={info.host} likesBump={bump} flags={flags} onFlags={setFlags} onGone={() => { setInfo(null); setGone("البث ده خلص أو مش موجود."); }} />
       )}
     </ScreenShell>
   );
