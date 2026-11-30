@@ -1,0 +1,16 @@
+--------- beginning of system
+11-30 23:58:49.720 W/ActivityManager(  522): registerReceiverWithFeature: no app for null
+11-30 23:58:51.375 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+--------- beginning of main
+11-30 23:58:52.649 I/ReactNativeJS( 4452): Running "main"
+11-30 23:58:53.447 W/ReactNativeJS( 4452): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 23:58:53.606 W/ReactNativeJS( 4452): Linking found multiple possible URI schemes in your Expo config.
+11-30 23:58:53.606 W/ReactNativeJS( 4452): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 23:58:53.606 W/ReactNativeJS( 4452): Provide the preferred URI scheme to the Linking API.
+11-30 23:58:55.893 I/ReactNativeJS( 4452): Running "main"
+11-30 23:58:56.613 W/ReactNativeJS( 4452): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 23:58:56.708 W/ReactNativeJS( 4452): Linking found multiple possible URI schemes in your Expo config.
+11-30 23:58:56.708 W/ReactNativeJS( 4452): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 23:58:56.708 W/ReactNativeJS( 4452): Provide the preferred URI scheme to the Linking API.
+11-30 23:58:58.887 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:59:05.056 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
