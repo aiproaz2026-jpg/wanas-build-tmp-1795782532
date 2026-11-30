@@ -1,0 +1,2 @@
+--------- beginning of system
+11-30 21:37:39.567 W/ActivityManager(  520): registerReceiverWithFeature: no app for null
