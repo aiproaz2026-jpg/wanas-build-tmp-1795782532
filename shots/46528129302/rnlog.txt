@@ -1,0 +1,8 @@
+--------- beginning of system
+11-30 22:35:14.167 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:35:14.306 W/ActivityManager(  521): finishReceiver: no app for android.os.BinderProxy@f03f8f7
+11-30 22:35:15.120 W/ActivityManager(  521): registerReceiverWithFeature: no app for null
+11-30 22:35:15.313 W/ActivityManager(  521): Slow operation: 76ms so far, now at startProcess: done updating battery stats
+11-30 22:35:15.313 W/ActivityManager(  521): Slow operation: 76ms so far, now at startProcess: building log message
+11-30 22:35:15.314 W/ActivityManager(  521): Slow operation: 77ms so far, now at startProcess: starting to update pids map
+11-30 22:35:15.314 W/ActivityManager(  521): Slow operation: 77ms so far, now at startProcess: done updating pids map
