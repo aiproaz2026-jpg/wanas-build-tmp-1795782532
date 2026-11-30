@@ -11,3 +11,6 @@ FAIL dark voice comment shows play + download
 FAIL dark story owner sees viewers button 
 PASS dark QA2 starts live 952c20a9-053a-47d1-9642-0877d2c7816e
 PASS dark live host shows on home row 
+PASS dark live page has comment box 
+PASS dark host sees viewer count {'likes': 0, 'status': 'live', 'viewers': 1}
+PASS dark host ends live 
