@@ -734,6 +734,20 @@ def settingssearch_flow(tag):
     tap("الخصوصية والقفل", 4); shot(f"h-{tag}-ss-jump")
     rec(f"{tag} tap jumps to privacy", alive() and "الخصوصية" in text())
 
+def chatui_flow(tag):
+    go(f"chat/{Q2}", 12); shot(f"h-{tag}-chat-bottom")
+    rec(f"{tag} chat opens with messages", "تمام" in text() or "اللينك" in text())
+    n = find("فتح الرابط")
+    rec(f"{tag} link card visible", bool(n))
+    sh("shell", "input", "swipe", "540", "600", "540", "1500", "300"); time.sleep(1); shot(f"h-{tag}-chat-older")
+    n = find("المزيد")
+    if n: tap_node(n); time.sleep(1.5)
+    n = find("الشنطة")
+    if n: tap_node(n); time.sleep(2)
+    shot(f"h-{tag}-bag")
+    rec(f"{tag} bag sheet opens", "الحقيبة" in text())
+    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+
 def contact_flow(tag):
     """الحقيبة: جهة اتصال بتفتح اختيار الجهات بدل الخطأ الأحمر."""
     go(f"chat/{Q2}", 10)
@@ -744,7 +758,7 @@ def contact_flow(tag):
     t = text(); rec(f"{tag} contact no deprecated error", "deprecated" not in t.lower() and "getContactsAsync" not in t, t[:200])
     shot(f"h-{tag}-contact-2")
 
-FLOWS = dict(contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+FLOWS = dict(chatui=chatui_flow, contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
