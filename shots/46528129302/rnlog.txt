@@ -286,3 +286,17 @@
 11-30 22:38:20.173 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 22:38:22.457 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 22:38:28.539 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:38:32.453 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:38:34.573 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:38:40.614 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:38:44.778 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:38:46.244 W/ActivityManager(  521): setHasOverlayUi called on unknown pid: 7082
+11-30 22:38:47.276 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:38:48.105 W/ActivityManager(  521): Slow operation: 96ms so far, now at startProcess: returned from zygote!
+11-30 22:38:48.106 W/ActivityManager(  521): Slow operation: 96ms so far, now at startProcess: done updating battery stats
+11-30 22:38:48.106 W/ActivityManager(  521): Slow operation: 97ms so far, now at startProcess: building log message
+11-30 22:38:48.106 W/ActivityManager(  521): Slow operation: 97ms so far, now at startProcess: starting to update pids map
+11-30 22:38:48.158 W/ActivityManager(  521): Slow operation: 149ms so far, now at startProcess: done updating pids map
+11-30 22:38:48.654 I/ReactNativeJS( 7796): Running "main"
+11-30 22:38:48.754 W/ReactNativeJS( 7796): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 22:38:55.925 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
