@@ -116,3 +116,16 @@
 11-30 22:35:47.020 W/ActivityManager(  521): Unbind failed: could not find connection for android.os.BinderProxy@e699b4a
 11-30 22:35:48.395 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 22:35:54.663 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:03.575 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:05.152 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:09.252 W/ActivityManager(  521): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 22:36:10.231 W/ActivityManager(  521): ProcessRecord{ede2721 0:com.android.emergency/u0a165} is attached to a previous process 4484
+11-30 22:36:10.268 W/ActivityManager(  521): ProcessRecord{c8daafb 0:com.google.android.healthconnect.controller/u0a190} is attached to a previous process 4513
+11-30 22:36:10.339 W/ActivityManager(  521): Slow operation: 71ms so far, now at startProcess: returned from zygote!
+11-30 22:36:10.340 W/ActivityManager(  521): Slow operation: 71ms so far, now at startProcess: done updating battery stats
+11-30 22:36:10.340 W/ActivityManager(  521): Slow operation: 71ms so far, now at startProcess: building log message
+11-30 22:36:10.340 W/ActivityManager(  521): Slow operation: 71ms so far, now at startProcess: starting to update pids map
+11-30 22:36:10.341 W/ActivityManager(  521): Slow operation: 73ms so far, now at startProcess: done updating pids map
+11-30 22:36:10.472 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:16.786 W/ActivityManager(  521): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 22:36:17.130 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
