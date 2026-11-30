@@ -45,6 +45,7 @@ type VideoPost = {
   music?: { title: string; artist?: string; preview: string } | null;
   created_at: string;
   likes_count: number | null;
+  views_count?: number | null;
   author_id?: string | null;
   profiles?: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
 };
@@ -87,6 +88,8 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
         <View style={styles.statsRow}>
           <Ionicons name="heart-outline" size={15} color={colors.muted} />
           <Text style={styles.stats}>{post.likes_count ?? 0}</Text>
+          <Ionicons name="eye-outline" size={15} color={colors.muted} style={{ marginStart: 10 }} />
+          <Text style={styles.stats}>{post.views_count ?? 0}</Text>
         </View>
       </View>
     </View>
@@ -142,7 +145,7 @@ export default function VideoScreen() {
       setError(null);
       const { data, error: err } = await applyVideoCategory(supabase
         .from("posts")
-        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
+        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })

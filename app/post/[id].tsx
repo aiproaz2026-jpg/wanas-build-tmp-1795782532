@@ -99,7 +99,7 @@ export default function PostDetailScreen() {
 
       const { data: p, error: pe } = await supabase
         .from("posts")
-        .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+        .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
         .eq("id", id)
         .maybeSingle();
       if (pe) throw pe;

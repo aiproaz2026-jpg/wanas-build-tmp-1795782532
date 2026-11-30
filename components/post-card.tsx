@@ -49,6 +49,7 @@ export type FeedPost = {
   created_at: string;
   likes_count: number | null;
   comments_count: number | null;
+  views_count?: number | null;
   profiles?: {
     username: string;
     display_name: string | null;
@@ -64,6 +65,8 @@ type ReactionRow = { post_id: string; user_id: string; reaction: string };
  * عدادات من `posts`، وترجمة فورية للنص باللغة اللي اختارها المستخدم.
  */
 const CLOSE_BLUE = "#2F55B8"; // إطار منشورات الدائرة القريبة (أزرق غامق)
+
+const fmtViews = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000000 ? (v / 1000000).toFixed(1) + "M" : v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
 
 function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
   return (
@@ -136,6 +139,12 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));
   }, []);
+  // تسجيل مشاهدة المنشور (السيرفر بيتجاهل صاحب المنشور ومشاهدات أقل من ٣٠ دقيقة)
+  useEffect(() => {
+    if (!post.id) return;
+    const t = setTimeout(() => { void supabase.rpc("record_post_view", { p_post: post.id }).then(() => undefined, () => undefined); }, 1500);
+    return () => clearTimeout(t);
+  }, [post.id]);
 
   /** مشاركة المنشور برا ونس (قائمة المشاركة بتاعة النظام). */
   const [shareOpen, setShareOpen] = useState(false);
@@ -505,6 +514,10 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
           {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
+        <View style={styles.actionBtn} accessibilityLabel="المشاهدات">
+          <Ionicons name="eye-outline" size={21} color={colors.muted} />
+          <Text style={styles.actionCount}>{fmtViews(post.views_count)}</Text>
+        </View>
         <Pressable onPress={sharePost} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
           <Ionicons name="paper-plane-outline" size={21} color={colors.muted} />
         </Pressable>

@@ -26,6 +26,7 @@ export type FeedVideo = {
   music?: { vc?: string } | null;
   created_at: string;
   likes_count: number | null;
+  views_count?: number | null;
   comments_count?: number | null;
   profiles?: { username: string | null; display_name: string | null; avatar_url: string | null } | null;
 };
@@ -166,6 +167,7 @@ export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = 
           )}
         </View>
         <Act icon="chatbubble-outline" label={fmtN(post.comments_count)} onPress={openComments} a11y="التعليقات" />
+        <View style={styles.act} accessibilityLabel="المشاهدات"><Ionicons name="eye-outline" size={22} color={colors.text} /><Text style={styles.actTx}>{fmtN(post.views_count)}</Text></View>
         <Act icon="swap-horizontal" onPress={() => setRemixOpen(true)} a11y="ريميكس" />
         <Act icon={saved ? "bookmark" : "bookmark-outline"} on={saved} onPress={() => void toggleSave()} a11y="حفظ" />
         <Act icon="ellipsis-horizontal" onPress={() => setOptsOpen(true)} a11y="إعدادات الفيديو" />
