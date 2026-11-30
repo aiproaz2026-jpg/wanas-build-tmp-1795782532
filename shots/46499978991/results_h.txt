@@ -37,3 +37,8 @@ PASS dark host toggles visible
 PASS dark comments toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': False, 'reactions': True}
 PASS dark viewer comment blocked by server {"code":"P0001","details":null,"hint":null,"message":"comments_off"}
 FAIL dark host label shows comments off 
+PASS dark comments toggle back on 
+FAIL dark reactions toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': True}
+PASS dark viewer reaction blocked by server {"code":"P0001","details":null,"hint":null,"message":"reactions_off"}
+FAIL dark reaction accepted when on 
+PASS dark QA2 requests to join 
