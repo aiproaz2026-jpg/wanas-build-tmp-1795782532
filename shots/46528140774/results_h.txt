@@ -59,3 +59,6 @@ PASS dark verification confirm visible
 PASS light screen wellbeing 
 PASS light screen prayer 
 PASS light screen stamps 
+PASS light screen privacy 
+PASS light screen quiet-mode 
+PASS light screen settings-media 
