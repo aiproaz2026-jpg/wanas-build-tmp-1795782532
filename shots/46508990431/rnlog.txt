@@ -1449,3 +1449,66 @@
 11-30 20:54:24.106 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 20:54:30.281 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 20:54:36.372 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 20:54:42.452 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 20:54:51.213 E/AndroidRuntime(11369): FATAL EXCEPTION: main
+11-30 20:54:51.213 E/AndroidRuntime(11369): PID: 11369
+11-30 20:54:51.213 E/AndroidRuntime(11369): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@504eda8already registered!
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.os.Parcel.createException(Parcel.java:3041)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.os.Parcel.readException(Parcel.java:3024)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.os.Parcel.readException(Parcel.java:2966)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+11-30 20:54:51.213 E/AndroidRuntime(11369): Caused by: android.os.RemoteException: Remote stack trace:
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 	at android.os.Binder.execTransact(Binder.java:1275)
+11-30 20:54:51.213 E/AndroidRuntime(11369): 
+11-30 20:54:51.214 E/AndroidRuntime(11369): Error reporting crash
+11-30 20:54:51.214 E/AndroidRuntime(11369): java.lang.RuntimeException: Bad file descriptor
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.os.BinderProxy.transactNative(Native Method)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.util.Singleton.get(Singleton.java:43)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+11-30 20:54:51.214 E/AndroidRuntime(11369): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+11-30 20:54:51.664 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 20:54:52.252 W/ActivityManager(  521): setHasOverlayUi called on unknown pid: 10626
+11-30 20:54:54.456 W/ActivityManager(  521): Slow operation: 115ms so far, now at attachApplicationLocked: immediately before bindApplication
+11-30 20:54:54.463 W/ActivityManager(  521): Slow operation: 121ms so far, now at attachApplicationLocked: immediately after bindApplication
+11-30 20:54:54.463 W/ActivityManager(  521): Slow operation: 122ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+11-30 20:54:54.848 I/ReactNativeJS(11412): Running "main"
+11-30 20:54:54.941 W/ReactNativeJS(11412): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 20:54:59.604 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 20:55:05.699 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 20:55:05.854 W/ActivityManager(  521): Exception when unbinding service com.android.chrome/org.chromium.chrome.browser.customtabs.CustomTabsConnectionService
+11-30 20:55:05.854 W/ActivityManager(  521): android.os.DeadObjectException
+11-30 20:55:05.854 W/ActivityManager(  521): 	at android.os.BinderProxy.transactNative(Native Method)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at com.android.server.am.ActiveServices.killServicesLocked(ActiveServices.java:6432)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.cleanUpApplicationRecordLocked(ActivityManagerService.java:12989)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.handleAppDiedLocked(ActivityManagerService.java:3338)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.appDiedLocked(ActivityManagerService.java:3453)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService$AppDeathRecipient.binderDied(ActivityManagerService.java:1583)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at android.os.IBinder$DeathRecipient.binderDied(IBinder.java:319)
+11-30 20:55:05.854 W/ActivityManager(  521): 	at android.os.BinderProxy.sendDeathNotice(BinderProxy.java:704)
