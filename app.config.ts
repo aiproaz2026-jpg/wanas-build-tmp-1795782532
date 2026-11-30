@@ -62,7 +62,7 @@ const publicRuntime = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.8",
+  version: "1.0.9",
   // بيانات Supabase العامة (URL + مفتاح anon). المفتاح anon عام بطبيعته وبيتحمي بـ RLS،
   // وضمّه هنا ضروري لأن .env مستثنى من git فبناء EAS ماكانش هيوصله.
   owner: "abdallahzohair1",
@@ -88,7 +88,7 @@ const config: ExpoConfig = {
       }
   },
   android: {
-    versionCode: 10,
+    versionCode: 11,
     adaptiveIcon: {
       backgroundColor: "#000000",
       foregroundImage: "./assets/images/android-icon-foreground.png",
