@@ -13,3 +13,6 @@ PASS dark sheet swipe-dismiss
 PASS dark stamps cutout flow see shots h-*-stamps-*
 PASS dark screen wellbeing 
 PASS dark screen prayer 
+PASS dark screen stamps 
+PASS dark screen privacy 
+PASS dark screen quiet-mode 
