@@ -77,3 +77,4 @@ PASS dark post page audio opens
 PASS dark audio play tap 
 PASS dark post page file opens 
 PASS dark file tap alive 
+PASS dark stories tab shows own story ring found 4
