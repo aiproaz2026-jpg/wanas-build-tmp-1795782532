@@ -31,3 +31,8 @@ FAIL dark host label shows comments off
 FAIL dark comments toggle back on 
 FAIL dark reactions toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': True}
 FAIL dark viewer reaction blocked by server {}
+FAIL dark reaction accepted when on 
+PASS dark QA2 requests to join 
+PASS dark host panel shows join request 
+FAIL dark host accept -> invited [{'status': 'requested'}]
+FAIL dark QA2 accepts invite 
