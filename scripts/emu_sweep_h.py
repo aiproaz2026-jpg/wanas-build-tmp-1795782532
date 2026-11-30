@@ -668,7 +668,48 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+def closecircle_flow(tag):
+    """قصة جديدة: اختيار «للدائرة القريبة» يفتح اختيار الناس."""
+    go("story/new", 12); shot(f"h-{tag}-cc-new")
+    ok = tap("للدائرة القريبة", 3); shot(f"h-{tag}-cc-picker"); t = text()
+    rec(f"{tag} close circle option opens picker", alive() and ok and "الدائرة القريبة" in t and ("خلّص" in t or "تم" in t or "ابحث" in t or "صحاب" in t or "أصدقاء" in t), t[:160])
+    back(); time.sleep(1)
+
+def storydelete_flow(tag):
+    """حذف قصتي من العارض: أيقونة الحذف، شيت التأكيد، الحذف، ويقفل/يكمل."""
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("stories", 14)
+    ns = [x for x in nodes() if "قصتك" in label(x)]
+    for n in ns[:2]:
+        tap_node(n); time.sleep(5)
+        if "قصة جديدة" in text(): back(); time.sleep(2); continue
+        break
+    shot(f"h-{tag}-sd-viewer")
+    dn = [x for x in nodes() if "حذف القصة" in label(x)]
+    rec(f"{tag} delete icon on own story", bool(dn))
+    if dn:
+        tap_node(dn[0]); time.sleep(2); shot(f"h-{tag}-sd-sheet")
+        dn2 = [x for x in nodes() if "حذف القصة" in label(x)]
+        rec(f"{tag} confirm sheet shown", len(dn2) >= 2, str(len(dn2)))
+        if dn2:
+            dn2.sort(key=lambda x: int(re.findall(r"\d+", x.get("bounds"))[1]))
+            tap_node(dn2[-1]); time.sleep(4); shot(f"h-{tag}-sd-after")
+            rec(f"{tag} after delete viewer moved/closed", alive() and not any(b in text() for b in BAD))
+
+def blockvis_flow(tag):
+    """حظر من القائمة: الونسة تفضل ظاهرة بوسم محظور."""
+    go("messages", 10)
+    n = [x for x in nodes() if "ونسة مع" in label(x)]
+    if not n: rec(f"{tag} blocked chat stays visible", False, "no conversation row"); return
+    longpress(label(n[0]).strip()[:20], 2); shot(f"h-{tag}-bv-actions")
+    if tap("حظر", 2):
+        shot(f"h-{tag}-bv-confirm"); tap("حظر", 3); time.sleep(2); shot(f"h-{tag}-bv-after")
+        t = text(); rec(f"{tag} chat still listed with tag", "محظور" in t and "ونسة مع" in t, t[:200])
+        tap("القائمة", 2); tap("الإعدادات", 2); shot(f"h-{tag}-bv-settings")
+        tap("فك الحظر", 3); time.sleep(2); back(); shot(f"h-{tag}-bv-unblocked")
+    else: rec(f"{tag} blocked chat stays visible", False, "no block item")
+
+FLOWS = dict(closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
