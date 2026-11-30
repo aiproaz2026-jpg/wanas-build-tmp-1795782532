@@ -9,3 +9,8 @@ PASS dark post page file opens
 PASS dark file tap alive 
 PASS dark ai chat opens as a NEW empty chat (old chat not auto-loaded) 
 PASS dark ai attach tray opens (image/video/file/draw/video-gen icons) 
+FAIL dark ai history panel opens with saved chat 
+FAIL dark ai chat pin works (pin label flips) 
+FAIL dark ai saved chat opens with full conversation 
+FAIL dark ai delete asks inline confirm (no alert) 
+PASS dark ai chat deleted from list hello rows 0->0
