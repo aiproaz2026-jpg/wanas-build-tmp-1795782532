@@ -1,0 +1,34 @@
+--------- beginning of main
+11-30 23:58:37.278 E/ActivityManager(  521): Sending non-protected broadcast com.android.settings.battery.action.PERIODIC_JOB_RECHECK from system 1042:com.android.settings/1000 pkg com.android.settings
+11-30 23:58:37.278 E/ActivityManager(  521): java.lang.Throwable
+11-30 23:58:37.278 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:14306)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.broadcastIntentLockedTraced(ActivityManagerService.java:15131)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:14370)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:15336)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2653)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+11-30 23:58:37.278 E/ActivityManager(  521): 	at android.os.Binder.execTransact(Binder.java:1275)
+11-30 23:58:37.853 E/ActivityManager(  521): Cannot find package for uid: 1013
+--------- beginning of system
+11-30 23:58:38.783 W/ActivityManager(  521): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+11-30 23:58:38.797 W/ActivityManager(  521): Unbind failed: could not find connection for android.os.BinderProxy@30aa07e
+11-30 23:58:39.139 W/ActivityManager(  521): registerReceiverWithFeature: no app for null
+11-30 23:58:39.307 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: done creating new process record
+11-30 23:58:39.307 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: stepping in to startProcess
+11-30 23:58:39.309 W/ActivityManager(  521): Slow operation: 149ms so far, now at startProcess: done starting proc!
+11-30 23:58:40.876 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:58:41.372 I/ReactNativeJS( 4063): Running "main"
+11-30 23:58:41.631 W/ReactNativeJS( 4063): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 23:58:41.733 W/ReactNativeJS( 4063): Linking found multiple possible URI schemes in your Expo config.
+11-30 23:58:41.733 W/ReactNativeJS( 4063): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 23:58:41.733 W/ReactNativeJS( 4063): Provide the preferred URI scheme to the Linking API.
+11-30 23:58:42.192 W/ActivityManager(  521): Receiver with filter android.content.IntentFilter@caf072b already registered for pid 4228, callerPackage is com.google.android.googlequicksearchbox
+11-30 23:58:43.324 I/ReactNativeJS( 4063): Running "main"
+11-30 23:58:43.570 W/ReactNativeJS( 4063): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 23:58:43.604 W/ReactNativeJS( 4063): Linking found multiple possible URI schemes in your Expo config.
+11-30 23:58:43.604 W/ReactNativeJS( 4063): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 23:58:43.604 W/ReactNativeJS( 4063): Provide the preferred URI scheme to the Linking API.
+11-30 23:58:46.425 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:58:52.225 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:58:55.721 W/ActivityManager(  521): finishReceiver: no app for android.os.BinderProxy@5519a23
