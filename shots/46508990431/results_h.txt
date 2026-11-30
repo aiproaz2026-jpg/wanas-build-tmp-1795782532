@@ -18,3 +18,7 @@ PASS dark QA2 invites viewer
 FAIL dark viewer sees invite card 
 FAIL dark accept -> live on server [{'status': 'invited'}]
 FAIL dark guest sees end-participation 
+FAIL dark guest sees host-muted state 
+FAIL dark guest ends -> ended [{'status': 'invited'}]
+FAIL dark back to viewer after end 
+PASS dark host starts live 80c70b97-6972-4362-b667-3eb70d23e423
