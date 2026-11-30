@@ -40,3 +40,43 @@
 11-30 11:53:48.737 W/ActivityManager(  520): Slow operation: 60ms so far, now at startProcess: building log message
 11-30 11:53:48.737 W/ActivityManager(  520): Slow operation: 60ms so far, now at startProcess: starting to update pids map
 11-30 11:53:48.737 W/ActivityManager(  520): Slow operation: 60ms so far, now at startProcess: done updating pids map
+11-30 11:54:04.889 W/ActivityManager(  520): Receiver with filter android.content.IntentFilter@be786d5 already registered for pid 4888, callerPackage is com.google.android.googlequicksearchbox
+11-30 11:54:05.781 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:54:05.963 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:54:10.867 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:54:11.513 W/ActivityManager(  520): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+11-30 11:54:11.997 W/ActivityManager(  520): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+11-30 11:54:15.231 W/ActivityManager(  520): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 11:54:15.241 E/ActivityManager(  520): Unable to freeze binder for 4601: -11
+11-30 11:54:15.250 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+11-30 11:54:15.251 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 11000ms for connection
+11-30 11:54:15.686 W/ActivityManager(  520): Slow operation: 200ms so far, now at startProcess: starting to update pids map
+11-30 11:54:15.688 W/ActivityManager(  520): Slow operation: 203ms so far, now at startProcess: done updating pids map
+11-30 11:54:17.332 W/ActivityManager(  520): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 11:54:17.343 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:54:17.382 W/ActivityManager(  520): ProcessRecord{5357bdf 0:com.android.settings/1000} is attached to a previous process 1049
+11-30 11:54:17.387 W/ActivityManager(  520): setHasOverlayUi called on unknown pid: 1049
+11-30 11:54:17.441 W/ActivityManager(  520): Slow operation: 58ms so far, now at startProcess: done updating battery stats
+11-30 11:54:17.441 W/ActivityManager(  520): Slow operation: 59ms so far, now at startProcess: building log message
+11-30 11:54:17.441 W/ActivityManager(  520): Slow operation: 59ms so far, now at startProcess: starting to update pids map
+11-30 11:54:17.442 W/ActivityManager(  520): Slow operation: 59ms so far, now at startProcess: done updating pids map
+11-30 11:54:19.384 W/ActivityManager(  520): ProcessRecord{e3fdcb8 0:com.android.traceur/u0a114} is attached to a previous process 3269
+11-30 11:54:19.603 W/ActivityManager(  520): Slow operation: 70ms so far, now at startProcess: returned from zygote!
+11-30 11:54:19.607 W/ActivityManager(  520): ProcessRecord{22aa8df 0:com.google.android.cellbroadcastreceiver/u0a173} is attached to a previous process 1256
+11-30 11:54:19.610 W/ActivityManager(  520): Slow operation: 78ms so far, now at startProcess: done updating battery stats
+11-30 11:54:19.610 W/ActivityManager(  520): Slow operation: 78ms so far, now at startProcess: building log message
+11-30 11:54:19.610 W/ActivityManager(  520): Slow operation: 78ms so far, now at startProcess: starting to update pids map
+11-30 11:54:19.610 W/ActivityManager(  520): Slow operation: 78ms so far, now at startProcess: done updating pids map
+11-30 11:54:19.610 W/ActivityManager(  520): Slow operation: 65ms so far, now at startProcess: asking zygote to start proc
+11-30 11:54:19.646 W/ActivityManager(  520): Slow operation: 101ms so far, now at startProcess: returned from zygote!
+11-30 11:54:19.646 W/ActivityManager(  520): Slow operation: 101ms so far, now at startProcess: done updating battery stats
+11-30 11:54:19.646 W/ActivityManager(  520): Slow operation: 101ms so far, now at startProcess: building log message
+11-30 11:54:19.646 W/ActivityManager(  520): Slow operation: 101ms so far, now at startProcess: starting to update pids map
+11-30 11:54:19.646 W/ActivityManager(  520): Slow operation: 101ms so far, now at startProcess: done updating pids map
+11-30 11:54:19.659 W/ActivityManager(  520): Slow operation: 52ms so far, now at startProcess: asking zygote to start proc
+11-30 11:54:19.698 W/ActivityManager(  520): Slow operation: 91ms so far, now at startProcess: returned from zygote!
+11-30 11:54:19.714 W/ActivityManager(  520): Slow operation: 108ms so far, now at startProcess: done updating battery stats
+11-30 11:54:19.714 W/ActivityManager(  520): Slow operation: 108ms so far, now at startProcess: building log message
+11-30 11:54:19.714 W/ActivityManager(  520): Slow operation: 108ms so far, now at startProcess: starting to update pids map
+11-30 11:54:19.715 W/ActivityManager(  520): Slow operation: 108ms so far, now at startProcess: done updating pids map
+11-30 11:54:20.874 W/ActivityManager(  520): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
