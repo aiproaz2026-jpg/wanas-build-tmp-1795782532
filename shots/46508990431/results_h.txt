@@ -3,3 +3,4 @@ PASS dark link card visible
 PASS dark bag sheet opens 
 FAIL dark close circle option opens picker                الحقيبة, اختار اللي عايز تبعته   الحقيبة  اختار اللي عايز تبعته   , فيديو     فيديو   , كاميرا     كاميرا   , صورة     صورة   , جهة اتصال 
 FAIL dark delete icon on own story 
+FAIL dark chat still listed with tag              إغلاق  حظر الحساب, تأكيد حظر QA qa2؟ حظر الحساب  تأكيد حظر QA qa2؟   إلغاء إلغاء   حظر حظر 
