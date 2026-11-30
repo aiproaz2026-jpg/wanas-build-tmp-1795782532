@@ -31,8 +31,9 @@ export function AudiencePicker(props: {
   expiry?: Expiry;
   onExpiry?: (e: Expiry) => void;
   title?: string;
+  accent?: string;
 }) {
-  const { visible, onClose, selected, onChange, expiry, onExpiry, title } = props;
+  const { visible, onClose, selected, onChange, expiry, onExpiry, title, accent } = props;
   const insets = useSafeAreaInsets();
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(false);
@@ -72,7 +73,7 @@ export function AudiencePicker(props: {
             renderItem={({ item }) => {
               const on = selected.includes(item.id);
               return (
-                <Pressable style={[styles.row, on && styles.rowOn]} onPress={() => toggle(item.id)}>
+                <Pressable style={[styles.row, on && styles.rowOn, on && !!accent && { backgroundColor: accent, borderWidth: 2, borderColor: accent }]} onPress={() => toggle(item.id)}>
                   <Ionicons name={on ? "checkbox" : "square-outline"} size={20} color={on ? colors.ink : colors.text} />
                   <Text style={[styles.rowText, on && { color: colors.ink }]}>{item.name}</Text>
                 </Pressable>
@@ -92,7 +93,7 @@ export function AudiencePicker(props: {
               <Text style={styles.hint}>بعد المدة محدش غيرك بيشوفه (بيفضل عندك).</Text>
             </>
           )}
-          <Pressable style={styles.done} onPress={onClose}>
+          <Pressable style={[styles.done, !!accent && { backgroundColor: accent }]} onPress={onClose}>
             <Text style={styles.doneText}>تمام ({selected.length})</Text>
           </Pressable>
         </View>
