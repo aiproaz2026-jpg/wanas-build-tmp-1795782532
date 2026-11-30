@@ -53,3 +53,6 @@ PASS dark msg section settings opens (chip shown)
 PASS dark system back returns to list from settings 
 PASS dark chip tap returns to list 
 PASS dark ai chat open 
+PASS dark profile has lock tile 
+PASS dark edit handle opens 
+PASS dark verification confirm visible 
