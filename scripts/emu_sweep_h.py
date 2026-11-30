@@ -671,6 +671,7 @@ def screens_flow(tag):
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
 def closecircle_flow(tag):
     """قصة جديدة: اختيار «للدائرة القريبة» يفتح اختيار الناس."""
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go("story/new", 12); swipe_up(1); shot(f"h-{tag}-cc-new")
     ok = tap("للدائرة القريبة", 3); shot(f"h-{tag}-cc-picker"); t = text()
     rec(f"{tag} close circle option opens picker", alive() and ok and "الدائرة القريبة" in t and ("خلّص" in t or "تم" in t or "ابحث" in t or "صحاب" in t or "أصدقاء" in t), t[:160])
@@ -683,11 +684,7 @@ def storydelete_flow(tag):
     ns = [x for x in nodes() if "قصتك" in label(x)]
     def tap_above(n):
         b = list(map(int, re.findall(r"\d+", n.get("bounds")))); sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str(max(60, b[1] - 110)))
-    ns.sort(key=lambda x: -int(re.findall(r"\d+", x.get("bounds"))[0]))
-    for n in ns[:2]:
-        tap_above(n); time.sleep(5)
-        if "قصة جديدة" in text(): back(); time.sleep(2); continue
-        break
+    sh("shell", "input", "tap", str(int(W*0.876)), str(int(H*0.206))); time.sleep(5)
     shot(f"h-{tag}-sd-viewer")
     dn = [x for x in nodes() if "حذف القصة" in label(x)]
     rec(f"{tag} delete icon on own story", bool(dn))
@@ -702,12 +699,16 @@ def storydelete_flow(tag):
 
 def blockvis_flow(tag):
     """حظر من القائمة: الونسة تفضل ظاهرة بوسم محظور."""
-    go("messages", 10)
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("messages", 12)
     n = [x for x in nodes() if "QA qa2" in label(x)]
     if not n: rec(f"{tag} blocked chat stays visible", False, "no conversation row"); return
     longpress(label(n[0]).strip()[:20], 2); shot(f"h-{tag}-bv-actions")
     if tap("حظر", 2):
-        shot(f"h-{tag}-bv-confirm"); tap("حظر", 3); time.sleep(2); shot(f"h-{tag}-bv-after")
+        shot(f"h-{tag}-bv-confirm")
+        bn = [x for x in nodes() if label(x).strip().startswith("حظر")]
+        if bn: tap_node(bn[-1]); time.sleep(3)
+        time.sleep(2); shot(f"h-{tag}-bv-after")
         t = text(); rec(f"{tag} chat still listed with tag", "محظور" in t and "QA qa2" in t, t[:200])
         tap("القائمة", 2); tap("الإعدادات", 2); shot(f"h-{tag}-bv-settings")
         tap("فك الحظر", 3); time.sleep(2); back(); shot(f"h-{tag}-bv-unblocked")
