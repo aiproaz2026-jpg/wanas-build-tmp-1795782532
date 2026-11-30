@@ -15,3 +15,4 @@ PASS dark scroll profile no crash (judge shot for bar)
 PASS dark scroll councils no crash (judge shot for bar) 
 PASS dark story new 360dp opens 
 PASS dark story new buttons inside screen [(396, 851, 684, 904), (809, 1669, 1032, 1860), (839, 1777, 1002, 1827), (555, 1669, 779, 1860), (630, 1777, 703, 1827), (302, 1669, 525, 1860), (359, 1777, 468, 1827), (48, 1669, 272, 1860), (123, 17
+PASS dark QA2 starts live db8eabad-6156-4a7b-b4a8-18deaaf19fbe
