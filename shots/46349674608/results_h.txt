@@ -4,3 +4,4 @@ PASS dark stories tab shows own story ring found 4
 PASS dark story viewer open 
 PASS dark chat input stays above keyboard ime shown=True (composer found by coords, judge shot)
 FAIL dark flow calls crashed 'majlis'
+PASS dark stamps cutout flow see shots h-*-stamps-*
