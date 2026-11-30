@@ -1,6 +1,8 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { StoryBubble, OwnAvatar } from "@/components/story-bubble";
+import { useLiveNow } from "@/lib/live";
+import { Avatar as LiveAvatar } from "@/components/wanas-ui";
 import { loadMutedWords, hasMutedWord } from "@/lib/muted-words";
 import { IText, AppIcon } from "@/components/app-icon";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
@@ -48,6 +50,7 @@ export default function HomeScreen() {
   const [fabOpen, setFabOpen] = useState(false);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
+  const liveNow = useLiveNow();
   const [seenIds, setSeenIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -208,10 +211,26 @@ export default function HomeScreen() {
           keyExtractor={(g) => g.head.id}
           contentContainerStyle={styles.storiesRow}
           ListHeaderComponent={
+            <View style={{ flexDirection: "row-reverse", gap: 12 }}>
             <Pressable style={styles.storyItem} onPress={() => router.push("/story/new")}>
               <StoryTrunk id="add" size={62} plus />
               <Text numberOfLines={1} style={styles.storyLabel}>{t("home.yourStory")}</Text>
             </Pressable>
+          
+
+              {liveNow.map((lv) => (
+                <Pressable key={lv.id} style={styles.storyItem} onPress={() => router.push(`/live/${lv.id}` as never)} accessibilityLabel={lv.name}>
+                  <View style={{ width: 66, height: 66, borderRadius: 33, borderWidth: 3, borderColor: "#d62d20", alignItems: "center", justifyContent: "center" }}>
+                    <LiveAvatar initial={lv.name[0]} color={colors.surface3} size={56} userId={lv.host_id} />
+                    <View style={{ position: "absolute", bottom: -6, backgroundColor: "#d62d20", borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
+                      <Text style={{ color: "#fff", fontSize: 10, fontWeight: "bold" }}>{t("home.live")}</Text>
+                    </View>
+                  </View>
+                  <Text numberOfLines={1} style={styles.storyLabel}>{lv.name}</Text>
+                </Pressable>
+              ))}
+            
+            </View>
           }
           renderItem={({ item: g }) => { const item = g.head; return (
             <Pressable style={styles.storyItem} onPress={() => { const first = g.items.find((x) => !seenIds.has(x.id)) ?? g.items[0]; setStoryOpen({ items: g.items as unknown as ViewerStory[], index: Math.max(0, g.items.findIndex((x) => x.id === first.id)) }); }}>

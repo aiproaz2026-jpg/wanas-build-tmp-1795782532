@@ -6,6 +6,8 @@ import { HighlightsStrip } from "@/components/highlights-strip";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
+import { useLang } from "@/lib/i18n";
+import { useLiveNow } from "@/lib/live";
 import { Ionicons } from "@expo/vector-icons";
 import { useAudioPlayer } from "expo-audio";
 import { publicMediaUrl } from "@/lib/media";
@@ -45,6 +47,8 @@ export default function UserProfileScreen() {
   useThemeContext();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { t } = useLang();
+  const liveHere = useLiveNow().find((l) => l.host_id === String(id)) ?? null;
   const [me, setMe] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -252,9 +256,14 @@ export default function UserProfileScreen() {
         </View>
 
         <View style={styles.head}>
-          <View style={styles.avatarWrap}>
+          <Pressable style={[styles.avatarWrap, liveHere ? { borderWidth: 3, borderColor: "#d62d20", borderRadius: 50, padding: 2 } : null]} disabled={!liveHere} onPress={() => liveHere && router.push(`/live/${liveHere.id}` as never)}>
             <Avatar initial={(profile?.display_name ?? profile?.username ?? "و")[0]} color={colors.surface3} size={84} userId={id} />
-          </View>
+            {!!liveHere && (
+              <View style={{ position: "absolute", bottom: -8, alignSelf: "center", backgroundColor: "#d62d20", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <Text style={{ color: "#fff", fontSize: 11, fontWeight: "bold" }}>{t("home.live")}</Text>
+              </View>
+            )}
+          </Pressable>
           <View style={styles.nameRow}>
             <Text style={styles.name}>{profile?.display_name ?? profile?.username ?? "—"}</Text>
             {profile?.is_verified && <VerificationBadge tone={(profile.verification_tone as "yellow") ?? "yellow"} small />}

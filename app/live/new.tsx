@@ -66,11 +66,9 @@ export default function LiveSettingsScreen() {
         router.back();
         return;
       }
-      const room = await createCouncil({ hostId: uid, title, description: desc, visibility, isRecorded: record });
-      await supabase.from("majlis_rooms").update({ is_live: true }).eq("id", room.id);
-      await supabase.from("majlis_rooms").update({ settings: { live: true } }).eq("id", room.id);
-      // إشعار لمتابعيني (أول ٣٠٠) إن البث بدأ — بدالة على السيرفر (الإدراج المباشر كان بيترفض)
-      if (visibility === "public") { try { await supabase.rpc("notify_room_followers", { p_room: room.id, p_kind: "live" }); } catch { /* الإشعار اختياري */ } }
+      const { data: sid, error: se } = await supabase.rpc("start_live", { p_title: title.trim(), p_visibility: visibility });
+      if (se || !sid) throw se ?? new Error("start_live");
+      const room = { id: String(sid) };
       router.replace(`/live/${room.id}` as never);
     } catch (e) {
       Alert.alert("مقدرناش نبدأ البث", errorMessage(e));

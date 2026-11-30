@@ -534,6 +534,7 @@ export default function NotificationsScreen() {
       case "council":
       case "live":
         {
+          if (n.kind === "live" && typeof p.live_id === "string") { router.push(`/live/${p.live_id}` as never); break; }
           const cid = typeof p.council_id === "string" ? p.council_id : typeof p.council === "string" ? p.council : null;
           if (cid) router.push(`/council/${cid}` as never);
           else if (n.actor_id) router.push(`/user/${n.actor_id}` as never);

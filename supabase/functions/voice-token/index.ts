@@ -125,7 +125,12 @@ Deno.serve(async (req) => {
   }
   if (kind === "live") {
     // البث المباشر: المضيف بس بيذيع، الباقي مشاهدين (subscribe فقط). مستقل عن المجالس.
-    const { data: lv } = await sb.from("majlis_rooms").select("host_id,status,ended_at,deleted_at,visibility").eq("id", id).maybeSingle();
+    const { data: ls } = await sb.from("live_sessions").select("host_id,status,ended_at,visibility").eq("id", id).maybeSingle();
+    let lv: { host_id: string; status: string | null; ended_at: string | null; deleted_at?: string | null; visibility: string | null } | null = ls as never;
+    if (!lv) {
+      const { data: old } = await sb.from("majlis_rooms").select("host_id,status,ended_at,deleted_at,visibility").eq("id", id).maybeSingle();
+      lv = old as never;
+    }
     if (!lv) return J({ error: "البث مش موجود" }, 404);
     if (lv.status === "ended" || lv.ended_at || lv.deleted_at) return J({ error: "البث خلص" }, 410);
     if (lv.visibility === "private" && lv.host_id !== uid) return J({ error: "البث ده خاص" }, 403);
