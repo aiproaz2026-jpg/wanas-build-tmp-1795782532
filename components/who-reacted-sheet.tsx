@@ -65,7 +65,11 @@ export function WhoReactedSheet({ visible, postId, initial, onClose, demoItems }
     setFollowing((p) => { const n = new Set(p); if (on) n.delete(id); else n.add(id); return n; });
     try {
       if (on) await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id);
-      else await supabase.from("follows").insert({ follower_id: me, followed_id: id });
+      else {
+        const { data: res } = await supabase.rpc("follow_user", { p_target: id });
+        // حساب مقفول: بقى طلب معلّق مش متابعة فعلية
+        if (res === "requested") setFollowing((p) => { const n = new Set(p); n.delete(id); return n; });
+      }
     } catch {
       // رجّع الحالة لو الشبكة وقعت بدل ما الشكل يفضل غلط
       setFollowing((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });

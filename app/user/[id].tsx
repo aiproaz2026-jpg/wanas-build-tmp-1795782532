@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { colors } from "@/constants/wanas";
+import { tr } from "@/lib/i18n-runtime";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -53,6 +54,7 @@ export default function UserProfileScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [following, setFollowing] = useState(false);
+  const [requested, setRequested] = useState(false);
   const voiceUrl = publicMediaUrl(profile?.voice_path ?? null);
   const voicePlayer = useAudioPlayer(voiceUrl ? { uri: voiceUrl } : null);
   function canSee(k: string): boolean {
@@ -110,12 +112,14 @@ export default function UserProfileScreen() {
       setFollowingCount(row?.following == null ? null : Number(row.following));
 
       if (uid && uid !== id) {
-        const [fl, bl, mu, hf] = await Promise.all([
+        const [fl, bl, mu, hf, fq] = await Promise.all([
           supabase.from("follows").select("follower_id").eq("follower_id", uid).eq("followed_id", id).maybeSingle(),
           supabase.from("blocks").select("blocker_id").eq("blocker_id", uid).eq("blocked_id", id).maybeSingle(),
           supabase.from("muted_users").select("muter_id").eq("muter_id", uid).eq("muted_user_id", id).maybeSingle(),
           supabase.from("hidden_from_viewers").select("viewer_id").eq("owner_id", uid).eq("viewer_id", id).maybeSingle(),
+          supabase.from("follow_requests").select("requester_id").eq("requester_id", uid).eq("target_id", id).maybeSingle(),
         ]);
+        setRequested(!!fq.data && !fl.data);
         setHiddenFromHim(!!hf.data);
         setFollowing(!!fl.data);
         setBlocked(!!bl.data);
@@ -147,15 +151,29 @@ export default function UserProfileScreen() {
 
   async function toggleFollow() {
     if (!me || !id) return;
+    if (requested && !following) {
+      // طلب متابعة معلّق: الضغطة التانية بتلغيه
+      setRequested(false);
+      const { error: cErr } = await supabase.rpc("cancel_follow_request", { p_target: id });
+      if (cErr) { setRequested(true); Alert.alert("مش تم", cErr.message); }
+      return;
+    }
     const was = following;
-    setFollowing(!was);
-    setFollowers((c) => (c == null ? c : Math.max(0, c + (was ? -1 : 1))));
-    const { error: err } = was
-      ? await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id)
-      : await supabase.from("follows").insert({ follower_id: me, followed_id: id });
+    if (was) {
+      setFollowing(false);
+      setFollowers((c) => (c == null ? c : Math.max(0, c - 1)));
+      const { error: dErr } = await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id);
+      if (dErr) { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); Alert.alert("مش تم", dErr.message); }
+      return;
+    }
+    // متابعة: لو الحساب مقفول السيرفر بيعمل طلب متابعة معلّق بدل متابعة فعلية
+    const { data: res, error: err } = await supabase.rpc("follow_user", { p_target: id });
+    if (!err) {
+      if (res === "requested") setRequested(true);
+      else { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); void load(); }
+      return;
+    }
     if (err) {
-      setFollowing(was);
-      setFollowers((c) => (c == null ? c : Math.max(0, c + (was ? 1 : -1))));
       Alert.alert("مش تم", err.message);
     }
   }
@@ -302,9 +320,9 @@ export default function UserProfileScreen() {
 
           {me !== id && (
             <View style={styles.actions}>
-              <Pressable style={[styles.primary, following && styles.secondary]} onPress={toggleFollow}>
-                <Text style={[styles.primaryText, following && { color: colors.text }]}>
-                  {following ? "بتتابعه" : "متابعة"}
+              <Pressable style={[styles.primary, (following || requested) && styles.secondary]} onPress={toggleFollow} accessibilityRole="button">
+                <Text style={[styles.primaryText, (following || requested) && { color: colors.text }]}>
+                  {following ? "بتتابعه" : requested ? tr("تم إرسال الطلب") : "متابعة"}
                 </Text>
               </Pressable>
               <Pressable style={styles.iconBtn} onPress={message} accessibilityLabel="ابعت رسالة">

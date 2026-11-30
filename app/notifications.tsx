@@ -48,6 +48,8 @@ const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
   follow: { text: "بدأ يتابعك", icon: "person-add-outline" },
   friend_request: { text: "بعتلك طلب صداقة", icon: "people-outline" },
   friend_accept: { text: "قبل طلب الصداقة", icon: "checkmark-circle-outline" },
+  follow_request: { text: "عايز يتابعك", icon: "person-add-outline" },
+  follow_accept: { text: "وافق على طلب المتابعة", icon: "checkmark-circle-outline" },
   message: { text: "بعتلك رسالة", icon: "mail-outline" },
   mention: { text: "ذكرك في منشور", icon: "at-outline" },
   story: { text: "شاهد قصتك", icon: "eye-outline" },
@@ -70,7 +72,7 @@ const MESSAGE_KINDS = ["call", "message"];
 const FILTERS: { key: Filter; label: string; kinds: string[] | null }[] = [
   { key: "all", label: "الكل", kinds: null },
   { key: "unread", label: "غير المقروءة", kinds: null },
-  { key: "friends", label: "الصداقة", kinds: ["friend_request", "friend_accept", "follow"] },
+  { key: "friends", label: "الصداقة", kinds: ["friend_request", "friend_accept", "follow", "follow_request", "follow_accept"] },
   { key: "comments", label: "التعليقات", kinds: ["comment", "reply", "mention"] },
   { key: "reactions", label: "التفاعلات", kinds: ["reaction", "share", "story", "thank", "live", "council"] },
 ];
@@ -450,6 +452,21 @@ export default function NotificationsScreen() {
     });
   }
 
+  async function respondFollow(n: Notification, accept: boolean) {
+    if (!n.actor_id || !uid) return;
+    setBusy(n.id);
+    try {
+      const { error: rpcErr } = await supabase.rpc("respond_follow_request", { p_requester: n.actor_id, p_accept: accept });
+      if (rpcErr && !String(rpcErr.message).includes("no_request")) throw rpcErr;
+      setFriendState((s) => ({ ...s, [n.id]: accept ? "accepted" : "declined" }));
+      if (!accept) setItems((list) => list.filter((i) => i.id !== n.id));
+    } catch (e) {
+      showToast(errorMessage(e, "مش تم — جرّب تاني"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function respondFriend(n: Notification, accept: boolean) {
     if (!n.actor_id || !uid) return;
     setBusy(n.id);
@@ -525,6 +542,8 @@ export default function NotificationsScreen() {
     switch (n.kind) {
       case "friend_request":
       case "friend_accept":
+      case "follow_request":
+      case "follow_accept":
       case "follow":
         if (n.actor_id) router.push(`/user/${n.actor_id}` as never);
         break;
@@ -663,6 +682,24 @@ export default function NotificationsScreen() {
             <Ionicons name="ellipsis-vertical" size={20} color={colors.muted} />
           </Pressable>
         </View>
+
+        {n.kind === "follow_request" && fs !== "declined" && (
+          <View style={styles.actions}>
+            {fs === "accepted" ? (
+              <Text style={styles.okText}>بقى يتابعك</Text>
+            ) : (
+              <>
+                <Pressable style={styles.primaryBtn} disabled={busy === n.id} onPress={() => respondFollow(n, true)} accessibilityLabel="قبول طلب المتابعة">
+                  {busy === n.id ? <ActivityIndicator size="small" color={colors.ink} /> : <Ionicons name="person-add-outline" size={15} color={colors.ink} />}
+                  <Text style={styles.primaryText}>قبول</Text>
+                </Pressable>
+                <Pressable style={styles.ghostBtn} disabled={busy === n.id} onPress={() => respondFollow(n, false)} accessibilityLabel="رفض طلب المتابعة">
+                  <Text style={styles.ghostText}>رفض</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        )}
 
         {n.kind === "friend_request" && fs !== "declined" && (
           <View style={styles.actions}>
