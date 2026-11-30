@@ -1829,5 +1829,7 @@
 "Les invités sont désactivés",
 "{0} bloqué. Vos messages sont conservés et reviennent quand vous débloquez",
 "{0} bloqué. La discussion reste dans ta liste et les messages sont gardés",
-"Bloqué"
+"Bloqué",
+"Supprimer la story",
+"Cette story sera supprimée pour toi et pour tous ceux qui l'ont vue. Action irréversible."
 ]

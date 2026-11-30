@@ -11,6 +11,9 @@ import { PostMedia } from "@/components/post-media";
 import { AppIcon } from "@/components/app-icon";
 import { publicMediaUrl } from "@/lib/media";
 import { colors } from "@/constants/wanas";
+import { supabase } from "@/lib/supabase";
+import { ActionSheet } from "@/components/action-sheet";
+import { tr } from "@/lib/i18n-runtime";
 
 export type ViewerStory = {
   id: string;
@@ -44,9 +47,13 @@ function whenText(iso: string) {
 }
 
 /** عارض القصص الحقيقي: ملء الشاشة، شريط تقدّم، تشغيل تلقائي، لمسة للتخطّي، سحب لتحت للإغلاق. */
-export function StoryViewer({ items, startIndex = 0, me, onClose, onSeen }: {
-  items: ViewerStory[]; startIndex?: number; me: string | null; onClose: () => void; onSeen?: (s: ViewerStory) => void;
+export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSeen, onDeleted }: {
+  items: ViewerStory[]; startIndex?: number; me: string | null; onClose: () => void; onSeen?: (s: ViewerStory) => void; onDeleted?: (id: string) => void;
 }) {
+  const [gone, setGone] = useState<string[]>([]);
+  const items = React.useMemo(() => itemsIn.filter((x) => !gone.includes(x.id)), [itemsIn, gone]);
+  const [delOpen, setDelOpen] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [idx, setIdx] = useState(Math.min(Math.max(startIndex, 0), Math.max(items.length - 1, 0)));
@@ -57,7 +64,7 @@ export function StoryViewer({ items, startIndex = 0, me, onClose, onSeen }: {
   const cur = useRef(0);
   const ty = useRef(new Animated.Value(0)).current;
   const story = items[idx];
-  const paused = hold || kb;
+  const paused = hold || kb || delOpen || delBusy;
 
   useEffect(() => {
     const id = progress.addListener(({ value }) => { cur.current = value; });
@@ -72,7 +79,7 @@ export function StoryViewer({ items, startIndex = 0, me, onClose, onSeen }: {
     setDur(story.media_type === "image" ? 5 : story.media_type === "audio" ? 20 : 0);
     onSeen?.(story);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx]);
+  }, [idx, story?.id]);
 
   const go = useCallback((d: number) => {
     const n = idx + d;
@@ -88,6 +95,30 @@ export function StoryViewer({ items, startIndex = 0, me, onClose, onSeen }: {
     anim.start(({ finished }) => { if (finished) go(1); });
     return () => anim.stop();
   }, [dur, paused, idx, progress, go]);
+
+  async function deleteCurrent() {
+    const st = items[idx];
+    if (!st || delBusy) return;
+    setDelBusy(true);
+    try {
+      const { data, error } = await supabase.rpc("delete_my_story", { p_id: st.id });
+      if (error) throw error;
+      const res = data as { media?: string; shared?: boolean } | null;
+      if (res?.media && !res.shared && !res.media.startsWith("b2/")) {
+        const bucket = res.media.startsWith("dm-media/") ? "dm-media" : res.media.startsWith("squad-media/") ? "squad-media" : "chat-media";
+        const path = res.media.replace(/^(dm-media|squad-media|chat-media)\//, "");
+        await supabase.storage.from(bucket).remove([path]).catch(() => undefined);
+      }
+      setDelOpen(false);
+      onDeleted?.(st.id);
+      if (items.length <= 1) { onClose(); return; }
+      progress.setValue(0); cur.current = 0;
+      setGone((g) => [...g, st.id]);
+      if (idx >= items.length - 1) { onClose(); return; }
+    } catch {
+      setDelOpen(false);
+    } finally { setDelBusy(false); }
+  }
 
   const closeRef = useRef(onClose); closeRef.current = onClose;
   const pan = useRef(PanResponder.create({
@@ -143,6 +174,9 @@ export function StoryViewer({ items, startIndex = 0, me, onClose, onSeen }: {
           </View>
           <View style={styles.head} pointerEvents="box-none">
             <RNPressable onPress={onClose} hitSlop={14} accessibilityLabel="إغلاق"><Ionicons name="close" size={28} color="#fff" /></RNPressable>
+            {!!me && story.user_id === me && (
+              <RNPressable onPress={() => setDelOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={tr("حذف القصة")} testID="story-delete"><Ionicons name="trash-outline" size={24} color="#fff" /></RNPressable>
+            )}
             <View style={{ flex: 1 }} />
             <View style={{ alignItems: "flex-end" }}>
               <Text style={styles.name}>{name}</Text>
@@ -158,6 +192,16 @@ export function StoryViewer({ items, startIndex = 0, me, onClose, onSeen }: {
           <StoryEngage me={me} story={{ kind: "home", id: story.id, ownerId: story.user_id, mediaUrl: story.media_url, mediaType: story.media_type, caption: story.caption ?? "" }} />
         </View>
       </Animated.View>
+      <ActionSheet
+        visible={delOpen}
+        onClose={() => { if (!delBusy) setDelOpen(false); }}
+        title={tr("حذف القصة")}
+        subtitle={tr("القصة دي هتتمسح ليك ولكل اللي شافوها ومش هترجع.")}
+        sections={[{ key: "d", items: [
+          { key: "del", label: tr("حذف القصة"), icon: "trash-outline", danger: true, busy: delBusy, onPress: () => void deleteCurrent() },
+          { key: "cancel", label: tr("إلغاء"), icon: "close-outline", onPress: () => setDelOpen(false) },
+        ] }]}
+      />
     </Modal>
   );
 }

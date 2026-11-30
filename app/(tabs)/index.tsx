@@ -386,6 +386,7 @@ export default function HomeScreen() {
           startIndex={storyOpen.index}
           me={me}
           onClose={() => setStoryOpen(null)}
+          onDeleted={() => void load()}
           onSeen={(st) => {
             setSeenIds((p) => new Set(p).add(st.id));
             if (me && st.user_id !== me) void supabase.from("story_views").insert({ story_id: st.id, viewer_id: me }).then(() => undefined, () => undefined);

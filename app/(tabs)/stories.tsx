@@ -156,7 +156,7 @@ export default function StoriesScreen() {
         )}
       </ScrollView>
 
-      {!!open && <StoryViewer items={open.items} startIndex={open.index} me={me} onClose={() => setOpen(null)} onSeen={(st) => void markSeen(st)} />}
+      {!!open && <StoryViewer items={open.items} startIndex={open.index} me={me} onClose={() => setOpen(null)} onDeleted={() => void load()} onSeen={(st) => void markSeen(st)} />}
     </ScreenShell>
   );
 }
