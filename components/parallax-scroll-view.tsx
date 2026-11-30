@@ -49,7 +49,7 @@ export default function ParallaxScrollView({
   }));
 
   return (
-    <Animated.ScrollView
+    <Animated.ScrollView showsVerticalScrollIndicator={false} overScrollMode="never"
       ref={scrollRef}
       style={{ backgroundColor: colors.background, flex: 1 }}
       contentContainerStyle={{

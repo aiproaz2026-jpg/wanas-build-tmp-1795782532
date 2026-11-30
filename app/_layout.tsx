@@ -1,3 +1,4 @@
+import "@/lib/scroll-defaults";
 import { initSfx } from "@/lib/sfx";
 import { startQueueFlusher } from "@/lib/offline-queue";
 import { UploadOverlay } from "@/components/upload-overlay";

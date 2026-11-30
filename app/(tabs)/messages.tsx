@@ -2,15 +2,16 @@ import { playSfx } from "@/lib/sfx";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { tr } from "@/lib/i18n-runtime";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { peekContentPref } from "@/lib/content-prefs";
 import { AppIcon } from "@/components/app-icon";
 import { DrawnIcon } from "@/components/premium-ui";
 import { PinSettingsRow } from "@/components/pin-lock";
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Switch, Platform } from "react-native";
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Switch, Platform, BackHandler, DeviceEventEmitter } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as FileSystem from "expo-file-system/legacy";
@@ -82,6 +83,20 @@ export default function MessagesScreen() {
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [section, setSection] = useState<Section>("inbox");
+  const [menuOpen, setMenuOpen] = useState(false);
+  // رجوع من أي قسم لقائمة المحادثات: زر الرجوع بتاع النظام، وإعادة الضغط على تبويب الونسة
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (menuOpen) { setMenuOpen(false); return true; }
+      if (section !== "inbox") { setSection("inbox"); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [section, menuOpen]));
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener("wanas:tab-reselect", (n: string) => { if (n === "messages") { setMenuOpen(false); setSection("inbox"); } });
+    return () => sub.remove();
+  }, []);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -297,7 +312,7 @@ export default function MessagesScreen() {
       setToast(`تعذّر الحظر: ${blockError.message}`);
       return;
     }
-    setToast(`تم حظر ${item.display_name}`);
+    setToast(tr("تم حظر {0}. رسائلكم محفوظة وهترجع لما تلغي الحظر").replace("{0}", item.display_name ?? ""));
     void load();
   }
 
@@ -541,16 +556,21 @@ export default function MessagesScreen() {
     <ScreenShell>
       {chatUnlock.element}
       <Header title="الرسائل" />
-      <View style={styles.tabs}>
-        {SECTION_TABS.map((tab) => (
-          <Pressable key={tab.key} style={[styles.tab, section === tab.key && styles.tabActive]} onPress={() => { playSfx("tab"); setSection((current) => current === tab.key ? "inbox" : tab.key); }} accessibilityRole="tab" accessibilityLabel={tab.label}>
-            <View>
-              <DrawnIcon name={tab.icon} size={18} color={section === tab.key ? colors.ink : colors.muted} />
-              {tab.key === "requests" && requestCount > 0 && <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{requestCount > 9 ? "9+" : requestCount}</Text></View>}
-            </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.tabText, section === tab.key && styles.tabTextActive]}>{tab.label}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.menuBar}>
+        <Pressable onPress={() => { playSfx("tab"); setMenuOpen(true); }} style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="القائمة">
+          <Ionicons name="menu" size={24} color={colors.text} />
+          {requestCount > 0 && <View style={styles.menuDot} />}
+        </Pressable>
+        {section !== "inbox" && (() => {
+          const cur = SECTION_TABS.find((t) => t.key === section);
+          return cur ? (
+            <Pressable onPress={() => { playSfx("tab"); setSection("inbox"); }} style={styles.menuChip} accessibilityRole="button" accessibilityLabel={cur.label}>
+              <Ionicons name={cur.icon} size={16} color={colors.ink} />
+              <Text style={styles.menuChipText} numberOfLines={1}>{cur.label}</Text>
+              <Ionicons name="close" size={16} color={colors.ink} />
+            </Pressable>
+          ) : null;
+        })()}
       </View>
       {section === "settings" ? (
         <FlatList
@@ -638,6 +658,12 @@ export default function MessagesScreen() {
         </>
       )}
       <ActionSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="الرسائل"
+        sections={[{ key: "msg-sections", items: SECTION_TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, badge: tab.key === "requests" && requestCount > 0 ? String(requestCount) : null, onPress: () => setSection(tab.key) })) }]}
+      />
+      <ActionSheet
         visible={!!actionConversation}
         onClose={() => setActionConversation(null)}
         title={actionConversation ? shownName(actionConversation) : "المحادثة"}
@@ -667,6 +693,11 @@ const styles = themedStyles(() => (StyleSheet.create({
   aiSub: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },
   aiPill: { backgroundColor: colors.gold, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2 },
   aiPillTx: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  menuBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  menuBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  menuDot: { position: "absolute", top: 8, right: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.red ?? "#e5484d" },
+  menuChip: { flexDirection: "row-reverse", alignItems: "center", gap: 6, height: 38, borderRadius: 19, paddingHorizontal: 14, backgroundColor: colors.gold, maxWidth: "70%" },
+  menuChipText: { color: colors.ink, fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold", flexShrink: 1 },
   tabs: { flexDirection: "row-reverse", justifyContent: "space-around", paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
   tab: { flex: 1, minWidth: 0, minHeight: 56, borderRadius: 14, backgroundColor: colors.surface, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.gold, borderColor: colors.gold },
