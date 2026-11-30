@@ -1,0 +1,13 @@
+--------- beginning of system
+11-30 19:55:49.901 W/ActivityManager(  521): Slow operation: 66ms so far, now at startProcess: returned from zygote!
+11-30 19:55:50.150 W/ActivityManager(  521): Slow operation: 315ms so far, now at startProcess: done updating battery stats
+11-30 19:55:50.150 W/ActivityManager(  521): Slow operation: 315ms so far, now at startProcess: building log message
+11-30 19:55:50.150 W/ActivityManager(  521): Slow operation: 315ms so far, now at startProcess: starting to update pids map
+11-30 19:55:50.150 W/ActivityManager(  521): Slow operation: 315ms so far, now at startProcess: done updating pids map
+11-30 19:55:50.709 W/ActivityManager(  521): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+11-30 19:55:51.987 W/ActivityManager(  521): registerReceiverWithFeature: no app for null
+11-30 19:55:52.490 W/ActivityManager(  521): Slow operation: 112ms so far, now at startProcess: returned from zygote!
+11-30 19:55:52.523 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: done updating battery stats
+11-30 19:55:52.523 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: building log message
+11-30 19:55:52.523 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: starting to update pids map
+11-30 19:55:52.524 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: done updating pids map
