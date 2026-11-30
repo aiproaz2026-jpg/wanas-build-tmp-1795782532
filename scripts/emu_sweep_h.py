@@ -489,7 +489,8 @@ def livecm_flow(tag):
     rec(f"{tag} live comment input found", bool(inp))
     if True:
         if inp: tap_node(inp)
-        else: sh("shell", "input", "tap", str(int(W*0.6)), str(int(H*0.862))); time.sleep(1.5); sh("shell", "input", "text", "hello%slive"); time.sleep(1); sh("shell", "input", "keyevent", "66"); time.sleep(4)
+        else: sh("shell", "input", "tap", str(int(W*0.6)), str(int(H*0.862)))
+        time.sleep(1.5); sh("shell", "input", "text", "hello%slive"); time.sleep(1); sh("shell", "input", "keyevent", "66"); time.sleep(4)
         shot(f"h-{tag}-live-commented")
         rows = lp.req("GET", f"/rest/v1/live_comments?session_id=eq.{sid}&select=kind,body", None, j2)[1]
         rec(f"{tag} live comment reaches server", any(r.get("body") == "hello live" for r in rows if isinstance(r, dict)), str(rows)[:120])
