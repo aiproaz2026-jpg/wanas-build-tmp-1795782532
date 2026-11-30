@@ -76,3 +76,4 @@ PASS light screen discover
 PASS light screen medals 
 PASS light screen sounds 
 PASS light screen account 
+FAIL light comment long-press sheet 
