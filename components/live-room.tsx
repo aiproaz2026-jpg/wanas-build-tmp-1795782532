@@ -11,7 +11,7 @@ import { buildLiveRoomHtml } from "@/lib/live-room-html";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /** البث المباشر: مكوّن مستقل (مش مرتبط بغرفة المكالمات ولا المجالس). المضيف بيذيع، والباقي بيشاهد. */
-export function LiveRoom({ id, host, title, onClose, onEnded, onLike }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onLike?: () => void }) {
+export function LiveRoom({ id, host, title, onClose, onEnded, onLike, onBar }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onLike?: () => void; onBar?: (h: number) => void }) {
   const insets = useSafeAreaInsets();
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,10 +48,11 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onLike }: { id: st
 
   function onMessage(e: { nativeEvent: { data: string } }) {
     try {
-      const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string };
+      const m = JSON.parse(e.nativeEvent.data) as { t: string; message?: string; h?: number };
       if (m.t === "state") setLoaded(true);
       else if (m.t === "ended") onEnded?.();
       else if (m.t === "like") onLike?.();
+      else if (m.t === "bar") onBar?.(Number(m.h) || 0);
       else if (m.t === "leave") onClose();
       else if (m.t === "warn") void reportCrash({ phase: "launch", message: "live-warn " + String(m.message ?? "") });
       else if (m.t === "error") {

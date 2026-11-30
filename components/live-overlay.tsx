@@ -12,7 +12,7 @@ type Row = { id: string; user_id: string; kind: string; body: string | null; cre
  * طبقة التفاعل فوق البث: تعليقات لحظية، دخول/خروج المشاهدين، عدّاد المشاهدين والقلوب، ونبض الحضور.
  * منفصلة عن غرفة الفيديو (WebView) وعن المجالس والمكالمات.
  */
-export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host: boolean; onGone: () => void; likesBump: number }) {
+export function LiveOverlay({ id, host, onGone, likesBump, barH }: { id: string; host: boolean; onGone: () => void; likesBump: number; barH?: number }) {
   const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<Row[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -92,7 +92,7 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
     if (data) addRows(data as Row[]);
   }
 
-  const bottomBase = kb > 0 ? kb : 86 + Math.max(insets.bottom - 8, 0);
+  const bottomBase = kb > 0 ? kb : Math.max(barH || 82, 82) + 8 + Math.max(insets.bottom - 8, 0);
   return (
     <>
       <View pointerEvents="none" style={[s.stats, { top: insets.top + 46 }]}>

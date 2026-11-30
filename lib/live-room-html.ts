@@ -38,6 +38,7 @@ button.end{background:#c0392b}
 var CFG=${cfg};
 var HEART='<svg viewBox="0 0 24 24" width="30" height="30" fill="#ff4d6d"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
 function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(m))}catch(e){}}
+(function(){var b=document.getElementById('bar'),last=0;function rep(){var h=Math.round(b.getBoundingClientRect().height);if(h!==last){last=h;post({t:'bar',h:h})}}try{new ResizeObserver(rep).observe(b)}catch(e){}setInterval(rep,1500);rep()})();
 function st(t){var s=document.getElementById('status');s.textContent=t||'';s.style.display=t?'block':'none'}
 function fail(m){st(m);post({t:'error',message:m})}
 window.addEventListener('error',function(e){post({t:'warn',message:'live js: '+(e&&e.message)})});

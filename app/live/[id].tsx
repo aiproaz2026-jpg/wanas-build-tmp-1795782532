@@ -38,6 +38,7 @@ export default function LiveScreen() {
     return () => { dead = true; };
   }, [id]);
 
+  const [barH, setBarH] = useState(0);
   const leave = useCallback(() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)"); }, [router]);
 
   async function close() {
@@ -67,9 +68,9 @@ export default function LiveScreen() {
           <Text onPress={leave} style={{ color: colors.goldText, fontSize: 14 }}>رجوع</Text>
         </View>
       )}
-      {!!info && <LiveRoom id={String(id)} host={info.host} title={info.title} onClose={() => void close()} onLike={like} />}
+      {!!info && <LiveRoom id={String(id)} host={info.host} title={info.title} onClose={() => void close()} onLike={like} onBar={setBarH} />}
       {!!info && !info.legacy && (
-        <LiveOverlay id={String(id)} host={info.host} likesBump={bump} onGone={() => { setInfo(null); setGone("البث ده خلص أو مش موجود."); }} />
+        <LiveOverlay barH={barH} id={String(id)} host={info.host} likesBump={bump} onGone={() => { setInfo(null); setGone("البث ده خلص أو مش موجود."); }} />
       )}
     </ScreenShell>
   );
