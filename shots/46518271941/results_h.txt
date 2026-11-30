@@ -53,3 +53,5 @@ PASS dark seed comment img
 PASS dark seed comment vid 
 PASS dark seed comment aud 
 PASS dark seed story view 
+FAIL dark comment image tile present 
+PASS dark comment video tile present 
