@@ -243,7 +243,6 @@ export default function MessagesScreen() {
     const meta = localState?.conversations ?? {};
     return conversations
       .filter((conversation) => {
-        if (blocked.some((item) => item.id === conversation.peer_id)) return false;
         const heldRow = held.find((h) => h.peer_id === conversation.peer_id);
         if (section === "requests") return heldRow?.status === "pending";
         if (heldRow) return false; // رسائل محجوزة: مش بتظهر في القوائم العادية
@@ -312,7 +311,7 @@ export default function MessagesScreen() {
       setToast(`تعذّر الحظر: ${blockError.message}`);
       return;
     }
-    setToast(tr("تم حظر {0}. رسائلكم محفوظة وهترجع لما تلغي الحظر").replace("{0}", item.display_name ?? ""));
+    setToast(tr("تم حظر {0}. الونسة فاضلة قدامك والرسائل محفوظة").replace("{0}", item.display_name ?? ""));
     void load();
   }
 
@@ -438,6 +437,7 @@ export default function MessagesScreen() {
             {meta.pinned && <DrawnIcon name="pin-outline" size={11} color={colors.goldText} />}
             {meta.muted && <DrawnIcon name="notifications-off-outline" size={11} color={colors.muted} />}
             {meta.locked && <DrawnIcon name="lock-closed-outline" size={11} color={colors.goldText} />}
+            {blocked.some((b) => b.id === item.peer_id) && <Text style={{ color: colors.red, fontSize: 10, fontWeight: "700" }}>{tr("محظور")}</Text>}
           </View>
           <View style={styles.previewLine}>
             {preview.icon ? <DrawnIcon name={preview.icon} size={12} color={colors.muted} /> : null}
