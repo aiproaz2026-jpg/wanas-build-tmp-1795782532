@@ -444,23 +444,28 @@ def livecm_flow(tag):
         if nm == "image" and "تنزيل" in t:
             tap("تنزيل", 5); shot(f"h-{tag}-cm-{nm}-download"); rec(f"{tag} comment image download no crash", alive())
         tap("إغلاق", 2)
-    sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
-    rec(f"{tag} voice comment shows play + download", alive() and "تعليق صوتي" in text() and find("تنزيل") is not None)
+    vt = ""
+    for _ in range(4):
+        vt = text()
+        if "تعليق صوتي" in vt: break
+        swipe_up(1)
+    rec(f"{tag} voice comment shows play + download", alive() and "تعليق صوتي" in vt and find("تنزيل") is not None)
     shot(f"h-{tag}-cm-voice")
     back()
     # --- مشاهدين القصة
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go("stories", 14)
     ns = [x for x in nodes() if "قصتك" in label(x)]
     opened = False
     for n in ns[:2]:
-        tap_node(n); time.sleep(1.5)
+        tap_node(n); time.sleep(5)
         if find("المشاهدون"): opened = True; break
-        back(); time.sleep(1.5)
+        back(); time.sleep(2)
     shot(f"h-{tag}-sv-owner")
-    rec(f"{tag} story owner sees viewers button", opened)
+    rec(f"{tag} story owner sees viewers button", opened, f"rings={len(ns)}")
     if opened:
         tap("المشاهدون", 3); shot(f"h-{tag}-sv-list")
-        rec(f"{tag} story viewers list shows QA2", "QA qa2" in text() or "qa2" in text())
+        rec(f"{tag} story viewers list shows QA2", "QA qa2" in text())
         back(); back()
     # --- البث المباشر
     lp.req("POST", "/rest/v1/follows", {"follower_id": lp.QA, "followed_id": lp.QA2}, j1)
@@ -474,7 +479,12 @@ def livecm_flow(tag):
     else: go(f"live/{sid}", 14)
     shot(f"h-{tag}-live-room")
     t = text(); rec(f"{tag} live page has comment box", alive() and "اكتب تعليق" in t)
-    inp = find("اكتب تعليق")
+    inp = None
+    for _ in range(4):
+        inp = find("اكتب تعليق")
+        if inp: break
+        time.sleep(2)
+    rec(f"{tag} live comment input found", bool(inp))
     if inp:
         tap_node(inp); time.sleep(1.5); sh("shell", "input", "text", "hello%slive"); time.sleep(1); sh("shell", "input", "keyevent", "66"); time.sleep(4)
         shot(f"h-{tag}-live-commented")
