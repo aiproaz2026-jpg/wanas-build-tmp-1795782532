@@ -28,3 +28,6 @@ FAIL dark viewer sees invite card
 FAIL dark accept -> live on server [{'status': 'invited'}]
 FAIL dark guest sees end-participation 
 FAIL dark guest sees host-muted state 
+FAIL dark guest ends -> ended [{'status': 'invited'}]
+FAIL dark back to viewer after end 
+PASS dark host starts live f8e13b87-768c-4819-9bbb-737ce423b138
