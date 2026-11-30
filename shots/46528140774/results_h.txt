@@ -69,3 +69,7 @@ PASS light screen call-settings
 PASS light screen subscription 
 PASS light screen language 
 PASS light screen login-code 
+PASS light screen forgot-password 
+PASS light screen help 
+PASS light screen friends 
+PASS light screen discover 
