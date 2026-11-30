@@ -4,9 +4,13 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { router } from "expo-router";
+import { sendCallSignal } from "@/lib/calls";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
 import { silenceReasonNow } from "@/lib/focus";
+import { reportCrash } from "@/lib/crash-report";
+
+function pushLog(m: string) { void reportCrash({ message: `push: ${m}`, phase: "launch" }); }
 
 let handlerInstalled = false;
 let responseListenerInstalled = false;
@@ -18,8 +22,25 @@ export function routeForNotificationData(data: Record<string, unknown> | null | 
   return null;
 }
 
+async function openCallFromPush(notificationId: string) {
+  try {
+    const { data: me } = await supabase.auth.getUser();
+    const { data: n } = await supabase.from("notifications").select("actor_id, payload, created_at").eq("id", notificationId).maybeSingle();
+    const row = n as { actor_id?: string; payload?: { mode?: string }; created_at?: string } | null;
+    if (!me.user || !row?.actor_id) return;
+    if (Date.now() - new Date(row.created_at ?? 0).getTime() > 60000) { router.push("/notifications" as never); return; } // الرنّة قديمة: مكالمة فايتة
+    const { data: p } = await supabase.from("profiles").select("display_name, username").eq("id", row.actor_id).maybeSingle();
+    const prof = p as { display_name?: string; username?: string } | null;
+    const mode = row.payload?.mode === "video" ? "video" : "audio";
+    void sendCallSignal(row.actor_id, { type: "accepted", from: me.user.id });
+    router.push({ pathname: "/call/[id]", params: { id: row.actor_id, name: prof?.display_name ?? prof?.username ?? "", mode, autostart: "1" } } as never);
+  } catch { /* best effort */ }
+}
+
 function openFromResponse(response: Notifications.NotificationResponse | null | undefined) {
-  const route = routeForNotificationData(response?.notification?.request?.content?.data as Record<string, unknown> | undefined);
+  const data = response?.notification?.request?.content?.data as Record<string, unknown> | undefined;
+  if (data?.kind === "call" && typeof data.notification_id === "string") { const id = data.notification_id; setTimeout(() => { void openCallFromPush(id); }, 400); return; }
+  const route = routeForNotificationData(data);
   if (!route) return;
   setTimeout(() => { try { router.push(route as never); } catch { /* router not ready */ } }, 400);
 }
@@ -90,7 +111,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       const requested = await Notifications.requestPermissionsAsync();
       status = requested.status;
     }
-    if (status !== "granted") return null;
+    if (status !== "granted") { pushLog(`permission ${status}`); return null; }
 
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("wanas", {
@@ -119,9 +140,10 @@ export async function registerForPushNotifications(userId: string): Promise<stri
         if (typeof native.data === "string" && native.data) {
           fcmToken = `fcm:${native.data}`;
           const { error: fcmError } = await supabase.from("push_tokens").upsert({ ...base, token: fcmToken }, { onConflict: "token" });
-          if (fcmError) { fcmToken = null; if (__DEV__) console.warn("Could not save FCM token:", fcmError.message); }
+          if (fcmError) { fcmToken = null; pushLog(`fcm save failed ${fcmError.message}`); if (__DEV__) console.warn("Could not save FCM token:", fcmError.message); }
         }
       } catch (error) {
+        pushLog(`fcm token unavailable ${String((error as Error)?.message ?? error).slice(0, 200)}`);
         if (__DEV__) console.warn("[WANAS] FCM token unavailable:", error);
       }
     }
@@ -135,14 +157,17 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       token = tokenResponse.data;
       const { error } = await supabase.from("push_tokens").upsert({ ...base, token }, { onConflict: "token" });
       if (error) {
+        pushLog(`expo save failed ${error.message}`);
         if (__DEV__) console.warn("Could not save push token:", error.message);
         token = null;
       }
     } catch (error) {
+      pushLog(`expo token skipped ${String((error as Error)?.message ?? error).slice(0, 200)}`);
       if (__DEV__) console.warn("[WANAS] Expo push token skipped:", error);
     }
     token = token ?? fcmToken;
-    if (!token) return null;
+    if (!token) { pushLog("no token"); return null; }
+    pushLog(fcmToken ? "registered fcm" : "registered expo");
     currentFcmToken = fcmToken;
     currentToken = token;
     return token;

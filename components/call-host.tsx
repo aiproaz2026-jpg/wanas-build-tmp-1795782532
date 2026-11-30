@@ -8,6 +8,8 @@ import { VoiceCallRoom } from "@/components/voice-call-room";
 import { VideoCallRoom } from "@/components/video-call-room";
 import { colors } from "@/constants/wanas";
 import { endActiveCall, setCallMinimized, useActiveCall } from "@/lib/active-call";
+import { listenCalls, sendCallSignal } from "@/lib/calls";
+import { stopCallAudio } from "@/lib/call-audio";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 
@@ -40,6 +42,27 @@ export function CallHost() {
     };
   }, [call?.room]);
 
+  // إنهاء المكالمة: نقفل الغرفة عندنا، نبلّغ الطرف التاني فورًا، ونفك صوت المكالمة
+  // (قبل كده كان القفل بيقفل الشاشة بس، والطرف التاني يفضل مستني لحد ما الاتصال يقع لوحده).
+  const endCall = React.useCallback(() => {
+    const cur = call;
+    if (cur?.peer && cur.self) void sendCallSignal(cur.peer, { type: "ended", from: cur.self });
+    stopCallAudio();
+    endActiveCall();
+  }, [call]);
+
+  // الطرف التاني قفل المكالمة: نقفلها عندنا كمان
+  useEffect(() => {
+    if (!call?.self || !call.peer) return;
+    return listenCalls(call.self, (sig) => {
+      if (sig.from !== call.peer) return;
+      if (sig.type === "ended") {
+        stopCallAudio();
+        endActiveCall();
+      }
+    });
+  }, [call?.self, call?.peer]);
+
   const toggleRecording = React.useCallback(() => {
     const next = !recording;
     setRecording(next);
@@ -64,10 +87,10 @@ export function CallHost() {
     <View style={[styles.host, box]} pointerEvents="box-none" accessibilityViewIsModal={!call.minimized}>
       <View style={{ flex: 1, opacity: call.video || !call.minimized ? 1 : 0 }}>
         {call.kind === "council"
-          ? <MajlisRoom kind="council" id={call.room} displayName={call.name} video={call.video} onClose={endActiveCall} />
+          ? <MajlisRoom kind="council" id={call.room} displayName={call.name} video={call.video} onClose={endCall} />
           : call.video
-            ? <VideoCallRoom id={call.room} displayName={call.name} onClose={endActiveCall} />
-            : <VoiceCallRoom id={call.room} displayName={call.name} onClose={endActiveCall} />}
+            ? <VideoCallRoom id={call.room} displayName={call.name} onClose={endCall} />
+            : <VoiceCallRoom id={call.room} displayName={call.name} onClose={endCall} />}
       </View>
       {(recording || peerRecording) && (
         <View style={[styles.recBanner, { top: insets.top + (call.minimized ? 4 : 56) }]} pointerEvents="none">
@@ -91,7 +114,7 @@ export function CallHost() {
           <Text style={styles.miniTime}>{mm}:{ss}</Text>
           <View style={styles.miniRow}>
             <Ionicons name="expand-outline" size={18} color="#fff" />
-            <Pressable onPress={endActiveCall} hitSlop={8} style={styles.hang} accessibilityLabel="إنهاء">
+            <Pressable onPress={endCall} hitSlop={8} style={styles.hang} accessibilityLabel="إنهاء">
               <Ionicons name="call" size={16} color="#fff" style={{ transform: [{ rotate: "135deg" }] }} />
             </Pressable>
           </View>
