@@ -1,7 +1,7 @@
 import { SearchField } from "@/components/search-field";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { copyText } from "@/lib/copy-text";
-import { wanasWebLink } from "@/lib/links";
+import { myProfileLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
 import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -303,7 +303,7 @@ export default function ProfileTab() {
           <Ionicons name="chevron-back" size={16} color={colors.muted} />
         </Pressable>
 
-        <Pressable style={styles.row} onPress={() => void copyText(wanasWebLink(`/user/${uid ?? ""}`))} accessibilityRole="button" accessibilityLabel="انسخ رابط ركنك">
+        <Pressable style={styles.row} onPress={() => void myProfileLink().then((l) => { if (l) void copyText(l); })} accessibilityRole="button" accessibilityLabel="انسخ رابط ركنك">
           <DrawnIcon name="link-outline" size={20} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>انسخ رابط ركنك</Text>

@@ -125,6 +125,11 @@ const config: ExpoConfig = {
             host: "aiproaz2026-jpg.github.io",
             pathPrefix: "/",
           },
+          {
+            scheme: "https",
+            host: "wanas.surge.sh",
+            pathPrefix: "/",
+          },
         ],
         category: ["BROWSABLE", "DEFAULT"],
       },

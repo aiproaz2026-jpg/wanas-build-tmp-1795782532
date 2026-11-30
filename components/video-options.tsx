@@ -3,11 +3,11 @@ import { softDone } from "@/lib/soft-done";
 import React, { useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
-import * as Sharing from "expo-sharing";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { downloadPostMedia } from "@/lib/download";
-import { pickImage } from "@/lib/media";
+import { pickImage, saveToGallery } from "@/lib/media";
+import { showSnack } from "@/lib/dialog";
 import { uploadWithProgress } from "@/lib/upload";
 import { copyText as copyToClipboard } from "@/lib/copy-text";
 import { wanasWebLink } from "@/lib/links";
@@ -119,17 +119,19 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     }
     setBusy("download");
     try {
-      const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`);
+      const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`, { gallery: false });
       if (!r.ok || !r.uri) throw new Error(r.message ?? "التنزيل مش متاح");
       let finalUri = r.uri;
       // علامة ونس + بطاقة نهاية لصاحب الفيديو (افتراضيًا مفتوحة، والملاك يقدروا يقفلوها)
-      if (!mine && wmOn) {
+      if (wmOn) {
         const [badge, end] = [await mark.makeBadge(), await mark.makeEndCard()];
         const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: end });
         if (processed) finalUri = processed;
+        else showSnack("معالجة العلامة المائية فشلت، اتحفظ الفيديو بدونها");
       }
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(finalUri, { mimeType: "video/mp4" });
-      else softDone();
+      const saved = await saveToGallery(finalUri);
+      if (saved) showSnack("اتحفظ في المعرض");
+      else showSnack("مقدرناش نحفظ في المعرض، اتأكد من إذن الصور");
     } catch (e) {
       Alert.alert("التحميل فشل", errorMessage(e));
     } finally {

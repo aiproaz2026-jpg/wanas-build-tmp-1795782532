@@ -15,7 +15,7 @@ export function useWanasMark(username: string | null | undefined) {
 
   async function makeBadge(): Promise<string | null> {
     setBadgeOn(true);
-    await new Promise((r) => setTimeout(r, 120));
+    await new Promise((r) => setTimeout(r, 450));
     try {
       return await captureRef(badgeRef, { format: "png", result: "tmpfile" });
     } catch {
@@ -51,8 +51,9 @@ export function useWanasMark(username: string | null | undefined) {
         </View>
       )}
       {badgeOn && (
-        <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: "#fff", fontSize: 30, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 6 }}>{handle} · WANAS</Text>
+        <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Image source={require("../assets/images/icon.png")} style={{ width: 44, height: 44, borderRadius: 11 }} />
+          <Text style={{ color: "#fff", fontSize: 30, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 6 }}>{handle}</Text>
         </View>
       )}
     </>

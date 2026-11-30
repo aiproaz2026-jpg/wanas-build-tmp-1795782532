@@ -1803,5 +1803,9 @@
 "No one has viewed this story yet",
 "Views",
 "Comment photo",
-"Comment video"
+"Comment video",
+"This account doesn't exist",
+"Saved to gallery",
+"Watermark failed, the video was saved without it",
+"Couldn't save to gallery, check photo permission"
 ]

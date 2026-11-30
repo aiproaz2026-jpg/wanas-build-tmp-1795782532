@@ -35,7 +35,8 @@ import { FilterLayers } from "@/components/media-filters";
 import { TextCard } from "@/components/text-cards";
 import { MusicChip, type MusicMeta } from "@/components/music-chip";
 import { themedStyles } from "@/lib/theme-runtime";
-import { publicMediaUrl } from "@/lib/media";
+import { publicMediaUrl, saveToGallery } from "@/lib/media";
+import { showSnack } from "@/lib/dialog";
 import { usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
 
 export type FeedPost = {
@@ -199,26 +200,27 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
     setDownloading(true);
     try {
       const name = post.media_url.split("/").pop() ?? `wanas-${post.id}`;
-      const res = await downloadPostMedia(post.id, post.media_url, name);
+      const res = await downloadPostMedia(post.id, post.media_url, name, { gallery: false });
       if (!res.ok || !res.uri) {
         Alert.alert("التنزيل مش تم", res.message ?? "جرّب تاني");
         return;
       }
       let finalUri = res.uri;
-      if (!mineP && post.music?.wm !== 0 && (post.media_type ?? "").toLowerCase() === "image") {
+      if (post.music?.wm !== 0 && (post.media_type ?? "").toLowerCase() === "image") {
         const w = await watermark(res.uri);
         if (w) finalUri = w;
       }
-      if (isVideo && (quality !== "original" || (!mineP && post.music?.wm !== 0))) {
-        const wmOn = !mineP && post.music?.wm !== 0;
+      if (isVideo && (quality !== "original" || post.music?.wm !== 0)) {
+        const wmOn = post.music?.wm !== 0;
         const badge = wmOn ? await makeBadge() : null;
         const endCard = wmOn ? await makeEndCard() : null;
         const processed = await processVideo(res.uri, { quality, badgePng: badge, endCardPng: endCard });
         if (processed) finalUri = processed;
-        else if (!mineP && post.music?.wm !== 0) { Alert.alert("العلامة المائية", "معالجة الفيديو مش متاحة على النسخة دي، اتنزّل بدون علامة."); }
+        else if (post.music?.wm !== 0) { showSnack("معالجة العلامة المائية فشلت، اتحفظ الفيديو بدونها"); }
       }
       // التقدّم والحفظ والفتح بيظهروا في DownloadBar (بايتات حقيقية)
-      if (finalUri !== res.uri) await Sharing.shareAsync(finalUri).catch(() => undefined);
+      if (await saveToGallery(finalUri)) showSnack("اتحفظ في المعرض");
+      else if (/^(image|video|audio)$/i.test(post.media_type ?? "")) showSnack("مقدرناش نحفظ في المعرض، اتأكد من إذن الصور");
     } catch (e) {
       Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
     } finally {
