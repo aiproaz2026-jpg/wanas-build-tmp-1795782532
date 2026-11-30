@@ -62,6 +62,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
     setBusy(null);
   }, [visible]);
 
+  const { lift: kbLift, onLayout: kbLayout } = useKeyboardLift();
   if (!target) return null;
   const path = target.kind === "post" ? `/post/${target.id}` : target.kind === "public_story" ? "/public-stories" : "/stories";
   const link = wanasWebLink(path);
@@ -207,7 +208,6 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
     </Pressable>
   );
 
-  const { lift: kbLift, onLayout: kbLayout } = useKeyboardLift();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.back} onPress={onClose} accessibilityLabel="إغلاق المشاركة">
