@@ -9,3 +9,5 @@ PASS dark comment video tile present
 PASS dark comment video opens full view with download 
 FAIL dark voice comment shows play + download 
 FAIL dark story owner sees viewers button 
+PASS dark QA2 starts live 952c20a9-053a-47d1-9642-0877d2c7816e
+PASS dark live host shows on home row 
