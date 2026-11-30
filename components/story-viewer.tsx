@@ -17,6 +17,7 @@ import { tr } from "@/lib/i18n-runtime";
 
 export type ViewerStory = {
   id: string;
+  audience?: string | null;
   user_id: string;
   media_url: string;
   media_type: string;
@@ -156,6 +157,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: filterOverlay(story.music.filter) }]} />
           ))}
           <StoryOverlayView overlays={story.overlays} />
+          {story.audience === "close_friends" && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: "#C19A6B" }]} />}
         </View>
 
         {/* مناطق اللمس: يسار = التالي، يمين = السابق (RTL). الضغط المطوّل بيوقّف */}

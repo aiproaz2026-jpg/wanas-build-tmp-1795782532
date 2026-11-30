@@ -709,7 +709,32 @@ def blockvis_flow(tag):
         tap("فك الحظر", 3); time.sleep(2); back(); shot(f"h-{tag}-bv-unblocked")
     else: rec(f"{tag} blocked chat stays visible", False, "no block item")
 
-FLOWS = dict(closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+def tabs_flow(tag):
+    """ترتيب التابات في العربي: الرئيسية أقصى اليمين والملف أقصى الشمال."""
+    go("", 10); shot(f"h-{tag}-tabs")
+    pos = {}
+    for k in ("الرئيسية", "فيديو", "المجالس", "الونسة", "الملف"):
+        n = find(k)
+        if n:
+            b = list(map(int, re.findall(r"\d+", n.get("bounds")))); pos[k] = (b[0] + b[2]) // 2
+    order = [k for k, _ in sorted(pos.items(), key=lambda kv: -kv[1])]
+    rec(f"{tag} tab order right-to-left", order == ["الرئيسية", "فيديو", "المجالس", "الونسة", "الملف"], str(order))
+
+def settingssearch_flow(tag):
+    go("profile-settings", 8); shot(f"h-{tag}-ss-before")
+    ok = tap("ابحث في الإعدادات", 1.5)
+    sh("shell", "input", "text", "khsos"); time.sleep(1)
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    rec(f"{tag} settings search field present", ok)
+    # بحث بالعربي: بنكتب عبر الـ clipboard مش متاح، فنجرب كلمة إنجليزية من الفهرس
+    n = find("ابحث في الإعدادات")
+    if n: tap_node(n)
+    sh("shell", "input", "text", "privacy"); time.sleep(1.5); shot(f"h-{tag}-ss-results")
+    rec(f"{tag} search finds privacy screen", "الخصوصية" in text(), text()[:160])
+    tap("الخصوصية والقفل", 4); shot(f"h-{tag}-ss-jump")
+    rec(f"{tag} tap jumps to privacy", alive() and "الخصوصية" in text())
+
+FLOWS = dict(tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
