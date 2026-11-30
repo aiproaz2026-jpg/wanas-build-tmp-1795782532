@@ -42,3 +42,14 @@ PASS dark reactions toggle -> server off {'likes': 0, 'guests': True, 'status': 
 PASS dark viewer reaction blocked by server {"code":"P0001","details":null,"hint":null,"message":"reactions_off"}
 FAIL dark reaction accepted when on 
 PASS dark QA2 requests to join 
+PASS dark host panel shows join request 
+FAIL dark host accept -> invited [{'status': 'requested'}]
+FAIL dark QA2 accepts invite 
+FAIL dark host sees mute+end for guest 
+FAIL dark host mute -> muted_by_host [{'status': 'invited', 'muted_by_host': False}]
+FAIL dark host end guest -> ended [{'status': 'invited'}]
+PASS dark app alive after guest flow 
+PASS dark seed comment img 
+PASS dark seed comment vid 
+PASS dark seed comment aud 
+PASS dark seed story view 
