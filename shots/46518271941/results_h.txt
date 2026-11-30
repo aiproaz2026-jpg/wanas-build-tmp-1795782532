@@ -60,3 +60,4 @@ PASS dark voice comment shows play + download
 PASS dark voice download no crash 
 FAIL dark story owner sees viewers button rings=0
 PASS dark QA2 starts live 0f051503-9876-4397-853b-2df8e51786d6
+PASS dark live host shows on home row 
