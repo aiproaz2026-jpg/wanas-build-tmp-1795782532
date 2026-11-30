@@ -312,7 +312,7 @@ export default function NewStoryScreen() {
               <Pressable
                 key={a.key}
                 onPress={() => { setAudience(a.key); if (a.key === "specific") setPickerOpen(true); if (a.key === "close_friends") void openCircle(); }}
-                style={[styles.chip, audience === a.key && styles.chipActive]}
+                style={[styles.chip, audience === a.key && styles.chipActive, audience === a.key && a.key === "close_friends" && { backgroundColor: "#C19A6B", borderColor: "#C19A6B" }]}
               >
                 <Text style={[styles.chipText, audience === a.key && styles.chipTextActive]}>{a.label}</Text>
               </Pressable>
@@ -324,7 +324,7 @@ export default function NewStoryScreen() {
           </Text>
         </ScrollView>
         <AudiencePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} selected={specificIds} onChange={setSpecificIds} />
-        <AudiencePicker visible={circleOpen} onClose={() => { setCircleOpen(false); void saveCircle(); }} selected={circle} onChange={setCircle} title="الدائرة القريبة" />
+        <AudiencePicker visible={circleOpen} onClose={() => { setCircleOpen(false); void saveCircle(); }} selected={circle} onChange={setCircle} title="الدائرة القريبة" accent="#C19A6B" />
         <MusicPicker visible={musicOpen} onClose={() => setMusicOpen(false)} onPick={(t) => { setMusic(t); setMusicOpen(false); }} />
       </KeyboardAvoidingView>
     </ScreenShell>
