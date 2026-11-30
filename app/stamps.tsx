@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { pickImage, uploadMedia } from "@/lib/media";
 import { WebView } from "react-native-webview";
 import { buildCutoutHtml } from "@/lib/cutout-html";
+import { nativeCutout } from "@/lib/native-cutout";
 import { captureRef } from "react-native-view-shot";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, createAudioPlayer } from "expo-audio";
 
@@ -117,13 +118,29 @@ export default function StampsScreen() {
 
   useEffect(() => {
     if (!cutBusy) return;
-    const t = setTimeout(() => { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ أخد وقت طويل وإتوقف. جرّب تاني أو كمّل بالختم العادي."); }, 120000);
+    const t = setTimeout(() => { void runNative(); }, 120000);
     return () => clearTimeout(t);
   }, [cutBusy]);
 
+  // آخر خطوة في سلسلة التفريغ: خوارزمية على البيكسلات من غير WebView ولا نت. لو الصفحة ما اشتغلتش بنكمّل بيها بدل ما نبيّن فشل.
+  const nativeRan = React.useRef(false);
+  async function runNative() {
+    if (nativeRan.current) return;
+    nativeRan.current = true;
+    setCutWeb(false);
+    try {
+      if (!picked) throw new Error("no image");
+      const out = await nativeCutout(picked.uri);
+      setCutUri(out); setCutBusy(false);
+      setCutMsg("اتفرّغ الختم بالطريقة السريعة (الخلفية الواضحة). لو في تفاصيل ناقصة جرّب صورة بخلفية سادة.");
+    } catch {
+      setCutBusy(false); setCutMsg("مقدرناش نفرّغ الصورة دي. جرّب صورة تانية أو كمّل بالختم العادي.");
+    }
+  }
   async function startCutout() {
     if (!picked || cutBusy) return;
     if (cutUri) { setCutUri(null); return; }
+    nativeRan.current = false;
     setCutBusy(true); setCutMsg("بنجهّز التفريغ… أول مرة بينزّل نموذج صغير (حوالي 25 ميجا)");
     try {
       const blob = await (await fetch(picked.uri)).blob();
@@ -136,7 +153,7 @@ export default function StampsScreen() {
   useEffect(() => {
     if (!cutWeb) { cutReady.current = false; return; }
     const t = setTimeout(() => {
-      if (!cutReady.current) { setCutBusy(false); setCutWeb(false); setCutMsg("صفحة التفريغ ما اشتغلتش على جهازك. جرّب تاني أو كمّل بالختم العادي."); }
+      if (!cutReady.current) { void runNative(); }
     }, 15000);
     return () => clearTimeout(t);
   }, [cutWeb]);
@@ -147,7 +164,7 @@ export default function StampsScreen() {
       else if (m.t === "log" && __DEV__) console.log("[cutout]", m.message);
       else if (m.t === "progress") setCutMsg(`بينزّل النموذج… ${Math.round(m.pct || 0)}%`);
       else if (m.t === "done") { setCutUri(m.data); setCutBusy(false); setCutWeb(false); setCutMsg(m.fallback ? "اتفرّغ الختم بالطريقة السريعة (الخلفية الواضحة). لو في تفاصيل ناقصة جرّب صورة بخلفية سادة." : "اتفرّغ الختم"); }
-      else if (m.t === "error") { setCutBusy(false); setCutWeb(false); setCutMsg("مقدرناش نفرّغ الصورة دي. جرّب صورة تانية أو كمّل بالختم العادي."); }
+      else if (m.t === "error") { void runNative(); }
     } catch {}
   }
 
@@ -269,7 +286,7 @@ export default function StampsScreen() {
                 {cutBusy && <ActivityIndicator color={colors.goldText} />}
               </Pressable>
               {!cutBusy && !!cutMsg && !cutUri && <Text style={{ color: colors.muted, textAlign: "center", fontSize: 12 }}>{cutMsg}</Text>}
-              {cutWeb && <View style={{ width: 1, height: 1, opacity: 0 }}><WebView ref={cutRef} originWhitelist={["*"]} source={{ html: buildCutoutHtml(), baseUrl: "https://localhost/" }} onMessage={(e) => onCutMsg(e.nativeEvent.data)} onError={() => { setCutBusy(false); setCutWeb(false); setCutMsg("تعذّر تشغيل التفريغ. جرّب تاني."); }} onRenderProcessGone={() => { setCutBusy(false); setCutWeb(false); setCutMsg("التفريغ وقف فجأة. جرّب تاني."); }} javaScriptEnabled domStorageEnabled /></View>}
+              {cutWeb && <View pointerEvents="none" style={{ position: "absolute", width: 96, height: 96, opacity: 0.02 }}><WebView ref={cutRef} originWhitelist={["*"]} source={{ html: buildCutoutHtml(), baseUrl: "https://localhost/" }} onMessage={(e) => onCutMsg(e.nativeEvent.data)} onError={() => void runNative()} onRenderProcessGone={() => void runNative()} javaScriptEnabled domStorageEnabled /></View>}
               <TextInput value={overlay} onChangeText={setOverlay} placeholder="كتابة فوق الختم (اختياري)" placeholderTextColor={colors.muted} style={styles.input} maxLength={24} />
               <Pressable style={styles.toggleRow} onPress={() => void toggleSoundRecord()}>
                 <Ionicons name={recordingSound ? "stop-circle" : "mic-outline"} size={22} color={colors.goldText} />

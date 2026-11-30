@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { GradientFill } from "@/components/gradient-box";
 import { View, Text, StyleSheet, ScrollView, Modal, TextInput, ActivityIndicator, Switch } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -32,6 +33,7 @@ const rank = (r: CouncilRoom): number => {
 const COUNCIL_CATEGORIES = ["حكايات", "نقاش", "قرآن وذكر", "تعلّم"];
 
 export default function CouncilsScreen() {
+  const { lift } = useKeyboardLift();
   useThemeContext();
   const router = useRouter();
   const [rooms, setRooms] = useState<CouncilRoom[]>([]);
@@ -271,7 +273,7 @@ export default function CouncilsScreen() {
       </Pressable>
 
       <Modal visible={createVisible} transparent animationType="slide" onRequestClose={() => setCreateVisible(false)}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { paddingBottom: lift }]}>
           <View style={styles.sheet}>
             <ScrollView contentContainerStyle={{ gap: 12 }}>
               <View style={styles.sheetHeader}>
