@@ -423,6 +423,70 @@ def calls_flow(tag):
     go("council", 8); shot(f"h-{tag}-council-list")
 
 
+def livecm_flow(tag):
+    """مشاهدين قصتي + وسائط التعليقات (صورة/فيديو/صوت) + بث مباشر بتفاعل: QA2 بيجهّز بيانات من السيرفر، والتطبيق (QA) بيتفتح."""
+    import live_peer as lp
+    j2 = lp.j2(); j1 = lp.j1(); tp = QP["text"]
+    for kind, col, path in (("img", "image_url", f"{lp.QA}/seed-i.jpg"), ("vid", "video_url", f"{lp.QA}/seed-v.mp4"), ("aud", "audio_path", f"{lp.QA}/seed-a.mp3")):
+        rec(f"{tag} seed comment {kind}", lp.req("POST", "/rest/v1/comments", {"post_id": tp, "author_id": lp.QA2, col: path}, j2)[0] < 300)
+    st = lp.req("GET", f"/rest/v1/stories?user_id=eq.{lp.QA}&select=id&limit=1", None, j1)[1]
+    if st: rec(f"{tag} seed story view", lp.req("POST", "/rest/v1/story_views", {"story_id": st[0]["id"], "viewer_id": lp.QA2}, j2)[0] < 300)
+    # --- وسائط التعليقات
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"post/{tp}", 16); swipe_up(1); shot(f"h-{tag}-cm-list")
+    for nm, lab in (("image", "صورة التعليق"), ("video", "فيديو التعليق")):
+        n = find(lab)
+        if not n: swipe_up(1); n = find(lab)
+        rec(f"{tag} comment {nm} tile present", bool(n))
+        if not n: continue
+        tap_node(n); time.sleep(4); shot(f"h-{tag}-cm-{nm}-open"); t = text()
+        rec(f"{tag} comment {nm} opens full view with download", alive() and "تنزيل" in t and "إغلاق" in t)
+        if nm == "image" and "تنزيل" in t:
+            tap("تنزيل", 5); shot(f"h-{tag}-cm-{nm}-download"); rec(f"{tag} comment image download no crash", alive())
+        tap("إغلاق", 2)
+    sh("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
+    rec(f"{tag} voice comment shows play + download", alive() and "تعليق صوتي" in text() and find("تنزيل") is not None)
+    shot(f"h-{tag}-cm-voice")
+    back()
+    # --- مشاهدين القصة
+    go("stories", 14)
+    ns = [x for x in nodes() if "قصتك" in label(x)]
+    opened = False
+    for n in ns[:2]:
+        tap_node(n); time.sleep(1.5)
+        if find("المشاهدون"): opened = True; break
+        back(); time.sleep(1.5)
+    shot(f"h-{tag}-sv-owner")
+    rec(f"{tag} story owner sees viewers button", opened)
+    if opened:
+        tap("المشاهدون", 3); shot(f"h-{tag}-sv-list")
+        rec(f"{tag} story viewers list shows QA2", "QA qa2" in text() or "qa2" in text())
+        back(); back()
+    # --- البث المباشر
+    lp.req("POST", "/rest/v1/follows", {"follower_id": lp.QA, "followed_id": lp.QA2}, j1)
+    code, sid = lp.req("POST", "/rest/v1/rpc/start_live", {"p_title": "بث تجربة", "p_visibility": "public"}, j2)
+    rec(f"{tag} QA2 starts live", code < 300 and isinstance(sid, str), str(sid)[:60])
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("", 18); shot(f"h-{tag}-live-home")
+    rec(f"{tag} live host shows on home row", "لايف" in text() or "QA qa2" in text())
+    ln = [x for x in nodes() if "QA qa2" in label(x) or "لايف" in label(x)]
+    if ln: tap_node(ln[0]); time.sleep(12)
+    else: go(f"live/{sid}", 14)
+    shot(f"h-{tag}-live-room")
+    t = text(); rec(f"{tag} live page has comment box", alive() and "اكتب تعليق" in t)
+    inp = find("اكتب تعليق")
+    if inp:
+        tap_node(inp); time.sleep(1.5); sh("shell", "input", "text", "hello%slive"); time.sleep(1); sh("shell", "input", "keyevent", "66"); time.sleep(4)
+        shot(f"h-{tag}-live-commented")
+        rows = lp.req("GET", f"/rest/v1/live_comments?session_id=eq.{sid}&select=kind,body", None, j2)[1]
+        rec(f"{tag} live comment reaches server", any(r.get("body") == "hello live" for r in rows if isinstance(r, dict)), str(rows)[:120])
+        rec(f"{tag} live comment visible on screen", "hello live" in text())
+    pg = lp.req("POST", "/rest/v1/rpc/live_ping", {"p_id": sid}, j2)[1]
+    rec(f"{tag} host sees viewer count", isinstance(pg, dict) and pg.get("viewers", 0) >= 1, str(pg))
+    back(); time.sleep(2)
+    lp.req("POST", "/rest/v1/rpc/end_live", {"p_id": sid}, j2)
+    rec(f"{tag} host ends live", True)
+
 def keyboard_flow(tag):
     go(f"chat/{Q2}", 10)
     for _ in range(3):
@@ -462,7 +526,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+FLOWS = dict(livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():

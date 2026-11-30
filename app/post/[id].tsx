@@ -21,6 +21,7 @@ import { PostCard, type FeedPost } from "@/components/post-card";
 import { StickerPicker } from "@/components/sticker-picker";
 import { GifPicker } from "@/components/gif-picker";
 import { VoiceNote } from "@/components/voice-note";
+import { CommentImage, CommentVideo } from "@/components/comment-media";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { pickImage, pickVideo, publicMediaUrl, signedMediaUrl, type PickedMedia } from "@/lib/media";
@@ -51,15 +52,7 @@ type MentionUser = { id: string; username: string; display_name: string | null }
 const GIFTS = [1, 5, 10, 25, 50, 100];
 
 function VideoComment({ url }: { url: string }) {
-  const player = useVideoPlayer(url, (p) => {
-    p.loop = false;
-  });
-  useVideoGuard(player as never);
-  return (
-    <View style={styles.commentVideoBox}>
-      <VideoView player={player} style={styles.commentVideo} contentFit="cover" nativeControls />
-    </View>
-  );
+  return <CommentVideo url={url} boxStyle={styles.commentVideoBox} />;
 }
 
 /**
@@ -106,7 +99,7 @@ export default function PostDetailScreen() {
 
       const { data: p, error: pe } = await supabase
         .from("posts")
-        .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+        .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
         .eq("id", id)
         .maybeSingle();
       if (pe) throw pe;
@@ -732,7 +725,7 @@ function CommentRow({
         </View>
         {!!c.body && <MentionText text={c.body} onLongPress={onLongPress} />}
         {!!c.stickerSrc && <Image source={{ uri: c.stickerSrc }} style={styles.sticker} resizeMode="contain" />}
-        {!!imageUrl && <Image source={{ uri: imageUrl }} style={styles.commentImage} resizeMode="cover" />}
+        {!!imageUrl && <CommentImage url={imageUrl} style={styles.commentImage} />}
         {!!videoUrl && <VideoComment url={videoUrl} />}
         {!!c.gif_url && (
           <View>

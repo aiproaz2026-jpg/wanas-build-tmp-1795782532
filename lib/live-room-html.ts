@@ -72,7 +72,7 @@ function start(){
     }else{
       var any=false;room.remoteParticipants.forEach(function(p){if(pm(p).role==='host')any=true});
       st(any?'':'البث لسه ما بدأش… ثواني');
-      btn('hrt',HEART,'',function(){heart();try{room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'h'})),{reliable:false})}catch(e){}});
+      btn('hrt',HEART,'',function(){heart();post({t:'like'});try{room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({t:'h'})),{reliable:false})}catch(e){}});
       btn('exit','خروج','end',function(){ended=true;leaveNow();post({t:'leave'})});
     }
   }).catch(function(e){fail('مقدرناش ندخل البث: '+(e&&e.message||e))});

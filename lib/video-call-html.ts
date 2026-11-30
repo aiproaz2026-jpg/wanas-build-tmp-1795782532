@@ -40,7 +40,7 @@ function post(m){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMe
 function load(src,cb,fail){var s=document.createElement('script');s.src=src;s.onload=cb;s.onerror=fail;document.head.appendChild(s)}
 function fail(msg){var s=document.getElementById('status');if(s)s.textContent=msg;post({t:'error',message:msg})}
 
-var room=null,muted=false,camOn=true,front=true,L=null;
+var room=null,muted=false,camOn=true,front=true,L=null,left=false,hadPeer=false;
 function show(){
   var rv=document.getElementById('remote'),lv=document.getElementById('local'),ph=document.getElementById('ph');
   var remote=null;room.remoteParticipants.forEach(function(p){var pub=p.getTrackPublication(L.Track.Source.Camera);if(pub&&pub.track&&!pub.isMuted)remote=pub.track});
@@ -55,17 +55,22 @@ function start(){
   room.on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';el.volume=1;document.body.appendChild(el)}show()})
    .on(L.RoomEvent.TrackUnsubscribed,function(t){if(t.kind==='audio'){try{t.detach().forEach(function(e){e.remove()})}catch(e){}}show()})
    .on(L.RoomEvent.TrackMuted,show).on(L.RoomEvent.TrackUnmuted,show).on(L.RoomEvent.LocalTrackPublished,show).on(L.RoomEvent.LocalTrackUnpublished,show)
-   .on(L.RoomEvent.ParticipantConnected,show).on(L.RoomEvent.ParticipantDisconnected,show)
+   .on(L.RoomEvent.ParticipantConnected,function(){hadPeer=true;show()})
+   .on(L.RoomEvent.ParticipantDisconnected,function(){show();if(hadPeer&&room.remoteParticipants.size===0)setTimeout(function(){if(room&&room.remoteParticipants.size===0)leaveNow()},1200)})
    .on(L.RoomEvent.Disconnected,function(){post({t:'leave'})});
   room.connect(CFG.url,CFG.token).then(function(){
-    return room.localParticipant.enableCameraAndMicrophone()
+    // المايك أهم من الكاميرا: لو الكاميرا اترفضت المكالمة تفضل شغالة بالصوت
+    return room.localParticipant.setMicrophoneEnabled(true).then(function(){
+      return room.localParticipant.setCameraEnabled(true).catch(function(){camOn=false;document.getElementById('cam').className='off';document.getElementById('cam').querySelector('.ic').innerHTML=IC.camoff;document.getElementById('status').textContent='الكاميرا مش متاحة — اسمح بالكاميرا من إعدادات الهاتف';post({t:'warn',message:'camera: denied'})})
+    })
   }).then(function(){show();post({t:'state'});try{room.startAudio()}catch(e){}})
   .catch(function(e){fail('الكاميرا أو المايك مش متاحين — اسمح بيهم من إعدادات الهاتف')});
 }
 document.getElementById('mic').onclick=function(){if(!room)return;muted=!muted;room.localParticipant.setMicrophoneEnabled(!muted).catch(function(){});this.className=muted?'off':'on';this.querySelector('.ic').innerHTML=IC[muted?'micoff':'mic']};
 document.getElementById('cam').onclick=function(){if(!room)return;camOn=!camOn;room.localParticipant.setCameraEnabled(camOn).then(show).catch(function(){});this.className=camOn?'on':'off';this.querySelector('.ic').innerHTML=IC[camOn?'cam':'camoff']};
 document.getElementById('flip').onclick=function(){if(!room)return;front=!front;var lp=room.localParticipant.getTrackPublication(L.Track.Source.Camera);if(lp&&lp.track&&lp.track.restartTrack){lp.track.restartTrack({facingMode:front?'user':'environment'}).then(function(){document.getElementById('local').className=front?'':'back'}).catch(function(){front=!front})}};
-document.getElementById('leave').onclick=function(){try{room&&room.disconnect()}catch(e){}post({t:'leave'})};
+function leaveNow(){if(left)return;left=true;try{room&&room.localParticipant.setCameraEnabled(false)}catch(e){}try{room&&room.localParticipant.setMicrophoneEnabled(false)}catch(e){}try{room&&room.disconnect(true)}catch(e){}try{document.querySelectorAll('audio,video').forEach(function(m){try{m.srcObject=null;m.remove()}catch(e){}})}catch(e){}post({t:'leave'})}
+document.getElementById('leave').onclick=leaveNow;
 
 load(${JSON.stringify(LIVEKIT_CLIENT_SRC)},start,function(){load(${JSON.stringify(LIVEKIT_CLIENT_FALLBACK)},start,function(){fail('مقدرناش نحمّل مكتبة المكالمة — اتأكد من النت')})});
 </script></body></html>`;
