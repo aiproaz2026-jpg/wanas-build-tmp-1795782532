@@ -497,6 +497,25 @@ def livecm_flow(tag):
     lp.req("POST", "/rest/v1/rpc/end_live", {"p_id": sid}, j2)
     rec(f"{tag} host ends live", True)
 
+def livehost_flow(tag):
+    """المضيف (QA) بيفتح بثه: التعليقات لازم تبقى فوق صف الأزرار من غير تداخل."""
+    import live_peer as lp
+    j1 = lp.j1(); j2 = lp.j2()
+    for perm in ("CAMERA", "RECORD_AUDIO"): sh("shell", "pm", "grant", PKG, f"android.permission.{perm}")
+    code, sid = lp.req("POST", "/rest/v1/rpc/start_live", {"p_title": "بث المضيف", "p_visibility": "public"}, j1)
+    rec(f"{tag} host starts live", code < 300 and isinstance(sid, str), str(sid)[:60])
+    for i in range(3): lp.req("POST", "/rest/v1/rpc/live_comment", {"p_id": sid, "p_body": f"تعليق رقم {i} هلا AbdAllh Zohair"}, j2)
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"live/{sid}", 25); shot(f"h-{tag}-host-live")
+    t = text()
+    rec(f"{tag} host sees end button", "إنهاء البث" in t)
+    inp = find("اكتب تعليق"); end = find("إنهاء البث")
+    if inp and end:
+        ib = int(re.findall(r"\d+", inp.get("bounds"))[3]); et = int(re.findall(r"\d+", end.get("bounds"))[1])
+        rec(f"{tag} host comment input above buttons", ib <= et, f"input bottom={ib} end top={et}")
+    else: rec(f"{tag} host comment input above buttons", False, f"inp={bool(inp)} end={bool(end)} (judge shot)")
+    lp.req("POST", "/rest/v1/rpc/end_live", {"p_id": sid}, j1)
+
 def keyboard_flow(tag):
     go(f"chat/{Q2}", 10)
     for _ in range(3):
@@ -536,7 +555,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+FLOWS = dict(livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
