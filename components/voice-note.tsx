@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { colors } from "@/constants/wanas";
-import { signedMediaUrl } from "@/lib/media";
+import { signedMediaUrl, publicMediaUrl } from "@/lib/media";
+import { downloadCommentMedia } from "@/components/comment-media";
 
 import { themedStyles } from "@/lib/theme-runtime";
 /** مشغّل رسالة صوتية قصيرة (بطاقة شكر · ونسة الصباح · مرفقات). */
@@ -21,7 +22,7 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
   useEffect(() => {
     let active = true;
     (async () => {
-      const signed = await signedMediaUrl(path);
+      const signed = (await signedMediaUrl(path).catch(() => null)) ?? publicMediaUrl(path);
       if (active) setUrl(signed);
     })();
     return () => {
@@ -39,9 +40,10 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
     };
   }, [player]);
 
-  const toggle = () => {
+  const toggle = async () => {
     if (!url) return;
     try {
+      await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false, allowsRecording: false }).catch(() => undefined);
       if (!playing || !player) {
         if (stopActive) { try { stopActive(); } catch { /* اتقفل */ } }
         stopActive = () => { try { player?.pause(); } catch { /* */ } setPlaying(false); };
@@ -74,7 +76,7 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
   };
 
   return (
-    <Pressable style={styles.row} onPress={toggle} disabled={!url || failed}>
+    <Pressable style={styles.row} onPress={() => void toggle()} disabled={!url || failed}>
       <View style={styles.iconWrap}>
         {!url ? (
           <ActivityIndicator size="small" color={colors.goldText} />
@@ -88,6 +90,9 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
         ))}
       </View>
       <Text style={styles.label}>{failed ? "الصوت مش متاح" : label}</Text>
+      <Pressable onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }} hitSlop={8} style={styles.speed}>
+        <Ionicons name="download-outline" size={15} color={colors.goldText} />
+      </Pressable>
       <Pressable
         onPress={() => {
           const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
