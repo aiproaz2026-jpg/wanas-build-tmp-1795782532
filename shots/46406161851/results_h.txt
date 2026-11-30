@@ -6,3 +6,6 @@ PASS dark comment image tile present
 PASS dark comment image opens full view with download 
 PASS dark comment image download no crash 
 PASS dark comment video tile present 
+PASS dark comment video opens full view with download 
+FAIL dark voice comment shows play + download 
+FAIL dark story owner sees viewers button 
