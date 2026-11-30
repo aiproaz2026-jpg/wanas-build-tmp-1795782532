@@ -1,2 +1,22 @@
 --------- beginning of system
 11-30 21:37:39.567 W/ActivityManager(  520): registerReceiverWithFeature: no app for null
+--------- beginning of main
+11-30 21:37:41.360 I/ReactNativeJS( 4531): Running "main"
+11-30 21:37:41.684 W/ReactNativeJS( 4531): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 21:37:41.759 W/ReactNativeJS( 4531): Linking found multiple possible URI schemes in your Expo config.
+11-30 21:37:41.759 W/ReactNativeJS( 4531): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 21:37:41.759 W/ReactNativeJS( 4531): Provide the preferred URI scheme to the Linking API.
+11-30 21:37:43.405 I/ReactNativeJS( 4531): Running "main"
+11-30 21:37:43.942 W/ReactNativeJS( 4531): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 21:37:43.995 W/ReactNativeJS( 4531): Linking found multiple possible URI schemes in your Expo config.
+11-30 21:37:43.995 W/ReactNativeJS( 4531): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 21:37:43.995 W/ReactNativeJS( 4531): Provide the preferred URI scheme to the Linking API.
+11-30 21:37:53.541 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 21:37:53.799 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 21:37:58.144 W/ActivityManager(  520): Receiver with filter android.content.IntentFilter@598e8b9 already registered for pid 5140, callerPackage is com.google.android.googlequicksearchbox
+11-30 21:37:58.609 W/ActivityManager(  520): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 21:37:58.618 E/ActivityManager(  520): Unable to freeze binder for 4769: -11
+11-30 21:37:58.619 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+11-30 21:37:58.619 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 11000ms for connection
+11-30 21:37:58.619 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 21000ms for connection
+11-30 21:37:58.926 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
