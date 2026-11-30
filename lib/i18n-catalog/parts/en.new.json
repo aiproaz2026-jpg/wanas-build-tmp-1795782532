@@ -1809,5 +1809,22 @@
 "Watermark failed, the video was saved without it",
 "Couldn't save to gallery, check photo permission",
 "Reactions off",
-"The host turned comments off"
+"The host turned comments off",
+"Ask to join",
+"Request sent - cancel",
+"The host wants you to join the live",
+"Accept",
+"End my participation",
+"Guests",
+"Guests on",
+"Guests off",
+"Invite",
+"Mute guest",
+"End guest",
+"No viewers right now",
+"Wants to join",
+"Guest on air",
+"Waiting for reply",
+"There is already a guest on air",
+"Guests are turned off"
 ]

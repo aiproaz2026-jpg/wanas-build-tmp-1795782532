@@ -11,7 +11,7 @@ import { buildLiveRoomHtml } from "@/lib/live-room-html";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /** البث المباشر: مكوّن مستقل (مش مرتبط بغرفة المكالمات ولا المجالس). المضيف بيذيع، والباقي بيشاهد. */
-export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, flags }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onReact?: (k: string) => void; onBar?: (h: number) => void; flags?: { reactions: boolean; comments: boolean } }) {
+export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, flags, guest, onGuestEnd }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onReact?: (k: string) => void; onBar?: (h: number) => void; flags?: { reactions: boolean; comments: boolean; guestMuted?: boolean }; guest?: boolean; onGuestEnd?: () => void }) {
   const insets = useSafeAreaInsets();
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
   const tried = useRef<string[]>([]);
   const retries = useRef(0);
   const wv = useRef<WebView>(null);
-  const push = React.useCallback(() => { wv.current?.injectJavaScript(`window.setFlags&&window.setFlags(${JSON.stringify({ reactions: flags?.reactions !== false, comments: flags?.comments !== false })});true;`); }, [flags?.reactions, flags?.comments]);
+  const push = React.useCallback(() => { wv.current?.injectJavaScript(`window.setFlags&&window.setFlags(${JSON.stringify({ reactions: flags?.reactions !== false, comments: flags?.comments !== false, guestMuted: !!flags?.guestMuted })});true;`); }, [flags?.reactions, flags?.comments, flags?.guestMuted]);
   useEffect(() => { push(); }, [push]);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
     void (async () => {
       try {
         setError(null); setHtml(null); setLoaded(false);
-        if (host && Platform.OS !== "web") {
+        if ((host || guest) && Platform.OS !== "web") {
           const p = await requestRecordingPermissionsAsync().catch(() => null);
           if (p && !p.granted) { if (!dead) setError("لازم تسمح بالكاميرا والميكروفون من إعدادات الهاتف عشان تذيع."); return; }
           if (Platform.OS === "android") {
@@ -39,7 +39,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
         const { data, error: err } = await supabase.functions.invoke("voice-token", { body: { kind: "live", id, exclude: tried.current } });
         if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
         tried.current = [...tried.current, String(data.provider)];
-        if (!dead) setHtml(buildLiveRoomHtml({ url: data.url, token: data.token, name: data.name ?? "ونس", title, host: !!host && data.role === "host" }));
+        if (!dead) setHtml(buildLiveRoomHtml({ url: data.url, token: data.token, name: data.name ?? "ونس", title, host: !!host && data.role === "host", guest: !host && data.role === "guest" }));
       } catch (e) {
         tried.current = []; retries.current = 0;
         void reportCrash({ phase: "launch", message: "live-token " + (e instanceof Error ? e.message : "failed") });
@@ -47,7 +47,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
       }
     })();
     return () => { dead = true; };
-  }, [id, host, title, attempt]);
+  }, [id, host, title, attempt, guest]);
 
   function onMessage(e: { nativeEvent: { data: string } }) {
     try {
@@ -56,6 +56,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
       else if (m.t === "ended") onEnded?.();
       else if (m.t === "react") onReact?.(String((m as { k?: string }).k ?? "heart"));
       else if (m.t === "bar") onBar?.(Number(m.h) || 0);
+      else if (m.t === "guestend") onGuestEnd?.();
       else if (m.t === "leave") onClose();
       else if (m.t === "warn") void reportCrash({ phase: "launch", message: "live-warn " + String(m.message ?? "") });
       else if (m.t === "error") {

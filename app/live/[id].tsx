@@ -16,6 +16,8 @@ export default function LiveScreen() {
   const [bump, setBump] = useState(0);
   const pendingLikes = useRef<Record<string, number>>({});
   const [flags, setFlags] = useState({ reactions: true, comments: true, guests: true });
+  const [gs, setGs] = useState({ mine: "none", muted: false });
+  const endGuestRef = useRef<() => void>(() => undefined);
   const likeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -70,9 +72,9 @@ export default function LiveScreen() {
           <Text onPress={leave} style={{ color: colors.goldText, fontSize: 14 }}>رجوع</Text>
         </View>
       )}
-      {!!info && <LiveRoom id={String(id)} host={info.host} title={info.title} onClose={() => void close()} onReact={react} onBar={setBarH} flags={flags} />}
+      {!!info && <LiveRoom id={String(id)} host={info.host} title={info.title} onClose={() => void close()} onReact={react} onBar={setBarH} flags={{ ...flags, guestMuted: gs.muted }} guest={gs.mine === "live"} onGuestEnd={() => endGuestRef.current()} />}
       {!!info && !info.legacy && (
-        <LiveOverlay barH={barH} id={String(id)} host={info.host} likesBump={bump} flags={flags} onFlags={setFlags} onGone={() => { setInfo(null); setGone("البث ده خلص أو مش موجود."); }} />
+        <LiveOverlay barH={barH} id={String(id)} host={info.host} likesBump={bump} flags={flags} onFlags={setFlags} onGuest={setGs} endGuestRef={endGuestRef} onGone={() => { setInfo(null); setGone("البث ده خلص أو مش موجود."); }} />
       )}
     </ScreenShell>
   );

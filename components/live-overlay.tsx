@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 import { tr } from "@/lib/i18n-runtime";
+import { LiveGuests } from "@/components/live-guests";
 
 type Row = { id: string; user_id: string; kind: string; body: string | null; created_at: string };
 
@@ -12,7 +13,7 @@ type Row = { id: string; user_id: string; kind: string; body: string | null; cre
  * طبقة التفاعل فوق البث: تعليقات لحظية، دخول/خروج المشاهدين، عدّاد المشاهدين والقلوب، ونبض الحضور.
  * منفصلة عن غرفة الفيديو (WebView) وعن المجالس والمكالمات.
  */
-export function LiveOverlay({ id, host, onGone, likesBump, barH, flags, onFlags }: { id: string; host: boolean; onGone: () => void; likesBump: number; barH?: number; flags: { reactions: boolean; comments: boolean; guests: boolean }; onFlags: (f: { reactions: boolean; comments: boolean; guests: boolean }) => void }) {
+export function LiveOverlay({ id, host, onGone, likesBump, barH, flags, onFlags, onGuest, endGuestRef }: { id: string; host: boolean; onGone: () => void; likesBump: number; barH?: number; flags: { reactions: boolean; comments: boolean; guests: boolean }; onFlags: (f: { reactions: boolean; comments: boolean; guests: boolean }) => void; onGuest: (g: { mine: string; muted: boolean }) => void; endGuestRef: React.MutableRefObject<() => void> }) {
   const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<Row[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -129,6 +130,7 @@ export function LiveOverlay({ id, host, onGone, likesBump, barH, flags, onFlags 
           </Pressable>
         </View>
       )}
+      <LiveGuests id={id} host={host} flags={flags} onFlags={onFlags} onGuest={onGuest} endGuestRef={endGuestRef} />
       <View style={[s.wrap, { bottom: bottomBase }]} pointerEvents="box-none">
         <FlatList
           ref={listRef}
