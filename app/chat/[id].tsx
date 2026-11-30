@@ -1017,6 +1017,8 @@ export default function ChatScreen() {
       ? "#000000"
       : darkUi ? "#F5F5F7" : "#111111";
     const firstUrl = m.body && m.media_type !== "audio" && m.media_type !== "file" ? (m.body.match(new RegExp(URL_RE.source, "i"))?.[0] ?? null) : null;
+    const inlineMeta = !!m.body && !m.media_url && !m.media_type && !firstUrl && !m.reaction && !translated[m.id] && !m.disappear_after && !m.viewed_once && !m.pinned && !locked;
+    const bodyLtr = !/[\u0590-\u08FF]/.test(m.body ?? "");
     const urlHost = firstUrl ? firstUrl.replace(/^(https?:\/\/|www\.)/i, "").split(/[/?#]/)[0] : "";
     const replyTargetId = m.reply_to;
 
@@ -1127,7 +1129,7 @@ export default function ChatScreen() {
                 </Pressable>
               )}
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}</IText>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat(mine ? 22 : 12)}</Text> : null}</IText>}
               {!!firstUrl && (
                 <Pressable onPress={() => openAnyLink(firstUrl)} style={styles.linkCard} accessibilityRole="link" accessibilityLabel="فتح الرابط">
                   <View style={styles.linkPrev}>
@@ -1176,7 +1178,7 @@ export default function ChatScreen() {
             );
           })()}
           {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={bodyColor} /><Text style={[styles.expiryTag, { color: bodyColor, opacity: 0.7 }]}>رسالة مؤقتة</Text></View>}
-          <View style={styles.metaRow}>
+          <View style={[styles.metaRow, inlineMeta && (bodyLtr ? styles.metaInlineR : styles.metaInline)]}>
             <Text style={[styles.time, { color: bodyColor }]}>{fmtTime(m.created_at)}</Text>
             {renderStatus(m, bodyColor)}
           </View>
@@ -1553,6 +1555,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   reactionChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, borderWidth: 1, marginTop: 2 },
   reactionEmoji: { fontSize: 13 },
   reactionName: { fontSize: 10.5, fontFamily: "Cairo_700Bold", flexShrink: 1 },
+  metaInline: { position: "absolute", bottom: 5, left: 10, marginTop: 0 },
+  metaInlineR: { position: "absolute", bottom: 5, right: 10, marginTop: 0 },
   metaRow: { flexDirection: "row-reverse", gap: 5, alignItems: "center", alignSelf: "flex-start", marginTop: -1 },
   statusRow: { flexDirection: "row-reverse", alignItems: "center", gap: 3 },
   statusText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
