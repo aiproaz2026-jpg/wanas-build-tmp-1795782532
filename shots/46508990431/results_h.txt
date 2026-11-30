@@ -22,3 +22,5 @@ FAIL dark guest sees host-muted state
 FAIL dark guest ends -> ended [{'status': 'invited'}]
 FAIL dark back to viewer after end 
 PASS dark host starts live 80c70b97-6972-4362-b667-3eb70d23e423
+PASS dark host sees end button 
+FAIL dark host comment input above buttons inp=False end=False (judge shot)
