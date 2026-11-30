@@ -98,3 +98,5 @@ PASS light msg section settings opens (chip shown)
 PASS light system back returns to list from settings 
 PASS light chip tap returns to list 
 PASS light ai chat open 
+PASS light profile has lock tile 
+PASS light edit handle opens 
