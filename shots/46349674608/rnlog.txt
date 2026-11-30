@@ -288,3 +288,8 @@
 11-30 03:55:30.770 E/AndroidRuntime( 6708): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
 11-30 03:55:30.770 E/AndroidRuntime( 6708): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
 11-30 03:55:30.770 E/AndroidRuntime( 6708): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+11-30 03:55:34.147 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 03:55:37.779 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 03:55:43.888 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 03:55:46.439 W/ActivityManager(  520): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+11-30 03:55:49.862 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
