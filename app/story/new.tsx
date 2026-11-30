@@ -32,6 +32,7 @@ const AUDIENCES = [
   { key: "except_friends", label: "للجميع ما عدا الأصدقاء" },
   { key: "specific", label: "ناس معيّنين" },
 ] as const;
+const AUD_COLOR: Record<string, string> = { close_friends: "#C19A6B", friends: "#4FA3E0", private: "#A78BFA", friends_of_friends: "#2DD4A7", public: "#F2C85B", except_friends: "#F0647A", specific: "#F59E42" };
 type StoryAudience = (typeof AUDIENCES)[number]["key"];
 
 /**
@@ -312,8 +313,9 @@ export default function NewStoryScreen() {
               <Pressable
                 key={a.key}
                 onPress={() => { setAudience(a.key); if (a.key === "specific") setPickerOpen(true); if (a.key === "close_friends") void openCircle(); }}
-                style={[styles.chip, audience === a.key && styles.chipActive, audience === a.key && a.key === "close_friends" && { backgroundColor: "#C19A6B", borderColor: "#C19A6B" }]}
+                style={[styles.chip, { flexDirection: "row-reverse", alignItems: "center", gap: 7, borderColor: AUD_COLOR[a.key] + "88" }, audience === a.key && { backgroundColor: AUD_COLOR[a.key], borderColor: AUD_COLOR[a.key] }]}
               >
+                {audience !== a.key && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: AUD_COLOR[a.key] }} />}
                 <Text style={[styles.chipText, audience === a.key && styles.chipTextActive]}>{a.label}</Text>
               </Pressable>
             ))}
