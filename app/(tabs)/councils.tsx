@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { GradientFill } from "@/components/gradient-box";
 import { View, Text, StyleSheet, ScrollView, Modal, TextInput, ActivityIndicator, Switch } from "react-native";
@@ -67,10 +68,23 @@ export default function CouncilsScreen() {
   const [cat, setCat] = useState<string>("");
   const [newCat, setNewCat] = useState<string>("");
 
+  const fresh = React.useRef(false);
+  useEffect(() => {
+    let live = true;
+    void readCache<CouncilRoom[]>("councils").then((r) => {
+      if (!live || !r || fresh.current) return;
+      setRooms(r); setLoading(false);
+    });
+    return () => { live = false; };
+  }, []);
+
   const load = useCallback(async () => {
     try {
       setError(null);
-      setRooms(await listCouncils());
+      const fr = await listCouncils();
+      fresh.current = true;
+      writeCache("councils", fr);
+      setRooms(fr);
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر تحميل المجالس");
     } finally {
@@ -83,7 +97,7 @@ export default function CouncilsScreen() {
     let active = true;
     listCouncils()
       .then((r) => {
-        if (active) setRooms(r);
+        if (active) { fresh.current = true; writeCache("councils", r); setRooms(r); }
       })
       .catch((e) => {
         if (active) setError(e instanceof Error ? e.message : "تعذّر تحميل المجالس");

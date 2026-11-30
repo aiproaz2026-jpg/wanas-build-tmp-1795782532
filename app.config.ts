@@ -216,7 +216,7 @@ const config: ExpoConfig = {
         resizeMode: "contain",
         backgroundColor: "#FFFFFF",
         dark: {
-          backgroundColor: "#FFFFFF",
+          backgroundColor: "#000000",
         },
       },
     ],

@@ -96,6 +96,9 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
           domStorageEnabled
           originWhitelist={["*"]}
           androidLayerType="hardware"
+          textZoom={100}
+          setBuiltInZoomControls={false}
+          overScrollMode="never"
         />
       )}
     </View>
