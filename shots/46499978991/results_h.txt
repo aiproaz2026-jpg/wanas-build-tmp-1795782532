@@ -16,3 +16,7 @@ PASS dark scroll councils no crash (judge shot for bar)
 PASS dark story new 360dp opens 
 PASS dark story new buttons inside screen [(396, 851, 684, 904), (809, 1669, 1032, 1860), (839, 1777, 1002, 1827), (555, 1669, 779, 1860), (630, 1777, 703, 1827), (302, 1669, 525, 1860), (359, 1777, 468, 1827), (48, 1669, 272, 1860), (123, 17
 PASS dark QA2 starts live 6e221d18-7efc-474b-a018-14c20932c863
+FAIL dark viewer sees comment box 
+FAIL dark viewer sees ask-to-join 
+FAIL dark viewer reaction buttons present ٩٠ث)   فيديو (٩٠ث)   , صوت   صوت   , موسيقى   موسيقى   , صورة   صورة  اكتب حاجة على القصة…  جدولة النشر    مدة البقاء   36 ساعة  24 ساعة  12 ساعة  6 ساعة
+FAIL dark viewer sees comments closed line 
