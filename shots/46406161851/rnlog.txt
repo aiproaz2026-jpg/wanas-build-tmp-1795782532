@@ -34,3 +34,76 @@
 11-30 11:08:58.338 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 20999ms for connection
 11-30 11:09:04.619 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 11:09:10.725 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:09:15.382 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 1000ms for start-requested
+11-30 11:09:15.382 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 11000ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.thunderbird.EmergencyPersistentService in 21000ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 31000ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 40999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 50999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 60999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.location.persistent.LocationPersistentService in 70999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 80999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 90999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 100999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureMatchingService in 110999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 120999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 130999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 140999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 150999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 160999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.lockbox.service.LockboxBrokerService in 170999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 180999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 190999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.nearby.messages.service.NearbyMessagesService in 200999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 210999ms for connection
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureNotificationInternalService in 220999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.deviceconnection.service.DeviceConnectionWatcherService in 230999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.fido.fido2.pollux.CableAuthenticatorService in 240999ms for start-requested
+11-30 11:09:15.383 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 250999ms for connection
+11-30 11:09:15.446 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 1000ms for start-requested
+11-30 11:09:15.446 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 11000ms for start-requested
+11-30 11:09:15.446 W/ActivityManager(  523): Scheduling restart of crashed service com.google.android.gms/.icing.service.IndexService in 21000ms for connection
+11-30 11:09:16.959 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:09:18.110 W/ActivityManager(  523): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+11-30 11:09:18.111 W/ActivityManager(  523): Unbind failed: could not find connection for android.os.BinderProxy@c62b571
+11-30 11:09:24.941 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+--------- beginning of crash
+11-30 11:09:24.954 E/AndroidRuntime( 5549): FATAL EXCEPTION: UiAutomation
+11-30 11:09:24.954 E/AndroidRuntime( 5549): PID: 5549
+11-30 11:09:24.954 E/AndroidRuntime( 5549): java.lang.RuntimeException: Bad file descriptor
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.BinderProxy.transactNative(Native Method)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.accessibilityservice.IAccessibilityServiceConnection$Stub$Proxy.findAccessibilityNodeInfoByAccessibilityId(IAccessibilityServiceConnection.java:1161)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:665)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.view.accessibility.AccessibilityNodeInfo.refresh(AccessibilityNodeInfo.java:1120)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.view.accessibility.AccessibilityCache$AccessibilityNodeRefresher.refreshNode(AccessibilityCache.java:888)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.view.accessibility.AccessibilityCache.onAccessibilityEvent(AccessibilityCache.java:294)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.view.accessibility.AccessibilityInteractionClient.onAccessibilityEvent(AccessibilityInteractionClient.java:1158)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.lambda$onAccessibilityEvent$2(AccessibilityService.java:2925)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.$r8$lambda$09cnCCQeC7txVafv5NeCrjYkmcY(Unknown Source:0)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper$$ExternalSyntheticLambda8.run(Unknown Source:6)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.Looper.loop(Looper.java:294)
+11-30 11:09:24.954 E/AndroidRuntime( 5549): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): Error reporting crash
+11-30 11:09:24.957 E/AndroidRuntime( 5549): java.lang.RuntimeException: Bad file descriptor
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.os.BinderProxy.transactNative(Native Method)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.util.Singleton.get(Singleton.java:43)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+11-30 11:09:24.957 E/AndroidRuntime( 5549): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+11-30 11:09:28.513 W/ActivityManager(  523): setHasOverlayUi called on unknown pid: 1056
+11-30 11:09:28.833 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:09:33.210 W/ActivityManager(  523): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+11-30 11:09:34.005 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
