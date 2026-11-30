@@ -514,7 +514,85 @@ def livehost_flow(tag):
         ib = int(re.findall(r"\d+", inp.get("bounds"))[3]); et = int(re.findall(r"\d+", end.get("bounds"))[1])
         rec(f"{tag} host comment input above buttons", ib <= et, f"input bottom={ib} end top={et}")
     else: rec(f"{tag} host comment input above buttons", False, f"inp={bool(inp)} end={bool(end)} (judge shot)")
+    # --- مفاتيح المضيف: التعليقات والتفاعلات
+    def pingf(): 
+        r = lp.req("POST", "/rest/v1/rpc/live_ping", {"p_id": sid}, j2)[1]
+        return r if isinstance(r, dict) else {}
+    rec(f"{tag} host toggles visible", find("التعليقات") is not None and find("التفاعلات") is not None)
+    tap("التعليقات", 3); shot(f"h-{tag}-toggle-comments-off")
+    rec(f"{tag} comments toggle -> server off", pingf().get("comments") is False, str(pingf()))
+    code, body = lp.req("POST", "/rest/v1/rpc/live_comment", {"p_id": sid, "p_body": "x"}, j2)
+    rec(f"{tag} viewer comment blocked by server", code >= 400 and "comments_off" in str(body), str(body)[:80])
+    rec(f"{tag} host label shows comments off", "التعليقات مقفولة" in text())
+    tap("التعليقات", 3)
+    rec(f"{tag} comments toggle back on", pingf().get("comments") is True)
+    tap("التفاعلات", 3); shot(f"h-{tag}-toggle-react-off")
+    rec(f"{tag} reactions toggle -> server off", pingf().get("reactions") is False, str(pingf()))
+    code, body = lp.req("POST", "/rest/v1/rpc/live_react", {"p_id": sid, "p_kind": "fire", "p_n": 1}, j2)
+    rec(f"{tag} viewer reaction blocked by server", code >= 400 and "reactions_off" in str(body), str(body)[:80])
+    tap("التفاعلات", 3)
+    code, body = lp.req("POST", "/rest/v1/rpc/live_react", {"p_id": sid, "p_kind": "fire", "p_n": 2}, j2)
+    rec(f"{tag} reaction accepted when on", code < 300)
+    # --- الضيف: QA2 بيطلب، المضيف بيقبل، QA2 بيقبل، كتم، إنهاء
+    rec(f"{tag} QA2 requests to join", lp.req("POST", "/rest/v1/rpc/live_guest_request", {"p_id": sid}, j2)[0] < 300)
+    tap("الضيوف", 3); time.sleep(5); shot(f"h-{tag}-guest-panel")
+    rec(f"{tag} host panel shows join request", "طلب ينضم" in text())
+    tap("اقبل", 3)
+    st = lp.req("GET", f"/rest/v1/live_guests?session_id=eq.{sid}&select=status", None, j1)[1]
+    rec(f"{tag} host accept -> invited", isinstance(st, list) and st and st[0].get("status") == "invited", str(st))
+    rec(f"{tag} QA2 accepts invite", lp.req("POST", "/rest/v1/rpc/live_guest_respond", {"p_id": sid, "p_accept": True}, j2)[0] < 300)
+    time.sleep(7); shot(f"h-{tag}-guest-live")
+    rec(f"{tag} host sees mute+end for guest", find("اكتم الضيف") is not None and find("إنهاء الضيف") is not None)
+    tap("اكتم الضيف", 4)
+    st = lp.req("GET", f"/rest/v1/live_guests?session_id=eq.{sid}&select=status,muted_by_host", None, j1)[1]
+    rec(f"{tag} host mute -> muted_by_host", isinstance(st, list) and st and st[0].get("muted_by_host") is True, str(st))
+    shot(f"h-{tag}-guest-muted")
+    tap("إنهاء الضيف", 4)
+    st = lp.req("GET", f"/rest/v1/live_guests?session_id=eq.{sid}&select=status", None, j1)[1]
+    rec(f"{tag} host end guest -> ended", isinstance(st, list) and st and st[0].get("status") == "ended", str(st))
+    rec(f"{tag} app alive after guest flow", alive())
     lp.req("POST", "/rest/v1/rpc/end_live", {"p_id": sid}, j1)
+
+def liveguest_flow(tag):
+    """QA2 بيذيع، التطبيق (QA) مشاهد: أزرار التفاعل، قفل التعليقات، طلب الانضمام، الدعوة والقبول."""
+    import live_peer as lp
+    j1 = lp.j1(); j2 = lp.j2()
+    for perm in ("CAMERA", "RECORD_AUDIO"): sh("shell", "pm", "grant", PKG, f"android.permission.{perm}")
+    lp.req("POST", "/rest/v1/follows", {"follower_id": lp.QA, "followed_id": lp.QA2}, j1)
+    code, sid = lp.req("POST", "/rest/v1/rpc/start_live", {"p_title": "بث الضيف", "p_visibility": "public"}, j2)
+    rec(f"{tag} QA2 starts live", code < 300 and isinstance(sid, str), str(sid)[:60])
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"live/{sid}", 25); shot(f"h-{tag}-viewer-live")
+    t = text()
+    rec(f"{tag} viewer sees comment box", "اكتب تعليق" in t)
+    rec(f"{tag} viewer sees ask-to-join", "اطلب تنضم" in t)
+    # أزرار التفاعل في صفحة الويب (aria-label)
+    rec(f"{tag} viewer reaction buttons present", all(k in t for k in ("heart", "fire", "star", "bolt")), t[-160:])
+    lp.req("POST", "/rest/v1/rpc/live_settings", {"p_id": sid, "p_comments": False}, j2); time.sleep(14); shot(f"h-{tag}-viewer-comments-off")
+    t = text(); rec(f"{tag} viewer sees comments closed line", "المضيف قفل التعليقات" in t and "اكتب تعليق" not in t)
+    lp.req("POST", "/rest/v1/rpc/live_settings", {"p_id": sid, "p_comments": True, "p_reactions": False}, j2); time.sleep(14)
+    t = text(); rec(f"{tag} reactions hidden when off", "fire" not in t and "اكتب تعليق" in t)
+    lp.req("POST", "/rest/v1/rpc/live_settings", {"p_id": sid, "p_reactions": True}, j2); time.sleep(14)
+    tap("اطلب تنضم", 3); time.sleep(2)
+    st = lp.req("GET", f"/rest/v1/live_guests?session_id=eq.{sid}&select=status", None, j2)[1]
+    rec(f"{tag} request reaches server", isinstance(st, list) and st and st[0].get("status") == "requested", str(st))
+    rec(f"{tag} viewer sees request-sent state", "الطلب اتبعت" in text())
+    rec(f"{tag} QA2 invites viewer", lp.req("POST", "/rest/v1/rpc/live_guest_invite", {"p_id": sid, "p_user": lp.QA}, j2)[0] < 300)
+    time.sleep(8); shot(f"h-{tag}-viewer-invited")
+    rec(f"{tag} viewer sees invite card", "المضيف عايزك تنضم" in text())
+    tap("اقبل", 12); shot(f"h-{tag}-viewer-guest")
+    st = lp.req("GET", f"/rest/v1/live_guests?session_id=eq.{sid}&select=status", None, j2)[1]
+    rec(f"{tag} accept -> live on server", isinstance(st, list) and st and st[0].get("status") == "live", str(st))
+    time.sleep(6); shot(f"h-{tag}-viewer-guest2")
+    rec(f"{tag} guest sees end-participation", "إنهاء مشاركتي" in text())
+    lp.req("POST", "/rest/v1/rpc/live_guest_mute", {"p_id": sid, "p_user": lp.QA, "p_muted": True}, j2); time.sleep(10); shot(f"h-{tag}-guest-muted")
+    rec(f"{tag} guest sees host-muted state", "المضيف كتمك" in text())
+    tap("إنهاء مشاركتي", 6)
+    st = lp.req("GET", f"/rest/v1/live_guests?session_id=eq.{sid}&select=status", None, j2)[1]
+    rec(f"{tag} guest ends -> ended", isinstance(st, list) and st and st[0].get("status") == "ended", str(st))
+    time.sleep(8); shot(f"h-{tag}-after-end")
+    rec(f"{tag} back to viewer after end", "اطلب تنضم" in text() and alive())
+    lp.req("POST", "/rest/v1/rpc/end_live", {"p_id": sid}, j2)
 
 def keyboard_flow(tag):
     go(f"chat/{Q2}", 10)
@@ -555,7 +633,7 @@ def screens_flow(tag):
         if r=="wellbeing": tap("بدون حد",1); shot(f"h-{tag}-wellbeing-nolimit")
         if r=="prayer": tap("كل عواصم العالم",2); shot(f"h-{tag}-prayer-cities")
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
-FLOWS = dict(livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+FLOWS = dict(liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
