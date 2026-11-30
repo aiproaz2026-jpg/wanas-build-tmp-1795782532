@@ -67,7 +67,8 @@ const BLOCK_MESSAGES: Record<Exclude<DownloadReason, "ok">, string> = {
 export async function downloadPostMedia(
   postId: string,
   storagePath: string,
-  filename: string
+  filename: string,
+  opts?: { gallery?: boolean }
 ): Promise<{ ok: boolean; message?: string; uri?: string }> {
   const reason = await checkDownloadAllowed(postId);
   if (reason !== "ok") return { ok: false, message: BLOCK_MESSAGES[reason] };
@@ -75,7 +76,7 @@ export async function downloadPostMedia(
   try {
     const signed = await signedMediaUrl(storagePath, 900);
     if (!signed) return { ok: false, message: BLOCK_MESSAGES.error };
-    const uri = await saveToDevice(signed, filename);
+    const uri = await saveToDevice(signed, filename, { gallery: opts?.gallery });
     return { ok: true, uri };
   } catch {
     return { ok: false, message: BLOCK_MESSAGES.error };

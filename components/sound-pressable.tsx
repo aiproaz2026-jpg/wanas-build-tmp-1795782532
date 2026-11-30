@@ -1,5 +1,5 @@
 import React, { forwardRef } from "react";
-import { Pressable as RNPressable, type PressableProps, type View } from "react-native";
+import { Pressable as RNPressable, StyleSheet, type PressableProps, type StyleProp, type View, type ViewStyle } from "react-native";
 import { playUiSound } from "@/lib/ui-sounds";
 
 /**
@@ -7,14 +7,25 @@ import { playUiSound } from "@/lib/ui-sounds";
  * عند الضغط (وضغطة مطوّلة بتشغّل صوت القائمة). أي زرار في التطبيق بيستخدم
  * المكوّن ده بياخد الصوت تلقائيًا.
  */
+/** حالة الضغط: الزرار بيبهت شوية وهو مضغوط عشان الواحد يحس إنه مسموع (من غير ما نغيّر التخطيط). الطبقات المطلقة بتفضل زي ما هي. */
+function pressStyle(style: PressableProps["style"]): PressableProps["style"] {
+  return (state) => {
+    const base = typeof style === "function" ? style(state) : style;
+    let abs = false;
+    try { abs = (StyleSheet.flatten(base as StyleProp<ViewStyle>) ?? {}).position === "absolute"; } catch { abs = false; }
+    return abs || !state.pressed ? base : [base, { opacity: 0.85 }];
+  };
+}
+
 export const Pressable = forwardRef<View, PressableProps>(function SoundPressable(
-  { onPress, onLongPress, ...rest },
+  { onPress, onLongPress, style, ...rest },
   ref,
 ) {
   return (
     <RNPressable
       {...rest}
       ref={ref}
+      style={pressStyle(style)}
       onPress={
         onPress
           ? (event) => {

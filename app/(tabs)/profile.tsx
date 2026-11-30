@@ -1,8 +1,9 @@
 import { SearchField } from "@/components/search-field";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { copyText } from "@/lib/copy-text";
-import { wanasWebLink } from "@/lib/links";
+import { myProfileLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
@@ -64,6 +65,18 @@ export default function ProfileTab() {
   const [pq, setPq] = useState("");
   const [postTab, setPostTab] = useState<"all" | "image" | "video" | "text">("all");
 
+  const fresh = React.useRef(false);
+  useEffect(() => {
+    let live = true;
+    void readCache<{ uid: string; profile: PublicProfile | null; stats: { posts: number; followers: number; following: number; friends: number }; earnings: { total: number; rows: number }; pending: boolean; avatarUrl: string | null; coverUrl: string | null; myPosts: FeedPost[]; pinnedIds: string[] }>("profile").then((c) => {
+      if (!live || !c || fresh.current) return;
+      setUid(c.uid); setProfile(c.profile); setStats(c.stats); setEarnings(c.earnings); setPendingVerification(!!c.pending);
+      setAvatarUrl(c.avatarUrl); setCoverUrl(c.coverUrl); setMyPosts(c.myPosts ?? []); setPinnedIds(c.pinnedIds ?? []);
+      setLoading(false);
+    });
+    return () => { live = false; };
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const { data: auth } = await supabase.auth.getUser();
@@ -104,7 +117,14 @@ export default function ProfileTab() {
       if (pinErr) ({ data: myPosts } = await baseQuery().order("created_at", { ascending: false }).limit(50));
       setMyPosts((myPosts ?? []) as unknown as FeedPost[]);
       const pin = await supabase.from("posts").select("id").eq("author_id", id).not("pinned_at", "is", null).limit(3);
-      setPinnedIds(pin.error ? [] : ((pin.data ?? []) as { id: string }[]).map((r) => r.id));
+      const pinnedNow = pin.error ? [] : ((pin.data ?? []) as { id: string }[]).map((r) => r.id);
+      setPinnedIds(pinnedNow);
+      fresh.current = true;
+      writeCache("profile", {
+        uid: id, profile: p, stats: { posts: posts.count ?? 0, followers: followers.count ?? 0, following: following.count ?? 0, friends },
+        earnings: { total: money.total, rows: money.rows.length }, pending: (vr.data?.length ?? 0) > 0,
+        avatarUrl: publicMediaUrl(p?.avatar_url), coverUrl: publicMediaUrl(p?.cover_url), myPosts: (myPosts ?? []), pinnedIds: pinnedNow,
+      });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -303,7 +323,7 @@ export default function ProfileTab() {
           <Ionicons name="chevron-back" size={16} color={colors.muted} />
         </Pressable>
 
-        <Pressable style={styles.row} onPress={() => void copyText(wanasWebLink(`/user/${uid ?? ""}`))} accessibilityRole="button" accessibilityLabel="انسخ رابط ركنك">
+        <Pressable style={styles.row} onPress={() => void myProfileLink().then((l) => { if (l) void copyText(l); })} accessibilityRole="button" accessibilityLabel="انسخ رابط ركنك">
           <DrawnIcon name="link-outline" size={20} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.rowTitle}>انسخ رابط ركنك</Text>

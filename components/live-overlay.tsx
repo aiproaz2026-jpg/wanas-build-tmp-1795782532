@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 import { tr } from "@/lib/i18n-runtime";
+import { LiveGuests } from "@/components/live-guests";
 
 type Row = { id: string; user_id: string; kind: string; body: string | null; created_at: string };
 
@@ -12,7 +13,7 @@ type Row = { id: string; user_id: string; kind: string; body: string | null; cre
  * طبقة التفاعل فوق البث: تعليقات لحظية، دخول/خروج المشاهدين، عدّاد المشاهدين والقلوب، ونبض الحضور.
  * منفصلة عن غرفة الفيديو (WebView) وعن المجالس والمكالمات.
  */
-export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host: boolean; onGone: () => void; likesBump: number }) {
+export function LiveOverlay({ id, host, onGone, likesBump, barH, flags, onFlags, onGuest, endGuestRef }: { id: string; host: boolean; onGone: () => void; likesBump: number; barH?: number; flags: { reactions: boolean; comments: boolean; guests: boolean }; onFlags: (f: { reactions: boolean; comments: boolean; guests: boolean }) => void; onGuest: (g: { mine: string; muted: boolean }) => void; endGuestRef: React.MutableRefObject<() => void> }) {
   const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<Row[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -45,12 +46,13 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
 
   const ping = useCallback(async () => {
     const { data } = await supabase.rpc("live_ping", { p_id: id });
-    const d = data as { status?: string; viewers?: number; likes?: number } | null;
+    const d = data as { status?: string; viewers?: number; likes?: number; comments?: boolean; reactions?: boolean; guests?: boolean } | null;
     if (!d) return;
+    if (typeof d.comments === "boolean") onFlags({ comments: d.comments, reactions: d.reactions !== false, guests: d.guests !== false });
     if (typeof d.viewers === "number") setViewers(d.viewers);
     if (typeof d.likes === "number") setLikes(d.likes);
     if ((d.status === "ended" || d.status === "gone") && !goneRef.current) { goneRef.current = true; onGone(); }
-  }, [id, onGone]);
+  }, [id, onGone, onFlags]);
 
   useEffect(() => {
     void ping();
@@ -73,6 +75,23 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
   }, [id, addRows]);
 
   useEffect(() => {
+    const ch = supabase.channel("live-s-" + id + Math.random().toString(36).slice(2, 6))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_sessions", filter: `id=eq.${id}` }, (p) => {
+        const n = p.new as { comments_on?: boolean; reactions_on?: boolean; guests_on?: boolean; likes_count?: number };
+        onFlags({ comments: n.comments_on !== false, reactions: n.reactions_on !== false, guests: n.guests_on !== false });
+        if (typeof n.likes_count === "number") setLikes((c) => Math.max(c, n.likes_count as number));
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [id, onFlags]);
+
+  function toggle(key: "comments" | "reactions") {
+    const next = { ...flags, [key]: !flags[key] };
+    onFlags(next);
+    void supabase.rpc("live_settings", { p_id: id, p_comments: next.comments, p_reactions: next.reactions }).then(() => undefined, () => undefined);
+  }
+
+  useEffect(() => {
     if (likesBump > 0) setLikes((n) => n + 1);
   }, [likesBump]);
 
@@ -92,13 +111,26 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
     if (data) addRows(data as Row[]);
   }
 
-  const bottomBase = kb > 0 ? kb : 86 + Math.max(insets.bottom - 8, 0);
+  const bottomBase = kb > 0 ? kb : Math.max(barH || 82, 82) + 8 + Math.max(insets.bottom - 8, 0);
   return (
     <>
       <View pointerEvents="none" style={[s.stats, { top: insets.top + 46 }]}>
         <View style={s.pill}><Ionicons name="eye-outline" size={14} color="#fff" /><Text style={s.pillTx}>{viewers}</Text></View>
         <View style={s.pill}><Ionicons name="heart" size={14} color="#ff4d6d" /><Text style={s.pillTx}>{likes}</Text></View>
       </View>
+      {host && (
+        <View style={[s.tools, { top: insets.top + 80 }]} pointerEvents="box-none">
+          <Pressable onPress={() => toggle("comments")} style={[s.tool, !flags.comments && s.toolOff]} accessibilityLabel={tr("التعليقات")}>
+            <Ionicons name={flags.comments ? "chatbubble-ellipses-outline" : "chatbubble-outline"} size={15} color={flags.comments ? "#fff" : "#ff8a8a"} />
+            <Text style={[s.toolTx, !flags.comments && { color: "#ff8a8a" }]}>{flags.comments ? tr("التعليقات") : tr("التعليقات مقفولة")}</Text>
+          </Pressable>
+          <Pressable onPress={() => toggle("reactions")} style={[s.tool, !flags.reactions && s.toolOff]} accessibilityLabel={tr("التفاعلات")}>
+            <Ionicons name={flags.reactions ? "heart-outline" : "heart-dislike-outline"} size={15} color={flags.reactions ? "#fff" : "#ff8a8a"} />
+            <Text style={[s.toolTx, !flags.reactions && { color: "#ff8a8a" }]}>{flags.reactions ? tr("التفاعلات") : tr("التفاعلات مقفولة")}</Text>
+          </Pressable>
+        </View>
+      )}
+      <LiveGuests id={id} host={host} flags={flags} onFlags={onFlags} onGuest={onGuest} endGuestRef={endGuestRef} />
       <View style={[s.wrap, { bottom: bottomBase }]} pointerEvents="box-none">
         <FlatList
           ref={listRef}
@@ -118,6 +150,9 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
             );
           }}
         />
+        {!host && !flags.comments ? (
+          <View style={s.inputRow}><Text style={s.closed}>{tr("المضيف قفل التعليقات")}</Text></View>
+        ) : (
         <View style={s.inputRow}>
           <TextInput
             value={draft}
@@ -134,6 +169,7 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
             <Ionicons name="send" size={18} color="#fff" />
           </Pressable>
         </View>
+        )}
       </View>
     </>
   );
@@ -141,6 +177,11 @@ export function LiveOverlay({ id, host, onGone, likesBump }: { id: string; host:
 
 const s = StyleSheet.create({
   stats: { position: "absolute", end: 12, flexDirection: "row", gap: 8 },
+  tools: { position: "absolute", end: 12, flexDirection: "row", gap: 8 },
+  tool: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  toolOff: { backgroundColor: "rgba(58,18,18,0.8)" },
+  toolTx: { color: "#fff", fontSize: 11.5, fontWeight: "bold" },
+  closed: { flex: 1, color: "rgba(255,255,255,0.75)", fontSize: 13, textAlign: "center" },
   pill: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
   pillTx: { color: "#fff", fontSize: 12, fontWeight: "bold" },
   wrap: { position: "absolute", start: 12, end: 12, gap: 8 },

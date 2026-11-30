@@ -7,6 +7,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const u = new URL(path, "https://wanas.invalid");
     const p = u.searchParams.get("p");
     if (p && p.startsWith("/") && !p.startsWith("//")) return p;
+    if (/^https?:$/.test(u.protocol) && /(^|\.)wanas\.surge\.sh$/.test(u.hostname) && u.pathname.length > 1) return u.pathname;
   } catch {
     /* مش رابط عادي */
   }

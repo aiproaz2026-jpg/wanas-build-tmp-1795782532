@@ -8,7 +8,7 @@ import { DrawnIcon } from "@/components/premium-ui";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { copyText } from "@/lib/copy-text";
-import { wanasWebLink } from "@/lib/links";
+import { myProfileLink } from "@/lib/links";
 import { shareWanas } from "@/lib/share";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -25,7 +25,8 @@ export default function ProfileSettingsScreen() {
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null));
   }, []);
-  const link = uid ? wanasWebLink(`/user/${uid}`) : "";
+  const [link, setLink] = useState("");
+  useEffect(() => { if (uid) void myProfileLink().then(setLink); }, [uid]);
 
   const rows: Row[] = [
     { icon: "create-outline", title: "عدّل ركنك", sub: "الاسم والصورة والغلاف والنبذة", onPress: () => router.push("/(tabs)/profile?edit=1" as never) },

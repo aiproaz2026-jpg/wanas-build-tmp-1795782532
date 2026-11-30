@@ -62,7 +62,7 @@ const publicRuntime = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.16",
+  version: "1.0.17",
   // بيانات Supabase العامة (URL + مفتاح anon). المفتاح anon عام بطبيعته وبيتحمي بـ RLS،
   // وضمّه هنا ضروري لأن .env مستثنى من git فبناء EAS ماكانش هيوصله.
   owner: "abdallahzohair1",
@@ -88,7 +88,7 @@ const config: ExpoConfig = {
       }
   },
   android: {
-    versionCode: 18,
+    versionCode: 19,
     adaptiveIcon: {
       backgroundColor: "#000000",
       foregroundImage: "./assets/images/android-icon-foreground.png",
@@ -123,6 +123,11 @@ const config: ExpoConfig = {
           {
             scheme: "https",
             host: "aiproaz2026-jpg.github.io",
+            pathPrefix: "/",
+          },
+          {
+            scheme: "https",
+            host: "wanas.surge.sh",
             pathPrefix: "/",
           },
         ],
@@ -211,7 +216,7 @@ const config: ExpoConfig = {
         resizeMode: "contain",
         backgroundColor: "#FFFFFF",
         dark: {
-          backgroundColor: "#FFFFFF",
+          backgroundColor: "#000000",
         },
       },
     ],

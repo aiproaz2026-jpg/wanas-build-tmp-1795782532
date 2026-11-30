@@ -2,6 +2,7 @@ import { playSfx } from "@/lib/sfx";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { peekContentPref } from "@/lib/content-prefs";
 import { AppIcon } from "@/components/app-icon";
 import { DrawnIcon } from "@/components/premium-ui";
@@ -94,6 +95,20 @@ export default function MessagesScreen() {
   const [search, setSearch] = useState("");
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
 
+  const fresh = React.useRef(false);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const c = await readCache<{ uid: string; conversations: Conversation[]; held: { peer_id: string; status: string }[]; blocked: BlockedUser[] }>("messages");
+      if (!live || !c || fresh.current) return;
+      const st = await loadMessageState(c.uid).catch(() => null);
+      if (!live || fresh.current || !st) return;
+      setUserId(c.uid); setLocalState(st); setHeld(c.held ?? []); setBlocked(c.blocked ?? []); setConversations(c.conversations ?? []);
+      setLoading(false);
+    })();
+    return () => { live = false; };
+  }, []);
+
   const load = useCallback(async () => {
     try {
       setError(null);
@@ -101,12 +116,17 @@ export default function MessagesScreen() {
       if (authError) throw authError;
       if (!userData.user) throw new Error("لازم تسجّل الدخول");
       const uid = userData.user.id;
+      let convOut: Conversation[] = [];
+      let heldOut: { peer_id: string; status: string }[] = [];
+      let blockedOut: BlockedUser[] = [];
       setUserId(uid);
       const state = await loadMessageState(uid);
       setLocalState(state);
+      fresh.current = true;
 
       const { data: heldRows } = await supabase.rpc("held_message_peers");
-      setHeld(((heldRows ?? []) as { peer_id: string; status: string }[]));
+      heldOut = (heldRows ?? []) as { peer_id: string; status: string }[];
+      setHeld(heldOut);
 
       const { data, error: dmError } = await supabase
         .from("direct_messages")
@@ -157,6 +177,7 @@ export default function MessagesScreen() {
             verification_tone: profile.verification_tone ?? null,
           };
         });
+        convOut = list;
         setConversations(list);
       }
       const { data: blocks, error: blockError } = await supabase.from("blocks").select("blocked_id").eq("blocker_id", uid);
@@ -166,8 +187,10 @@ export default function MessagesScreen() {
       else {
         const { data: people, error: peopleError } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
         if (peopleError) throw peopleError;
-        setBlocked((people ?? []) as BlockedUser[]);
+        blockedOut = (people ?? []) as BlockedUser[];
+        setBlocked(blockedOut);
       }
+      writeCache("messages", { uid, conversations: convOut, held: heldOut, blocked: blockedOut });
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر تحميل الرسائل");
     } finally {

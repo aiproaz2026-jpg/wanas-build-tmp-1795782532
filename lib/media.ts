@@ -2,6 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
 import * as legacyFs from "expo-file-system/legacy";
+import * as MediaLibrary from "expo-media-library/legacy";
 import { dlStart, dlUpdate, dlDismiss } from "@/lib/download-progress";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
@@ -190,7 +191,22 @@ export function publicMediaUrl(path: string | null | undefined): string | null {
  * Saves a remote/signed file to the device and returns the local URI.
  * track=true (الافتراضي): بيظهر شريط تقدّم حقيقي بالنسبة والحجم مع زر إلغاء (DownloadBar).
  */
-export async function saveToDevice(url: string, filename: string, opts?: { track?: boolean; label?: string }): Promise<string> {
+/** بيحفظ صورة/فيديو/صوت في معرض الموبايل مباشرة (من غير شاشة المشاركة). بيرجّع true لو اتحفظ. */
+export async function saveToGallery(uri: string): Promise<boolean> {
+  if (Platform.OS === "web") return false;
+  const ext = (uri.split("?")[0].split(".").pop() ?? "").toLowerCase();
+  if (!["jpg", "jpeg", "png", "webp", "gif", "heic", "mp4", "mov", "m4v", "webm", "mkv", "3gp", "mp3", "m4a", "aac", "wav", "ogg", "opus"].includes(ext)) return false;
+  try {
+    const perm = await MediaLibrary.requestPermissionsAsync(true);
+    if (perm && perm.granted === false) return false;
+    try { await MediaLibrary.saveToLibraryAsync(uri); } catch { await MediaLibrary.createAssetAsync(uri); }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveToDevice(url: string, filename: string, opts?: { track?: boolean; label?: string; gallery?: boolean }): Promise<string> {
   if (Platform.OS === "web") return url;
   const dir = new Directory(Paths.cache, "wanas-downloads");
   if (!dir.exists) dir.create({ intermediates: true });
@@ -212,6 +228,7 @@ export async function saveToDevice(url: string, filename: string, opts?: { track
     const res = await resumable.downloadAsync();
     if (canceled) throw new Error("التنزيل اتلغى");
     if (!res?.uri) throw new Error("التنزيل مش تم");
+    if (opts?.gallery !== false) await saveToGallery(res.uri);
     if (track) {
       dlUpdate(id, { status: "done", uri: res.uri, cancel: undefined });
     }

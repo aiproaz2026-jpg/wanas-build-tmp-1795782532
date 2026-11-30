@@ -25,6 +25,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { getContentPref } from "@/lib/content-prefs";
 
 /**
@@ -59,6 +60,18 @@ export default function HomeScreen() {
   const [storyOpen, setStoryOpen] = useState<{ items: ViewerStory[]; index: number } | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const firstLoad = useRef(true);
+  const fresh = useRef(false);
+  const seenRef = useRef<string[]>([]);
+  const subsRef = useRef<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>([]);
+  useEffect(() => {
+    let live = true;
+    void readCache<{ posts: FeedPost[]; stories: Story[]; seen: string[]; subs: { id: string; username: string | null; display_name: string | null; avatar_url: string | null }[] }>("home").then((c) => {
+      if (!live || !c || fresh.current) return;
+      setPosts(c.posts ?? []); setStories(c.stories ?? []); setSeenIds(new Set(c.seen ?? [])); setSubs(c.subs ?? []);
+      setLoading(false);
+    });
+    return () => { live = false; };
+  }, []);
   const [lastVisit, setLastVisit] = useState<number | null>(null);
   useEffect(() => {
     void (async () => {
@@ -93,6 +106,7 @@ export default function HomeScreen() {
           if (p?.id) rows.push(p);
         }
         setSubs(rows);
+        subsRef.current = rows;
       }
       const [feed, storyRows] = await Promise.all([
         supabase
@@ -128,12 +142,15 @@ export default function HomeScreen() {
         const score = (p: FeedPost) => ((p.likes_count ?? 0) + 2 * (p.comments_count ?? 0) + 1) / Math.pow((now - new Date(p.created_at).getTime()) / 3600000 + 2, 1.3);
         list = [...list].sort((a, b) => score(b) - score(a)).slice(0, 30);
       }
+      fresh.current = true;
       setPosts(list);
       setStories((storyRows.data ?? []) as unknown as Story[]);
       if (uid && storyRows.data?.length) {
         const { data: sv } = await supabase.from("story_views").select("story_id").eq("viewer_id", uid).in("story_id", (storyRows.data as { id: string }[]).map((r) => r.id));
         setSeenIds(new Set((sv ?? []).map((r: { story_id: string }) => r.story_id)));
+        seenRef.current = (sv ?? []).map((r: { story_id: string }) => r.story_id);
       }
+      writeCache("home", { posts: list, stories: (storyRows.data ?? []) as unknown as Story[], seen: [...seenRef.current], subs: subsRef.current });
       if (uid) {
         const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", uid).is("read_at", null).not("kind", "in", "(call,message)");
         setUnread(count ?? 0);
