@@ -55,3 +55,6 @@ PASS dark seed comment aud
 PASS dark seed story view 
 FAIL dark comment image tile present 
 PASS dark comment video tile present 
+PASS dark comment video opens full view with download 
+PASS dark voice comment shows play + download 
+PASS dark voice download no crash 
