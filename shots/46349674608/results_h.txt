@@ -1,1 +1,3 @@
 FAIL dark story viewer shows engage bar rings=4
+FAIL dark ai composer found 
+PASS dark stories tab shows own story ring found 4
