@@ -1,3 +1,4 @@
+import { AUDIENCE_COLOR } from "@/lib/audience-colors";
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
 import { AppIcon } from "@/components/app-icon";
 import { formatLocal } from "@/lib/timezones";
@@ -32,7 +33,7 @@ const AUDIENCES = [
   { key: "except_friends", label: "للجميع ما عدا الأصدقاء" },
   { key: "specific", label: "ناس معيّنين" },
 ] as const;
-const AUD_COLOR: Record<string, string> = { close_friends: "#C19A6B", friends: "#3FB67A", private: "#FFFFFF", friends_of_friends: "#8E6BE8", public: "#F5C842", except_friends: "#E5586E", specific: "#2CB5B0" };
+const AUD_COLOR = AUDIENCE_COLOR;
 type StoryAudience = (typeof AUDIENCES)[number]["key"];
 
 /**
