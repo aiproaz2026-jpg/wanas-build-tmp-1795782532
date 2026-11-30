@@ -1,5 +1,5 @@
 import { playSfx } from "@/lib/sfx";
-import { DeviceEventEmitter } from "react-native";
+import { DeviceEventEmitter, I18nManager } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Platform, StyleSheet, View, Text } from "react-native";
@@ -58,9 +58,13 @@ const tabRouteOptions = (t: (k: string) => string) => ({
   },
 });
 
+const TAB_ORDER = ["index", "video", "councils", "messages", "profile"] as const;
+
 export default function TabLayout() {
   const { colorScheme } = useThemeContext();
-  const { t } = useLang();
+  const { t, isRTL } = useLang();
+  // الترتيب المرئي: الرئيسية، فيديو، المجالس، الونسة، الملف (الرئيسية أقصى اليمين في العربي) بغض النظر عن اتجاه النظام الحالي
+  const flip = I18nManager.isRTL !== isRTL;
   const tabRoute = useMemo(() => tabRouteOptions(t), [t]);
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
@@ -80,12 +84,10 @@ export default function TabLayout() {
   }), [bottomPadding, colorScheme, tabBarHeight]);
 
   return (
-    <Tabs screenOptions={screenOptions}>
-      <Tabs.Screen name="index" options={tabRoute.index} listeners={tabPressListener("index")} />
-      <Tabs.Screen name="video" options={tabRoute.video} listeners={tabPressListener("video")} />
-      <Tabs.Screen name="councils" options={tabRoute.councils} listeners={tabPressListener("councils")} />
-      <Tabs.Screen name="messages" options={tabRoute.messages} listeners={tabPressListener("messages")} />
-      <Tabs.Screen name="profile" options={tabRoute.profile} listeners={tabPressListener("profile")} />
+    <Tabs screenOptions={screenOptions} initialRouteName="index">
+      {(flip ? [...TAB_ORDER].reverse() : TAB_ORDER).map((k) => (
+        <Tabs.Screen key={k} name={k} options={tabRoute[k]} listeners={tabPressListener(k)} />
+      ))}
       <Tabs.Screen name="stories" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
