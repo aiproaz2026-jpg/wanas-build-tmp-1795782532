@@ -10,3 +10,6 @@ PASS dark reaction at screen-left index 7 shows its own name (ورود)
 PASS dark reaction at screen-left index 8 shows its own name (ونسّتني) 
 FAIL dark video settings sheet opens 
 PASS dark sheet swipe-dismiss 
+PASS dark stamps cutout flow see shots h-*-stamps-*
+PASS dark screen wellbeing 
+PASS dark screen prayer 
