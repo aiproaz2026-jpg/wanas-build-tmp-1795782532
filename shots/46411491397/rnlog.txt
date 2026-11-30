@@ -1,0 +1,8 @@
+--------- beginning of system
+11-30 11:43:16.751 W/ActivityManager(  523): ProcessRecord{e984527 0:com.google.android.gm/u0a145} is attached to a previous process 2629
+11-30 11:43:17.112 W/ActivityManager(  523): Slow operation: 360ms so far, now at startProcess: asking zygote to start proc
+11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: returned from zygote!
+11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: done updating battery stats
+11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: building log message
+11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: starting to update pids map
+11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: done updating pids map
