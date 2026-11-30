@@ -82,3 +82,6 @@ PASS dark system back returns to list from locked
 PASS dark msg section active opens (chip shown) 
 PASS dark system back returns to list from active 
 PASS dark msg section archive opens (chip shown) 
+PASS dark system back returns to list from archive 
+PASS dark msg section settings opens (chip shown) 
+PASS dark system back returns to list from settings 
