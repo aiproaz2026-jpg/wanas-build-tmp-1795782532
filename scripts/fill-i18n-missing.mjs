@@ -19,8 +19,9 @@ const langs = fs.readdirSync(`${C}/dict`).map((f) => f.replace(".json", "")).fil
 let total = 0;
 for (const l of langs) {
   const p = `${C}/dict/${l}.json`; const d = JSON.parse(fs.readFileSync(p, "utf8"));
-  const miss = Object.keys(en).filter((k) => !d[k]);
-  if (!miss.length) continue;
+  const ONLY = process.env.ONLY ? new Set(JSON.parse(process.env.ONLY)) : null;
+  const miss = Object.keys(en).filter((k) => !d[k] && (!ONLY || ONLY.has(k)));
+  if (!miss.length || miss.length > 400) continue;
   const tl = GTX[l] ?? l;
   for (let i = 0; i < miss.length; i += 40) {
     const batch = miss.slice(i, i + 40);
