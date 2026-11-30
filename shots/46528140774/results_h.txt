@@ -86,3 +86,5 @@ PASS light hamburger menu button present
 PASS light old shortcut row gone from list 
 PASS light menu lists all five 
 PASS light back closes menu, still on messages 
+PASS light msg section requests opens (chip shown) 
+PASS light system back returns to list from requests 
