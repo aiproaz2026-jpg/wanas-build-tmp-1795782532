@@ -3,3 +3,4 @@ PASS dark reaction at screen-left index 0 shows its own name (لا أوافقك 
 PASS dark reaction at screen-left index 1 shows its own name (سخسخني) 
 PASS dark reaction at screen-left index 2 shows its own name (أبكاني) 
 PASS dark reaction at screen-left index 3 shows its own name (أدعمه) 
+FAIL dark reaction at screen-left index 4 shows its own name (أحببته) 
