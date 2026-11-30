@@ -55,3 +55,8 @@ FAIL dark story owner sees viewers button rings=0
 PASS dark QA2 starts live 30d995e9-63c1-4177-9902-29663bf70932
 PASS dark live host shows on home row 
 FAIL dark live page has comment box 
+FAIL dark live comment input found 
+PASS dark live comment reaches server [{'kind': 'join', 'body': None}, {'kind': 'join', 'body': None}, {'kind': 'leave', 'body': None}, {'kind': 'leave', 'bod
+FAIL dark live comment visible on screen 
+PASS dark host sees viewer count {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': True}
+PASS dark host ends live 
