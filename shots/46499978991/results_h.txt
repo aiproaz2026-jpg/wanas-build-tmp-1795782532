@@ -70,3 +70,8 @@ FAIL dark live comment visible on screen
 FAIL dark host sees viewer count {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 0, 'comments': True, 'reactions': True}
 PASS dark host ends live 
 PASS dark chat input stays above keyboard ime shown=True (composer found by coords, judge shot)
+PASS dark messages list 
+PASS dark hamburger menu button present 
+PASS dark old shortcut row gone from list 
+PASS dark menu lists all five 
+PASS dark back closes menu, still on messages 
