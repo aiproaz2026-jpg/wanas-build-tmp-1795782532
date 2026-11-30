@@ -1,0 +1,46 @@
+--------- beginning of system
+11-30 03:53:51.446 W/ActivityManager(  520): registerReceiverWithFeature: no app for null
+11-30 03:53:53.154 W/ActivityManager(  520): Slow operation: 60ms so far, now at attachApplicationLocked: immediately before bindApplication
+11-30 03:53:53.155 W/ActivityManager(  520): Slow operation: 61ms so far, now at attachApplicationLocked: immediately after bindApplication
+11-30 03:53:53.155 W/ActivityManager(  520): Slow operation: 61ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+11-30 03:53:53.216 W/ActivityManager(  520): Slow operation: 61ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+11-30 03:53:53.216 W/ActivityManager(  520): Slow operation: 61ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+11-30 03:53:53.425 W/ActivityManager(  520): finishReceiver: no app for android.os.BinderProxy@181c06c
+11-30 03:53:53.542 W/ActivityManager(  520): Slow operation: 56ms so far, now at startProcess: returned from zygote!
+11-30 03:53:53.547 W/ActivityManager(  520): Slow operation: 61ms so far, now at startProcess: done updating battery stats
+11-30 03:53:53.547 W/ActivityManager(  520): Slow operation: 62ms so far, now at startProcess: building log message
+11-30 03:53:53.548 W/ActivityManager(  520): Slow operation: 62ms so far, now at startProcess: starting to update pids map
+11-30 03:53:53.548 W/ActivityManager(  520): Slow operation: 62ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+11-30 03:53:53.646 I/ReactNativeJS( 3646): Running "main"
+11-30 03:53:53.976 W/ReactNativeJS( 3646): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 03:53:54.147 W/ReactNativeJS( 3646): Linking found multiple possible URI schemes in your Expo config.
+11-30 03:53:54.147 W/ReactNativeJS( 3646): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 03:53:54.147 W/ReactNativeJS( 3646): Provide the preferred URI scheme to the Linking API.
+11-30 03:53:54.833 E/ActivityManager(  520): Unable to freeze binder for 2732: -11
+11-30 03:53:55.108 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService in 1000ms for connection
+11-30 03:53:55.108 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService in 11000ms for connection
+11-30 03:53:55.108 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService in 21000ms for connection
+11-30 03:53:55.117 W/ActivityManager(  520): ProcessRecord{82993db 0:com.google.android.gm/u0a141} is attached to a previous process 2732
+11-30 03:53:55.204 W/ActivityManager(  520): Slow operation: 80ms so far, now at startProcess: asking zygote to start proc
+11-30 03:53:55.211 W/ActivityManager(  520): finishReceiver: no app for android.os.BinderProxy@503a6ee
+11-30 03:53:55.239 W/ActivityManager(  520): Slow operation: 115ms so far, now at startProcess: returned from zygote!
+11-30 03:53:55.266 W/ActivityManager(  520): Slow operation: 142ms so far, now at startProcess: done updating battery stats
+11-30 03:53:55.266 W/ActivityManager(  520): Slow operation: 142ms so far, now at startProcess: building log message
+11-30 03:53:55.266 W/ActivityManager(  520): Slow operation: 142ms so far, now at startProcess: starting to update pids map
+11-30 03:53:55.266 W/ActivityManager(  520): Slow operation: 142ms so far, now at startProcess: done updating pids map
+11-30 03:53:55.419 W/ActivityManager(  520): Slow operation: 137ms so far, now at startProcess: returned from zygote!
+11-30 03:53:55.419 W/ActivityManager(  520): Slow operation: 137ms so far, now at startProcess: done updating battery stats
+11-30 03:53:55.419 W/ActivityManager(  520): Slow operation: 138ms so far, now at startProcess: building log message
+11-30 03:53:55.419 W/ActivityManager(  520): Slow operation: 138ms so far, now at startProcess: starting to update pids map
+11-30 03:53:55.419 W/ActivityManager(  520): Slow operation: 138ms so far, now at startProcess: done updating pids map
+11-30 03:53:55.794 I/ReactNativeJS( 3646): Running "main"
+11-30 03:53:55.838 W/ActivityManager(  520): Slow operation: 92ms so far, now at startProcess: returned from zygote!
+11-30 03:53:55.838 W/ActivityManager(  520): Slow operation: 92ms so far, now at startProcess: done updating battery stats
+11-30 03:53:55.838 W/ActivityManager(  520): Slow operation: 92ms so far, now at startProcess: building log message
+11-30 03:53:55.838 W/ActivityManager(  520): Slow operation: 92ms so far, now at startProcess: starting to update pids map
+11-30 03:53:55.838 W/ActivityManager(  520): Slow operation: 92ms so far, now at startProcess: done updating pids map
+11-30 03:53:56.260 W/ReactNativeJS( 3646): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 03:53:56.353 W/ReactNativeJS( 3646): Linking found multiple possible URI schemes in your Expo config.
+11-30 03:53:56.353 W/ReactNativeJS( 3646): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 03:53:56.353 W/ReactNativeJS( 3646): Provide the preferred URI scheme to the Linking API.
