@@ -4,7 +4,6 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { sendCallSignal } from "@/lib/calls";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
 import { silenceReasonNow } from "@/lib/focus";
@@ -19,25 +18,8 @@ export function routeForNotificationData(data: Record<string, unknown> | null | 
   return null;
 }
 
-async function openCallFromPush(notificationId: string) {
-  try {
-    const { data: me } = await supabase.auth.getUser();
-    const { data: n } = await supabase.from("notifications").select("actor_id, payload, created_at").eq("id", notificationId).maybeSingle();
-    const row = n as { actor_id?: string; payload?: { mode?: string }; created_at?: string } | null;
-    if (!me.user || !row?.actor_id) return;
-    if (Date.now() - new Date(row.created_at ?? 0).getTime() > 60000) { router.push("/notifications" as never); return; } // الرنّة قديمة: مكالمة فايتة
-    const { data: p } = await supabase.from("profiles").select("display_name, username").eq("id", row.actor_id).maybeSingle();
-    const prof = p as { display_name?: string; username?: string } | null;
-    const mode = row.payload?.mode === "video" ? "video" : "audio";
-    void sendCallSignal(row.actor_id, { type: "accepted", from: me.user.id });
-    router.push({ pathname: "/call/[id]", params: { id: row.actor_id, name: prof?.display_name ?? prof?.username ?? "", mode, autostart: "1" } } as never);
-  } catch { /* best effort */ }
-}
-
 function openFromResponse(response: Notifications.NotificationResponse | null | undefined) {
-  const data = response?.notification?.request?.content?.data as Record<string, unknown> | undefined;
-  if (data?.kind === "call" && typeof data.notification_id === "string") { const id = data.notification_id; setTimeout(() => { void openCallFromPush(id); }, 400); return; }
-  const route = routeForNotificationData(data);
+  const route = routeForNotificationData(response?.notification?.request?.content?.data as Record<string, unknown> | undefined);
   if (!route) return;
   setTimeout(() => { try { router.push(route as never); } catch { /* router not ready */ } }, 400);
 }

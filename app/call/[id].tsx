@@ -10,7 +10,7 @@ import { Avatar } from "@/components/wanas-ui";
 import { jitsiRoomUrl } from "@/lib/jitsi";
 import { callRoomId, listenCalls, logCallNotification, sendCallSignal } from "@/lib/calls";
 import { supabase } from "@/lib/supabase";
-import { endActiveCall, startActiveCall } from "@/lib/active-call";
+import { startActiveCall } from "@/lib/active-call";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -34,32 +34,6 @@ export default function CallScreen() {
   const [state, setState] = useState<"idle" | "ringing" | "rejected">("idle");
   const [myName, setMyName] = useState("ونس");
   const room = me && id ? callRoomId(me, id) : id;
-
-  // الرنين: بيتبعت أكتر من مرة (إشارة واحدة مش مضمونة لو التطبيق لسه بيفتح)،
-  // وبيبدأ لوحده أول ما الشاشة تفتح زي أي مكالمة عادية.
-  const ringTimer = React.useRef<ReturnType<typeof setInterval> | null>(null);
-  const ringNoticeSent = React.useRef(false);
-  const autoRung = React.useRef(false);
-  const stopRinging = React.useCallback(() => {
-    if (ringTimer.current) {
-      clearInterval(ringTimer.current);
-      ringTimer.current = null;
-    }
-  }, []);
-  const sendRing = React.useCallback(() => {
-    if (!id || !me) return;
-    void sendCallSignal(id, { type: "ring", from: me, name: myName, mode: isVideo ? "video" : "audio" });
-  }, [id, me, myName, isVideo]);
-  const startVoice = React.useCallback(() => {
-    if (!id || !me || opened) return;
-    setState("ringing");
-    sendRing();
-    if (!ringNoticeSent.current) {
-      ringNoticeSent.current = true;
-      void logCallNotification(me, id, isVideo ? "video" : "audio", myName);
-    }
-    if (!ringTimer.current) ringTimer.current = setInterval(sendRing, 3500);
-  }, [id, me, opened, sendRing, isVideo, myName]);
 
   const [pulse1] = useState(() => new Animated.Value(1));
   const [pulse2] = useState(() => new Animated.Value(1));
@@ -91,31 +65,15 @@ export default function CallScreen() {
     })();
   }, []);
 
-  // الطرف المتصل: بيسمع رد الطرف التاني (قبول/رفض) وإنهاء المكالمة
+  // الطرف المتصل: بيسمع رد الطرف التاني (قبل/رفض)
   useEffect(() => {
     if (!me) return;
     if (autostart === "1") setOpened(true); // الرد على مكالمة واردة بيدخل الغرفة فورًا
     return listenCalls(me, (sig) => {
-      if (sig.from !== id) return;
-      if (sig.type === "accepted") setOpened(true);
-      if (sig.type === "rejected") { stopRinging(); setState("rejected"); }
-      if (sig.type === "ended" || sig.type === "cancelled") { stopRinging(); setState("idle"); }
+      if (sig.type === "accepted" && sig.from === id) setOpened(true);
+      if (sig.type === "rejected" && sig.from === id) setState("rejected");
     });
-  }, [me, id, autostart, stopRinging]);
-
-  // نبدأ الرنين تلقائيًا (المتصل بس، مش اللي بيرد على مكالمة واردة)
-  useEffect(() => {
-    if (autoRung.current) return;
-    if (!me || !id || autostart === "1") return;
-    autoRung.current = true;
-    startVoice();
-  }, [me, id, autostart, startVoice]);
-
-  // أول ما الغرفة تفتح، الرنين يقف
-  useEffect(() => {
-    if (opened) stopRinging();
-  }, [opened, stopRinging]);
-  useEffect(() => () => stopRinging(), [stopRinging]);
+  }, [me, id, autostart]);
 
   useEffect(() => {
     if (!opened) return;
@@ -123,7 +81,15 @@ export default function CallScreen() {
     return () => clearInterval(timer);
   }, [opened]);
 
-  // المكالمة بتفتح جوه التطبيق نفسه (غرفة LiveKit داخل WebView) — مفيش خروج ولا تحميل تطبيق خارجي
+  // المكالمة بتفتح جوه التطبيق نفسه (Jitsi داخل WebView) — مفيش خروج ولا تحميل تطبيق خارجي
+  const startVoice = async () => {
+    if (!id || !me) return;
+    if (opened) return;
+    // نرن على الطرف التاني: إشارة لحظية + إشعار محفوظ
+    setState("ringing");
+    void sendCallSignal(id, { type: "ring", from: me, name: myName, mode: isVideo ? "video" : "audio" });
+    void logCallNotification(me, id, isVideo ? "video" : "audio");
+  };
   // رنّة فايتة: بتتسجّل في الونسة بختم خاص وزر «رنّ تاني»
   const missedLogged = React.useRef(false);
   const logMissed = React.useCallback(() => {
@@ -133,26 +99,11 @@ export default function CallScreen() {
   }, [me, id, isVideo]);
   useEffect(() => {
     if (state !== "ringing" || opened) return;
-    const t = setTimeout(() => {
-      stopRinging();
-      void sendCallSignal(id as string, { type: "cancelled", from: me as string });
-      logMissed();
-      setState("idle");
-    }, 45000);
+    const t = setTimeout(() => { void sendCallSignal(id as string, { type: "cancelled", from: me as string }); logMissed(); setState("idle"); }, 45000);
     return () => clearTimeout(t);
-  }, [state, opened, id, me, logMissed, stopRinging]);
+  }, [state, opened, id, me, logMissed]);
   const cancelRing = () => {
-    stopRinging();
-    if (me && id) {
-      if (opened) {
-        // «اقفل» بعد ما الغرفة فتحت: لازم الطرف التاني يخرج كمان
-        void sendCallSignal(id, { type: "ended", from: me });
-        endActiveCall();
-      } else if (state === "ringing") {
-        void sendCallSignal(id, { type: "cancelled", from: me });
-        logMissed();
-      }
-    }
+    if (me && id && state === "ringing") { void sendCallSignal(id, { type: "cancelled", from: me }); if (!opened) logMissed(); }
     router.back();
   };
 
@@ -168,7 +119,7 @@ export default function CallScreen() {
   // أول ما المكالمة تتفتح نسلّمها للمضيف العالمي (بيفضل شغال ومعاه نافذة عائمة) ونقفل الشاشة دي
   useEffect(() => {
     if (opened && id && room) {
-      startActiveCall({ room, name: name ?? "مكالمة", video: isVideo, peer: id, self: me ?? "" });
+      startActiveCall({ room, name: name ?? "مكالمة", video: isVideo });
       router.back();
     }
   }, [opened, id, room, name, isVideo, router]);
