@@ -6,3 +6,31 @@
 11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: building log message
 11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: starting to update pids map
 11-30 11:43:17.117 W/ActivityManager(  523): Slow operation: 365ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+11-30 11:43:17.422 E/ActivityManager(  523): Sending non-protected broadcast com.android.settings.battery.action.PERIODIC_JOB_RECHECK from system 1048:com.android.settings/1000 pkg com.android.settings
+11-30 11:43:17.422 E/ActivityManager(  523): java.lang.Throwable
+11-30 11:43:17.422 E/ActivityManager(  523): 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:14306)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at com.android.server.am.ActivityManagerService.broadcastIntentLockedTraced(ActivityManagerService.java:15131)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:14370)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:15336)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2653)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+11-30 11:43:17.422 E/ActivityManager(  523): 	at android.os.Binder.execTransact(Binder.java:1275)
+11-30 11:43:17.510 W/ActivityManager(  523): Slow operation: 54ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+11-30 11:43:18.180 W/ActivityManager(  523): registerReceiverWithFeature: no app for null
+11-30 11:43:18.648 W/ActivityManager(  523): Slow operation: 111ms so far, now at startProcess: done updating pids map
+11-30 11:43:20.200 I/ReactNativeJS( 4163): Running "main"
+11-30 11:43:20.596 W/ReactNativeJS( 4163): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 11:43:20.812 W/ReactNativeJS( 4163): Linking found multiple possible URI schemes in your Expo config.
+11-30 11:43:20.812 W/ReactNativeJS( 4163): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 11:43:20.812 W/ReactNativeJS( 4163): Provide the preferred URI scheme to the Linking API.
+11-30 11:43:22.642 I/ReactNativeJS( 4163): Running "main"
+11-30 11:43:22.932 W/ReactNativeJS( 4163): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 11:43:22.991 W/ReactNativeJS( 4163): Linking found multiple possible URI schemes in your Expo config.
+11-30 11:43:22.991 W/ReactNativeJS( 4163): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 11:43:22.991 W/ReactNativeJS( 4163): Provide the preferred URI scheme to the Linking API.
+11-30 11:43:34.316 W/ActivityManager(  523): Receiver with filter android.content.IntentFilter@3b99cf0 already registered for pid 4688, callerPackage is com.google.android.googlequicksearchbox
+11-30 11:43:34.637 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:43:34.728 W/ActivityManager(  523): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 11:43:38.119 W/ActivityManager(  523): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
