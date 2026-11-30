@@ -67,3 +67,4 @@ PASS dark live comment reaches server [{'kind': 'join', 'body': None}, {'kind': 
 FAIL dark live comment visible on screen 
 PASS dark host sees viewer count {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': True}
 PASS dark host ends live 
+FAIL dark story viewer shows engage bar rings=4
