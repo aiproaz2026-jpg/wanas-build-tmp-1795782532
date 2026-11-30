@@ -9,3 +9,4 @@ PASS dark tap jumps to privacy
 FAIL dark close circle option opens picker                                انشر انشر  قصة جديدة                                          اختار صورة أو مقطع           سؤال     سؤال   رسم     رسم   رابط
 FAIL dark delete icon on own story 
 FAIL dark chat still listed with tag                                           الرسائل       القائمة     ابحث بالاسم أو @المستخدم             مساعدك في WANAS   ذكي  مساعدك في WANAS  اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا         
+PASS dark scroll home no crash (judge shot for bar) 
