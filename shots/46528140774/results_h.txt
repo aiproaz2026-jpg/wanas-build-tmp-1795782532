@@ -73,3 +73,6 @@ PASS light screen forgot-password
 PASS light screen help 
 PASS light screen friends 
 PASS light screen discover 
+PASS light screen medals 
+PASS light screen sounds 
+PASS light screen account 
