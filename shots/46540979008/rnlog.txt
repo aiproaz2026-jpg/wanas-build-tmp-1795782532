@@ -1,0 +1,19 @@
+--------- beginning of system
+11-30 23:59:00.846 W/ActivityManager(  524): registerReceiverWithFeature: no app for null
+--------- beginning of main
+11-30 23:59:03.121 I/ReactNativeJS( 4371): Running "main"
+11-30 23:59:03.650 W/ReactNativeJS( 4371): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 23:59:03.839 W/ReactNativeJS( 4371): Linking found multiple possible URI schemes in your Expo config.
+11-30 23:59:03.839 W/ReactNativeJS( 4371): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 23:59:03.839 W/ReactNativeJS( 4371): Provide the preferred URI scheme to the Linking API.
+11-30 23:59:05.989 I/ReactNativeJS( 4371): Running "main"
+11-30 23:59:06.443 W/ReactNativeJS( 4371): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 23:59:06.539 W/ReactNativeJS( 4371): Linking found multiple possible URI schemes in your Expo config.
+11-30 23:59:06.539 W/ReactNativeJS( 4371): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 23:59:06.539 W/ReactNativeJS( 4371): Provide the preferred URI scheme to the Linking API.
+11-30 23:59:08.945 W/ActivityManager(  524): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 1000ms for connection
+11-30 23:59:08.946 W/ActivityManager(  524): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 11000ms for connection
+11-30 23:59:08.988 W/ActivityManager(  524): setHasOverlayUi called on unknown pid: 1096
+11-30 23:59:18.911 W/ActivityManager(  524): Receiver with filter android.content.IntentFilter@ebc62fb already registered for pid 4852, callerPackage is com.google.android.googlequicksearchbox
+11-30 23:59:19.296 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:59:19.427 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
