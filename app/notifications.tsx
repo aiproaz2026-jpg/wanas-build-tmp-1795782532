@@ -126,6 +126,7 @@ function bodyText(n: Notification): string {
   const base = KIND_LABEL[n.kind]?.text ?? n.kind;
   const t = typeof n.payload?.text === "string" ? (n.payload.text as string) : "";
   if (n.kind === "founding_verify") return t || base;
+  if ((n.kind === "reaction" || n.kind === "comment") && typeof n.payload?.story_id === "string" && t) return t;
   if (n.kind === "morning") return typeof n.payload?.body === "string" ? (n.payload.body as string) : base;
   if (n.kind === "reaction") {
     const c = Number(n.payload?.count ?? 0);

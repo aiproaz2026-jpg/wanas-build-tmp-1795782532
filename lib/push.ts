@@ -8,6 +8,9 @@ import { sendCallSignal } from "@/lib/calls";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
 import { silenceReasonNow } from "@/lib/focus";
+import { reportCrash } from "@/lib/crash-report";
+
+function pushLog(m: string) { void reportCrash({ message: `push: ${m}`, phase: "launch" }); }
 
 let handlerInstalled = false;
 let responseListenerInstalled = false;
@@ -108,7 +111,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       const requested = await Notifications.requestPermissionsAsync();
       status = requested.status;
     }
-    if (status !== "granted") return null;
+    if (status !== "granted") { pushLog(`permission ${status}`); return null; }
 
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("wanas", {
@@ -137,9 +140,10 @@ export async function registerForPushNotifications(userId: string): Promise<stri
         if (typeof native.data === "string" && native.data) {
           fcmToken = `fcm:${native.data}`;
           const { error: fcmError } = await supabase.from("push_tokens").upsert({ ...base, token: fcmToken }, { onConflict: "token" });
-          if (fcmError) { fcmToken = null; if (__DEV__) console.warn("Could not save FCM token:", fcmError.message); }
+          if (fcmError) { fcmToken = null; pushLog(`fcm save failed ${fcmError.message}`); if (__DEV__) console.warn("Could not save FCM token:", fcmError.message); }
         }
       } catch (error) {
+        pushLog(`fcm token unavailable ${String((error as Error)?.message ?? error).slice(0, 200)}`);
         if (__DEV__) console.warn("[WANAS] FCM token unavailable:", error);
       }
     }
@@ -153,14 +157,17 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       token = tokenResponse.data;
       const { error } = await supabase.from("push_tokens").upsert({ ...base, token }, { onConflict: "token" });
       if (error) {
+        pushLog(`expo save failed ${error.message}`);
         if (__DEV__) console.warn("Could not save push token:", error.message);
         token = null;
       }
     } catch (error) {
+      pushLog(`expo token skipped ${String((error as Error)?.message ?? error).slice(0, 200)}`);
       if (__DEV__) console.warn("[WANAS] Expo push token skipped:", error);
     }
     token = token ?? fcmToken;
-    if (!token) return null;
+    if (!token) { pushLog("no token"); return null; }
+    pushLog(fcmToken ? "registered fcm" : "registered expo");
     currentFcmToken = fcmToken;
     currentToken = token;
     return token;
