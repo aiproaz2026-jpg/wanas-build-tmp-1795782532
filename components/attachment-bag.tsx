@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import * as Contacts from "expo-contacts/legacy";
 import { colors } from "@/constants/wanas";
+import { GradientFill } from "@/components/gradient-box";
 import { pickImage, pickVideo, pickFile, validateMedia, type PickedMedia, type BagKind } from "@/lib/media";
 import { targetLangLabel, translateText } from "@/lib/translate";
 
@@ -26,6 +27,17 @@ export type BagPayload = {
 };
 
 type Option = { kind: BagKind; label: string; emoji: string };
+const ACCENT: Record<string, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
+  image: { icon: "image-outline", color: "#F2C85B" },
+  camera: { icon: "camera-outline", color: "#E8923A" },
+  video: { icon: "videocam-outline", color: "#E0607E" },
+  file: { icon: "document-outline", color: "#5B9BE6" },
+  location: { icon: "location-outline", color: "#3CC59B" },
+  contact: { icon: "person-outline", color: "#A66BDF" },
+  scheduled: { icon: "time-outline", color: "#F2C85B" },
+  temporary: { icon: "timer-outline", color: "#E07A4F" },
+  translate: { icon: "language-outline", color: "#38C1C9" },
+};
 
 const OPTIONS: Option[] = [
   { kind: "image", label: "صورة", emoji: "🖼" },
@@ -218,8 +230,13 @@ export function AttachmentBag({
               <Text style={styles.hint}>اختار اللي عايز تبعته</Text>
               <View style={styles.grid}>
                 {OPTIONS.map((o) => (
-                  <Pressable key={o.kind} style={styles.option} onPress={() => choose(o)} disabled={busy}>
-                    <IText style={styles.optionEmoji}>{o.emoji}</IText>
+                  <Pressable key={o.kind} style={[styles.option, { borderColor: (ACCENT[o.kind]?.color ?? "#F2C85B") + "40" }]} onPress={() => choose(o)} disabled={busy}>
+                    <View style={styles.ring}>
+                      <GradientFill colors={[ACCENT[o.kind]?.color ?? "#F2C85B", (ACCENT[o.kind]?.color ?? "#F2C85B") + "22"]} angle={135} />
+                      <View style={styles.ringIn}>
+                        <Ionicons name={ACCENT[o.kind]?.icon ?? "ellipse-outline"} size={22} color={ACCENT[o.kind]?.color ?? "#F2C85B"} />
+                      </View>
+                    </View>
                     <Text style={styles.optionLabel}>{o.label}</Text>
                   </Pressable>
                 ))}
@@ -402,13 +419,15 @@ export function AttachmentBag({
 
 const styles = themedStyles(() => (StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.75)", justifyContent: "flex-end" },
-  sheet: { backgroundColor: colors.surface2, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: 36, maxHeight: "88%" },
+  sheet: { backgroundColor: colors.surface, borderTopWidth: 1, borderColor: "#F2C85B33", borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: 36, maxHeight: "88%" },
   handle: { width: 44, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginBottom: 14 },
   title: { color: colors.text, fontSize: 18, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   hint: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 4, marginBottom: 12 },
   grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 },
   option: { width: "30%", alignItems: "center", backgroundColor: colors.surface3, borderRadius: 18, paddingVertical: 16, gap: 6, borderWidth: 1, borderColor: colors.border },
   optionEmoji: { fontSize: 24 },
+  ring: { width: 54, height: 54, borderRadius: 27, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  ringIn: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#15151C", alignItems: "center", justifyContent: "center" },
   optionLabel: { color: colors.text, fontSize: 12 },
   previewHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
   change: { color: colors.goldText, fontSize: 13 },
