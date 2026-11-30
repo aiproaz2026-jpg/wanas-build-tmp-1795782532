@@ -62,3 +62,7 @@ PASS light screen stamps
 PASS light screen privacy 
 PASS light screen quiet-mode 
 PASS light screen settings-media 
+PASS light screen content-settings 
+PASS light screen saved 
+PASS light screen notifications 
+PASS light screen call-settings 
