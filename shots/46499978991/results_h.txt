@@ -31,3 +31,9 @@ FAIL dark guest sees host-muted state
 FAIL dark guest ends -> ended [{'status': 'invited'}]
 FAIL dark back to viewer after end 
 PASS dark host starts live f8e13b87-768c-4819-9bbb-737ce423b138
+FAIL dark host sees end button 
+FAIL dark host comment input above buttons inp=False end=False (judge shot)
+PASS dark host toggles visible 
+PASS dark comments toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': False, 'reactions': True}
+PASS dark viewer comment blocked by server {"code":"P0001","details":null,"hint":null,"message":"comments_off"}
+FAIL dark host label shows comments off 
