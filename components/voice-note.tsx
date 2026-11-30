@@ -12,7 +12,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 // مشغّل واحد بس في نفس الوقت: أي رسالة صوتية جديدة بتوقّف اللي قبلها
 let stopActive: (() => void) | null = null;
 
-export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: { path: string; label?: string; onPlayed?: () => void }) {
+export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onGold }: { path: string; label?: string; onPlayed?: () => void; onGold?: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
   const [player, setPlayer] = useState<AudioPlayer | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -76,22 +76,22 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
   };
 
   return (
-    <Pressable style={styles.row} onPress={() => void toggle()} disabled={!url || failed}>
-      <View style={styles.iconWrap}>
+    <Pressable style={[styles.row, onGold && styles.rowGold]} onPress={() => void toggle()} disabled={!url || failed}>
+      <View style={[styles.iconWrap, onGold && styles.iconGold]}>
         {!url ? (
           <ActivityIndicator size="small" color={colors.goldText} />
         ) : (
-          <Ionicons name={failed ? "alert-circle" : playing ? "pause" : "play"} size={16} color={colors.ink} />
+          <Ionicons name={failed ? "alert-circle" : playing ? "pause" : "play"} size={16} color={onGold ? "#F2C85B" : colors.ink} />
         )}
       </View>
       <View style={styles.wave}>
-        {[6, 12, 8, 16, 10, 14, 7, 12, 9, 15, 8, 11].map((h, i) => (
-          <View key={i} style={[styles.bar, { height: h, opacity: playing ? 0.9 : 0.45 }]} />
+        {(onGold ? [6, 12, 8, 16, 10, 14, 7, 12, 9, 15, 8, 11, 13, 7, 10] : [6, 12, 8, 16, 10, 14, 7, 12, 9, 15, 8, 11]).map((h, i) => (
+          <View key={i} style={[styles.bar, onGold && { backgroundColor: "#1A1400", width: 2.5 }, { height: h, opacity: playing ? 0.95 : 0.55 }]} />
         ))}
       </View>
-      <Text style={styles.label}>{failed ? "الصوت مش متاح" : label}</Text>
-      <Pressable onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }} hitSlop={8} style={styles.speed} accessibilityLabel="تنزيل">
-        <Ionicons name="download-outline" size={15} color={colors.goldText} />
+      {(!onGold || failed) && <Text style={styles.label}>{failed ? "الصوت مش متاح" : label}</Text>}
+      <Pressable onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }} hitSlop={8} style={[styles.speed, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel="تنزيل">
+        <Ionicons name="download-outline" size={15} color={onGold ? "#1A1400" : colors.goldText} />
       </Pressable>
       <Pressable
         onPress={() => {
@@ -100,10 +100,10 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
           try { player?.setPlaybackRate(next); } catch { /* لسه ما اتشغلش */ }
         }}
         hitSlop={8}
-        style={styles.speed}
+        style={[styles.speed, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]}
         accessibilityLabel={`سرعة التشغيل ×${rate}`}
       >
-        <Text style={styles.speedText}>×{rate}</Text>
+        <Text style={[styles.speedText, onGold && { color: "#1A1400" }]}>×{rate}</Text>
       </Pressable>
     </Pressable>
   );
@@ -111,10 +111,12 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed }: {
 
 const styles = themedStyles(() => (StyleSheet.create({
   row: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, borderRadius: 14, padding: 8, paddingHorizontal: 10 },
+  rowGold: { backgroundColor: "transparent", padding: 0, paddingHorizontal: 0, gap: 8 },
+  iconGold: { backgroundColor: "#14110A", width: 40, height: 40, borderRadius: 20 },
   iconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   wave: { flexDirection: "row-reverse", alignItems: "center", gap: 2, flex: 1, height: 20 },
   bar: { width: 3, borderRadius: 2, backgroundColor: colors.gold },
   label: { color: colors.text, fontSize: 11.5 },
-  speed: { minWidth: 36, height: 26, borderRadius: 13, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  speed: { minWidth: 32, height: 26, borderRadius: 13, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   speedText: { color: colors.goldText, fontSize: 11, fontWeight: "bold" },
 })));

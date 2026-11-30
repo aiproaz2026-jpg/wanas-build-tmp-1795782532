@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { linkify } from "@/components/link-text";
+import { linkify, URL_RE, openAnyLink } from "@/components/link-text";
+import { GradientFill } from "@/components/gradient-box";
+import Svg, { Defs, Pattern, Path, Rect } from "react-native-svg";
 import { IText } from "@/components/app-icon";
 import { ScreenGuard } from "@/components/screen-guard";
 import { PanResponder } from "react-native";
@@ -75,6 +77,19 @@ type DM = {
 
 function wallClockMs() {
   return Date.now();
+}
+
+function ChatWallpaper() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+      <Defs>
+        <Pattern id="wnsPat" width="44" height="44" patternUnits="userSpaceOnUse">
+          <Path d="M22 14 L30 22 L22 30 L14 22 Z" fill="none" stroke="#F2C85B" strokeOpacity="0.07" strokeWidth="1" />
+        </Pattern>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#wnsPat)" />
+    </Svg>
+  );
 }
 
 function DaySeparator({ iso }: { iso: string }) {
@@ -997,9 +1012,12 @@ export default function ChatScreen() {
     const locked = m.unlock_at && new Date(m.unlock_at).getTime() > nowTs;
     const vanished = m.disappear_after && new Date(m.created_at).getTime() + parseInterval(m.disappear_after) < nowTs;
     const hiddenOnce = m.viewed_once && m.viewed_at && m.sender_id !== me;
+    const darkUi = colorScheme !== "light";
     const bodyColor = mine
       ? "#000000"
-      : "#111111";
+      : darkUi ? "#F5F5F7" : "#111111";
+    const firstUrl = m.body && m.media_type !== "audio" && m.media_type !== "file" ? (m.body.match(new RegExp(URL_RE.source, "i"))?.[0] ?? null) : null;
+    const urlHost = firstUrl ? firstUrl.replace(/^(https?:\/\/|www\.)/i, "").split(/[/?#]/)[0] : "";
     const replyTargetId = m.reply_to;
 
     if (vanished || localState?.hiddenMessageIds.includes(m.id)) return null;
@@ -1028,6 +1046,7 @@ export default function ChatScreen() {
           delayLongPress={330}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null, highlightId === m.id ? styles.bubbleHighlight : null]}
         >
+          {darkUi && <GradientFill colors={mine ? ["#FFE08A", "#F2C85B", "#D9A93A"] : ["#262630", "#17171E"]} angle={135} />}
           {m.pinned && (
             <View style={styles.pinRow}>
               <Ionicons name="pin" size={11} color={bodyColor} />
@@ -1039,7 +1058,7 @@ export default function ChatScreen() {
             return (
               <Pressable
                 onPress={() => { if (quoted) jumpToMessage(quoted.id); }}
-                style={[styles.quote, { backgroundColor: mine ? "rgba(0,0,0,0.10)" : "rgba(0,0,0,0.05)" }]}
+                style={[styles.quote, { backgroundColor: mine ? "rgba(0,0,0,0.10)" : darkUi ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)" }]}
                 accessibilityRole="button"
                 accessibilityLabel="الرسالة المردود عليها — اضغط للانتقال إليها"
               >
@@ -1082,7 +1101,7 @@ export default function ChatScreen() {
                   <Text style={styles.videoLabel}>لقطة — اضغط للتشغيل</Text>
                 </Pressable>
               )}
-              {m.media_type === "audio" && !!m.media_url && <VoiceNote path={m.media_url} label="رسالة صوتية" onPlayed={() => {
+              {m.media_type === "audio" && !!m.media_url && <VoiceNote path={m.media_url} label="رسالة صوتية" onGold={mine && darkUi} onPlayed={() => {
                 if (m.recipient_id !== me || m.played_at) return;
                 const at = new Date().toISOString();
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
@@ -1108,7 +1127,23 @@ export default function ChatScreen() {
                 </Pressable>
               )}
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body)}</IText>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}</IText>}
+              {!!firstUrl && (
+                <Pressable onPress={() => openAnyLink(firstUrl)} style={styles.linkCard} accessibilityRole="link" accessibilityLabel="فتح الرابط">
+                  <View style={styles.linkPrev}>
+                    <GradientFill colors={["#5A4410", "#2B2616"]} angle={135} />
+                    <Ionicons name="link-outline" size={20} color="#F2C85B" />
+                    <View style={styles.linkChip}><Text numberOfLines={1} style={styles.linkChipTx}>{urlHost}</Text></View>
+                  </View>
+                  <View style={styles.linkRow}>
+                    <View style={styles.linkOpen}><Ionicons name="open-outline" size={16} color="#F2C85B" /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.linkTitle}>فتح الرابط</Text>
+                      <Text style={styles.linkSub}>اضغط للفتح</Text>
+                    </View>
+                  </View>
+                </Pressable>
+              )}
               {!!translated[m.id] && <IText style={styles.translated}>🌐 {translated[m.id]}</IText>}
               {(!!translated[m.id] || translating === m.id) && (
                 <Pressable onPress={() => toggleTranslate(m)} hitSlop={8} style={styles.translateBtn}>
@@ -1155,6 +1190,7 @@ export default function ChatScreen() {
       style={[styles.screen, meta.tint ? { backgroundColor: `${meta.tint}1F` } : null]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
+      {colorScheme !== "light" && <ChatWallpaper />}
       {chatUnlock.element}
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
       <ScreenGuard peerId={peerId} />
@@ -1481,9 +1517,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleRow: { flexDirection: "row", paddingHorizontal: 4 },
   rowMine: { justifyContent: "flex-start" },
   rowTheirs: { justifyContent: "flex-end" },
-  bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 12, paddingTop: 7, paddingBottom: 5, gap: 2 },
+  bubble: { maxWidth: "72%", overflow: "hidden", borderRadius: 18, paddingHorizontal: 12, paddingTop: 7, paddingBottom: 5, gap: 2 },
   bubbleGrouped: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
-  daySep: { alignSelf: "center", backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 10 },
+  daySep: { alignSelf: "center", backgroundColor: colors.surface2, borderWidth: 1, borderColor: "rgba(242,200,91,0.3)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 10 },
   daySepTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_700Bold" },
   trayRow: { flexDirection: "row-reverse", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.surface },
   trayBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: colors.surface2 },
@@ -1491,9 +1527,17 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleMine: { backgroundColor: colors.gold, borderBottomRightRadius: 6 },
   bubbleTheirs: { backgroundColor: colors.surface2, borderBottomLeftRadius: 6 },
   bubbleMineLight: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
-  bubbleMineDark: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
+  bubbleMineDark: { backgroundColor: "#F2C85B", borderBottomRightRadius: 6, elevation: 3 },
   bubbleTheirsLight: { backgroundColor: "#FFFFFF", borderColor: "#000000", borderWidth: 1, borderBottomLeftRadius: 6 },
-  bubbleTheirsDark: { backgroundColor: "#FFFFFF", borderColor: "#000000", borderWidth: 1, borderBottomLeftRadius: 6 },
+  bubbleTheirsDark: { backgroundColor: "#1C1C24", borderColor: "#2B2B35", borderWidth: 1, borderBottomLeftRadius: 6 },
+  linkCard: { borderRadius: 14, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.28)", borderWidth: 1, borderColor: "rgba(242,200,91,0.25)", marginTop: 4, minWidth: 170 },
+  linkPrev: { height: 64, justifyContent: "space-between", padding: 8, alignItems: "flex-end" },
+  linkChip: { alignSelf: "flex-start", maxWidth: "100%", backgroundColor: "rgba(0,0,0,0.65)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
+  linkChipTx: { color: "#fff", fontSize: 10.5, fontFamily: "Cairo_700Bold" },
+  linkRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, padding: 8 },
+  linkOpen: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(242,200,91,0.14)", alignItems: "center", justifyContent: "center" },
+  linkTitle: { color: "#F5F5F7", fontSize: 12.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  linkSub: { color: "#9B9BA8", fontSize: 10.5, textAlign: "right" },
   body: { color: colors.text, fontSize: 16, textAlign: "right" },
   translated: { color: colors.goldText, fontSize: 12.5, marginTop: 4, lineHeight: 19 },
   translateBtn: { alignSelf: "flex-start", marginTop: 4 },
@@ -1529,7 +1573,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   mentionRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 9 },
   mentionName: { color: colors.text, fontSize: 12.5, flex: 1, textAlign: "right" },
   mentionHandle: { color: colors.muted, fontSize: 11 },
-  bagBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
+  bagBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: "rgba(242,200,91,0.4)", backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" },
   input: { flex: 1, backgroundColor: colors.surface2, borderRadius: 22, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 10, color: colors.text, textAlign: "right", maxHeight: 110 },
   gifLabel: { color: colors.goldText, fontWeight: "800", fontSize: 11 },
   recordingBtn: { backgroundColor: colors.red },
@@ -1538,7 +1582,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   videoLabel: { color: "#fff", fontSize: 11 },
   lockBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 4, alignSelf: "flex-end", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.12)" },
   lockText: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
-  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, elevation: 4, shadowColor: "#F2C85B", shadowOpacity: 0.5, shadowRadius: 8, alignItems: "center", justifyContent: "center" },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
   sheetHandle: { width: 42, height: 4, borderRadius: 4, backgroundColor: colors.muted, alignSelf: "center", marginBottom: 14 },
   sheetTitle: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", textAlign: "center", marginBottom: 12 },
