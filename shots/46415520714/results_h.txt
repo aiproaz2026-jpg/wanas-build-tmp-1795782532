@@ -15,3 +15,6 @@ PASS dark live host shows on home row
 PASS dark live page has comment box 
 FAIL dark live comment input found 
 PASS dark live comment reaches server [{'kind': 'join', 'body': None}, {'kind': 'comment', 'body': 'hello live'}]
+PASS dark live comment visible on screen 
+PASS dark host sees viewer count {'likes': 0, 'status': 'live', 'viewers': 1}
+PASS dark host ends live 
