@@ -1,0 +1,5 @@
+FAIL scroll-60-posts /profile alive 
+FAIL scroll-back /profile alive 
+FAIL scroll-60-posts /video alive 
+FAIL scroll-back /video alive 
+FAIL no-OOM-in-log 11-30 23:53:29.949 12207 12207 E AndroidRuntime: FATAL EXCEPTION: main; 11-30 23:53:46.202 12420 12420 E AndroidRuntime: FATAL EXCEPTION: main
