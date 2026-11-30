@@ -100,3 +100,4 @@ PASS light chip tap returns to list
 PASS light ai chat open 
 PASS light profile has lock tile 
 PASS light edit handle opens 
+PASS light verification confirm visible 
