@@ -65,7 +65,7 @@ type ReactionRow = { post_id: string; user_id: string; reaction: string };
  * كارت المنشور: تفاعلات ونس التسعة حقيقية في قاعدة البيانات،
  * عدادات من `posts`، وترجمة فورية للنص باللغة اللي اختارها المستخدم.
  */
-const CLOSE_BLUE = "#2F55B8"; // إطار منشورات الدائرة القريبة (أزرق غامق)
+const CLOSE_FRAME = "#C19A6B"; // إطار منشورات الدائرة القريبة: نفس لون حلقة القصة (لبني)
 
 const fmtViews = (n: number | null | undefined) => { const v = n ?? 0; return v >= 1000000 ? (v / 1000000).toFixed(1) + "M" : v >= 1000 ? (v / 1000).toFixed(1) + "K" : String(v); };
 
@@ -364,11 +364,11 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const chips = reactions.filter((r) => (counts[r.type] ?? 0) > 0);
 
   return (
-    <View style={[styles.card, post.audience === "close_friends" && { borderColor: CLOSE_BLUE, borderWidth: 2 }]}>
+    <View style={[styles.card, post.audience === "close_friends" && { borderColor: CLOSE_FRAME, borderWidth: 2 }]}>
       {post.audience === "close_friends" && (
         <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
-          <DrawnIcon name="heart-circle-outline" size={14} color={CLOSE_BLUE} />
-          <Text style={{ color: CLOSE_BLUE, fontSize: 11.5, fontFamily: "Cairo_700Bold" }}>للمقرّبين بس</Text>
+          <DrawnIcon name="heart-circle-outline" size={14} color={CLOSE_FRAME} />
+          <Text style={{ color: CLOSE_FRAME, fontSize: 11.5, fontFamily: "Cairo_700Bold" }}>للمقرّبين بس</Text>
         </View>
       )}
       <Pressable style={styles.header} onPress={() => (onPressAuthor ? onPressAuthor() : router.push({ pathname: "/user/[id]", params: { id: post.author_id } }))}>
