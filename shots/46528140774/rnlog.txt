@@ -8,3 +8,26 @@
 11-30 22:35:42.266 W/ActivityManager(  520): Slow operation: 257ms so far, now at attachApplicationLocked: after updateLruProcessLocked
 11-30 22:35:42.948 W/ActivityManager(  520): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
 11-30 22:35:43.009 W/ActivityManager(  520): registerReceiverWithFeature: no app for null
+--------- beginning of main
+11-30 22:35:45.928 I/ReactNativeJS( 4458): Running "main"
+11-30 22:35:46.435 W/ReactNativeJS( 4458): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 22:35:46.585 W/ReactNativeJS( 4458): Linking found multiple possible URI schemes in your Expo config.
+11-30 22:35:46.585 W/ReactNativeJS( 4458): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 22:35:46.585 W/ReactNativeJS( 4458): Provide the preferred URI scheme to the Linking API.
+11-30 22:35:48.216 I/ReactNativeJS( 4458): Running "main"
+11-30 22:35:48.525 W/ReactNativeJS( 4458): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 22:35:48.551 W/ReactNativeJS( 4458): Linking found multiple possible URI schemes in your Expo config.
+11-30 22:35:48.551 W/ReactNativeJS( 4458): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 22:35:48.551 W/ReactNativeJS( 4458): Provide the preferred URI scheme to the Linking API.
+11-30 22:35:49.395 W/ActivityManager(  520): Slow operation: 209ms so far, now at startProcess: returned from zygote!
+11-30 22:35:49.412 W/ActivityManager(  520): Slow operation: 226ms so far, now at startProcess: done updating battery stats
+11-30 22:35:49.414 W/ActivityManager(  520): Slow operation: 228ms so far, now at startProcess: building log message
+11-30 22:35:49.415 W/ActivityManager(  520): Slow operation: 229ms so far, now at startProcess: starting to update pids map
+11-30 22:35:49.416 W/ActivityManager(  520): Slow operation: 230ms so far, now at startProcess: done updating pids map
+11-30 22:35:50.330 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 1000ms for connection
+11-30 22:35:50.330 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 11000ms for connection
+11-30 22:35:50.336 W/ActivityManager(  520): setHasOverlayUi called on unknown pid: 1088
+11-30 22:35:59.371 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:35:59.452 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:03.415 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 22:36:04.558 W/ActivityManager(  520): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
