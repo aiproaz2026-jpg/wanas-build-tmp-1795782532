@@ -2575,3 +2575,12 @@
 11-30 21:53:01.686 W/ActivityManager(  520): Slow operation: 106ms so far, now at startProcess: starting to update pids map
 11-30 21:53:01.686 W/ActivityManager(  520): Slow operation: 106ms so far, now at startProcess: done updating pids map
 11-30 21:53:04.107 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 21:53:10.348 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 21:53:12.571 W/ActivityManager(  520): Slow operation: 52ms so far, now at startProcess: returned from zygote!
+11-30 21:53:12.572 W/ActivityManager(  520): Slow operation: 53ms so far, now at startProcess: done updating battery stats
+11-30 21:53:12.572 W/ActivityManager(  520): Slow operation: 53ms so far, now at startProcess: building log message
+11-30 21:53:12.572 W/ActivityManager(  520): Slow operation: 53ms so far, now at startProcess: starting to update pids map
+11-30 21:53:12.572 W/ActivityManager(  520): Slow operation: 53ms so far, now at startProcess: done updating pids map
+11-30 21:53:16.628 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 21:53:27.233 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 21:53:33.232 W/ActivityManager(  520): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
