@@ -14,3 +14,16 @@
 11-30 23:58:56.708 W/ReactNativeJS( 4452): Provide the preferred URI scheme to the Linking API.
 11-30 23:58:58.887 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 11-30 23:59:05.056 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:59:12.159 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:59:16.596 W/ActivityManager(  522): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 23:59:16.625 W/ActivityManager(  522): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 1000ms for connection
+11-30 23:59:16.626 W/ActivityManager(  522): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 11000ms for connection
+11-30 23:59:16.626 W/ActivityManager(  522): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 20999ms for connection
+11-30 23:59:17.700 W/ActivityManager(  522): Slow operation: 64ms so far, now at startProcess: done updating battery stats
+11-30 23:59:17.700 W/ActivityManager(  522): Slow operation: 64ms so far, now at startProcess: building log message
+11-30 23:59:17.700 W/ActivityManager(  522): Slow operation: 64ms so far, now at startProcess: starting to update pids map
+11-30 23:59:17.700 W/ActivityManager(  522): Slow operation: 64ms so far, now at startProcess: done updating pids map
+11-30 23:59:18.397 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 23:59:19.721 W/ActivityManager(  522): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+11-30 23:59:21.406 W/ActivityManager(  522): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+11-30 23:59:25.179 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
