@@ -11,3 +11,34 @@
 11-30 19:55:52.523 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: building log message
 11-30 19:55:52.523 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: starting to update pids map
 11-30 19:55:52.524 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+11-30 19:55:54.617 I/ReactNativeJS( 4501): Running "main"
+11-30 19:55:55.030 W/ReactNativeJS( 4501): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 19:55:55.103 W/ReactNativeJS( 4501): Linking found multiple possible URI schemes in your Expo config.
+11-30 19:55:55.103 W/ReactNativeJS( 4501): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 19:55:55.103 W/ReactNativeJS( 4501): Provide the preferred URI scheme to the Linking API.
+11-30 19:55:56.317 W/ActivityManager(  521): Slow operation: 111ms so far, now at startProcess: returned from zygote!
+11-30 19:55:56.317 W/ActivityManager(  521): Slow operation: 111ms so far, now at startProcess: done updating battery stats
+11-30 19:55:56.319 W/ActivityManager(  521): Slow operation: 113ms so far, now at startProcess: building log message
+11-30 19:55:56.319 W/ActivityManager(  521): Slow operation: 113ms so far, now at startProcess: starting to update pids map
+11-30 19:55:56.319 W/ActivityManager(  521): Slow operation: 113ms so far, now at startProcess: done updating pids map
+11-30 19:55:56.666 I/ReactNativeJS( 4501): Running "main"
+11-30 19:55:56.947 W/ReactNativeJS( 4501): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+11-30 19:55:57.015 W/ReactNativeJS( 4501): Linking found multiple possible URI schemes in your Expo config.
+11-30 19:55:57.015 W/ReactNativeJS( 4501): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+11-30 19:55:57.015 W/ReactNativeJS( 4501): Provide the preferred URI scheme to the Linking API.
+11-30 19:55:58.869 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 1000ms for connection
+11-30 19:55:58.870 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 11000ms for connection
+11-30 19:55:58.872 W/ActivityManager(  521): setHasOverlayUi called on unknown pid: 1088
+11-30 19:56:08.375 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 19:56:08.452 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 19:56:11.346 W/ActivityManager(  521): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 19:56:11.354 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 1000ms for connection
+11-30 19:56:11.355 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 11000ms for connection
+11-30 19:56:11.355 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 21000ms for connection
+11-30 19:56:11.357 W/ActivityManager(  521): finishReceiver: no app for android.os.BinderProxy@2d5a69
+11-30 19:56:11.865 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+11-30 19:56:12.642 W/ActivityManager(  521): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 19:56:12.827 W/ActivityManager(  521): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+11-30 19:56:13.654 W/ActivityManager(  521): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+11-30 19:56:15.062 W/ActivityManager(  521): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
