@@ -24,3 +24,10 @@ FAIL dark back to viewer after end
 PASS dark host starts live 80c70b97-6972-4362-b667-3eb70d23e423
 PASS dark host sees end button 
 FAIL dark host comment input above buttons inp=False end=False (judge shot)
+PASS dark host toggles visible 
+FAIL dark comments toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': True}
+FAIL dark viewer comment blocked by server {}
+FAIL dark host label shows comments off 
+FAIL dark comments toggle back on 
+FAIL dark reactions toggle -> server off {'likes': 0, 'guests': True, 'status': 'live', 'viewers': 1, 'comments': True, 'reactions': True}
+FAIL dark viewer reaction blocked by server {}
