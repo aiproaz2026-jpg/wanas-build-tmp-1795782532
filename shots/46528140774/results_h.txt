@@ -7,3 +7,5 @@ FAIL dark reaction at screen-left index 4 shows its own name (أحببته)
 PASS dark reaction at screen-left index 5 shows its own name (مبهر) 
 FAIL dark reaction at screen-left index 6 shows its own name (أثر فيّ) 
 PASS dark reaction at screen-left index 7 shows its own name (ورود) 
+PASS dark reaction at screen-left index 8 shows its own name (ونسّتني) 
+FAIL dark video settings sheet opens 
