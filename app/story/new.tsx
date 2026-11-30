@@ -241,19 +241,19 @@ export default function NewStoryScreen() {
           <View style={styles.mediaRow}>
             <Pressable style={styles.mediaBtn} onPress={chooseImage}>
               <Ionicons name="image-outline" size={20} color={colors.goldText} />
-              <Text style={styles.mediaBtnText}>صورة</Text>
+              <Text style={styles.mediaBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>صورة</Text>
             </Pressable>
             <Pressable style={styles.mediaBtn} onPress={() => setMusicOpen(true)}>
               <Ionicons name="musical-notes-outline" size={20} color={colors.goldText} />
-              <Text style={styles.mediaBtnText}>{music ? music.title.slice(0, 14) : "موسيقى"}</Text>
+              <Text style={styles.mediaBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{music ? music.title.slice(0, 14) : "موسيقى"}</Text>
             </Pressable>
             <Pressable style={styles.mediaBtn} onPress={toggleVoice}>
               <Ionicons name={recState.isRecording ? "stop-circle" : "mic-outline"} size={20} color={recState.isRecording ? colors.red : colors.goldText} />
-              <Text style={styles.mediaBtnText}>{recState.isRecording ? "إيقاف" : "صوت"}</Text>
+              <Text style={styles.mediaBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{recState.isRecording ? "إيقاف" : "صوت"}</Text>
             </Pressable>
             <Pressable style={styles.mediaBtn} onPress={chooseVideo}>
               <Ionicons name="videocam-outline" size={20} color={colors.goldText} />
-              <Text style={styles.mediaBtnText}>فيديو (٩٠ث)</Text>
+              <Text style={styles.mediaBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>فيديو (٩٠ث)</Text>
             </Pressable>
           </View>
 
@@ -317,8 +317,8 @@ const styles = themedStyles(() =>
     previewEmpty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
     previewText: { color: colors.muted, fontSize: 13 },
     mediaRow: { flexDirection: "row-reverse", gap: 10 },
-    mediaBtn: { flex: 1, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.surface, borderRadius: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.border },
-    mediaBtnText: { color: colors.text, fontSize: 13 },
+    mediaBtn: { flex: 1, minWidth: 0, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: colors.surface, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+    mediaBtnText: { color: colors.text, fontSize: 12, maxWidth: "100%", textAlign: "center" },
     caption: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, color: colors.text, fontSize: 15, minHeight: 70, textAlignVertical: "top", textAlign: "right", borderWidth: 1, borderColor: colors.border },
     label: { color: colors.muted, fontSize: 12, textAlign: "right" },
     chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
