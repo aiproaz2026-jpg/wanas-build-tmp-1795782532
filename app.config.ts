@@ -62,7 +62,7 @@ const publicRuntime = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.9",
+  version: "1.0.10",
   // بيانات Supabase العامة (URL + مفتاح anon). المفتاح anon عام بطبيعته وبيتحمي بـ RLS،
   // وضمّه هنا ضروري لأن .env مستثنى من git فبناء EAS ماكانش هيوصله.
   owner: "abdallahzohair1",
