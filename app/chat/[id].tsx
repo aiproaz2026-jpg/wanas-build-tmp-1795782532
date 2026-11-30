@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { linkify, URL_RE, openAnyLink } from "@/components/link-text";
-import { GradientFill } from "@/components/gradient-box";
 import Svg, { Defs, Pattern, Path, Rect } from "react-native-svg";
 import { IText } from "@/components/app-icon";
 import { ScreenGuard } from "@/components/screen-guard";
-import { PanResponder } from "react-native";
+import { PanResponder, I18nManager } from "react-native";
 import * as Haptics from "expo-haptics";
 import {
   View,
@@ -1048,7 +1047,7 @@ export default function ChatScreen() {
           delayLongPress={330}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null, highlightId === m.id ? styles.bubbleHighlight : null]}
         >
-          {darkUi && <GradientFill colors={mine ? ["#FFE08A", "#F2C85B", "#D9A93A"] : ["#262630", "#17171E"]} angle={135} />}
+          {darkUi && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "55%", backgroundColor: mine ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.035)" }} />}
           {m.pinned && (
             <View style={styles.pinRow}>
               <Ionicons name="pin" size={11} color={bodyColor} />
@@ -1133,7 +1132,7 @@ export default function ChatScreen() {
               {!!firstUrl && (
                 <Pressable onPress={() => openAnyLink(firstUrl)} style={styles.linkCard} accessibilityRole="link" accessibilityLabel="فتح الرابط">
                   <View style={styles.linkPrev}>
-                    <GradientFill colors={["#5A4410", "#2B2616"]} angle={135} />
+                    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#3A2E10" }} />
                     <Ionicons name="link-outline" size={20} color="#F2C85B" />
                     <View style={styles.linkChip}><Text numberOfLines={1} style={styles.linkChipTx}>{urlHost}</Text></View>
                   </View>
@@ -1529,7 +1528,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleMine: { backgroundColor: colors.gold, borderBottomRightRadius: 6 },
   bubbleTheirs: { backgroundColor: colors.surface2, borderBottomLeftRadius: 6 },
   bubbleMineLight: { backgroundColor: "#FFD54A", borderBottomRightRadius: 6 },
-  bubbleMineDark: { backgroundColor: "#F2C85B", borderBottomRightRadius: 6, elevation: 3 },
+  bubbleMineDark: { backgroundColor: "#EBC24F", borderBottomRightRadius: 6, elevation: 3 },
   bubbleTheirsLight: { backgroundColor: "#FFFFFF", borderColor: "#000000", borderWidth: 1, borderBottomLeftRadius: 6 },
   bubbleTheirsDark: { backgroundColor: "#1C1C24", borderColor: "#2B2B35", borderWidth: 1, borderBottomLeftRadius: 6 },
   linkCard: { borderRadius: 14, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.28)", borderWidth: 1, borderColor: "rgba(242,200,91,0.25)", marginTop: 4, minWidth: 170 },
@@ -1555,8 +1554,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   reactionChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, borderWidth: 1, marginTop: 2 },
   reactionEmoji: { fontSize: 13 },
   reactionName: { fontSize: 10.5, fontFamily: "Cairo_700Bold", flexShrink: 1 },
-  metaInline: { position: "absolute", bottom: 5, left: 10, marginTop: 0 },
-  metaInlineR: { position: "absolute", bottom: 5, right: 10, marginTop: 0 },
+  metaInline: { position: "absolute", bottom: 5, marginTop: 0, ...(I18nManager.isRTL ? { right: 10 } : { left: 10 }) },
+  metaInlineR: { position: "absolute", bottom: 5, marginTop: 0, ...(I18nManager.isRTL ? { left: 10 } : { right: 10 }) },
   metaRow: { flexDirection: "row-reverse", gap: 5, alignItems: "center", alignSelf: "flex-start", marginTop: -1 },
   statusRow: { flexDirection: "row-reverse", alignItems: "center", gap: 3 },
   statusText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },

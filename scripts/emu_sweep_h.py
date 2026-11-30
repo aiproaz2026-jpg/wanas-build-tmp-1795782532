@@ -670,7 +670,7 @@ def screens_flow(tag):
         if r=="stamps": swipe_up(1); shot(f"h-{tag}-stamps2")
 def closecircle_flow(tag):
     """قصة جديدة: اختيار «للدائرة القريبة» يفتح اختيار الناس."""
-    go("story/new", 12); shot(f"h-{tag}-cc-new")
+    go("story/new", 12); swipe_up(1); shot(f"h-{tag}-cc-new")
     ok = tap("للدائرة القريبة", 3); shot(f"h-{tag}-cc-picker"); t = text()
     rec(f"{tag} close circle option opens picker", alive() and ok and "الدائرة القريبة" in t and ("خلّص" in t or "تم" in t or "ابحث" in t or "صحاب" in t or "أصدقاء" in t), t[:160])
     back(); time.sleep(1)
@@ -680,8 +680,11 @@ def storydelete_flow(tag):
     sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go("stories", 14)
     ns = [x for x in nodes() if "قصتك" in label(x)]
+    def tap_above(n):
+        b = list(map(int, re.findall(r"\d+", n.get("bounds")))); sh("shell", "input", "tap", str((b[0] + b[2]) // 2), str(max(60, b[1] - 110)))
+    ns.sort(key=lambda x: -int(re.findall(r"\d+", x.get("bounds"))[0]))
     for n in ns[:2]:
-        tap_node(n); time.sleep(5)
+        tap_above(n); time.sleep(5)
         if "قصة جديدة" in text(): back(); time.sleep(2); continue
         break
     shot(f"h-{tag}-sd-viewer")
@@ -699,12 +702,12 @@ def storydelete_flow(tag):
 def blockvis_flow(tag):
     """حظر من القائمة: الونسة تفضل ظاهرة بوسم محظور."""
     go("messages", 10)
-    n = [x for x in nodes() if "ونسة مع" in label(x)]
+    n = [x for x in nodes() if "QA qa2" in label(x)]
     if not n: rec(f"{tag} blocked chat stays visible", False, "no conversation row"); return
     longpress(label(n[0]).strip()[:20], 2); shot(f"h-{tag}-bv-actions")
     if tap("حظر", 2):
         shot(f"h-{tag}-bv-confirm"); tap("حظر", 3); time.sleep(2); shot(f"h-{tag}-bv-after")
-        t = text(); rec(f"{tag} chat still listed with tag", "محظور" in t and "ونسة مع" in t, t[:200])
+        t = text(); rec(f"{tag} chat still listed with tag", "محظور" in t and "QA qa2" in t, t[:200])
         tap("القائمة", 2); tap("الإعدادات", 2); shot(f"h-{tag}-bv-settings")
         tap("فك الحظر", 3); time.sleep(2); back(); shot(f"h-{tag}-bv-unblocked")
     else: rec(f"{tag} blocked chat stays visible", False, "no block item")

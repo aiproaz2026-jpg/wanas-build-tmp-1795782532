@@ -114,7 +114,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   rowGold: { backgroundColor: "transparent", padding: 0, paddingHorizontal: 0, gap: 8 },
   iconGold: { backgroundColor: "#14110A", width: 40, height: 40, borderRadius: 20 },
   iconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  wave: { flexDirection: "row-reverse", alignItems: "center", gap: 2, flex: 1, height: 20 },
+  wave: { flexDirection: "row-reverse", alignItems: "center", gap: 2, flex: 1, minWidth: 74, height: 20 },
   bar: { width: 3, borderRadius: 2, backgroundColor: colors.gold },
   label: { color: colors.text, fontSize: 11.5 },
   speed: { minWidth: 32, height: 26, borderRadius: 13, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
