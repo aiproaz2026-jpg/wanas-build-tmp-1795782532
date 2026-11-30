@@ -12,7 +12,7 @@ export function buildLiveRoomHtml(o: LiveRoomOptions): string {
   const title = o.title.replace(/[<>&]/g, "");
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 #v.me,#g.me{transform:scaleX(-1)}

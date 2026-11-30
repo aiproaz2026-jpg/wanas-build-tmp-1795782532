@@ -1047,7 +1047,8 @@ export default function ChatScreen() {
           delayLongPress={330}
           style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null, highlightId === m.id ? styles.bubbleHighlight : null]}
         >
-          {darkUi && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "55%", backgroundColor: mine ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.035)" }} />}
+          {darkUi && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "48%", backgroundColor: mine ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.018)" }} />}
+          {darkUi && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "22%", backgroundColor: mine ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.018)" }} />}
           {m.pinned && (
             <View style={styles.pinRow}>
               <Ionicons name="pin" size={11} color={bodyColor} />
@@ -1111,7 +1112,7 @@ export default function ChatScreen() {
               {m.media_type === "audio" && !!m.media_url && (transcripts[m.id] ? (
                 <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بفرّغ الصوت…" : transcripts[m.id]}</Text>
               ) : (
-                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
+                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: mine && darkUi ? "#4A3600" : colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
               ))}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>
