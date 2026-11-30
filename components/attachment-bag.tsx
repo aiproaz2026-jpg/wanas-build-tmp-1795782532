@@ -7,7 +7,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import * as Contacts from "expo-contacts/legacy";
 import { colors } from "@/constants/wanas";
-import { GradientFill } from "@/components/gradient-box";
 import { pickImage, pickVideo, pickFile, validateMedia, type PickedMedia, type BagKind } from "@/lib/media";
 import { targetLangLabel, translateText } from "@/lib/translate";
 
@@ -231,11 +230,8 @@ export function AttachmentBag({
               <View style={styles.grid}>
                 {OPTIONS.map((o) => (
                   <Pressable key={o.kind} style={[styles.option, { borderColor: (ACCENT[o.kind]?.color ?? "#F2C85B") + "40" }]} onPress={() => choose(o)} disabled={busy}>
-                    <View style={styles.ring}>
-                      <GradientFill colors={[ACCENT[o.kind]?.color ?? "#F2C85B", (ACCENT[o.kind]?.color ?? "#F2C85B") + "22"]} angle={135} />
-                      <View style={styles.ringIn}>
-                        <Ionicons name={ACCENT[o.kind]?.icon ?? "ellipse-outline"} size={22} color={ACCENT[o.kind]?.color ?? "#F2C85B"} />
-                      </View>
+                    <View style={[styles.ring, { borderColor: ACCENT[o.kind]?.color ?? "#F2C85B", backgroundColor: (ACCENT[o.kind]?.color ?? "#F2C85B") + "22" }]}>
+                      <Ionicons name={ACCENT[o.kind]?.icon ?? "ellipse-outline"} size={22} color={ACCENT[o.kind]?.color ?? "#F2C85B"} />
                     </View>
                     <Text style={styles.optionLabel}>{o.label}</Text>
                   </Pressable>
@@ -426,7 +422,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 },
   option: { width: "30%", alignItems: "center", backgroundColor: colors.surface3, borderRadius: 18, paddingVertical: 16, gap: 6, borderWidth: 1, borderColor: colors.border },
   optionEmoji: { fontSize: 24 },
-  ring: { width: 54, height: 54, borderRadius: 27, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  ring: { width: 54, height: 54, borderRadius: 27, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   ringIn: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#15151C", alignItems: "center", justifyContent: "center" },
   optionLabel: { color: colors.text, fontSize: 12 },
   previewHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
