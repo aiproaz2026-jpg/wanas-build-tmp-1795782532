@@ -84,8 +84,8 @@ export default function AiChat() {
     const netRe = /network|resolve host|offline|timed? ?out|connect|internet|unreachable|failed to fetch/i;
     let stage = "perm";
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync(true);
-      if (!perm.granted) { showSnack("حصلت مشكلة، جرّب تاني"); return; }
+      // الكتابة في المعرض مش بتحتاج إذن على أندرويد 10+؛ لو الإذن اترفض نجرّب الحفظ برضه وبنبلّغ لو فشل فعلًا
+      await MediaLibrary.requestPermissionsAsync(true).catch(() => null);
       stage = "download";
       let local = src;
       if (/^https?:/i.test(src)) {
