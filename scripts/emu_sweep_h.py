@@ -456,13 +456,9 @@ def livecm_flow(tag):
     back()
     # --- مشاهدين القصة
     opened = False; ns = []
-    for i in range(3):
-        go("", 16)
-        ns = [x for x in nodes() if "قصتك" in label(x)]
-        if i >= len(ns): break
-        tap_node(ns[i]); time.sleep(5)
-        if find("المشاهدون"): opened = True; break
-        shot(f"h-{tag}-sv-try{i}")
+    go("", 16)
+    sh("shell", "input", "tap", str(int(W*0.324)), str(int(H*0.325))); time.sleep(6)
+    if find("المشاهدون"): opened = True
     shot(f"h-{tag}-sv-owner")
     rec(f"{tag} story owner sees viewers button", opened, f"rings={len(ns)}")
     if opened:
@@ -476,7 +472,7 @@ def livecm_flow(tag):
     sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go("", 18); shot(f"h-{tag}-live-home")
     rec(f"{tag} live host shows on home row", "لايف" in text() or "QA qa2" in text())
-    ln = [x for x in nodes() if "QA qa2" in label(x) or "لايف" in label(x)]
+    ln = [x for x in nodes() if "QA qa2" in label(x)]
     if ln: tap_node(ln[0]); time.sleep(12)
     else: go(f"live/{sid}", 14)
     shot(f"h-{tag}-live-room")
