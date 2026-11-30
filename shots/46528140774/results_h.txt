@@ -66,3 +66,6 @@ PASS light screen content-settings
 PASS light screen saved 
 PASS light screen notifications 
 PASS light screen call-settings 
+PASS light screen subscription 
+PASS light screen language 
+PASS light screen login-code 
