@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
-import * as Contacts from "expo-contacts";
+import * as Contacts from "expo-contacts/legacy";
 import { colors } from "@/constants/wanas";
 import { pickImage, pickVideo, pickFile, validateMedia, type PickedMedia, type BagKind } from "@/lib/media";
 import { targetLangLabel, translateText } from "@/lib/translate";
@@ -69,6 +69,8 @@ export function AttachmentBag({
 
   const [location, setLocation] = useState<BagPayload["location"]>(undefined);
   const [contact, setContact] = useState<BagPayload["contact"]>(undefined);
+  const [contactList, setContactList] = useState<{ id: string; name: string; phone?: string }[] | null>(null);
+  const [contactQ, setContactQ] = useState("");
   const [pollQuestion, setPollQuestion] = useState("");
   const [pollOptions, setPollOptions] = useState(["", ""]);
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
@@ -83,7 +85,7 @@ export function AttachmentBag({
     setOnceView(false);
     setError(null);
     setLocation(undefined);
-    setContact(undefined);
+    setContact(undefined); setContactList(null); setContactQ("");
     setPollQuestion("");
     setPollOptions(["", ""]);
     setScheduledAt(null);
@@ -133,10 +135,10 @@ export function AttachmentBag({
       } else if (option.kind === "contact") {
         const perm = await Contacts.requestPermissionsAsync();
         if (!perm.granted) throw new Error("محتاجين إذن جهات الاتصال");
-        const res = await Contacts.getContactsAsync({ pageSize: 1, fields: [Contacts.Fields.PhoneNumbers] });
-        const c = res.data?.[0];
-        if (!c) throw new Error("مفيش جهات اتصال");
-        setContact({ name: c.name ?? "بدون اسم", phone: c.phoneNumbers?.[0]?.number });
+        const res = await Contacts.getContactsAsync({ pageSize: 3000, fields: [Contacts.Fields.PhoneNumbers], sort: Contacts.SortTypes.FirstName });
+        const list = (res.data ?? []).filter((c) => !!c.name || !!c.phoneNumbers?.length).map((c) => ({ id: String(c.id), name: c.name ?? "بدون اسم", phone: c.phoneNumbers?.[0]?.number }));
+        if (!list.length) throw new Error("مفيش جهات اتصال");
+        setContactList(list);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "حصلت مشكلة");
@@ -263,10 +265,24 @@ export function AttachmentBag({
                   </Text>
                 </View>
               )}
+              {kind === "contact" && !contact && !!contactList && (
+                <View style={{ gap: 8 }}>
+                  <TextInput value={contactQ} onChangeText={setContactQ} placeholder="دوّر على جهة اتصال" placeholderTextColor={colors.muted} style={styles.input} accessibilityLabel="دوّر على جهة اتصال" />
+                  <ScrollView style={{ maxHeight: 280 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+                    {contactList.filter((c) => !contactQ.trim() || `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(contactQ.trim().toLowerCase())).slice(0, 200).map((c) => (
+                      <Pressable key={c.id} style={styles.fileCard} onPress={() => setContact({ name: c.name, phone: c.phone })} accessibilityRole="button" accessibilityLabel={c.name}>
+                        <Ionicons name="person" size={22} color={colors.goldText} />
+                        <Text style={styles.fileName}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
               {contact && (
                 <View style={styles.fileCard}>
                   <Ionicons name="person" size={28} color={colors.goldText} />
                   <Text style={styles.fileName}>{contact.name}{contact.phone ? ` · ${contact.phone}` : ""}</Text>
+                  {!!contactList && <Pressable onPress={() => setContact(undefined)} hitSlop={8} accessibilityRole="button" accessibilityLabel="غيّر جهة الاتصال"><Text style={{ color: colors.goldText, fontSize: 12, fontWeight: "700" }}>غيّر</Text></Pressable>}
                 </View>
               )}
               {kind === "scheduled" && (
