@@ -17,11 +17,12 @@ const GREY = "#5a5a64";
 
 export const CLOSE_TAN = "#C19A6B"; // لبني: لون حلقة قصص الدائرة القريبة
 
-export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, plus, icon, id, closeFriends }: {
-  closeFriends?: boolean; size?: number; uri?: string | null; initial?: string; count?: number; seenCount?: number; plus?: boolean; icon?: "mic" | "play"; id: string;
+export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, plus, icon, id, closeFriends, ringColor }: {
+  closeFriends?: boolean; ringColor?: string; size?: number; uri?: string | null; initial?: string; count?: number; seenCount?: number; plus?: boolean; icon?: "mic" | "play"; id: string;
 }) {
   const h = Math.round(size * 1.2);
   const cid = `trunk-${id}`;
+  const ring = ringColor ?? (closeFriends ? CLOSE_TAN : colors.gold);
   const hasNew = count > 0 && seenCount < count;
   const TINTS = ["#5B6FD6", "#7B45B8", "#2E9C94", "#D9776A", "#C98B2B", "#4F8F5B"];
   const tint = TINTS[Array.from(id).reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
@@ -32,13 +33,13 @@ export function StoryTrunk({ size = 62, uri, initial, count = 0, seenCount = 0, 
       <Svg width={size} height={h} viewBox="0 0 100 120">
         <Defs><ClipPath id={cid}><Path d={MID} /></ClipPath></Defs>
         <Path d={OUTER} fill={colors.surface} />
-        {count === 0 && <Path d={OUTER} fill="none" stroke={closeFriends ? CLOSE_TAN : colors.gold} strokeWidth={3.4} />}
+        {count === 0 && <Path d={OUTER} fill="none" stroke={ring} strokeWidth={3.4} />}
         {Array.from({ length: count }).map((_, k) => (
           <Path
             key={k}
             d={OUTER}
             fill="none"
-            stroke={k < seenCount ? GREY : closeFriends ? CLOSE_TAN : colors.gold}
+            stroke={k < seenCount ? GREY : ring}
             strokeOpacity={k < seenCount ? 0.95 : 1}
             strokeWidth={k < seenCount ? 3.2 : 3.6}
             strokeLinecap="round"

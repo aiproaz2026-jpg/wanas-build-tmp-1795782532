@@ -1,6 +1,7 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { StoryBubble, OwnAvatar } from "@/components/story-bubble";
+import { ringColorFor } from "@/lib/audience-colors";
 import { useLiveNow } from "@/lib/live";
 import { Avatar as LiveAvatar } from "@/components/wanas-ui";
 import { loadMutedWords, hasMutedWord } from "@/lib/muted-words";
@@ -251,7 +252,7 @@ export default function HomeScreen() {
           }
           renderItem={({ item: g }) => { const item = g.head; return (
             <Pressable style={styles.storyItem} onPress={() => { const first = g.items.find((x) => !seenIds.has(x.id)) ?? g.items[0]; setStoryOpen({ items: g.items as unknown as ViewerStory[], index: Math.max(0, g.items.findIndex((x) => x.id === first.id)) }); }}>
-              <StoryBubble mediaUrl={item.media_url} mediaType={item.media_type} closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} id={item.id} size={62} count={g.count} seenCount={g.seenCount} initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} />
+              <StoryBubble mediaUrl={item.media_url} mediaType={item.media_type} closeFriends={g.items.every((x) => (x as { audience?: string | null }).audience === "close_friends")} ringColor={ringColorFor(g.items.map((x) => (x as { audience?: string | null }).audience))} id={item.id} size={62} count={g.count} seenCount={g.seenCount} initial={(item.profiles?.display_name ?? item.profiles?.username ?? "و")[0]} />
               <Text numberOfLines={1} style={styles.storyLabel}>
                 {item.user_id === me ? "قصتك" : item.profiles?.display_name ?? item.profiles?.username ?? "ونس"}
               </Text>
