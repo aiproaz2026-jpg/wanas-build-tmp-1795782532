@@ -2,3 +2,5 @@ PASS dark language English applied (UI no longer Arabic on screen) judge shot
 PASS dark English route 'home' arabic words left=1 judge shot
 PASS dark English route 'profile' arabic words left=1 judge shot
 PASS dark English route 'settings' arabic words left=1 judge shot
+PASS dark English route 'notifications' arabic words left=1 judge shot
+PASS dark English route 'messages' arabic words left=1 judge shot
