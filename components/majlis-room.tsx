@@ -136,7 +136,7 @@ export function MajlisRoom({
       )}
       {html && !error && (
         <WebView
-          source={{ html, baseUrl: "https://wanas.app/" }}
+          source={{ html, baseUrl: "https://wanas.app/" }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="never"
           style={{ flex: 1, backgroundColor: "#0d0d0f" }}
           onMessage={onMessage}
           onError={() => setError("مقدرناش نفتح الغرفة — اتأكد من النت وجرّب تاني.")}
