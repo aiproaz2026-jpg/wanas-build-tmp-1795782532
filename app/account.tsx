@@ -8,6 +8,7 @@ import { useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { ScreenShell } from "@/components/wanas-ui";
+import { SettingsSearch } from "@/components/settings-search";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/errors";
@@ -191,6 +192,7 @@ export default function AccountScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 50 }} keyboardShouldPersistTaps="handled">
+        <SettingsSearch />
         <View style={styles.editCard}>
           <Text style={styles.actionTitle}>تعديل بياناتي</Text>
           <Text style={styles.fieldLabel}>اليوزر نيم (@)</Text>

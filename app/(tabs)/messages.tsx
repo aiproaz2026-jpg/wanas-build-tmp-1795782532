@@ -1,7 +1,7 @@
 import { playSfx } from "@/lib/sfx";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { tr } from "@/lib/i18n-runtime";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { peekContentPref } from "@/lib/content-prefs";
@@ -11,7 +11,8 @@ import { PinSettingsRow } from "@/components/pin-lock";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Switch, Platform, BackHandler, DeviceEventEmitter } from "react-native";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
-import { useRouter, useFocusEffect } from "expo-router";
+import { SettingsSearch } from "@/components/settings-search";
+import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as FileSystem from "expo-file-system/legacy";
@@ -84,6 +85,21 @@ export default function MessagesScreen() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [section, setSection] = useState<Section>("inbox");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [focusTo, setFocusTo] = useState<"blocked" | "activity" | null>(null);
+  const settingsListRef = useRef<FlatList<BlockedUser>>(null);
+  const params = useLocalSearchParams<{ focus?: string }>();
+  useEffect(() => {
+    if (params.focus === "blocked" || params.focus === "activity") { setSection("settings"); setFocusTo(params.focus); }
+  }, [params.focus]);
+  useEffect(() => {
+    if (section !== "settings" || !focusTo) return;
+    const t = setTimeout(() => {
+      if (focusTo === "blocked") settingsListRef.current?.scrollToEnd({ animated: true });
+      else settingsListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      setFocusTo(null);
+    }, 450);
+    return () => clearTimeout(t);
+  }, [section, focusTo]);
   // رجوع من أي قسم لقائمة المحادثات: زر الرجوع بتاع النظام، وإعادة الضغط على تبويب الونسة
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -574,11 +590,13 @@ export default function MessagesScreen() {
       </View>
       {section === "settings" ? (
         <FlatList
+          ref={settingsListRef}
           data={blocked}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.settingsList}
           ListHeaderComponent={(
             <View style={{ gap: 12 }}>
+              <SettingsSearch />
               <Text style={styles.sectionTitle}>الخصوصية</Text>
               <GlobalSwitch label="إخفاء حالة النشاط" hint="لكل المحادثات على الجهاز ده" value={global?.hideActivity ?? false} onChange={(v) => void saveGlobal("hideActivity", v)} />
               <GlobalSwitch label="إخفاء الكتابة" hint="لكل المحادثات على الجهاز ده" value={global?.hideTyping ?? false} onChange={(v) => void saveGlobal("hideTyping", v)} />
@@ -661,7 +679,10 @@ export default function MessagesScreen() {
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
         title="الرسائل"
-        sections={[{ key: "msg-sections", items: SECTION_TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, badge: tab.key === "requests" && requestCount > 0 ? String(requestCount) : null, onPress: () => setSection(tab.key) })) }]}
+        sections={[{ key: "msg-sections", items: SECTION_TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, badge: tab.key === "requests" && requestCount > 0 ? String(requestCount) : null, onPress: () => setSection(tab.key) })).concat([
+          { key: "blocked-list", label: tr("المحظورين"), icon: "ban-outline" as never, badge: blocked.length ? String(blocked.length) : null, onPress: () => { setSection("settings"); setFocusTo("blocked"); } },
+          { key: "activity-status", label: tr("حالة النشاط"), icon: "pulse-outline" as never, badge: null, onPress: () => { setSection("settings"); setFocusTo("activity"); } },
+        ] as never) }]}
       />
       <ActionSheet
         visible={!!actionConversation}

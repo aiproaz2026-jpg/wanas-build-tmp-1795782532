@@ -1,0 +1,23 @@
+{
+ "/account": "account profile username email password data export delete حساب بيانات باسورد كلمة السر ايميل مسح حذف الحساب",
+ "/privacy": "privacy lock pin close circle blocked block حظر الدائرة القريبة قفل خصوصية",
+ "/(tabs)/messages?focus=blocked": "blocked block list unblock المحظورين حظر فك الحظر محظور",
+ "/(tabs)/messages?focus=activity": "activity status online last seen hide نشط اونلاين اخر ظهور اخفاء حالة النشاط",
+ "/notifications": "notifications alerts push تنبيهات اشعارات",
+ "/sounds": "sounds sfx volume صوت اصوات صوتيات",
+ "/quiet-mode": "quiet mode do not disturb dnd هادي هادئ",
+ "/language": "language لغة عربي english francais",
+ "/dialect": "translate translation dialect لهجة ترجمة",
+ "/settings-media": "autoplay data saver wifi quality media تشغيل تلقائي توفير بيانات واي فاي جودة",
+ "/two-factor": "2fa two factor authenticator security خطوتين حماية مصادقة",
+ "/safety": "safety security devices sessions امان أمان اجهزة",
+ "/muted-words": "muted words filter كلمات مكتومة كتم",
+ "/wellbeing": "wellbeing screen time limit health وقت الاستخدام صحة حدود",
+ "/profile-settings": "profile settings corner ركن ملف شخصي",
+ "/profile-extras": "voice print city work link بصمة صوت مدينة شغل",
+ "/verification": "verification badge توثيق شارة",
+ "/visitors": "visitors زوار",
+ "/my-card": "my card qr بطاقة كود",
+ "/help": "help faq support مساعدة اسئلة",
+ "/legal": "terms legal policy شروط سياسة"
+}

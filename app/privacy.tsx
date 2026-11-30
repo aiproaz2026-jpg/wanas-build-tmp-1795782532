@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { Pressable } from "@/components/sound-pressable";
 import { DrawnIcon } from "@/components/premium-ui";
 import { ScreenShell, Avatar } from "@/components/wanas-ui";
+import { SettingsSearch } from "@/components/settings-search";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { showSnack, designedAlert } from "@/lib/dialog";
@@ -131,7 +132,8 @@ export default function PrivacyScreen() {
         <Text style={styles.title}>الخصوصية</Text>
       </View>
       {loading ? <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} /> : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <SettingsSearch />
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <DrawnIcon name="lock-closed-outline" size={16} color={colors.goldText} />

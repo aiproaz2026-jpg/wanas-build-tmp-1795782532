@@ -7,6 +7,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { DrawnIcon } from "@/components/premium-ui";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
+import { SettingsSearch } from "@/components/settings-search";
 import { copyText } from "@/lib/copy-text";
 import { myProfileLink } from "@/lib/links";
 import { shareWanas } from "@/lib/share";
@@ -59,6 +60,7 @@ export default function ProfileSettingsScreen() {
     <ScreenShell>
       <Header title="إعدادات ركنك" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 30 + insets.bottom }}>
+        <SettingsSearch />
         {rows.map(render)}
         <Text style={styles.section}>أكتر من كده</Text>
         {more.map(render)}
