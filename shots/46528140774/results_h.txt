@@ -56,3 +56,6 @@ PASS dark ai chat open
 PASS dark profile has lock tile 
 PASS dark edit handle opens 
 PASS dark verification confirm visible 
+PASS light screen wellbeing 
+PASS light screen prayer 
+PASS light screen stamps 
