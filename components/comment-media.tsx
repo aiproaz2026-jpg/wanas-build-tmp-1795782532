@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Image, Modal, Platform, StyleSheet, View } from "react-native";
+import { Modal, Platform, StyleSheet, View } from "react-native";
+import { Image } from "@/components/fast-image";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";

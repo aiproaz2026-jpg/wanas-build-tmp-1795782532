@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
+import { Image } from "@/components/fast-image";
 import * as VideoThumbnails from "expo-video-thumbnails";
 import { StoryTrunk } from "@/components/story-trunk";
 import { publicMediaUrl } from "@/lib/media";

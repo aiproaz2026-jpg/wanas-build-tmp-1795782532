@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AppIcon } from "@/components/app-icon";
-import { Dimensions, Image, Linking, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Dimensions, Linking, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image } from "@/components/fast-image";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";

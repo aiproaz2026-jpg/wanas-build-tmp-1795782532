@@ -221,7 +221,7 @@ export default function RootLayout() {
         <NotificationSoundListener />
                 <CallHost />
                 <LaunchSplash />
-                <Stack screenOptions={{ headerShown: false }}>
+                <Stack screenOptions={{ headerShown: false, animation: I18nManager.isRTL ? "slide_from_left" : "slide_from_right", animationDuration: 260, gestureEnabled: true }}>
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="auth" options={{ presentation: "fullScreenModal" }} />
                   <Stack.Screen name="verify-email" options={{ presentation: "fullScreenModal" }} />

@@ -7,7 +7,7 @@ import React from "react";
  */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const RN = require("react-native") as Record<string, unknown>;
-const DEFAULTS = { showsVerticalScrollIndicator: false, showsHorizontalScrollIndicator: false, overScrollMode: "never" } as const;
+const DEFAULTS = { showsVerticalScrollIndicator: false, showsHorizontalScrollIndicator: false, overScrollMode: "never", keyboardShouldPersistTaps: "handled" } as const;
 
 for (const name of ["ScrollView", "FlatList", "SectionList", "VirtualizedList"]) {
   try {

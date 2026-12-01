@@ -770,7 +770,7 @@ def lp1(pattern, tries=(0.5, 0.3, 0.7), wait=2.5, expect=("خيارات الرس
     l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
     for fx in tries:
         x, y = int(l + (r - l) * fx), (tt + b) // 2
-        sh("shell", "input", "motionevent", "DOWN", str(x), str(y)); time.sleep(1.2); sh("shell", "input", "motionevent", "UP", str(x), str(y)); time.sleep(wait)
+        sh("shell", "input", "swipe", str(x), str(y), str(x + 1), str(y + 1), "1300"); time.sleep(wait)
         if any(e in text() for e in expect): return True
     return False
 def open_ai_chat(title):

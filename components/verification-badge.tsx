@@ -1,5 +1,6 @@
 import React from "react";
-import { Image } from "react-native";
+
+import { Image } from "@/components/fast-image";
 
 /**
  * شارة التوثيق — الدليل: «نجمة مضلّعة بحدّ أسود وعلامة صح بيضاء» وشكلها ثابت في الوضعين.
