@@ -1,0 +1,2 @@
+PASS dark post page text opens 
+PASS dark post page image opens 
