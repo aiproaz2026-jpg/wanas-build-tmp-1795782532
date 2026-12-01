@@ -369,3 +369,40 @@
 12-01 00:02:41.721 E/AndroidRuntime( 8112): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
 12-01 00:02:41.721 E/AndroidRuntime( 8112): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
 12-01 00:02:42.046 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:02:58.442 W/ActivityManager(  522): Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:8
+12-01 00:02:58.442 W/ActivityManager(  522): android.os.DeadObjectException
+12-01 00:02:58.442 W/ActivityManager(  522): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at com.android.server.am.ActiveServices.unbindServiceLocked(ActiveServices.java:3970)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at com.android.server.am.ActivityManagerService.unbindService(ActivityManagerService.java:13426)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2907)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 00:02:58.442 W/ActivityManager(  522): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-01 00:02:59.168 W/ActivityManager(  522): Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:9
+12-01 00:02:59.168 W/ActivityManager(  522): android.os.DeadObjectException
+12-01 00:02:59.168 W/ActivityManager(  522): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at com.android.server.am.ActiveServices.unbindServiceLocked(ActiveServices.java:3970)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at com.android.server.am.ActivityManagerService.unbindService(ActivityManagerService.java:13426)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2907)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 00:02:59.168 W/ActivityManager(  522): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-01 00:02:59.582 W/ActivityManager(  522): Scheduling restart of crashed service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:11 in 1000ms for connection
+12-01 00:02:59.915 W/ActivityManager(  522): Exception when unbinding service com.android.chrome/org.chromium.content.app.SandboxedProcessService0:12
+12-01 00:02:59.915 W/ActivityManager(  522): android.os.DeadObjectException
+12-01 00:02:59.915 W/ActivityManager(  522): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at com.android.server.am.ActiveServices.unbindServiceLocked(ActiveServices.java:3970)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at com.android.server.am.ActivityManagerService.unbindService(ActivityManagerService.java:13426)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2907)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 00:02:59.915 W/ActivityManager(  522): 	at android.os.Binder.execTransact(Binder.java:1275)
