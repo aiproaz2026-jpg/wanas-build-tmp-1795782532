@@ -14,7 +14,8 @@ import { DialogHost } from "@/lib/dialog";
 import { StatusBar } from "expo-status-bar";
 import { reloadAppAsync } from "expo";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { I18nManager, Platform, View } from "react-native";
+import { I18nManager, Platform, View, useColorScheme } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "@/lib/_core/nativewind-pressable";
@@ -52,6 +53,7 @@ try {
 } catch {
   /* الخطوط على الويب بس */
 }
+try { void SplashScreen.preventAutoHideAsync().catch(() => undefined); setTimeout(() => { void SplashScreen.hideAsync().catch(() => undefined); }, 4000); } catch { /* اختياري */ }
 markBoot("module");
 let renderMarked = false;
 
@@ -98,6 +100,7 @@ export default function RootLayout() {
 
   // Load Cairo in the background; app routing must not wait for font loading.
   useWanasFonts();
+  const scheme = useColorScheme();
 
   // الاتجاه: بيتظبط حسب لغة الواجهة المحفوظة (الافتراضي عربي = RTL). على أندرويد التغيير بياخد أثره بعد إعادة فتح التطبيق.
   useEffect(() => {
@@ -210,6 +213,7 @@ export default function RootLayout() {
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
+          <LaunchSplash />
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
           <MessageLockGate>
@@ -220,7 +224,6 @@ export default function RootLayout() {
                 <IncomingCallListener />
         <NotificationSoundListener />
                 <CallHost />
-                <LaunchSplash />
                 <Stack screenOptions={{ headerShown: false, animation: I18nManager.isRTL ? "slide_from_left" : "slide_from_right", animationDuration: 260, gestureEnabled: true }}>
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="auth" options={{ presentation: "fullScreenModal" }} />
@@ -263,7 +266,7 @@ export default function RootLayout() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+    <View style={{ flex: 1, backgroundColor: scheme === "light" ? "#FFFFFF" : "#000000" }}>
       <ErrorBoundary>{tree}</ErrorBoundary>
     </View>
   );
