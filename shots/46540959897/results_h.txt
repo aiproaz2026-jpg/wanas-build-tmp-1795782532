@@ -1,2 +1,3 @@
 PASS dark close circle option opens picker                 الدائرة القريبة  مفيش أصدقاء لسه تختار منهم.   تمام (0) تمام (0) 
 FAIL dark delete icon on own story 
+FAIL dark chat still listed with tag                                           الرسائل       القائمة     ابحث بالاسم أو @المستخدم             مساعدك في WANAS   ذكي  مساعدك في WANAS  اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا         
