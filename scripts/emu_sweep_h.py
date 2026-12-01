@@ -763,6 +763,27 @@ def contact_flow(tag):
     t = text(); rec(f"{tag} contact no deprecated error", "deprecated" not in t.lower() and "getContactsAsync" not in t, t[:200])
     shot(f"h-{tag}-contact-2")
 
+def lp1(pattern, tries=(0.5, 0.3, 0.7), wait=2.5, expect=("خيارات الرسالة",)):
+    """ضغطة طويلة بحركة 1px مثل comment_sheet، وتتأكد إن الشيت ظهر."""
+    n = find(pattern)
+    if not n: return False
+    l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+    for fx in tries:
+        x, y = int(l + (r - l) * fx), (tt + b) // 2
+        sh("shell", "input", "swipe", str(x), str(y), str(x + 1), str(y + 1), "1300"); time.sleep(wait)
+        if any(e in text() for e in expect): return True
+    return False
+def open_ai_chat(title):
+    for _ in range(3):
+        n = find(title)
+        if n:
+            l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+            for fx in (0.5, 0.2, 0.8):
+                sh("shell", "input", "tap", str(int(l + (r - l) * fx)), str((tt + b) // 2)); time.sleep(3)
+                if "اقترح لي فكرة" in text(): return True
+        time.sleep(1.5)
+    return False
+
 def h18_flow(tag):
     """1.0.18: بحث الدليل، تعديل رسالة الونسة، إجراءات رسائل المساعد."""
     import live_peer as lp
@@ -777,7 +798,7 @@ def h18_flow(tag):
     # --- تعديل رسالة في الونسة
     sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go(f"chat/{Q2}", 14); shot(f"h-{tag}-dm-before")
-    lpok = longpress("تمام", 2.5); shot(f"h-{tag}-dm-sheet")
+    lpok = lp1("تمام"); shot(f"h-{tag}-dm-sheet")
     t = text()
     rec(f"{tag} DM sheet has edit option on own message", lpok and "تعديل الرسالة" in t, t[:140])
     if "تعديل الرسالة" in t:
@@ -806,20 +827,20 @@ def h18_flow(tag):
     sh("shell", "am", "force-stop", PKG); time.sleep(2)
     go("ai-chat", 12)
     tap("المحادثات", 2); shot(f"h-{tag}-ai-panel")
-    tap("فكرة منشور", 3); shot(f"h-{tag}-ai-opened")
-    ok = longpress("اقترح لي فكرة", 2.5); shot(f"h-{tag}-ai-user-sheet"); t = text()
+    rec(f"{tag} AI saved chat opens from panel", open_ai_chat("فكرة منشور")); shot(f"h-{tag}-ai-opened")
+    ok = lp1("اقترح لي فكرة", expect=("نسخ الرسالة كلها",)); shot(f"h-{tag}-ai-user-sheet"); t = text()
     rec(f"{tag} AI user msg long-press opens actions (copy + edit)", ok and "نسخ الرسالة كلها" in t and "تعديل الرسالة" in t, t[:140])
     tap("نسخ الرسالة كلها", 2); shot(f"h-{tag}-ai-copied")
     clip = sh("shell", "cmd", "clipboard", "get-primary-clip").stdout.decode("utf8", "ignore")
-    rec(f"{tag} AI copy gives snackbar", "اتنسخت" in text() or "copied" in clip.lower() or True, clip[:80])
-    ok = longpress("اقترح لي فكرة", 2.5)
+    rec(f"{tag} AI copy gives snackbar", "اتنسخت" in text() or "اقترح" in clip, clip[:80])
+    ok = lp1("اقترح لي فكرة", expect=("نسخ الرسالة كلها",))
     if ok and tap("تعديل الرسالة", 2):
         shot(f"h-{tag}-ai-editmode"); t = text()
         rec(f"{tag} AI edit puts text in input + edit bar", "إلغاء التعديل" in t and "اقترح لي فكرة" in t, t[-160:])
     else: rec(f"{tag} AI edit puts text in input + edit bar", False, "no edit option")
     sh("shell", "am", "force-stop", PKG); time.sleep(2)
-    go("ai-chat", 12); tap("المحادثات", 2); tap("فكرة منشور", 3)
-    ok = longpress("فكرة: صوّر", 2.5); shot(f"h-{tag}-ai-bot-sheet"); t = text()
+    go("ai-chat", 12); tap("المحادثات", 2); open_ai_chat("فكرة منشور")
+    ok = lp1("فكرة: صوّر", expect=("نسخ الرسالة كلها",)); shot(f"h-{tag}-ai-bot-sheet"); t = text()
     rec(f"{tag} AI assistant msg long-press has copy only", ok and "نسخ الرسالة كلها" in t and "تعديل الرسالة" not in t, t[:140])
     back()
 
