@@ -1,0 +1,41 @@
+--------- beginning of main
+12-01 05:04:55.293 E/ActivityManager(  519): Cannot find package for uid: 1013
+--------- beginning of system
+12-01 05:04:56.754 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: done creating new process record
+12-01 05:04:56.754 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: stepping in to startProcess
+12-01 05:04:56.828 W/ActivityManager(  519): Slow operation: 74ms so far, now at startProcess: building args
+12-01 05:04:56.831 W/ActivityManager(  519): Slow operation: 143ms so far, now at startProcess: done starting proc!
+12-01 05:04:56.838 W/ActivityManager(  519): Slow operation: 80ms so far, now at startProcess: asking zygote to start proc
+12-01 05:04:56.907 W/ActivityManager(  519): Slow operation: 153ms so far, now at startProcess: returned from zygote!
+12-01 05:04:56.910 W/ActivityManager(  519): Slow operation: 156ms so far, now at startProcess: done updating battery stats
+12-01 05:04:56.910 W/ActivityManager(  519): Slow operation: 156ms so far, now at startProcess: building log message
+12-01 05:04:56.910 W/ActivityManager(  519): Slow operation: 156ms so far, now at startProcess: starting to update pids map
+12-01 05:04:56.912 W/ActivityManager(  519): Slow operation: 158ms so far, now at startProcess: done updating pids map
+12-01 05:04:57.917 W/ActivityManager(  519): Slow operation: 108ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-01 05:04:57.955 W/ActivityManager(  519): Slow operation: 145ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-01 05:04:57.956 W/ActivityManager(  519): Slow operation: 146ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-01 05:04:58.607 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-01 05:04:58.620 W/ActivityManager(  519): Unbind failed: could not find connection for android.os.BinderProxy@b5a7fbd
+12-01 05:04:58.848 W/ActivityManager(  519): registerReceiverWithFeature: no app for null
+12-01 05:04:59.660 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-01 05:04:59.660 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: building log message
+12-01 05:04:59.660 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: starting to update pids map
+12-01 05:04:59.660 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-01 05:04:59.777 W/ActivityManager(  519): Slow operation: 110ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-01 05:04:59.777 W/ActivityManager(  519): Slow operation: 110ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-01 05:04:59.785 W/ActivityManager(  519): Slow operation: 117ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+12-01 05:05:02.684 I/ReactNativeJS( 4546): Running "main"
+12-01 05:05:03.039 W/ActivityManager(  519): Slow operation: 57ms so far, now at startProcess: done updating pids map
+12-01 05:05:03.370 W/ReactNativeJS( 4546): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 05:05:03.403 W/ActivityManager(  519): Slow operation: 61ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-01 05:05:03.408 W/ActivityManager(  519): Slow operation: 65ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-01 05:05:03.408 W/ActivityManager(  519): Slow operation: 66ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-01 05:05:03.811 W/ReactNativeJS( 4546): Linking found multiple possible URI schemes in your Expo config.
+12-01 05:05:03.811 W/ReactNativeJS( 4546): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-01 05:05:03.811 W/ReactNativeJS( 4546): Provide the preferred URI scheme to the Linking API.
+12-01 05:05:06.282 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 05:05:07.405 I/ReactNativeJS( 4546): Running "main"
+12-01 05:05:08.060 W/ReactNativeJS( 4546): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 05:05:08.108 W/ReactNativeJS( 4546): Linking found multiple possible URI schemes in your Expo config.
+12-01 05:05:08.108 W/ReactNativeJS( 4546): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-01 05:05:08.108 W/ReactNativeJS( 4546): Provide the preferred URI scheme to the Linking API.
