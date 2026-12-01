@@ -1,3 +1,5 @@
 PASS dark post page text opens 
 PASS dark post page image opens 
 PASS dark post page video opens 
+PASS dark post page audio opens 
+PASS dark audio play tap 
