@@ -1,0 +1,65 @@
+--------- beginning of system
+12-01 04:36:54.115 E/ActivityManager(  521): Unable to freeze binder for 4011: -11
+12-01 04:36:54.189 W/ActivityManager(  521): ProcessRecord{bea6384 0:com.google.android.settings.intelligence/u0a118} is attached to a previous process 4011
+12-01 04:36:54.301 W/ActivityManager(  521): finishReceiver: no app for android.os.BinderProxy@ef8c823
+12-01 04:36:54.309 W/ActivityManager(  521): Slow operation: 119ms so far, now at startProcess: asking zygote to start proc
+12-01 04:36:54.314 W/ActivityManager(  521): Slow operation: 123ms so far, now at startProcess: returned from zygote!
+12-01 04:36:54.314 W/ActivityManager(  521): Slow operation: 123ms so far, now at startProcess: done updating battery stats
+12-01 04:36:54.314 W/ActivityManager(  521): Slow operation: 123ms so far, now at startProcess: building log message
+12-01 04:36:54.314 W/ActivityManager(  521): Slow operation: 123ms so far, now at startProcess: starting to update pids map
+12-01 04:36:54.314 W/ActivityManager(  521): Slow operation: 123ms so far, now at startProcess: done updating pids map
+12-01 04:36:54.330 W/ActivityManager(  521): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-01 04:36:54.341 E/ActivityManager(  521): Unable to freeze binder for 4108: java.lang.RuntimeException: Unable to freeze/unfreeze binder
+12-01 04:36:54.394 W/ActivityManager(  521): Slow operation: 60ms so far, now at startProcess: returned from zygote!
+12-01 04:36:54.773 W/ActivityManager(  521): Slow operation: 439ms so far, now at startProcess: done updating battery stats
+12-01 04:36:54.773 W/ActivityManager(  521): Slow operation: 439ms so far, now at startProcess: building log message
+12-01 04:36:54.774 W/ActivityManager(  521): Slow operation: 439ms so far, now at startProcess: starting to update pids map
+12-01 04:36:54.774 W/ActivityManager(  521): Slow operation: 439ms so far, now at startProcess: done updating pids map
+12-01 04:36:54.843 W/ActivityManager(  521): Unbind failed: could not find connection for android.os.BinderProxy@593698e
+12-01 04:36:55.065 W/ActivityManager(  521): registerReceiverWithFeature: no app for null
+--------- beginning of main
+12-01 04:36:55.824 E/ActivityManager(  521): Sending non-protected broadcast com.android.settings.battery.action.PERIODIC_JOB_RECHECK from system 1041:com.android.settings/1000 pkg com.android.settings
+12-01 04:36:55.824 E/ActivityManager(  521): java.lang.Throwable
+12-01 04:36:55.824 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:14306)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.broadcastIntentLockedTraced(ActivityManagerService.java:15131)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:14370)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:15336)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2653)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 04:36:55.824 E/ActivityManager(  521): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-01 04:36:56.493 I/ReactNativeJS( 4202): Running "main"
+12-01 04:36:57.162 W/ReactNativeJS( 4202): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 04:36:57.214 W/ReactNativeJS( 4202): Linking found multiple possible URI schemes in your Expo config.
+12-01 04:36:57.214 W/ReactNativeJS( 4202): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-01 04:36:57.214 W/ReactNativeJS( 4202): Provide the preferred URI scheme to the Linking API.
+12-01 04:36:58.710 I/ReactNativeJS( 4202): Running "main"
+12-01 04:36:59.013 W/ActivityManager(  521): Slow operation: 131ms so far, now at startProcess: returned from zygote!
+12-01 04:36:59.014 W/ActivityManager(  521): Slow operation: 132ms so far, now at startProcess: done updating battery stats
+12-01 04:36:59.014 W/ActivityManager(  521): Slow operation: 132ms so far, now at startProcess: building log message
+12-01 04:36:59.014 W/ActivityManager(  521): Slow operation: 132ms so far, now at startProcess: starting to update pids map
+12-01 04:36:59.016 W/ActivityManager(  521): Slow operation: 134ms so far, now at startProcess: done updating pids map
+12-01 04:36:59.141 W/ActivityManager(  521): Slow operation: 99ms so far, now at startProcess: returned from zygote!
+12-01 04:36:59.219 W/ActivityManager(  521): Slow operation: 177ms so far, now at startProcess: done updating battery stats
+12-01 04:36:59.219 W/ActivityManager(  521): Slow operation: 178ms so far, now at startProcess: building log message
+12-01 04:36:59.219 W/ActivityManager(  521): Slow operation: 178ms so far, now at startProcess: starting to update pids map
+12-01 04:36:59.220 W/ActivityManager(  521): Slow operation: 178ms so far, now at startProcess: done updating pids map
+12-01 04:36:59.220 W/ActivityManager(  521): Slow operation: 157ms so far, now at startProcess: asking zygote to start proc
+12-01 04:36:59.272 W/ActivityManager(  521): Slow operation: 210ms so far, now at startProcess: returned from zygote!
+12-01 04:36:59.273 W/ActivityManager(  521): Slow operation: 210ms so far, now at startProcess: done updating battery stats
+12-01 04:36:59.273 W/ActivityManager(  521): Slow operation: 210ms so far, now at startProcess: building log message
+12-01 04:36:59.273 W/ActivityManager(  521): Slow operation: 210ms so far, now at startProcess: starting to update pids map
+12-01 04:36:59.274 W/ActivityManager(  521): Slow operation: 211ms so far, now at startProcess: done updating pids map
+12-01 04:36:59.274 W/ActivityManager(  521): Slow operation: 147ms so far, now at startProcess: asking zygote to start proc
+12-01 04:36:59.275 W/ReactNativeJS( 4202): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 04:36:59.289 W/ActivityManager(  521): Slow operation: 163ms so far, now at startProcess: returned from zygote!
+12-01 04:36:59.292 W/ActivityManager(  521): Slow operation: 166ms so far, now at startProcess: done updating battery stats
+12-01 04:36:59.292 W/ActivityManager(  521): Slow operation: 166ms so far, now at startProcess: building log message
+12-01 04:36:59.292 W/ActivityManager(  521): Slow operation: 166ms so far, now at startProcess: starting to update pids map
+12-01 04:36:59.292 W/ActivityManager(  521): Slow operation: 166ms so far, now at startProcess: done updating pids map
+12-01 04:36:59.391 W/ReactNativeJS( 4202): Linking found multiple possible URI schemes in your Expo config.
+12-01 04:36:59.391 W/ReactNativeJS( 4202): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-01 04:36:59.391 W/ReactNativeJS( 4202): Provide the preferred URI scheme to the Linking API.
+12-01 04:36:59.408 W/ActivityManager(  521): Slow operation: 59ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-01 04:36:59.408 W/ActivityManager(  521): Slow operation: 59ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-01 04:37:00.692 W/ActivityManager(  521): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
