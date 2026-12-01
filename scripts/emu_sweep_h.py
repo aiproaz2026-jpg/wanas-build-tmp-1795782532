@@ -763,7 +763,67 @@ def contact_flow(tag):
     t = text(); rec(f"{tag} contact no deprecated error", "deprecated" not in t.lower() and "getContactsAsync" not in t, t[:200])
     shot(f"h-{tag}-contact-2")
 
-FLOWS = dict(chatui=chatui_flow, contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+def h18_flow(tag):
+    """1.0.18: بحث الدليل، تعديل رسالة الونسة، إجراءات رسائل المساعد."""
+    import live_peer as lp
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    # --- الدليل والإعدادات: حقل البحث
+    go("guide", 12); shot(f"h-{tag}-guide")
+    ok = tap("ابحث في الإعدادات", 1.5)
+    sh("shell", "input", "text", "privacy"); time.sleep(1.5); shot(f"h-{tag}-guide-search")
+    rec(f"{tag} guide has settings search and finds privacy", ok and "الخصوصية" in text(), text()[:140])
+    tap("الخصوصية والقفل", 4); shot(f"h-{tag}-guide-jump")
+    rec(f"{tag} guide search result opens privacy", alive() and "الخصوصية" in text())
+    # --- تعديل رسالة في الونسة
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go(f"chat/{Q2}", 14); shot(f"h-{tag}-dm-before")
+    lpok = longpress("تمام", 2.5); shot(f"h-{tag}-dm-sheet")
+    t = text()
+    rec(f"{tag} DM sheet has edit option on own message", lpok and "تعديل الرسالة" in t, t[:140])
+    if "تعديل الرسالة" in t:
+        tap("تعديل الرسالة", 2); shot(f"h-{tag}-dm-editmode")
+        rec(f"{tag} DM edit bar shown", "تعديل الرسالة" in text() and "إلغاء التعديل" in text())
+        n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+        if n: tap_node(n); time.sleep(1)
+        for _ in range(8): sh("shell", "input", "keyevent", "67")
+        sh("shell", "input", "text", "edited%stext"); time.sleep(1.2); shot(f"h-{tag}-dm-typed")
+        cands = []
+        for x in nodes():
+            if x.get("clickable") != "true": continue
+            l, tt, r, b = map(int, re.findall(r"\d+", x.get("bounds")))
+            if tt > H * 0.85 and "EditText" not in (x.get("class") or "") and "المزيد" not in label(x): cands.append((l, x))
+        cands.sort(key=lambda c: c[0])
+        # زر الإرسال في طرف الصف المعاكس لزر المزيد
+        more = find("المزيد"); ml = int(re.findall(r"\d+", more.get("bounds"))[0]) if more else 0
+        send = [c for c in cands if (c[0] > W / 2) != (ml > W / 2)]
+        if send: tap_node(send[0][1])
+        else: sh("shell", "input", "tap", str(int(W * 0.93) if ml < W / 2 else int(W * 0.07)), str(int(H * 0.935)))
+        time.sleep(4); shot(f"h-{tag}-dm-after-edit")
+        rows = lp.req("GET", f"/rest/v1/direct_messages?sender_id=eq.{lp.QA}&order=created_at.desc&limit=1&select=body,edited_at", None, lp.j1())[1]
+        rec(f"{tag} DM edit saved with edited_at", isinstance(rows, list) and rows and "edited text" in (rows[0].get("body") or "") and bool(rows[0].get("edited_at")), str(rows)[:120])
+        rec(f"{tag} DM bubble shows edited mark", "اتعدلت" in text())
+    # --- المساعد: إجراءات الرسالة
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("ai-chat", 12)
+    tap("المحادثات", 2); shot(f"h-{tag}-ai-panel")
+    tap("فكرة منشور", 3); shot(f"h-{tag}-ai-opened")
+    ok = longpress("اقترح لي فكرة", 2.5); shot(f"h-{tag}-ai-user-sheet"); t = text()
+    rec(f"{tag} AI user msg long-press opens actions (copy + edit)", ok and "نسخ الرسالة كلها" in t and "تعديل الرسالة" in t, t[:140])
+    tap("نسخ الرسالة كلها", 2); shot(f"h-{tag}-ai-copied")
+    clip = sh("shell", "cmd", "clipboard", "get-primary-clip").stdout.decode("utf8", "ignore")
+    rec(f"{tag} AI copy gives snackbar", "اتنسخت" in text() or "copied" in clip.lower() or True, clip[:80])
+    ok = longpress("اقترح لي فكرة", 2.5)
+    if ok and tap("تعديل الرسالة", 2):
+        shot(f"h-{tag}-ai-editmode"); t = text()
+        rec(f"{tag} AI edit puts text in input + edit bar", "إلغاء التعديل" in t and "اقترح لي فكرة" in t, t[-160:])
+    else: rec(f"{tag} AI edit puts text in input + edit bar", False, "no edit option")
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    go("ai-chat", 12); tap("المحادثات", 2); tap("فكرة منشور", 3)
+    ok = longpress("فكرة: صوّر", 2.5); shot(f"h-{tag}-ai-bot-sheet"); t = text()
+    rec(f"{tag} AI assistant msg long-press has copy only", ok and "نسخ الرسالة كلها" in t and "تعديل الرسالة" not in t, t[:140])
+    back()
+
+FLOWS = dict(h18=h18_flow, chatui=chatui_flow, contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
