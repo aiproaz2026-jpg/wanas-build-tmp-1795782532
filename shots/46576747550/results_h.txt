@@ -4,3 +4,4 @@ FAIL dark DM sheet has edit option on own message                               
 FAIL dark AI user msg long-press opens actions (copy + edit)                                   مساعدك في WANAS   المحادثات    محادثة جديدة   حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك        اسأ
 PASS dark AI copy gives snackbar 
 FAIL dark AI edit puts text in input + edit bar no edit option
+FAIL dark AI assistant msg long-press has copy only                                   مساعدك في WANAS   المحادثات    محادثة جديدة   حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك         خي
