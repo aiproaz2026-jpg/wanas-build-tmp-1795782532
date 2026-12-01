@@ -3,6 +3,8 @@ import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager, Modal } from "react-native";
 import * as MediaLibrary from "expo-media-library/legacy";
 import { showSnack } from "@/lib/dialog";
+import * as Clipboard from "expo-clipboard";
+import { ActionSheet, type SheetSection, type SheetItem } from "@/components/action-sheet";
 import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
 import { reportCrash } from "@/lib/crash-report";
@@ -53,6 +55,8 @@ export default function AiChat() {
   const [vidMode, setVidMode] = useState(false);
   const [waitMsg, setWaitMsg] = useState<string | null>(null);
   const [rec, setRec] = useState(false);
+  const [sel, setSel] = useState<Msg | null>(null);
+  const [editIdx, setEditIdx] = useState<number | null>(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   function addAtt(m: PickedMedia | null, kind: Att["kind"]) {
     if (!m) return;
@@ -232,6 +236,22 @@ export default function AiChat() {
     return ins.data.id as string;
   }
 
+  async function copyMsg(m: Msg) {
+    setSel(null);
+    await Clipboard.setStringAsync(m.role === "assistant" ? stripMd(m.content) : m.content);
+    showSnack("اتنسخت الرسالة");
+  }
+  function startEditMsg(m: Msg) {
+    const i = msgs.indexOf(m);
+    setSel(null);
+    if (i < 0 || busy) return;
+    setEditIdx(i); setText(m.content); setAtts([]); setNotice(null);
+  }
+  function selSections(m: Msg): SheetSection[] {
+    const items: SheetItem[] = [{ key: "copy", label: "نسخ الرسالة كلها", icon: "copy-outline", hint: "النص كامل من غير تحديد", onPress: () => void copyMsg(m) }];
+    if (m.role === "user" && !m.files?.length && !busy) items.push({ key: "edit", label: "تعديل الرسالة", icon: "create-outline", hint: "هنبعتها تاني ونعيد الرد من هنا", onPress: () => startEditMsg(m) });
+    return [{ key: "main", items }];
+  }
   async function send() {
     const raw = text.trim();
     if ((!raw && !atts.length) || busy || rec) return;
@@ -245,7 +265,9 @@ export default function AiChat() {
     const wantImage = !atts.length && (imgMode || det === "image");
     const wantVideo = (vidMode || det === "video") && !atts.length;
     const sent = atts;
-    const next: Msg[] = [...msgs, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
+    const base = editIdx != null ? msgs.slice(0, editIdx) : msgs;
+    const next: Msg[] = [...base, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
+    setEditIdx(null);
     setMsgsTracked(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
     if (wantVideo || wantImage) {
       // التوليد بيتم على السيرفر (ai_jobs): نتيجته بتتحفظ في المحادثة حتى لو التطبيق اتقفل
@@ -308,16 +330,23 @@ export default function AiChat() {
         <FlatList ref={list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.goldText} />} data={msgs.filter((m) => !isPlaceholder(m))} keyExtractor={(_, i) => String(i)} contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
           renderItem={({ item }) => (
-            <View style={[s.bub, item.role === "user" ? s.me : s.bot, (!!item.img || !!item.video) && s.mediaBub]}>
+            <Pressable onLongPress={() => setSel(item)} delayLongPress={320} accessibilityLabel="خيارات الرسالة" style={[s.bub, item.role === "user" ? s.me : s.bot, (!!item.img || !!item.video) && s.mediaBub]}>
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
               {!!item.video && <View style={{ width: 250 }}><ChatVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
               {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
-              {!item.img && !item.video && <Text selectable style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
-            </View>
+              {!item.img && !item.video && <Text style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
+            </Pressable>
           )} />
         {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}
+        {editIdx != null && (
+          <View style={s.editBar}>
+            <Ionicons name="create-outline" size={18} color={colors.goldText} />
+            <Text style={s.editTx}>تعديل الرسالة</Text>
+            <Pressable onPress={() => { setEditIdx(null); setText(""); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="إلغاء التعديل"><Ionicons name="close-circle" size={22} color={colors.muted} /></Pressable>
+          </View>
+        )}
         {busy && <ActivityIndicator color={colors.goldText} style={{ margin: 8 }} />}
         {atts.length > 0 && (
           <View style={s.chips}>
@@ -382,6 +411,7 @@ export default function AiChat() {
           </Animated.View>
         </View>
       )}
+      <ActionSheet visible={!!sel} onClose={() => setSel(null)} title="خيارات الرسالة" subtitle={sel ? stripMd(sel.content).slice(0, 80) : null} pill={sel ? (sel.role === "user" ? "رسالتك" : "المساعد") : null} sections={sel ? selSections(sel) : []} />
       <Modal visible={!!viewImg} transparent animationType="fade" onRequestClose={() => setViewImg(null)}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.95)", paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", padding: 14 }}>
@@ -415,6 +445,8 @@ const s = themedStyles(() => StyleSheet.create({
   trayBtn: { alignItems: "center", gap: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   trayOn: { backgroundColor: "rgba(255,213,74,0.25)" },
   trayTx: { color: colors.text, fontSize: 11 },
+  editBar: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginHorizontal: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.surface2 },
+  editTx: { flex: 1, color: colors.text, fontSize: 13, textAlign: "right" },
   fileRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginBottom: 4 },
   genImg: { width: 240, height: 240, borderRadius: 14, marginBottom: 6, alignSelf: "center" },
   panelWrap: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, flexDirection: "row-reverse" },

@@ -7,6 +7,7 @@ import { LanguageList } from "@/components/language-list";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ScreenShell, Avatar } from "@/components/wanas-ui";
+import { SettingsSearch } from "@/components/settings-search";
 import { VerificationBadge } from "@/components/verification-badge";
 import { colors } from "@/constants/wanas";
 import { cairoFonts } from "@/lib/fonts";
@@ -98,6 +99,8 @@ export default function GuideScreen() {
           </Pressable>
           <Text style={styles.title}>الدليل والإعدادات</Text>
         </View>
+
+        <SettingsSearch />
 
         {loading && <ActivityIndicator color={colors.goldText} />}
 

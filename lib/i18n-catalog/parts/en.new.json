@@ -1864,5 +1864,15 @@
 "Search contacts",
 "Change contact",
 "Open link",
-"Tap to open"
+"Tap to open",
+"Edit message",
+"Edited",
+"Change the text; an \"Edited\" mark will show",
+"Message edited",
+"Could not edit the message, try again",
+"Cancel edit",
+"Copy whole message",
+"Full text, no selection needed",
+"We'll resend it and redo the reply from here",
+"Assistant"
 ]

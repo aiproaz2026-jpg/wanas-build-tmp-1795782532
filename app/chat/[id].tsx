@@ -70,6 +70,7 @@ type DM = {
   view_seconds?: number | null;
   viewed_at: string | null;
   reaction: string | null;
+  edited_at?: string | null;
   /** رسالة لسه بتتبعت (مؤقتة على الجهاز) — بتظهر بحالة «بيتبعت» */
   pending?: boolean;
 };
@@ -178,6 +179,7 @@ export default function ChatScreen() {
   const [translating, setTranslating] = useState<string | null>(null);
   const [localState, setLocalState] = useState<MessageLocalState | null>(null);
   const [selectedMessage, setSelectedMessage] = useState<DM | null>(null);
+  const [editing, setEditing] = useState<DM | null>(null);
   const [receiptMessage, setReceiptMessage] = useState<DM | null>(null);
   const [onceMessage, setOnceMessage] = useState<DM | null>(null);
   const [onceLeft, setOnceLeft] = useState(0);
@@ -532,7 +534,32 @@ export default function ChatScreen() {
       void load();
     }
   }
+  function startEdit(m: DM) {
+    setSelectedMessage(null);
+    setReplyTo(null);
+    setEditing(m);
+    setDraft(m.body ?? "");
+  }
+
+  async function saveEdit() {
+    const target = editing;
+    const body = draft.trim();
+    if (!target || !body || !me || sending) return;
+    if (body === (target.body ?? "").trim()) { setEditing(null); setDraft(""); return; }
+    setSending(true);
+    const at = new Date().toISOString();
+    const { error } = await supabase.from("direct_messages").update({ body, edited_at: at }).eq("id", target.id).eq("sender_id", me);
+    setSending(false);
+    if (error) { setToast("تعذّر تعديل الرسالة، جرّب تاني"); return; }
+    setMessages((current) => current.map((x) => (x.id === target.id ? { ...x, body, edited_at: at } : x)));
+    setEditing(null);
+    setDraft("");
+    playUiSound("send");
+    setToast("اتعدلت الرسالة");
+  }
+
   async function send(extra?: Partial<DM>) {
+    if (editing && !extra) { await saveEdit(); return; }
     const body = draft.trim();
     if ((!body && !extra?.media_url) || !me || sending) return;
     setSending(true);
@@ -773,6 +800,9 @@ export default function ChatScreen() {
         hint: `لـ ${targetLangLabel()}`,
         onPress: () => { setSelectedMessage(null); void toggleTranslate(m); },
       });
+    }
+    if (mine && m.body?.trim() && !m.media_url && !m.media_type && !m.viewed_once && !m.pending) {
+      main.push({ key: "edit", label: "تعديل الرسالة", icon: "create-outline", hint: "غيّر النص وهتظهر علامة «اتعدلت»", onPress: () => startEdit(m) });
     }
     main.push({ key: "pin", label: m.pinned ? "فك التثبيت" : "تثبيت", icon: "pin-outline", onPress: () => void togglePin(m) });
     main.push({ key: "save", label: saved ? "إلغاء الحفظ على الجهاز" : "حفظ على الجهاز", icon: "bookmark-outline", onPress: () => void saveMessageLocally(m) });
@@ -1129,7 +1159,7 @@ export default function ChatScreen() {
                 </Pressable>
               )}
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat(mine ? 22 : 12)}</Text> : null}</IText>}
+              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat((mine ? 22 : 12) + (m.edited_at ? 9 : 0))}</Text> : null}</IText>}
               {!!firstUrl && (
                 <Pressable onPress={() => openAnyLink(firstUrl)} style={styles.linkCard} accessibilityRole="link" accessibilityLabel="فتح الرابط">
                   <View style={styles.linkPrev}>
@@ -1179,6 +1209,7 @@ export default function ChatScreen() {
           })()}
           {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={bodyColor} /><Text style={[styles.expiryTag, { color: bodyColor, opacity: 0.7 }]}>رسالة مؤقتة</Text></View>}
           <View style={[styles.metaRow, inlineMeta && (bodyLtr ? styles.metaInlineR : styles.metaInline)]}>
+            {!!m.edited_at && <Text style={[styles.time, { color: bodyColor }]}>اتعدلت</Text>}
             <Text style={[styles.time, { color: bodyColor }]}>{fmtTime(m.created_at)}</Text>
             {renderStatus(m, bodyColor)}
           </View>
@@ -1302,6 +1333,20 @@ export default function ChatScreen() {
             setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 140);
           }}
         />
+      )}
+
+      {editing && (
+        <View style={styles.replyPreview}>
+          <View style={styles.replyPreviewBar} />
+          <Ionicons name="create-outline" size={18} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.replyPreviewName}>تعديل الرسالة</Text>
+            <Text numberOfLines={1} style={styles.replyPreviewText}>{messageSummary(editing)}</Text>
+          </View>
+          <Pressable onPress={() => { setEditing(null); setDraft(""); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="إلغاء التعديل">
+            <Ionicons name="close-circle" size={22} color={colors.muted} />
+          </Pressable>
+        </View>
       )}
 
       {/* Reply preview */}
