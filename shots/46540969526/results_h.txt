@@ -1,1 +1,2 @@
 PASS dark cold start TotalTime: 3033 WaitTime: 3070
+PASS dark feed scroll jank Total frames rendered: 55 | Janky frames: 55 (100.00%) | 90th percentile: 350ms | 95th percentile: 500ms
