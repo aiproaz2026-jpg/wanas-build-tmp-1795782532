@@ -12,8 +12,10 @@ function pressStyle(style: PressableProps["style"]): PressableProps["style"] {
   return (state) => {
     const base = typeof style === "function" ? style(state) : style;
     let abs = false;
-    try { abs = (StyleSheet.flatten(base as StyleProp<ViewStyle>) ?? {}).position === "absolute"; } catch { abs = false; }
-    return abs || !state.pressed ? base : [base, { opacity: 0.85 }];
+    let hasTf = false;
+    try { const fl = StyleSheet.flatten(base as StyleProp<ViewStyle>) ?? {}; abs = fl.position === "absolute"; hasTf = !!fl.transform; } catch { abs = false; }
+    if (abs || !state.pressed) return base;
+    return hasTf ? [base, { opacity: 0.85 }] : [base, { opacity: 0.88, transform: [{ scale: 0.975 }] }];
   };
 }
 

@@ -10,7 +10,8 @@ import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
 import { RamadanBanner } from "@/components/ramadan-banner";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, DeviceEventEmitter, FlatList, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, DeviceEventEmitter, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image } from "@/components/fast-image";
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -20,6 +21,7 @@ import { BrandMark, Avatar } from "@/components/wanas-ui";
 import { publicMediaUrl } from "@/lib/media";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { colors } from "@/constants/wanas";
+import { FeedSkeleton } from "@/components/skeleton";
 import { supabase } from "@/lib/supabase";
 import { useUploadStatus } from "@/lib/upload-status";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -314,7 +316,7 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      {loading && <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} />}
+      {loading && posts.length === 0 && <FeedSkeleton />}
       {!!error && <Text style={styles.error}>{error}</Text>}
 
       <FlatList
