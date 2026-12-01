@@ -49,3 +49,12 @@
 12-01 05:05:30.139 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 11000ms for connection
 12-01 05:05:30.139 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 20999ms for connection
 12-01 05:05:30.444 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 05:05:32.302 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-01 05:05:33.522 W/ActivityManager(  519): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-01 05:05:39.084 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 05:05:42.920 W/ActivityManager(  519): Slow operation: 127ms so far, now at startProcess: returned from zygote!
+12-01 05:05:42.925 W/ActivityManager(  519): Slow operation: 133ms so far, now at startProcess: done updating battery stats
+12-01 05:05:42.926 W/ActivityManager(  519): Slow operation: 133ms so far, now at startProcess: building log message
+12-01 05:05:42.926 W/ActivityManager(  519): Slow operation: 133ms so far, now at startProcess: starting to update pids map
+12-01 05:05:42.926 W/ActivityManager(  519): Slow operation: 134ms so far, now at startProcess: done updating pids map
+12-01 05:05:54.579 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
