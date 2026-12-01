@@ -1864,5 +1864,15 @@
 "Rechercher un contact",
 "Changer de contact",
 "Ouvrir le lien",
-"Appuyer pour ouvrir"
+"Appuyer pour ouvrir",
+"Modifier le message",
+"Modifié",
+"Changez le texte; la mention \"Modifié\" s'affichera",
+"Message modifié",
+"Impossible de modifier le message, réessayez",
+"Annuler la modification",
+"Copier tout le message",
+"Texte complet, sans sélection",
+"On la renvoie et on refait la réponse à partir d'ici",
+"Assistant"
 ]
