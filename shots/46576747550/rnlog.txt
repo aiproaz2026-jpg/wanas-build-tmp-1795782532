@@ -63,3 +63,19 @@
 12-01 04:36:59.408 W/ActivityManager(  521): Slow operation: 59ms so far, now at attachApplicationLocked: immediately after bindApplication
 12-01 04:36:59.408 W/ActivityManager(  521): Slow operation: 59ms so far, now at attachApplicationLocked: after updateLruProcessLocked
 12-01 04:37:00.692 W/ActivityManager(  521): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+12-01 04:37:04.327 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 1000ms for connection
+12-01 04:37:04.328 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 11000ms for connection
+12-01 04:37:04.377 W/ActivityManager(  521): setHasOverlayUi called on unknown pid: 1090
+12-01 04:37:09.217 W/ActivityManager(  521): Receiver with filter android.content.IntentFilter@bf5eb42 already registered for pid 4939, callerPackage is com.google.android.googlequicksearchbox
+12-01 04:37:09.365 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:37:09.722 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:37:10.778 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:37:12.682 W/ActivityManager(  521): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-01 04:37:12.890 W/ActivityManager(  521): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-01 04:37:14.786 W/ActivityManager(  521): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-01 04:37:14.820 E/ActivityManager(  521): Unable to freeze binder for 4162: -11
+12-01 04:37:14.832 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.appsearchindexing.impl.AppSearchIndexUpdateJobService in 1000ms for connection
+12-01 04:37:14.833 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 11000ms for connection
+12-01 04:37:14.833 W/ActivityManager(  521): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 21000ms for connection
+12-01 04:37:17.197 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:37:23.462 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
