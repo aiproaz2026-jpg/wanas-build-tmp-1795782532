@@ -33,3 +33,9 @@
 12-01 04:55:40.542 W/ReactNativeJS( 4637): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
 12-01 04:55:40.542 W/ReactNativeJS( 4637): Provide the preferred URI scheme to the Linking API.
 12-01 04:55:46.697 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:55:52.624 E/ActivityManager(  522): Cannot find package for uid: 1013
+12-01 04:55:53.894 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:56:00.910 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:56:07.144 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:56:07.392 W/ActivityManager(  522): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-01 04:56:08.325 W/ActivityManager(  522): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
