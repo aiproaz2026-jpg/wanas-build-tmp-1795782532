@@ -1,0 +1,35 @@
+--------- beginning of system
+12-01 04:55:28.608 W/ActivityManager(  522): registerReceiverWithFeature: no app for null
+12-01 04:55:29.052 W/ActivityManager(  522): Slow operation: 144ms so far, now at startProcess: done creating new process record
+12-01 04:55:29.052 W/ActivityManager(  522): Slow operation: 144ms so far, now at startProcess: stepping in to startProcess
+12-01 04:55:29.052 W/ActivityManager(  522): Slow operation: 144ms so far, now at startProcess: done starting proc!
+12-01 04:55:29.116 W/ActivityManager(  522): Slow operation: 64ms so far, now at startProcess: asking zygote to start proc
+12-01 04:55:29.226 W/ActivityManager(  522): Slow operation: 174ms so far, now at startProcess: returned from zygote!
+12-01 04:55:29.229 W/ActivityManager(  522): Slow operation: 177ms so far, now at startProcess: done updating battery stats
+12-01 04:55:29.232 W/ActivityManager(  522): Slow operation: 181ms so far, now at startProcess: building log message
+12-01 04:55:29.233 W/ActivityManager(  522): Slow operation: 181ms so far, now at startProcess: starting to update pids map
+12-01 04:55:29.263 W/ActivityManager(  522): Slow operation: 211ms so far, now at startProcess: done updating pids map
+12-01 04:55:34.407 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+--------- beginning of main
+12-01 04:55:34.737 I/ReactNativeJS( 4637): Running "main"
+12-01 04:55:35.344 W/ReactNativeJS( 4637): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 04:55:35.698 W/ReactNativeJS( 4637): Linking found multiple possible URI schemes in your Expo config.
+12-01 04:55:35.698 W/ReactNativeJS( 4637): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-01 04:55:35.698 W/ReactNativeJS( 4637): Provide the preferred URI scheme to the Linking API.
+12-01 04:55:38.986 W/ActivityManager(  522): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 1000ms for connection
+12-01 04:55:38.986 W/ActivityManager(  522): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 10999ms for connection
+12-01 04:55:39.032 W/ActivityManager(  522): setHasOverlayUi called on unknown pid: 1093
+12-01 04:55:39.123 W/ActivityManager(  522): Slow operation: 85ms so far, now at startProcess: done starting proc!
+12-01 04:55:39.195 W/ActivityManager(  522): Slow operation: 151ms so far, now at startProcess: returned from zygote!
+12-01 04:55:39.286 I/ReactNativeJS( 4637): Running "main"
+12-01 04:55:39.505 W/ActivityManager(  522): Slow operation: 461ms so far, now at startProcess: done updating battery stats
+12-01 04:55:39.506 W/ActivityManager(  522): Slow operation: 462ms so far, now at startProcess: building log message
+12-01 04:55:39.514 W/ActivityManager(  522): Slow operation: 470ms so far, now at startProcess: starting to update pids map
+12-01 04:55:39.515 W/ActivityManager(  522): Slow operation: 471ms so far, now at startProcess: done updating pids map
+12-01 04:55:39.598 W/ActivityManager(  522): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-01 04:55:40.016 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:55:40.332 W/ReactNativeJS( 4637): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 04:55:40.542 W/ReactNativeJS( 4637): Linking found multiple possible URI schemes in your Expo config.
+12-01 04:55:40.542 W/ReactNativeJS( 4637): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-01 04:55:40.542 W/ReactNativeJS( 4637): Provide the preferred URI scheme to the Linking API.
+12-01 04:55:46.697 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
