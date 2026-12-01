@@ -268,3 +268,14 @@
 12-01 00:01:19.787 I/ReactNativeJS( 7083): 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 556, prevDt: 579, contentLength: 5786.66650390625 }
 12-01 00:01:25.420 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-01 00:01:31.549 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:37.910 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:39.432 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:44.032 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:50.108 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:53.877 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:55.925 W/ActivityManager(  522): Slow operation: 127ms so far, now at startProcess: returned from zygote!
+12-01 00:01:55.926 W/ActivityManager(  522): Slow operation: 128ms so far, now at startProcess: done updating battery stats
+12-01 00:01:55.926 W/ActivityManager(  522): Slow operation: 128ms so far, now at startProcess: building log message
+12-01 00:01:55.926 W/ActivityManager(  522): Slow operation: 128ms so far, now at startProcess: starting to update pids map
+12-01 00:01:55.926 W/ActivityManager(  522): Slow operation: 128ms so far, now at startProcess: done updating pids map
+12-01 00:01:57.442 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
