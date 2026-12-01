@@ -351,3 +351,209 @@
 12-01 04:58:53.182 I/ReactNativeJS( 7919): Running "main"
 12-01 04:58:53.367 W/ReactNativeJS( 7919): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
 12-01 04:58:58.069 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:04.187 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:05.444 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:09.263 E/AndroidRuntime( 8159): FATAL EXCEPTION: main
+12-01 04:59:09.263 E/AndroidRuntime( 8159): PID: 8159
+12-01 04:59:09.263 E/AndroidRuntime( 8159): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@dff4c56already registered!
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): Caused by: android.os.RemoteException: Remote stack trace:
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-01 04:59:09.263 E/AndroidRuntime( 8159): 
+12-01 04:59:09.264 E/AndroidRuntime( 8159): Error reporting crash
+12-01 04:59:09.264 E/AndroidRuntime( 8159): java.lang.RuntimeException: Bad file descriptor
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.util.Singleton.get(Singleton.java:43)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-01 04:59:09.264 E/AndroidRuntime( 8159): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-01 04:59:09.964 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:14.008 E/AndroidRuntime( 8203): FATAL EXCEPTION: main
+12-01 04:59:14.008 E/AndroidRuntime( 8203): PID: 8203
+12-01 04:59:14.008 E/AndroidRuntime( 8203): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@2d7c989already registered!
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): Caused by: android.os.RemoteException: Remote stack trace:
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-01 04:59:14.008 E/AndroidRuntime( 8203): 
+12-01 04:59:14.010 E/AndroidRuntime( 8203): Error reporting crash
+12-01 04:59:14.010 E/AndroidRuntime( 8203): java.lang.RuntimeException: Bad file descriptor
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.util.Singleton.get(Singleton.java:43)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-01 04:59:14.010 E/AndroidRuntime( 8203): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-01 04:59:14.571 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:18.412 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:19.900 E/AndroidRuntime( 8253): FATAL EXCEPTION: main
+12-01 04:59:19.900 E/AndroidRuntime( 8253): PID: 8253
+12-01 04:59:19.900 E/AndroidRuntime( 8253): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@16842e4already registered!
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): Caused by: android.os.RemoteException: Remote stack trace:
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-01 04:59:19.900 E/AndroidRuntime( 8253): 
+12-01 04:59:19.901 E/AndroidRuntime( 8253): Error reporting crash
+12-01 04:59:19.901 E/AndroidRuntime( 8253): java.lang.RuntimeException: Bad file descriptor
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.util.Singleton.get(Singleton.java:43)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-01 04:59:19.901 E/AndroidRuntime( 8253): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): FATAL EXCEPTION: main
+12-01 04:59:20.453 E/AndroidRuntime( 8287): PID: 8287
+12-01 04:59:20.453 E/AndroidRuntime( 8287): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@16842e4already registered!
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-01 04:59:20.453 E/AndroidRuntime( 8287): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): Error reporting crash
+12-01 04:59:20.455 E/AndroidRuntime( 8287): java.lang.RuntimeException: Bad file descriptor
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.util.Singleton.get(Singleton.java:43)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-01 04:59:20.455 E/AndroidRuntime( 8287): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): FATAL EXCEPTION: main
+12-01 04:59:20.679 E/AndroidRuntime( 8304): PID: 8304
+12-01 04:59:20.679 E/AndroidRuntime( 8304): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@16842e4already registered!
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-01 04:59:20.679 E/AndroidRuntime( 8304): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): Error reporting crash
+12-01 04:59:20.681 E/AndroidRuntime( 8304): java.lang.RuntimeException: Bad file descriptor
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.os.BinderProxy.transactNative(Native Method)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.util.Singleton.get(Singleton.java:43)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-01 04:59:20.681 E/AndroidRuntime( 8304): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-01 04:59:20.855 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:22.481 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:24.650 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:26.261 W/ActivityManager(  522): setHasOverlayUi called on unknown pid: 7919
+12-01 04:59:28.147 W/ActivityManager(  522): Slow operation: 68ms so far, now at startProcess: done creating new process record
+12-01 04:59:28.147 W/ActivityManager(  522): Slow operation: 68ms so far, now at startProcess: stepping in to startProcess
+12-01 04:59:28.151 W/ActivityManager(  522): Slow operation: 72ms so far, now at startProcess: done starting proc!
+12-01 04:59:28.390 W/ActivityManager(  522): Slow operation: 243ms so far, now at startProcess: returned from zygote!
+12-01 04:59:28.406 W/ActivityManager(  522): Slow operation: 259ms so far, now at startProcess: done updating battery stats
+12-01 04:59:28.406 W/ActivityManager(  522): Slow operation: 259ms so far, now at startProcess: building log message
+12-01 04:59:28.406 W/ActivityManager(  522): Slow operation: 260ms so far, now at startProcess: starting to update pids map
+12-01 04:59:28.452 W/ActivityManager(  522): Slow operation: 305ms so far, now at startProcess: done updating pids map
+12-01 04:59:30.282 W/ActivityManager(  522): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 04:59:30.610 I/ReactNativeJS( 8407): Running "main"
+12-01 04:59:30.801 W/ReactNativeJS( 8407): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
