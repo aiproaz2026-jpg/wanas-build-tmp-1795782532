@@ -1,0 +1,3 @@
+FAIL dark guide has settings search and finds privacy                                   الدليل والإعدادات        ابحث في الإعدادات ابحث في الإعدادات    Q, QA qa, @wanasqa,    QA qa  @wanasq
+PASS dark guide search result opens privacy 
+FAIL dark DM sheet has edit option on own message                                                            عرض الملف الشخصي الونسة  غير متصل   عرض الملف الشخصي   ؟               لي
