@@ -7,3 +7,4 @@ PASS dark post page file opens
 PASS dark file tap alive 
 FAIL dark flow calls crashed 'majlis'
 PASS dark prayer all capitals 
+PASS dark ai chat answered 
