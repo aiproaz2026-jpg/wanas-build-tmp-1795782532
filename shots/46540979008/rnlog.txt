@@ -223,3 +223,9 @@
 12-01 00:00:48.223 W/ActivityManager(  524): Slow operation: 211ms so far, now at startProcess: done updating pids map
 12-01 00:00:49.821 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-01 00:00:56.286 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:02.852 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:09.266 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:13.976 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:15.563 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:18.289 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:24.406 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
