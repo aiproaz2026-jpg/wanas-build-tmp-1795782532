@@ -317,3 +317,11 @@
 12-01 00:01:45.236 E/AndroidRuntime( 7618): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
 12-01 00:01:45.481 W/ActivityManager(  521): setHasOverlayUi called on unknown pid: 7393
 12-01 00:01:46.564 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:47.910 I/ReactNativeJS( 7650): Running "main"
+12-01 00:01:48.046 W/ReactNativeJS( 7650): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-01 00:01:52.664 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:01:58.691 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:02:00.593 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:02:02.581 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:02:05.618 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:02:08.038 W/ActivityManager(  521): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
