@@ -175,3 +175,51 @@
 12-01 00:00:28.337 E/AndroidRuntime( 6652): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
 12-01 00:00:30.393 W/ActivityManager(  524): SLOW OOM ADJ: 455ms for pid 2176 = 700
 12-01 00:00:32.599 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:00:35.783 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:00:42.971 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:00:45.815 W/ActivityManager(  524): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-01 00:00:45.937 W/ActivityManager(  524): ProcessRecord{691f2d0 0:com.android.settings/1000} is attached to a previous process 6635
+12-01 00:00:46.455 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:00:47.945 W/ActivityManager(  524): ProcessRecord{c486f28 0:com.android.traceur/u0a116} is attached to a previous process 6126
+12-01 00:00:47.973 W/ActivityManager(  524): ProcessRecord{3546b99 0:com.android.emergency/u0a166} is attached to a previous process 6119
+12-01 00:00:47.997 W/ActivityManager(  524): Slow operation: 51ms so far, now at startProcess: returned from zygote!
+12-01 00:00:47.997 W/ActivityManager(  524): Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-01 00:00:47.997 W/ActivityManager(  524): Slow operation: 52ms so far, now at startProcess: building log message
+12-01 00:00:47.997 W/ActivityManager(  524): Slow operation: 52ms so far, now at startProcess: starting to update pids map
+12-01 00:00:48.005 W/ActivityManager(  524): Slow operation: 60ms so far, now at startProcess: done updating pids map
+12-01 00:00:48.006 W/ActivityManager(  524): ProcessRecord{eb2a90b 0:com.google.android.cellbroadcastreceiver/u0a173} is attached to a previous process 6148
+12-01 00:00:48.012 W/ActivityManager(  524): ProcessRecord{f9f0128 0:com.google.android.gms.ui/u0a131} is attached to a previous process 5613
+12-01 00:00:48.020 W/ActivityManager(  524): ProcessRecord{f9f0128 0:com.google.android.gms.ui/u0a131} is attached to a previous process 5613
+12-01 00:00:48.022 W/ActivityManager(  524): ProcessRecord{8a98c3d 0:com.google.android.marvin.talkback/u0a138} is attached to a previous process 6252
+12-01 00:00:48.026 W/ActivityManager(  524): ProcessRecord{89cf82b 0:com.google.android.healthconnect.controller/u0a185} is attached to a previous process 6168
+12-01 00:00:48.056 W/ActivityManager(  524): Slow operation: 82ms so far, now at startProcess: returned from zygote!
+12-01 00:00:48.056 W/ActivityManager(  524): Slow operation: 83ms so far, now at startProcess: done updating battery stats
+12-01 00:00:48.058 W/ActivityManager(  524): Slow operation: 84ms so far, now at startProcess: building log message
+12-01 00:00:48.058 W/ActivityManager(  524): Slow operation: 84ms so far, now at startProcess: starting to update pids map
+12-01 00:00:48.061 W/ActivityManager(  524): Slow operation: 88ms so far, now at startProcess: done updating pids map
+12-01 00:00:48.074 W/ActivityManager(  524): Slow operation: 67ms so far, now at startProcess: asking zygote to start proc
+12-01 00:00:48.087 W/ActivityManager(  524): Slow operation: 80ms so far, now at startProcess: returned from zygote!
+12-01 00:00:48.087 W/ActivityManager(  524): Slow operation: 80ms so far, now at startProcess: done updating battery stats
+12-01 00:00:48.087 W/ActivityManager(  524): Slow operation: 80ms so far, now at startProcess: building log message
+12-01 00:00:48.088 W/ActivityManager(  524): Slow operation: 80ms so far, now at startProcess: starting to update pids map
+12-01 00:00:48.088 W/ActivityManager(  524): Slow operation: 80ms so far, now at startProcess: done updating pids map
+12-01 00:00:48.088 W/ActivityManager(  524): Slow operation: 61ms so far, now at startProcess: asking zygote to start proc
+12-01 00:00:48.109 W/ActivityManager(  524): Slow operation: 83ms so far, now at startProcess: returned from zygote!
+12-01 00:00:48.109 W/ActivityManager(  524): Slow operation: 83ms so far, now at startProcess: done updating battery stats
+12-01 00:00:48.109 W/ActivityManager(  524): Slow operation: 83ms so far, now at startProcess: building log message
+12-01 00:00:48.109 W/ActivityManager(  524): Slow operation: 83ms so far, now at startProcess: starting to update pids map
+12-01 00:00:48.123 W/ActivityManager(  524): Slow operation: 97ms so far, now at startProcess: done updating pids map
+12-01 00:00:48.124 W/ActivityManager(  524): Slow operation: 101ms so far, now at startProcess: asking zygote to start proc
+12-01 00:00:48.176 W/ActivityManager(  524): Slow operation: 120ms so far, now at startProcess: returned from zygote!
+12-01 00:00:48.186 W/ActivityManager(  524): Slow operation: 164ms so far, now at startProcess: done updating battery stats
+12-01 00:00:48.186 W/ActivityManager(  524): Slow operation: 164ms so far, now at startProcess: building log message
+12-01 00:00:48.186 W/ActivityManager(  524): Slow operation: 164ms so far, now at startProcess: starting to update pids map
+12-01 00:00:48.186 W/ActivityManager(  524): Slow operation: 164ms so far, now at startProcess: done updating pids map
+12-01 00:00:48.186 W/ActivityManager(  524): Slow operation: 175ms so far, now at startProcess: asking zygote to start proc
+12-01 00:00:48.222 W/ActivityManager(  524): Slow operation: 211ms so far, now at startProcess: returned from zygote!
+12-01 00:00:48.223 W/ActivityManager(  524): Slow operation: 211ms so far, now at startProcess: done updating battery stats
+12-01 00:00:48.223 W/ActivityManager(  524): Slow operation: 211ms so far, now at startProcess: building log message
+12-01 00:00:48.223 W/ActivityManager(  524): Slow operation: 211ms so far, now at startProcess: starting to update pids map
+12-01 00:00:48.223 W/ActivityManager(  524): Slow operation: 211ms so far, now at startProcess: done updating pids map
+12-01 00:00:49.821 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-01 00:00:56.286 W/ActivityManager(  524): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
