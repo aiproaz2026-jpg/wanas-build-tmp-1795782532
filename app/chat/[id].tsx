@@ -1378,6 +1378,9 @@ export default function ChatScreen() {
         >
           <Ionicons name="information-circle-outline" size={22} color={colors.text} />
         </Pressable>
+        <Pressable hitSlop={10} onPress={() => router.push("/guide")} accessibilityRole="button" accessibilityLabel="القائمة">
+          <Ionicons name="menu" size={22} color={colors.text} />
+        </Pressable>
       </View>
 
       {searchOpen && (
