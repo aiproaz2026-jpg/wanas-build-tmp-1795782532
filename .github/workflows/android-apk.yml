@@ -23,7 +23,7 @@ jobs:
 
   apk:
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 60
     env:
       # اختياري: لو مضفتهمش كـ Secrets بيتاخدوا من app.config.ts
