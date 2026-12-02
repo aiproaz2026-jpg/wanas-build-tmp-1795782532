@@ -8,6 +8,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
     setItem: async (k: string, v: string) => { store.data[k] = v; },
   },
 }));
+vi.mock("@/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) }, from: () => ({ upsert: async () => ({}) }), rpc: async () => ({ data: null }) } }));
 vi.mock("@/lib/user-state", () => ({ pullUserState: async () => null, pushUserState: async () => {} }));
 
 beforeEach(() => {
