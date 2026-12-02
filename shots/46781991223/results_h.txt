@@ -21,3 +21,5 @@ PASS dark screen medals
 PASS dark screen sounds 
 PASS dark screen account 
 FAIL dark comment long-press sheet 
+FAIL dark post menu opens 
+FAIL dark delete card visible 
