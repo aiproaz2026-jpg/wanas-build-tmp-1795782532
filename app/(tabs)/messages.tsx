@@ -640,17 +640,12 @@ export default function MessagesScreen() {
         border={theme.border}
         bellCount={requestCount}
         settingsLabel="إعدادات الرسائل"
-        searchLabel="بحث في الرسائل"
         bellLabel="التنبيهات"
         onSettings={() => { playSfx("tab"); setSection("settings"); }}
-        onSearch={() => { setSection("inbox"); setTimeout(() => searchRef.current?.focus(), 60); }}
+        onMenu={() => { playSfx("tab"); setMenuOpen(true); }}
         onBell={() => router.push("/notifications" as never)}
       />
       <View style={styles.menuBar}>
-        <Pressable onPress={() => { playSfx("tab"); setMenuOpen(true); }} style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="القائمة">
-          <Ionicons name="menu" size={24} color={colors.text} />
-          {requestCount > 0 && <View style={styles.menuDot} />}
-        </Pressable>
         {section !== "inbox" && (() => {
           const cur = SECTION_TABS.find((t) => t.key === section);
           return cur ? (

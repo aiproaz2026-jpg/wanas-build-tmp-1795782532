@@ -229,10 +229,8 @@ export default function CouncilsScreen() {
         accentText={theme.accentText}
         border={theme.border}
         settingsLabel="إعدادات المجالس"
-        searchLabel="بحث في المجالس"
         bellLabel="تنبيهات المجالس"
         onSettings={() => router.push("/majlis-settings" as never)}
-        onSearch={() => queryRef.current?.focus()}
       />
       <ScrollView
         contentContainerStyle={styles.container}

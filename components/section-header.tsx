@@ -12,11 +12,10 @@ import { Ionicons } from "@expo/vector-icons";
 export function SectionHeader({
   title,
   onSettings,
-  onSearch,
+  onMenu,
   onBell,
   bellCount = 0,
   settingsLabel,
-  searchLabel,
   bellLabel,
   bg,
   text,
@@ -27,11 +26,11 @@ export function SectionHeader({
 }: {
   title: string;
   onSettings?: () => void;
-  onSearch?: () => void;
+  /** زرار الثلاث شرط — جنب جرس الإشعارات في نفس الصف */
+  onMenu?: () => void;
   onBell?: () => void;
   bellCount?: number;
   settingsLabel: string;
-  searchLabel: string;
   bellLabel: string;
   bg: string;
   text: string;
@@ -43,6 +42,11 @@ export function SectionHeader({
   return (
     <View style={[styles.bar, { backgroundColor: bg }]}>
       <View style={styles.side}>
+        {onMenu ? (
+          <Pressable onPress={onMenu} style={styles.icon} accessibilityRole="button" accessibilityLabel="القائمة" hitSlop={6}>
+            <Ionicons name="menu" size={22} color={text} />
+          </Pressable>
+        ) : null}
         {onBell ? (
           <Pressable onPress={onBell} style={styles.icon} accessibilityRole="button" accessibilityLabel={bellLabel} hitSlop={6}>
             <Ionicons name="notifications-outline" size={22} color={text} />
@@ -51,11 +55,6 @@ export function SectionHeader({
                 <Text style={styles.badgeTx}>{bellCount > 9 ? "9+" : bellCount}</Text>
               </View>
             ) : null}
-          </Pressable>
-        ) : null}
-        {onSearch ? (
-          <Pressable onPress={onSearch} style={styles.icon} accessibilityRole="button" accessibilityLabel={searchLabel} hitSlop={6}>
-            <Ionicons name="search" size={22} color={text} />
           </Pressable>
         ) : null}
       </View>
