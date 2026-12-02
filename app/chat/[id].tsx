@@ -523,6 +523,7 @@ export default function ChatScreen() {
         body: "رسالة صوتية",
         media_type: "audio",
         media_url: mediaUrl,
+        disappear_after: defaultDisappear(),
         reply_to: replyTo?.id ?? null,
       });
       if (error) throw error;
@@ -549,6 +550,7 @@ export default function ChatScreen() {
       body: "ستيكر",
       media_type: "sticker",
       media_url: path,
+      disappear_after: defaultDisappear(),
       reply_to: replyTo?.id ?? null,
     });
     setSending(false);
@@ -801,6 +803,14 @@ export default function ChatScreen() {
     setSelectedMessage(null);
   }
 
+  /** «رسايل بتختفي كمان 24 ساعة»: للونسات الجديدة اللي أنا بدأتها بس (أول رسالة مني ومؤقتة). */
+  function defaultDisappear(): string | null {
+    if (peekContentPref("messages", "disappear", false) !== true) return null;
+    const oldest = messages.length ? messages[messages.length - 1] : null;
+    if (!oldest) return "24:00:00";
+    return oldest.sender_id === me && !!oldest.disappear_after ? "24:00:00" : null;
+  }
+
   async function toggleStar(m: DM) {
     if (!me || m.id.startsWith("local-")) return;
     const on = starredIds.includes(m.id);
@@ -950,7 +960,7 @@ export default function ChatScreen() {
         media_url: mediaUrl,
         viewed_once: payload.onceView ?? false,
         view_seconds: payload.onceView ? payload.onceSeconds ?? 15 : null,
-        disappear_after: payload.disappearAfter ?? null,
+        disappear_after: payload.disappearAfter ?? defaultDisappear(),
         reply_to: replyTo?.id ?? null,
       });
       if (error) throw new Error(error.message);

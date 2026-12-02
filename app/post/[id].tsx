@@ -203,7 +203,7 @@ export default function PostDetailScreen() {
       await load();
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
     } catch (e) {
-      Alert.alert("التعليق مش اتحفظ", e instanceof Error ? e.message : "جرّب تاني");
+      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق مش اتحفظ", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : e instanceof Error ? e.message : "جرّب تاني"); }
     } finally {
       setSending(false);
     }
