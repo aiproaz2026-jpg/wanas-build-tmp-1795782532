@@ -4,7 +4,8 @@ import { getContentPref } from "@/lib/content-prefs";
 import { fetchCaptions, cueAt, type Cue } from "@/lib/clip-captions";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { ActivityIndicator, View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated, Easing } from "react-native";
+import { ActivityIndicator, View, Text, StyleSheet, Modal, Image, PanResponder, Animated, Easing, useWindowDimensions } from "react-native";
+import { reelBox, releaseDuration, swipeDecision } from "@/components/clip-geometry";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -78,8 +79,8 @@ export function ClipPlayer({
 }) {
   const router = useRouter();
   // سحب رأسي زي ريلز: لفوق = التالي، لتحت = السابق (بيلتقط السحب بس، واللمسات العادية بتوصل للأزرار)
-  const { height: winH } = Dimensions.get("window");
-  const swipeRef = useRef({ onNext, onPrev, h: winH });
+  const screen = useWindowDimensions();
+  const swipeRef = useRef({ onNext, onPrev, h: screen.height });
   swipeRef.current = { onNext, onPrev, h: swipeRef.current.h };
   const ty = useRef(new Animated.Value(0)).current;
   const [cover, setCover] = useState<null | "next" | "prev">(null);
@@ -93,14 +94,16 @@ export function ClipPlayer({
     onPanResponderRelease: (_e, g) => {
       const r = swipeRef.current;
       const go = (dir: "next" | "prev") => {
-        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: 190, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+        // المدة بتتحسب من المسافة المتبقية وسرعة الصباع، عشان الحركة تكمّل بنفس الإحساس زي ريلز
+        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: releaseDuration(r.h, g.dy, g.vy), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
           setCover(dir);
           ty.setValue(0);
           if (dir === "next") r.onNext?.(); else r.onPrev?.();
         });
       };
-      if ((g.dy < -55 || g.vy < -0.55) && r.onNext) go("next");
-      else if ((g.dy > 55 || g.vy > 0.55) && r.onPrev) go("prev");
+      const d = swipeDecision(g.dy, g.vy, r.h);
+      if (d === "next" && r.onNext) go("next");
+      else if (d === "prev" && r.onPrev) go("prev");
       else Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
     },
     onPanResponderTerminate: () => { Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(); },
@@ -111,7 +114,8 @@ export function ClipPlayer({
   useEffect(() => { if (!cover) { setNSrc(visible && nextUri ? nextUri : ""); setPSrc(visible && prevUri ? prevUri : ""); } }, [cover, nextUri, prevUri, visible]);
   useEffect(() => {
     if (!cover) return;
-    const t = setTimeout(() => setCover(null), 420);
+    // الغطاء بيتشال أول ما أول فريم للفيديو الجديد يتعرض (onFirstFrameRender)، وده احتياطي لو الحدث ما جاش
+    const t = setTimeout(() => setCover(null), 1500);
     return () => clearTimeout(t);
   }, [cover]);
   const warm = (p: { muted: boolean; loop: boolean; play: () => void; pause: () => void; addListener: (e: string, f: (x: { status?: string }) => void) => unknown }) => {
@@ -165,9 +169,25 @@ export function ClipPlayer({
     })();
   }, [postId]);
   const [saved, setSaved] = useState(false);
+  // كل كليب جديد يبدأ نظيف: الحفظ والتفاعل والعدّادات متورّثش من اللي قبله
+  useEffect(() => {
+    setSaved(false); setMineR(null); setRxCount(demoCounts?.rx ?? 0); setCmCount(demoCounts?.comments ?? 0); setMeta(null);
+    setPlaying(true); setPos(0); setDur(0);
+    if (!postId) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user || !alive) return;
+        const { data } = await supabase.from("saves").select("post_id").eq("user_id", auth.user.id).eq("post_id", postId).maybeSingle();
+        if (alive) setSaved(!!data);
+      } catch { /* بنكمّل */ }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postId]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [interest, setInterest] = useState<"yes" | "no" | null>(null);
-  const screen = Dimensions.get("window");
   const [portrait, setPortrait] = useState(true);
   const [purity, setPurity] = useState(false);
   const [purityHintOn, setPurityHintOn] = useState(false);
@@ -329,8 +349,7 @@ export function ClipPlayer({
     [dur, player, wakeControls],
   );
 
-  const width = portrait ? screen.width : Math.min(screen.width, (screen.height * 16) / 9);
-  const height = portrait ? Math.min(screen.height * 0.78, (width * 16) / 9) : (width * 9) / 16;
+  const { width, height } = reelBox(screen.width, screen.height, portrait);
   swipeRef.current.h = height;
 
   const changeSpeed = (next: number) => setSpeed(next);
@@ -429,6 +448,7 @@ export function ClipPlayer({
               contentFit={portrait ? "cover" : "contain"}
               nativeControls={false}
               allowsPictureInPicture={false}
+              onFirstFrameRender={() => setCover(null)}
             />
             {cover && (
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
