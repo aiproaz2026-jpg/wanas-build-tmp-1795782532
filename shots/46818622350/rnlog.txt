@@ -1,0 +1,10 @@
+--------- beginning of system
+12-02 05:41:31.526 W/ActivityManager(  519): Slow operation: 497ms so far, now at startProcess: done updating battery stats
+12-02 05:41:31.528 W/ActivityManager(  519): Slow operation: 543ms so far, now at startProcess: building log message
+12-02 05:41:31.529 W/ActivityManager(  519): Slow operation: 545ms so far, now at startProcess: starting to update pids map
+12-02 05:41:31.621 W/ActivityManager(  519): Slow operation: 637ms so far, now at startProcess: done updating pids map
+12-02 05:41:31.712 W/ActivityManager(  519): Slow operation: 76ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-02 05:41:31.726 W/ActivityManager(  519): Slow operation: 90ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-02 05:41:31.727 W/ActivityManager(  519): Slow operation: 91ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-02 05:41:32.540 W/ActivityManager(  519): registerReceiverWithFeature: no app for null
+12-02 05:41:32.935 W/ActivityManager(  519): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
