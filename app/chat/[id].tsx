@@ -1266,7 +1266,7 @@ export default function ChatScreen() {
                   <Text style={styles.body}>افتح الموقع المرسل</Text>
                 </Pressable>
               )}
-              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
+              {!!m.body && (m.body.startsWith("رنّة فايتة") || m.body.startsWith("📞 رنّة فايتة")) && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
               {!!m.body?.startsWith(FWD_MARK) && <View style={styles.fwdLabel}><Ionicons name="arrow-redo-outline" size={12} color={bodyColor} /><Text style={[styles.fwdLabelText, { color: bodyColor }]}>{tr("تم التوجيه")}</Text></View>}
               {!!m.body && !(m.body.startsWith(FWD_MARK) && m.body.slice(FWD_MARK.length) === FWD_EMPTY) && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body.startsWith(FWD_MARK) ? m.body.slice(FWD_MARK.length) : m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat((mine ? 22 : 12) + (m.edited_at ? 9 : 0))}</Text> : null}</IText>}
               {!!firstUrl && (
