@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onChannelStatus, useResync } from "@/lib/resync";
+import { peerPref } from "@/lib/peer-prefs";
+import { tr } from "@/lib/i18n-runtime";
 import { sendTypingTo } from "@/lib/typing-signal";
 import { markLocalRead } from "@/lib/local-read";
 import { refreshTabBadges } from "@/lib/tab-badges";
@@ -116,6 +118,9 @@ const MEDIA_LABELS: Record<string, string> = {
   poll: "استفتاء",
 };
 
+const FWD_MARK = "↪ ";
+const FWD_EMPTY = "رسالة محوّلة";
+
 /** نص مختصر للرسالة (للرد المقتبس والرد من الشريط) */
 function messageSummary(m?: DM | null): string {
   if (!m) return "الرسالة الأصلية مش موجودة";
@@ -204,6 +209,7 @@ export default function ChatScreen() {
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
   const [forwardUsers, setForwardUsers] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [forwardSearch, setForwardSearch] = useState("");
+  const [forwardSel, setForwardSel] = useState<string[]>([]);
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -744,29 +750,51 @@ export default function ChatScreen() {
 
   async function openForward(message: DM) {
     if (!me) return;
+    if (message.viewed_once) { setToast("الرسالة دي تتشاف مرة واحدة ومينفعش تتحوّل"); return; }
+    if (message.sender_id !== me && (await peerPref<boolean>(message.sender_id, "messages", "allowForward", true)) === false) {
+      setToast("صاحب الرسالة مش مسمّح بتحويلها");
+      return;
+    }
     setPendingForward(message);
     setSelectedMessage(null);
-    const { data, error } = await supabase.from("profiles").select("id, username, display_name").neq("id", me).order("display_name").limit(100);
+    setForwardSel([]);
+    // الأحدث تواصلًا الأول، وبعدين باقي الناس
+    const { data: recent } = await supabase.from("direct_messages").select("sender_id, recipient_id, created_at").or(`sender_id.eq.${me},recipient_id.eq.${me}`).order("created_at", { ascending: false }).limit(300);
+    const order: string[] = [];
+    for (const r of (recent ?? []) as { sender_id: string; recipient_id: string }[]) {
+      const other: string = r.sender_id === me ? r.recipient_id : r.sender_id;
+      if (other !== me && !order.includes(other)) order.push(other);
+    }
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name").neq("id", me).order("display_name").limit(200);
     if (error) {
       setToast(`تعذّر تحميل الأشخاص للتحويل: ${error.message}`);
       return;
     }
-    setForwardUsers((data ?? []) as { id: string; username: string; display_name: string | null }[]);
+    const all = (data ?? []) as { id: string; username: string; display_name: string | null }[];
+    const rank = (id: string) => { const i = order.indexOf(id); return i === -1 ? 9999 : i; };
+    setForwardUsers([...all].sort((x, y) => rank(x.id) - rank(y.id)));
     setForwardSearch("");
     setForwardOpen(true);
   }
 
-  async function forwardMessage(m: DM, recipientId: string) {
-    if (!me) return;
-    const { error } = await supabase.from("direct_messages").insert({
-      sender_id: me,
-      recipient_id: recipientId,
-      body: m.body ? `↪ ${m.body}` : "↪ رسالة محوّلة",
-      media_type: m.media_type,
-      media_url: m.media_url,
-    });
-    if (error) setToast(`تعذّر تحويل الرسالة: ${error.message}`);
-    else setToast("اتحولت الرسالة");
+  async function forwardMessage(m: DM, recipientIds: string[]) {
+    if (!me || !recipientIds.length) return;
+    const raw = (m.body ?? "").startsWith(FWD_MARK) ? (m.body ?? "").slice(FWD_MARK.length) : (m.body ?? "");
+    let okCount = 0;
+    let lastErr = "";
+    for (const recipientId of recipientIds) {
+      const { error } = await supabase.from("direct_messages").insert({
+        sender_id: me,
+        recipient_id: recipientId,
+        body: `${FWD_MARK}${raw || FWD_EMPTY}`,
+        media_type: m.media_type,
+        media_url: m.media_url,
+      });
+      if (error) lastErr = error.message; else okCount += 1;
+    }
+    if (okCount === 0) setToast(`تعذّر تحويل الرسالة: ${lastErr}`);
+    else if (okCount < recipientIds.length) setToast(`اتحولت لـ ${okCount} من ${recipientIds.length}`);
+    else setToast(recipientIds.length > 1 ? `اتحولت لـ ${okCount} محادثات` : "اتحولت الرسالة");
     setForwardOpen(false);
     setSelectedMessage(null);
   }
@@ -1175,7 +1203,8 @@ export default function ChatScreen() {
                 </Pressable>
               )}
               {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat((mine ? 22 : 12) + (m.edited_at ? 9 : 0))}</Text> : null}</IText>}
+              {!!m.body?.startsWith(FWD_MARK) && <View style={styles.fwdLabel}><Ionicons name="arrow-redo-outline" size={12} color={bodyColor} /><Text style={[styles.fwdLabelText, { color: bodyColor }]}>{tr("تم التوجيه")}</Text></View>}
+              {!!m.body && !(m.body.startsWith(FWD_MARK) && m.body.slice(FWD_MARK.length) === FWD_EMPTY) && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body.startsWith(FWD_MARK) ? m.body.slice(FWD_MARK.length) : m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat((mine ? 22 : 12) + (m.edited_at ? 9 : 0))}</Text> : null}</IText>}
               {!!firstUrl && (
                 <Pressable onPress={() => openAnyLink(firstUrl)} style={styles.linkCard} accessibilityRole="link" accessibilityLabel="فتح الرابط">
                   <View style={styles.linkPrev}>
@@ -1540,13 +1569,22 @@ export default function ChatScreen() {
             <Text style={styles.sheetTitle}>تحويل إلى…</Text>
             <TextInput value={forwardSearch} onChangeText={setForwardSearch} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} style={styles.forwardSearch} />
             <ScrollView keyboardShouldPersistTaps="handled">
-              {forwardUsers.filter((user) => `${user.display_name ?? ""} ${user.username}`.toLowerCase().includes(forwardSearch.toLowerCase())).map((user) => (
-                <Pressable key={user.id} style={styles.forwardUser} onPress={() => pendingForward && void forwardMessage(pendingForward, user.id)}>
-                  <Text style={styles.actionText}>{user.display_name ?? user.username}</Text>
-                  <Text style={styles.forwardHandle}>@{user.username}</Text>
-                </Pressable>
-              ))}
+              {forwardUsers.filter((user) => `${user.display_name ?? ""} ${user.username}`.toLowerCase().includes(forwardSearch.toLowerCase())).map((user) => {
+                const picked = forwardSel.includes(user.id);
+                return (
+                  <Pressable key={user.id} style={styles.forwardUser} onPress={() => setForwardSel((cur) => (cur.includes(user.id) ? cur.filter((x) => x !== user.id) : [...cur, user.id]))}>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <Text style={styles.actionText}>{user.display_name ?? user.username}</Text>
+                      <Text style={styles.forwardHandle}>@{user.username}</Text>
+                    </View>
+                    <View style={[styles.forwardCheck, picked && styles.forwardCheckOn]}>{picked ? <Ionicons name="checkmark" size={15} color={colors.ink} /> : null}</View>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
+            <Pressable disabled={!forwardSel.length} onPress={() => pendingForward && void forwardMessage(pendingForward, forwardSel)} style={[styles.forwardSend, !forwardSel.length && { opacity: 0.45 }]}>
+              <Text style={styles.forwardSendText}>{forwardSel.length ? `${tr("ابعت")} (${forwardSel.length})` : tr("اختار محادثة أو أكتر")}</Text>
+            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1624,6 +1662,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   statusText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
   time: { fontSize: 10, opacity: 0.65 },
   bubbleHighlight: { borderWidth: 2, borderColor: colors.goldText },
+  fwdLabel: { flexDirection: "row-reverse", alignItems: "center", gap: 4, marginBottom: 3, opacity: 0.75 },
+  fwdLabelText: { fontSize: 11, fontFamily: "Cairo_600SemiBold" },
   forwardBtn: { alignSelf: "center", paddingHorizontal: 7, paddingVertical: 9 },
   fileLink: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingVertical: 5 },
   expiryTag: { color: colors.muted, fontSize: 10, textAlign: "right" },
@@ -1676,5 +1716,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   forwardSheet: { backgroundColor: colors.surface, maxHeight: "78%", borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18 },
   forwardSearch: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 12, padding: 12, textAlign: "right", marginBottom: 10 },
   forwardUser: { flexDirection: "row-reverse", justifyContent: "space-between", paddingVertical: 13, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  forwardCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  forwardCheckOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  forwardSend: { marginTop: 10, minHeight: 50, borderRadius: 999, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  forwardSendText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontSize: 15 },
   forwardHandle: { color: colors.muted, fontSize: 12 },
 })));
