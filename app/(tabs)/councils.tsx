@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { GradientFill } from "@/components/gradient-box";
@@ -7,7 +7,9 @@ import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { ScreenShell, Header } from "@/components/wanas-ui";
+import { ScreenShell } from "@/components/wanas-ui";
+import { SectionHeader } from "@/components/section-header";
+import { useChatTheme } from "@/lib/chat-themes";
 import { colors } from "@/constants/wanas";
 import { listCouncils, createCouncil, type CouncilRoom } from "@/lib/councils";
 import { useContentPrefs } from "@/lib/content-prefs";
@@ -37,6 +39,7 @@ const COUNCIL_CATEGORIES = ["حكايات", "نقاش", "قرآن وذكر", "ت
 export default function CouncilsScreen() {
   const { lift } = useKeyboardLift();
   useThemeContext();
+  const { theme } = useChatTheme();
   const router = useRouter();
   const [rooms, setRooms] = useState<CouncilRoom[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -66,6 +69,7 @@ export default function CouncilsScreen() {
   const [followersOnly, setFollowersOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
+  const queryRef = useRef<TextInput>(null);
   const [cat, setCat] = useState<string>("");
   const [newCat, setNewCat] = useState<string>("");
   // اقتراح مواضيع للمتابعة (إعداد «اقتراح مواضيع» في إعدادات المجالس)
@@ -216,7 +220,20 @@ export default function CouncilsScreen() {
 
   return (
     <ScreenShell>
-      <Header title="المجالس" />
+      <SectionHeader
+        title="المجالس"
+        bg={theme.bg}
+        text={theme.text}
+        muted={theme.muted}
+        accent={theme.accent}
+        accentText={theme.accentText}
+        border={theme.border}
+        settingsLabel="إعدادات المجالس"
+        searchLabel="بحث في المجالس"
+        bellLabel="تنبيهات المجالس"
+        onSettings={() => router.push("/majlis-settings" as never)}
+        onSearch={() => queryRef.current?.focus()}
+      />
       <ScrollView
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
@@ -231,6 +248,7 @@ export default function CouncilsScreen() {
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
+            ref={queryRef}
             value={query}
             onChangeText={setQuery}
             placeholder="دوّر على مجلس بالاسم أو الموضوع"
