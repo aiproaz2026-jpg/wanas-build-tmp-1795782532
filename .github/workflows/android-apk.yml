@@ -4,6 +4,15 @@ on:
   push:
     branches: [main, master, wanas-rebuild]
   workflow_dispatch:
+    inputs:
+      archs:
+        description: "Android ABIs (comma separated) — مثال: armeabi-v7a,arm64-v8a"
+        required: false
+        default: "armeabi-v7a,arm64-v8a,x86_64"
+      skip_emulator:
+        description: "تخطّي اختبار المحاكي (للنسخ اللي بتتغير معماريتها بس)"
+        required: false
+        default: "false"
 
 permissions:
   contents: write
@@ -29,6 +38,8 @@ jobs:
       # اختياري: لو مضفتهمش كـ Secrets بيتاخدوا من app.config.ts
       NODE_ENV: production
       EXPO_PUBLIC_GIPHY_API_KEY: ${{ secrets.GIPHY_KEY }}
+      # نسخة المستخدمين من غير x86_64 = أصغر بحوالي ٥٤ ميجا (المحاكي بس هو اللي محتاجها)
+      WANAS_ARCHS: ${{ github.event.inputs.archs || 'armeabi-v7a,arm64-v8a,x86_64' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="apk-${GITHUB_RUN_NUMBER}"
+          TAG="apk-${GITHUB_RUN_NUMBER}-$(echo "${WANAS_ARCHS}" | tr ',' '-')"
           gh release create "$TAG" android/app/build/outputs/apk/release/*.apk \
             --repo "$GITHUB_REPOSITORY" --title "WANAS APK $TAG" --notes "build $GITHUB_SHA" \
             || gh release upload "$TAG" android/app/build/outputs/apk/release/*.apk --clobber --repo "$GITHUB_REPOSITORY"
@@ -65,6 +76,7 @@ jobs:
 
   emulator-test:
     needs: apk
+    if: github.event.inputs.skip_emulator != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
