@@ -1,0 +1,8 @@
+PASS rest-login qa token
+FAIL dm-realtime-insert http 201
+FAIL tick-one-before-read http 201
+FAIL tick-two-after-read msg 345d72a7
+FAIL comment-realtime-insert http 201
+FAIL reaction-realtime http 201
+PASS notification-list-realtime http 201
+PASS push-closed-app shade
