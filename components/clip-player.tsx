@@ -3,7 +3,7 @@ import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated } from "react-native";
+import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated, Easing } from "react-native";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -92,14 +92,14 @@ export function ClipPlayer({
     onPanResponderRelease: (_e, g) => {
       const r = swipeRef.current;
       const go = (dir: "next" | "prev") => {
-        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: 170, useNativeDriver: true }).start(() => {
+        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: 190, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
           setCover(dir);
           ty.setValue(0);
           if (dir === "next") r.onNext?.(); else r.onPrev?.();
         });
       };
-      if ((g.dy < -70 || g.vy < -0.8) && r.onNext) go("next");
-      else if ((g.dy > 70 || g.vy > 0.8) && r.onPrev) go("prev");
+      if ((g.dy < -55 || g.vy < -0.55) && r.onNext) go("next");
+      else if ((g.dy > 55 || g.vy > 0.55) && r.onPrev) go("prev");
       else Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
     },
     onPanResponderTerminate: () => { Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(); },
@@ -110,7 +110,7 @@ export function ClipPlayer({
   useEffect(() => { if (!cover) { setNSrc(visible && nextUri ? nextUri : ""); setPSrc(visible && prevUri ? prevUri : ""); } }, [cover, nextUri, prevUri, visible]);
   useEffect(() => {
     if (!cover) return;
-    const t = setTimeout(() => setCover(null), 1000);
+    const t = setTimeout(() => setCover(null), 420);
     return () => clearTimeout(t);
   }, [cover]);
   const warm = (p: { muted: boolean; loop: boolean; play: () => void; pause: () => void; addListener: (e: string, f: (x: { status?: string }) => void) => unknown }) => {
