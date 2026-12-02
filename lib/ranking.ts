@@ -36,8 +36,8 @@ export async function fetchRankedPosts<T extends { id: string }>(
   opts: { limit?: number; offset?: number; category?: string | null; seed?: number } = {},
 ): Promise<T[] | null> {
   const ranked = await fetchRankedIds(surface, opts);
-  if (!ranked) return null;
-  if (!ranked.length) return [];
+  // نتيجة فاضية من السيرفر (مثلاً مفيش بوستات جوه نافذة الطازة) = نرجع للاستعلام القديم بدل موجز فاضي
+  if (!ranked || !ranked.length) return null;
   const ids = ranked.map((r) => r.post_id);
   const { data, error } = await supabase.from("posts").select(select).in("id", ids).is("deleted_at", null);
   if (error || !data) return null;

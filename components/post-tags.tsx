@@ -43,6 +43,7 @@ export function AccountCard({
   const [stats, setStats] = useState<{ posts: number; followers: number; following: number } | null>(null);
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [meId, setMeId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible || !person) return;
@@ -50,14 +51,15 @@ export function AccountCard({
     void (async () => {
       const [{ count: posts }, { count: followers }, { count: followingCount }, { data: me }] = await Promise.all([
         supabase.from("posts").select("id", { count: "exact", head: true }).eq("author_id", person.id).is("deleted_at", null),
-        supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", person.id),
-        supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", person.id),
+        supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followed_id", person.id),
+        supabase.from("follows").select("followed_id", { count: "exact", head: true }).eq("follower_id", person.id),
         supabase.auth.getUser(),
       ]);
       const uid = me.user?.id;
+      if (alive) setMeId(uid ?? null);
       let isFollowing = false;
       if (uid && uid !== person.id) {
-        const { data: f } = await supabase.from("follows").select("follower_id").eq("follower_id", uid).eq("following_id", person.id).maybeSingle();
+        const { data: f } = await supabase.from("follows").select("follower_id").eq("follower_id", uid).eq("followed_id", person.id).maybeSingle();
         isFollowing = !!f;
       }
       if (!alive) return;
@@ -76,8 +78,8 @@ export function AccountCard({
       const { data: me } = await supabase.auth.getUser();
       const uid = me.user?.id;
       if (!uid) return;
-      if (following) await supabase.from("follows").delete().eq("follower_id", uid).eq("following_id", person.id);
-      else await supabase.from("follows").insert({ follower_id: uid, following_id: person.id });
+      if (following) { const { error } = await supabase.from("follows").delete().eq("follower_id", uid).eq("followed_id", person.id); if (error) return; }
+      else { const { error } = await supabase.from("follows").insert({ follower_id: uid, followed_id: person.id }); if (error) return; }
       setFollowing((v) => !v);
       setStats((s) => (s ? { ...s, followers: Math.max(0, s.followers + (following ? -1 : 1)) } : s));
     } catch { /* الشبكة */ } finally { setBusy(false); }
@@ -94,6 +96,7 @@ export function AccountCard({
               <Text style={styles.cardUser} numberOfLines={1}>{`@${person.username}`}</Text>
             </View>
           </View>
+          {meId !== person.id && (
           <View style={styles.cardBtns}>
             <Pressable style={[styles.followBtn, following && styles.followingBtn]} onPress={toggleFollow} disabled={busy}>
               {busy ? <ActivityIndicator size="small" color={following ? colors.text : colors.ink} /> : <Text style={[styles.followText, following && { color: colors.text }]}>{following ? "متابَع" : "متابعة"}</Text>}
@@ -102,6 +105,7 @@ export function AccountCard({
               <Text style={styles.msgText}>رسالة</Text>
             </Pressable>
           </View>
+          )}
           <View style={styles.statsRow}>
             <Stat label="منشور" value={stats?.posts} />
             <Stat label="متابع" value={stats?.followers} />
@@ -160,7 +164,8 @@ export function TagPeopleSheet({
     const t = setTimeout(async () => {
       const term = q.trim();
       let query = supabase.from("profiles").select("id, username, display_name, avatar_url").limit(30);
-      if (term) query = query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
+      const esc = term.replace(/[%_,()\\"]/g, "");
+      if (esc) query = query.or(`username.ilike.%${esc}%,display_name.ilike.%${esc}%`);
       const { data } = await query;
       if (!alive) return;
       // اللي ضابط «مين يقدر يوسمني» مش بيظهر لو مش مسموحلك

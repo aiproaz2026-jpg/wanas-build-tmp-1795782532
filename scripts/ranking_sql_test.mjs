@@ -11,8 +11,9 @@ create table post_reactions(post_id uuid,user_id uuid,reaction text);
 create table comments(post_id uuid, author_id uuid, created_at timestamptz default now());
 create table saves(post_id uuid,user_id uuid);
 create table post_prefs(user_id uuid,post_id uuid,kind text);
-create table post_views(post_id uuid, viewer_id uuid, views int);
+create table post_views(post_id uuid, viewer_id uuid, views int, last_at timestamptz default now());
 create table blocks(blocker_id uuid, blocked_id uuid);
+create table follow_requests(requester_id uuid, target_id uuid);
 `);
 let sql=fs.readFileSync(process.argv[2],'utf8');
 await db.exec(sql); await db.exec(sql); // idempotent

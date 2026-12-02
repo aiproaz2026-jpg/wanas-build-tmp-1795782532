@@ -2,6 +2,7 @@ import { usePullRefresh } from "@/lib/pull-refresh";
 import { linkify } from "@/components/link-text";
 import { softDone } from "@/lib/soft-done";
 import { areFriends } from "@/lib/social";
+import { escapeLike } from "@/lib/dm-errors";
 import { IText } from "@/components/app-icon";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -150,7 +151,7 @@ export default function PostDetailScreen() {
       const { data } = await supabase
         .from("profiles")
         .select("id, username, display_name")
-        .or(`username.ilike.${term}%,display_name.ilike.${term}%`)
+        .or(`username.ilike.${escapeLike(term)}%,display_name.ilike.${escapeLike(term)}%`)
         .limit(6);
       setMentions((data ?? []) as MentionUser[]);
     }, 250);

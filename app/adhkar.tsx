@@ -17,7 +17,7 @@ const SURAH: Record<number, string> = { 2: "البقرة", 3: "آل عمران",
 const QURAN_CHAPTER: AdhkarChapter = {
   id: 9001,
   title: "أدعية الأنبياء والصالحين من القرآن الكريم",
-  items: QURAN_DUAS.map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
+  items: QURAN_DUAS.map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, /* i18n-ignore */ ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
 };
 const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
 

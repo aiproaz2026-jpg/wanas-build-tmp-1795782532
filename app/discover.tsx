@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
+import { escapeLike } from "@/lib/dm-errors";
 import { supabase } from "@/lib/supabase";
 import { fetchSuggestedPeople } from "@/lib/ranking";
 
@@ -106,7 +107,7 @@ export default function DiscoverScreen() {
           const { data } = await supabase
             .from("profiles")
             .select("id, username, display_name, is_verified, verification_tone")
-            .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
+            .or(`username.ilike.%${escapeLike(q)}%,display_name.ilike.%${escapeLike(q)}%`)
             .limit(25);
           setPeople((data ?? []) as Person[]);
         } else if (which === "posts" || which === "clips" || which === "voices" || which === "tags") {

@@ -12,16 +12,26 @@ function walk(d) {
     else if (/\.tsx?$/.test(f.name) && !/i18n(-extra|-world|-runtime)?\.tsx?$/.test(f.name) && !["world-cities-data.ts","adhkar-data.ts","hadith-data.ts","quran-duas-data.ts","hadith-books.ts"].includes(f.name)) scan(p);
   }
 }
-function add(s) { s = s.replace(/\s+/g, " ").trim(); if (s && AR.test(s) && s.length <= 400) out.add(s); }
+let src = "";
+function add(s, node) {
+  s = s.replace(/\s+/g, " ").trim();
+  if (!s || !AR.test(s) || s.length > 400) return;
+  if (node) { // سطر فيه i18n-ignore = نص بيانات مش واجهة (زي جسم رسالة أو regex replace)
+    const line = src.slice(src.lastIndexOf("\n", node.getStart()) + 1, src.indexOf("\n", node.getStart()));
+    if (line.includes("i18n-ignore")) return;
+  }
+  out.add(s);
+}
 function scan(p) {
-  const sf = ts.createSourceFile(p, fs.readFileSync(p, "utf8"), ts.ScriptTarget.Latest, true, p.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  src = fs.readFileSync(p, "utf8");
+  const sf = ts.createSourceFile(p, src, ts.ScriptTarget.Latest, true, p.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   (function v(n) {
-    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) add(n.text);
-    else if (ts.isJsxText(n)) add(n.text);
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) add(n.text, n);
+    else if (ts.isJsxText(n)) add(n.text, n);
     else if (ts.isTemplateExpression(n)) {
       let pat = n.head.text, i = 0;
       for (const sp of n.templateSpans) { pat += "{" + i++ + "}" + sp.literal.text; }
-      add(pat); // نمط فيه {0} {1} مكان القيم الديناميكية
+      add(pat, n); // نمط فيه {0} {1} مكان القيم الديناميكية
     }
     ts.forEachChild(n, v);
   })(sf);

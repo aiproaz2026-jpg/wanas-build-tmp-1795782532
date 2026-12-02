@@ -8,7 +8,12 @@ create index if not exists posts_ranking_created_idx on public.posts (created_at
 -- post_views has a deny-all select policy, so the caller's own seen list goes through this tiny definer helper.
 create or replace function public.my_seen_posts() returns setof uuid
 language sql stable security definer set search_path = public as $$
-  select post_id from post_views where viewer_id = auth.uid()
+  select post_id from (
+    select post_id from post_views
+    where viewer_id = auth.uid() and last_at > now() - interval '30 days'
+    order by last_at desc
+    limit 1000
+  ) t
 $$;
 revoke all on function public.my_seen_posts() from public, anon;
 grant execute on function public.my_seen_posts() to authenticated;
@@ -110,7 +115,7 @@ begin
         * spam
         * (case when is_seen and author_id <> me then (case when v_surface = 'clips' then 0.5 else 0.35 end) else 1.0 end)
         * (case when is_pref then 1.3 else 1.0 end)
-        * (1 + 0.06 * ((abs(hashtext(id::text || p_seed::text)) % 1000) / 1000.0 - 0.5)) s
+        * (1 + 0.06 * ((abs(hashtext(id::text || p_seed::text)::bigint) % 1000) / 1000.0 - 0.5)) s
     from s2
   ),
   s4 as (
@@ -155,12 +160,15 @@ begin
     from profiles pr
     where pr.id <> coalesce(me, '00000000-0000-0000-0000-000000000000'::uuid)
       and not exists (select 1 from follows f where f.follower_id = me and f.followed_id = pr.id)
+      and not exists (select 1 from follow_requests fr where fr.requester_id = me and fr.target_id = pr.id)
       and not exists (select 1 from blocks b where (b.blocker_id = me and b.blocked_id = pr.id) or (b.blocker_id = pr.id and b.blocked_id = me))
+    order by pr.created_at desc
+    limit 2000
   )
   select c.id,
     (0.9 * least(3, c.mutual) + 0.6 * least(3, c.shared) + (case when c.follows_me then 1.2 else 0 end)
      + 0.5 * least(1.0, ln(1 + c.recent) / ln(11)) + (case when c.ver then 0.2 else 0 end)
-     + 0.05 * ((abs(hashtext(c.id::text || p_seed::text)) % 1000) / 1000.0))::double precision,
+     + 0.05 * ((abs(hashtext(c.id::text || p_seed::text)::bigint) % 1000) / 1000.0))::double precision,
     (case when c.follows_me then 'follows_you' when c.mutual > 0 then 'mutual' when c.shared > 0 then 'interest'
           when c.recent > 0 then 'active' else 'new' end)::text
   from cand c

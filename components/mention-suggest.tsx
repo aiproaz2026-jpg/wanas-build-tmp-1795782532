@@ -4,6 +4,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/constants/wanas";
+import { escapeLike } from "@/lib/dm-errors";
 import { themedStyles } from "@/lib/theme-runtime";
 
 /**
@@ -56,7 +57,7 @@ export function MentionSuggest({
       const { data } = await supabase
         .from("profiles")
         .select("id, username, display_name")
-        .or(`username.ilike.${needle}%,display_name.ilike.${needle}%`)
+        .or(`username.ilike.${escapeLike(needle)}%,display_name.ilike.${escapeLike(needle)}%`)
         .limit(limit);
       setUsers((data ?? []) as MentionUser[]);
       setLoading(false);

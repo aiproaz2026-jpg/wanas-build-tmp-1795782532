@@ -8,7 +8,7 @@ import { HiddenNotice, isHiddenBody } from "@/components/hidden-notice";
 import { IText } from "@/components/app-icon";
 import { QuickVoiceComment } from "@/components/quick-voice-comment";
 import { SeeMoreText } from "@/components/see-more-text";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
 import { usePeerPref } from "@/lib/peer-prefs";
 import { shareWanas } from "@/lib/share";
@@ -152,7 +152,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const hideCounts = notMine && (!ownerShowCounts || (theirKind === "clips" && !ownerShowViews));
   // جودة العرض: نسخة 720/480 لو موجودة، أو الأصلية، حسب الاختيار/الشبكة
   const playback = usePlaybackUrl(post.media_url ?? null, (post.music as { rd?: Renditions } | null | undefined)?.rd);
-  const mediaItems = postMediaItems(post);
+  const mediaItems = useMemo(() => postMediaItems(post), [post]);
   const carousel = mediaItems.length > 1;
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));

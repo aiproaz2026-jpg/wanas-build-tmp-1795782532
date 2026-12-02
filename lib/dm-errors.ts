@@ -7,7 +7,7 @@ export function friendlyDmError(message: string, fallback = "الرسالة ما
   return `${fallback}: ${message}`;
 }
 
-/** يهرّب علامات LIKE (_ و %) عشان البحث بالمنشن يكون حرفي. */
+/** يهرّب علامات LIKE (_ و %) ويشيل علامات تفصل شروط PostgREST في or() عشان البحث يبقى حرفي وآمن. */
 export function escapeLike(v: string): string {
-  return v.replace(/[\\%_]/g, (c) => `\\${c}`);
+  return v.replace(/[\\%_]/g, (c) => `\\${c}`).replace(/[,()"]/g, "");
 }

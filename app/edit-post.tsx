@@ -134,7 +134,11 @@ export default function EditPostScreen() {
             ...(m.w && m.h ? { w: m.w, h: m.h } : {}),
             ...(tags.length ? { tags } : {}),
           });
-        } catch { failed++; }
+        } catch {
+          failed++;
+          // رفع البديل فشل: نرجّع العنصر الأصلي بدل ما يتشال من المنشور ويتمسح من التخزين
+          if (c.old) out.push({ ...c.old, tags: tags.length ? tags : undefined });
+        }
       }
       if (list.length && !out.length) throw new Error("مقدرناش نرفع العناصر الجديدة — جرّب تاني");
       const patch = {
@@ -146,14 +150,16 @@ export default function EditPostScreen() {
       };
       const { error: e } = await supabase.from("posts").update(patch).eq("id", id);
       if (e) throw e;
-      // إشعار وسم لكل شخص اتضاف جديد بس
+      // إشعار وسم لكل شخص اتضاف جديد بس — بنقرأ الوسوم المحفوظة فعليًا (تريجر tag_privacy بيشيل اللي مش مسموح بيه)
+      const { data: stored } = await supabase.from("posts").select("media, media_url, media_type").eq("id", id).maybeSingle();
+      const storedItems = postMediaItems(stored as never);
       const before = new Set(original.flatMap((o) => (o.tags ?? []).map((t) => t.id)));
-      const fresh = Array.from(new Set(out.flatMap((o) => (o.tags ?? []).map((t) => t.id)))).filter((x) => x !== meId && !before.has(x));
+      const fresh = Array.from(new Set(storedItems.flatMap((o) => (o.tags ?? []).map((t) => t.id)))).filter((x) => x !== meId && !before.has(x));
       if (fresh.length) {
         await supabase.from("notifications").insert(fresh.map((rid) => ({ recipient_id: rid, actor_id: meId, kind: "tag", payload: { post: id, text: body.slice(0, 120) } })));
       }
       // امسح الملفات اللي اتشالت/اتبدلت (بعد ما الحفظ نجح، ومش اللي لسه مستخدم)
-      const keep = new Set(out.map((o) => o.url));
+      const keep = new Set(storedItems.map((o) => o.url));
       void removeStoredMedia(meId, original.map((o) => o.url).filter((u) => !keep.has(u)));
       showSnack(failed ? `اتحفظ. ${failed} عنصر ماترفعش` : "اتحفظ التعديل");
       router.back();

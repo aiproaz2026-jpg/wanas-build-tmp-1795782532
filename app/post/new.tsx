@@ -19,7 +19,7 @@ import { playUiSound } from "@/lib/ui-sounds";
 import { bigStorageAvailable } from "@/lib/storage-big";
 import { fitAudio } from "@/lib/audio-fit";
 import { pickAudio, pickFile, pickImage, pickMediaMulti, pickVideo, type PickedMedia } from "@/lib/media";
-import { MAX_POST_MEDIA, type PostMediaItem } from "@/lib/post-media-items";
+import { MAX_POST_MEDIA, postMediaItems, type PostMediaItem } from "@/lib/post-media-items";
 import { AccountCard, TagPeopleSheet, type TaggedPerson } from "@/components/post-tags";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
@@ -372,6 +372,7 @@ export default function NewPostScreen() {
       }
       setStage("saving");
       setUploadStatus({ state: "saving", percent: 100 });
+      const hasAnyMedia = !!media || albumItems.length > 0;
       const row = {
           author_id: me.id,
           body: feeling ? `— بيحس إنه ${feeling} —\n${body.trim()}`.trim() : body.trim() || (remixOf ? remixCredit(remixHandle) : ""),
@@ -382,7 +383,7 @@ export default function NewPostScreen() {
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (hasAnyMedia && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(hasAnyMedia && dlScope !== "all" ? { dl: dlScope } : {}), ...(hasAnyMedia && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(hasAnyMedia && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
       };
       if (schedIso) {
@@ -409,8 +410,9 @@ export default function NewPostScreen() {
         if (opts.length >= 2) await (supabase.from as unknown as (n: string) => { insert: (r: object) => Promise<unknown> })("post_polls").insert({ post_id: inserted.id, options: opts });
       }
       if (audience === "specific") await saveAudienceMembers("post_audience_members", "post_id", inserted.id, specificIds);
-      // إشعار واحد لكل شخص اتوسم على أي عنصر (من غير تكرار)
-      const taggedIds = Array.from(new Set(albumItems.flatMap((it) => (it.tags ?? []).map((t) => t.id)))).filter((id) => id !== me.id);
+      // إشعار واحد لكل شخص اتوسم على أي عنصر (من غير تكرار) — بنقرأ الوسوم المحفوظة فعليًا (تريجر tag_privacy بيشيل اللي مانع الوسم)
+      const { data: storedRow } = await supabase.from("posts").select("media").eq("id", inserted.id).maybeSingle();
+      const taggedIds = Array.from(new Set(postMediaItems(storedRow).flatMap((it) => (it.tags ?? []).map((t) => t.id)))).filter((id) => id !== me.id);
       if (taggedIds.length) {
         const rows = taggedIds.map((rid) => ({ recipient_id: rid, actor_id: me.id, kind: "tag", payload: { post: inserted.id, text: body.slice(0, 120) } }));
         const { tErr } = { tErr: (await supabase.from("notifications").insert(rows)).error };

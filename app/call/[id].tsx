@@ -129,7 +129,7 @@ export default function CallScreen() {
   const logMissed = React.useCallback(() => {
     if (!me || !id || missedLogged.current) return;
     missedLogged.current = true;
-    void supabase.from("direct_messages").insert({ sender_id: me, recipient_id: id, body: `رنّة فايتة ${isVideo ? "(وش لوش)" : "(صوتية)"}` }).then(() => undefined, () => undefined);
+    void supabase.from("direct_messages").insert({ sender_id: me, recipient_id: id, body: `رنّة فايتة ${isVideo ? "(وش لوش)" : "(صوتية)"}` } /* i18n-ignore: جسم رسالة في الداتابيز */).then(() => undefined, () => undefined);
   }, [me, id, isVideo]);
   useEffect(() => {
     if (state !== "ringing" || opened) return;
