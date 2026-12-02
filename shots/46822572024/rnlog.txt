@@ -1,0 +1,9 @@
+--------- beginning of system
+12-02 06:22:34.475 W/ActivityManager(  519): Slow operation: 74ms so far, now at startProcess: returned from zygote!
+12-02 06:22:34.672 W/ActivityManager(  519): Slow operation: 272ms so far, now at startProcess: done updating battery stats
+12-02 06:22:34.673 W/ActivityManager(  519): Slow operation: 272ms so far, now at startProcess: building log message
+12-02 06:22:34.673 W/ActivityManager(  519): Slow operation: 273ms so far, now at startProcess: starting to update pids map
+12-02 06:22:34.673 W/ActivityManager(  519): Slow operation: 273ms so far, now at startProcess: done updating pids map
+12-02 06:22:35.242 W/ActivityManager(  519): registerReceiverWithFeature: no app for null
+--------- beginning of main
+12-02 06:22:37.638 I/ReactNativeJS( 4359): Running "main"
