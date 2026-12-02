@@ -1,0 +1,68 @@
+--------- beginning of system
+12-02 00:52:12.007 W/ActivityManager(  529): ProcessRecord{883d055 0:com.google.android.gm/u0a145} is attached to a previous process 3437
+12-02 00:52:12.392 W/ActivityManager(  529): Slow operation: 416ms so far, now at startProcess: done creating new process record
+12-02 00:52:12.395 W/ActivityManager(  529): Slow operation: 419ms so far, now at startProcess: stepping in to startProcess
+12-02 00:52:12.416 W/ActivityManager(  529): Slow operation: 440ms so far, now at startProcess: done starting proc!
+12-02 00:52:13.371 W/ActivityManager(  529): Slow operation: 92ms so far, now at startProcess: done creating new process record
+12-02 00:52:13.373 W/ActivityManager(  529): Slow operation: 93ms so far, now at startProcess: stepping in to startProcess
+12-02 00:52:13.397 W/ActivityManager(  529): Slow operation: 118ms so far, now at startProcess: done starting proc!
+12-02 00:52:13.436 W/ActivityManager(  529): Slow operation: 63ms so far, now at startProcess: returned from zygote!
+12-02 00:52:13.579 W/ActivityManager(  529): Slow operation: 149ms so far, now at startProcess: done updating battery stats
+12-02 00:52:13.579 W/ActivityManager(  529): Slow operation: 207ms so far, now at startProcess: building log message
+12-02 00:52:13.579 W/ActivityManager(  529): Slow operation: 207ms so far, now at startProcess: starting to update pids map
+12-02 00:52:13.580 W/ActivityManager(  529): Slow operation: 207ms so far, now at startProcess: done updating pids map
+12-02 00:52:14.027 W/ActivityManager(  529): Receiver with filter android.content.IntentFilter@40aa24d already registered for pid 4330, callerPackage is com.google.android.googlequicksearchbox
+12-02 00:52:14.540 W/ActivityManager(  529): Slow operation: 2142ms so far, now at startProcess: asking zygote to start proc
+12-02 00:52:14.671 W/ActivityManager(  529): Slow operation: 2272ms so far, now at startProcess: returned from zygote!
+12-02 00:52:14.699 W/ActivityManager(  529): Slow operation: 2300ms so far, now at startProcess: done updating battery stats
+12-02 00:52:14.699 W/ActivityManager(  529): Slow operation: 2301ms so far, now at startProcess: building log message
+12-02 00:52:14.699 W/ActivityManager(  529): Slow operation: 2301ms so far, now at startProcess: starting to update pids map
+12-02 00:52:15.045 W/ActivityManager(  529): Slow operation: 2646ms so far, now at startProcess: done updating pids map
+12-02 00:52:15.538 W/ActivityManager(  529): registerReceiverWithFeature: no app for null
+12-02 00:52:15.667 W/ActivityManager(  529): Slow operation: 87ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-02 00:52:15.920 W/ActivityManager(  529): Slow operation: 340ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-02 00:52:15.920 W/ActivityManager(  529): Slow operation: 340ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-02 00:52:16.026 W/ActivityManager(  529): Slow operation: 106ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+12-02 00:52:17.458 W/ActivityManager(  529): Slow operation: 1152ms so far, now at startProcess: returned from zygote!
+12-02 00:52:17.465 W/ActivityManager(  529): Slow operation: 1159ms so far, now at startProcess: done updating battery stats
+12-02 00:52:17.465 W/ActivityManager(  529): Slow operation: 1159ms so far, now at startProcess: building log message
+12-02 00:52:17.465 W/ActivityManager(  529): Slow operation: 1159ms so far, now at startProcess: starting to update pids map
+12-02 00:52:17.465 W/ActivityManager(  529): Slow operation: 1159ms so far, now at startProcess: done updating pids map
+12-02 00:52:17.698 W/ActivityManager(  529): Slow operation: 168ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-02 00:52:17.705 W/ActivityManager(  529): Slow operation: 174ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-02 00:52:23.553 W/ActivityManager(  529): Timeout executing service: ServiceRecord{ea21d9c u0 com.google.android.gms/.nearby.sharing.ReceiveSurfaceService}
+--------- beginning of main
+12-02 00:52:24.211 I/ReactNativeJS( 4424): Running "main"
+12-02 00:52:24.755 E/ActivityManager(  529): ANR in com.google.android.gms.persistent
+12-02 00:52:24.755 E/ActivityManager(  529): PID: 3358
+12-02 00:52:24.755 E/ActivityManager(  529): Reason: executing service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService
+12-02 00:52:24.755 E/ActivityManager(  529): ErrorId: 9106efe5-9726-48cf-b342-5373b9d638b4
+12-02 00:52:24.755 E/ActivityManager(  529): Frozen: false
+12-02 00:52:24.755 E/ActivityManager(  529): Load: 0.0 / 0.0 / 0.0
+12-02 00:52:24.755 E/ActivityManager(  529): ----- Output from /proc/pressure/memory -----
+12-02 00:52:24.755 E/ActivityManager(  529): some avg10=26.38 avg60=25.86 avg300=8.38 total=28317470
+12-02 00:52:24.755 E/ActivityManager(  529): full avg10=1.19 avg60=1.82 avg300=0.67 total=2716147
+12-02 00:52:24.755 E/ActivityManager(  529): ----- End output from /proc/pressure/memory -----
+12-02 00:52:24.755 E/ActivityManager(  529): ----- Output from /proc/pressure/cpu -----
+12-02 00:52:24.755 E/ActivityManager(  529): some avg10=90.71 avg60=69.79 avg300=24.72 total=86349949
+12-02 00:52:24.755 E/ActivityManager(  529): full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+12-02 00:52:24.755 E/ActivityManager(  529): ----- End output from /proc/pressure/cpu -----
+12-02 00:52:24.755 E/ActivityManager(  529): ----- Output from /proc/pressure/io -----
+12-02 00:52:24.755 E/ActivityManager(  529): some avg10=26.02 avg60=17.48 avg300=6.31 total=22661247
+12-02 00:52:24.755 E/ActivityManager(  529): full avg10=0.19 avg60=0.46 avg300=0.31 total=1698502
+12-02 00:52:24.755 E/ActivityManager(  529): ----- End output from /proc/pressure/io -----
+12-02 00:52:24.755 E/ActivityManager(  529): 
+12-02 00:52:24.755 E/ActivityManager(  529): CPU usage from 39837ms to -20ms ago (2026-12-02 00:51:43.884 to 2026-12-02 00:52:23.741):
+12-02 00:52:24.755 E/ActivityManager(  529):   21% 529/system_server: 12% user + 8.5% kernel / faults: 47266 minor 1255 major
+12-02 00:52:24.755 E/ActivityManager(  529):   10% 389/android.hardware.graphics.composer3-service.ranchu: 0.2% user + 10% kernel / faults: 5 minor 3 major
+12-02 00:52:24.755 E/ActivityManager(  529):   6.2% 1499/com.google.android.inputmethod.latin: 4.1% user + 2% kernel / faults: 30677 minor 1424 major
+12-02 00:52:24.755 E/ActivityManager(  529):   4.3% 853/com.android.systemui: 2.1% user + 2.2% kernel / faults: 25443 minor 2296 major
+12-02 00:52:24.755 E/ActivityManager(  529):   4.2% 2972/com.google.android.tts: 3.5% user + 0.6% kernel / faults: 25198 minor 787 major
+12-02 00:52:24.755 E/ActivityManager(  529):   3.7% 1571/com.google.android.gms: 2.5% user + 1.2% kernel / faults: 16889 minor 306 major
+12-02 00:52:24.755 E/ActivityManager(  529):   3.4% 1119/com.google.android.apps.nexuslauncher: 2.4% user + 1% kernel / faults: 30806 minor 284 major
+12-02 00:52:24.755 E/ActivityManager(  529):   3.1% 2731/com.google.android.apps.wallpaper: 2.8% user + 0.3% kernel / faults: 7730 minor 11 major
+12-02 00:52:24.755 E/ActivityManager(  529):   3% 3246/kworker/1:5H-kverityd: 0% user + 3% kernel
+12-02 00:52:24.755 E/ActivityManager(  529):   2.8% 402/surfaceflinger: 0.4% user + 2.4% kernel / faults: 249 minor 40 major
+12-02 00:52:24.755 E/ActivityManager(  529): 97% TOTAL: 51% user + 42% kernel + 0.8% iowait + 3.3% softirq
+12-02 00:52:24.755 E/ActivityManager(  529): CPU usage from 128501ms to 128501ms ago (1970-01-01 00:00:00.000 to 1970-01-01 00:00:00.000) with 0% awake:
+12-02 00:52:24.755 E/ActivityManager(  529): 0% TOTAL: 0% user + 0% kernel
