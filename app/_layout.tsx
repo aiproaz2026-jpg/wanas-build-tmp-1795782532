@@ -21,7 +21,7 @@ import "react-native-reanimated";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { ThemeScopeBridge } from "@/lib/theme-apply";
-import { LastRouteRestore } from "@/lib/last-route";
+import { restoreLastRouteOnce } from "@/lib/last-route";
 import { colors } from "@/constants/wanas";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LanguageProvider, applyDirection } from "@/lib/i18n";
@@ -178,6 +178,11 @@ export default function RootLayout() {
     }
   }, 250), []);
 
+  // استرجاع آخر تبويب: من غير هوكات جوه الجذر (كان بيعمل حلقة تحديث ويقفل التطبيق)
+  useEffect(() => afterFirstPaint(() => {
+    void restoreLastRouteOnce();
+  }, 900), []);
+
   useEffect(() => afterFirstPaint(() => {
     try {
       initManusRuntime();
@@ -255,7 +260,7 @@ export default function RootLayout() {
   const tree = shouldOverrideSafeArea ? (
     <ThemeProvider>
       <ThemeScopeBridge />
-      <LastRouteRestore />
+      
       <LanguageProvider>
         <SafeAreaProvider initialMetrics={providerInitialMetrics}>
           <SafeAreaFrameContext.Provider value={frame}>
@@ -267,7 +272,7 @@ export default function RootLayout() {
   ) : (
     <ThemeProvider>
       <ThemeScopeBridge />
-      <LastRouteRestore />
+      
       <LanguageProvider>
         <SafeAreaProvider initialMetrics={providerInitialMetrics}>{content}</SafeAreaProvider>
       </LanguageProvider>

@@ -10,6 +10,7 @@ import { colors } from "@/constants/wanas";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useSaveLastRoute } from "@/lib/last-route";
 import { markTabSeen, useBadgeValue, useTabBadges, type TabBadges } from "@/lib/tab-badges";
 
 /**
@@ -74,6 +75,7 @@ export default function TabLayout() {
   const { colorScheme } = useThemeContext();
   const { t, isRTL } = useLang();
   useTabBadges();
+  useSaveLastRoute();
   // الترتيب المرئي: الرئيسية، فيديو، المجالس، الونسة، الملف (الرئيسية أقصى اليمين في العربي) بغض النظر عن اتجاه النظام الحالي
   const flip = I18nManager.isRTL !== isRTL;
   const tabRoute = useMemo(() => tabRouteOptions(t), [t]);
