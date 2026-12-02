@@ -185,6 +185,7 @@ export default function ChatScreen() {
     setTranscripts((c) => ({ ...c, [id]: text }));
   }
   const [bagOpen, setBagOpen] = useState(false);
+  const [bagKind, setBagKind] = useState<import("@/lib/media").BagKind | null>(null);
   const [gifOpen, setGifOpen] = useState(false);
   const [mentionList, setMentionList] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [stickerOpen, setStickerOpen] = useState(false);
@@ -1519,12 +1520,35 @@ export default function ChatScreen() {
         </View>
       )}
       {trayOpen ? (
+        <>
+        <View style={styles.attachGrid}>
+          {([
+            { k: "image", label: "الصور", icon: "image-outline" },
+            { k: "video", label: "الفيديو", icon: "videocam-outline" },
+            { k: "file", label: "الملفات", icon: "document-outline" },
+            { k: "location", label: "الموقع", icon: "location-outline" },
+            { k: "contact", label: "جهة اتصال", icon: "person-outline" },
+            { k: "camera", label: "الكاميرا", icon: "camera-outline" },
+          ] as const).map((tile) => (
+            <Pressable
+              key={tile.k}
+              style={[styles.attachTile, { backgroundColor: chatTheme.surface2, borderColor: chatTheme.border }]}
+              onPress={() => { setTrayOpen(false); setBagKind(tile.k); setBagOpen(true); }}
+              accessibilityRole="button"
+              accessibilityLabel={tile.label}
+            >
+              <Ionicons name={tile.icon} size={20} color={chatTheme.accent} />
+              <Text style={[styles.attachLabel, { color: chatTheme.text }]}>{tile.label}</Text>
+            </Pressable>
+          ))}
+        </View>
         <View style={styles.trayRow}>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setBagOpen(true); }}><Ionicons name="bag-handle-outline" size={18} color={colors.goldText} /><Text style={styles.trayTx}>الشنطة</Text></Pressable>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setGifOpen(true); }} accessibilityLabel="GIF"><Text style={styles.gifLabel}>GIF</Text></Pressable>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setEmojiOpen(true); }} accessibilityLabel="إيموجي"><Ionicons name="happy-outline" size={20} color={colors.goldText} /><Text style={styles.trayTx}>إيموجي</Text></Pressable>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setStickerOpen(true); }} accessibilityLabel="ستيكر"><Ionicons name="pricetag-outline" size={19} color={colors.goldText} /><Text style={styles.trayTx}>ستيكر</Text></Pressable>
         </View>
+        </>
       ) : null}
       <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
@@ -1587,7 +1611,8 @@ export default function ChatScreen() {
 
       <AttachmentBag
         visible={bagOpen}
-        onClose={() => setBagOpen(false)}
+        initialKind={bagKind}
+        onClose={() => { setBagOpen(false); setBagKind(null); }}
         onSend={sendFromBag}
         sending={sending}
       />
@@ -1720,6 +1745,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleGrouped: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   daySep: { alignSelf: "center", backgroundColor: colors.surface2, borderWidth: 1, borderColor: "rgba(242,200,91,0.3)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 10 },
   daySepTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_700Bold" },
+  attachGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingHorizontal: 12, paddingTop: 10 },
+  attachTile: { width: "31%", minHeight: 64, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 5 },
+  attachLabel: { fontSize: 11.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   trayRow: { flexDirection: "row-reverse", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.surface },
   trayBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: colors.surface2 },
   trayTx: { color: colors.text, fontSize: 12, fontFamily: "Cairo_700Bold" },
