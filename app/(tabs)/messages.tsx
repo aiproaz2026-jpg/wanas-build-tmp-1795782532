@@ -29,6 +29,7 @@ import { listenTyping } from "@/lib/typing-signal";
 import { ringColorFor } from "@/lib/audience-colors";
 import { grantChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
+import { SkeletonBox } from "@/components/skeleton";
 
 type Conversation = {
   peer_id: string;
@@ -684,7 +685,26 @@ export default function MessagesScreen() {
               <TextInput style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
             </View>
           )}
-          {loading ? <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} /> : error ? <Text style={styles.error}>{error}</Text> : (
+          {loading ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 14 }}>
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <View key={i} style={{ flexDirection: "row-reverse", alignItems: "center", gap: 12 }}>
+                  <SkeletonBox width={52} height={52} radius={26} />
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <SkeletonBox width={i % 2 ? "42%" : "58%"} height={13} />
+                    <SkeletonBox width={i % 3 ? "70%" : "52%"} height={11} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : error ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 24, gap: 10 }}>
+              <Text style={styles.error}>{error}</Text>
+              <Pressable onPress={() => { setRefreshing(true); void load(); }} style={{ alignSelf: "center", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
+                <Text style={{ color: colors.text, fontSize: 13 }}>جرّب تاني</Text>
+              </Pressable>
+            </View>
+          ) : (
             <FlatList
               data={visibleConversations}
               keyExtractor={(conversation) => conversation.peer_id}

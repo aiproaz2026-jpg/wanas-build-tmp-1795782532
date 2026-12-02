@@ -35,6 +35,7 @@ import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { SkeletonBox } from "@/components/skeleton";
 import { playUiSound } from "@/lib/ui-sounds";
 import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
@@ -288,6 +289,29 @@ export default function ChatScreen() {
   }, [messages, mediaUrls, meta.autoSaveMedia, me]);
 
   const listRef = useRef<FlatList<DM>>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [searchHit, setSearchHit] = useState<string | null>(null);
+  const searchMatches = useMemo(() => {
+    const q = searchQ.trim().toLowerCase();
+    if (!q) return [] as DM[];
+    return messages.filter((m) => String(m.body ?? "").toLowerCase().includes(q));
+  }, [messages, searchQ]);
+  const listData = searchOpen && searchQ.trim() ? searchMatches : messages;
+  useEffect(() => {
+    if (!searchQ.trim()) { setSearchHit(null); return; }
+    setSearchHit(searchMatches[0]?.id ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQ]);
+  function stepSearch(dir: 1 | -1) {
+    if (!searchMatches.length) return;
+    const cur = searchMatches.findIndex((m) => m.id === searchHit);
+    const next = ((cur < 0 ? 0 : cur) + dir + searchMatches.length) % searchMatches.length;
+    const id = searchMatches[next].id;
+    setSearchHit(id);
+    const idx = listData.findIndex((m) => m.id === id);
+    if (idx >= 0) listRef.current?.scrollToIndex({ index: idx, animated: true, viewPosition: 0.5 });
+  }
   const [trayOpen, setTrayOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1344,6 +1368,9 @@ export default function ChatScreen() {
         >
           <Ionicons name="videocam" size={22} color={colors.text} />
         </Pressable>
+        <Pressable hitSlop={10} onPress={() => { setSearchOpen((v) => !v); setSearchQ(""); setSearchHit(null); }} accessibilityLabel="بحث جوه المحادثة">
+          <Ionicons name="search" size={22} color={colors.text} />
+        </Pressable>
         <Pressable
           hitSlop={10}
           onPress={() => router.push({ pathname: "/chat/info/[id]", params: { id: peerId, name: name ?? "" } })}
@@ -1351,6 +1378,25 @@ export default function ChatScreen() {
           <Ionicons name="information-circle-outline" size={22} color={colors.text} />
         </Pressable>
       </View>
+
+      {searchOpen && (
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={16} color={colors.muted} />
+          <TextInput
+            value={searchQ}
+            onChangeText={setSearchQ}
+            placeholder="ابحث في الرسايل"
+            placeholderTextColor={colors.muted}
+            style={styles.searchField}
+            autoFocus
+            returnKeyType="search"
+          />
+          <Text style={styles.searchCount}>{searchQ.trim() ? `${Math.max(1, searchMatches.findIndex((m) => m.id === searchHit) + 1)}/${searchMatches.length}` : ""}</Text>
+          <Pressable onPress={() => stepSearch(1)} hitSlop={8} accessibilityLabel="النتيجة اللي قبل"><Ionicons name="chevron-up" size={18} color={colors.text} /></Pressable>
+          <Pressable onPress={() => stepSearch(-1)} hitSlop={8} accessibilityLabel="النتيجة اللي بعد"><Ionicons name="chevron-down" size={18} color={colors.text} /></Pressable>
+          <Pressable onPress={() => { setSearchOpen(false); setSearchQ(""); setSearchHit(null); }} hitSlop={8} accessibilityLabel="اقفل البحث"><Ionicons name="close" size={18} color={colors.muted} /></Pressable>
+        </View>
+      )}
 
       {/* Pinned message strip */}
       {reqState === "waiting" && (
@@ -1389,11 +1435,17 @@ export default function ChatScreen() {
       )}
 
       {loading ? (
-        <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />
+        <View style={{ padding: 16, gap: 12 }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={{ alignItems: i % 2 ? "flex-start" : "flex-end" }}>
+              <SkeletonBox width={i % 3 === 0 ? "62%" : "44%"} height={38} radius={14} />
+            </View>
+          ))}
+        </View>
       ) : (
         <FlatList
           ref={listRef}
-          data={messages}
+          data={listData}
           keyExtractor={(m) => m.id}
           initialNumToRender={16}
           maxToRenderPerBatch={10}
@@ -1406,13 +1458,14 @@ export default function ChatScreen() {
             const sameAsOlder = !!older && !newDay && older.sender_id === item.sender_id && new Date(item.created_at).getTime() - new Date(older.created_at).getTime() < 5 * 60000;
             const sameAsNewer = !!newer && dayKey(newer.created_at) === dayKey(item.created_at) && newer.sender_id === item.sender_id && new Date(newer.created_at).getTime() - new Date(item.created_at).getTime() < 5 * 60000;
             return (
-              <View style={{ marginTop: sameAsOlder ? 0 : 8 }}>
+              <View style={{ marginTop: sameAsOlder ? 0 : 8, borderWidth: item.id === searchHit ? 2 : 0, borderColor: colors.purple, borderRadius: 14 }}>
                 {newDay ? <DaySeparator iso={item.created_at} /> : null}
                 {renderMessage(item, sameAsNewer)}
               </View>
             );
           }}
           inverted
+          ListEmptyComponent={searchOpen && searchQ.trim() ? <Text style={styles.searchEmpty}>مفيش رسالة فيها الكلمة دي</Text> : null}
           contentContainerStyle={{ padding: 16, gap: 3 }}
           onScrollToIndexFailed={(info) => {
             listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
@@ -1651,6 +1704,10 @@ function fmtDate(iso?: string | null) {
 const styles = themedStyles(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  searchBar: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  searchField: { flex: 1, color: colors.text, fontSize: 14, textAlign: "right", paddingVertical: 4 },
+  searchCount: { color: colors.muted, fontSize: 12 },
+  searchEmpty: { color: colors.muted, fontSize: 13, textAlign: "center", marginTop: 30 },
   peerName: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 16, textAlign: "right" },
   presence: { color: colors.green, fontSize: 11 },
   pinnedStrip: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 9, borderLeftWidth: 3, borderLeftColor: colors.goldText },
