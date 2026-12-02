@@ -6,3 +6,6 @@ PASS dark screen stamps
 PASS dark screen privacy 
 PASS dark screen quiet-mode 
 PASS dark screen settings-media 
+PASS dark screen content-settings 
+PASS dark screen saved 
+PASS dark screen notifications 
