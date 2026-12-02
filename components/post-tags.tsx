@@ -157,6 +157,8 @@ export function TagPeopleSheet({
     setQ("");
   }, [visible]);
 
+  // الأهل بيبعتوا مصفوفة جديدة كل render => بنقارن نصها بدل المرجع عشان مفيش بحث معاد كل رندر
+  const alreadyKey = (already ?? []).join(",");
   useEffect(() => {
     if (!visible) return;
     let alive = true;
@@ -183,7 +185,7 @@ export function TagPeopleSheet({
       setLoading(false);
     }, 250);
     return () => { alive = false; clearTimeout(t); };
-  }, [q, visible, already]);
+  }, [q, visible, alreadyKey]);
 
   const toggle = (p: TaggedPerson) => setPicked((prev) => (prev.some((x) => x.id === p.id) ? prev.filter((x) => x.id !== p.id) : [...prev, p]));
 
