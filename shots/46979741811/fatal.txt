@@ -1,0 +1,20 @@
+12-02 22:18:52.163  3834  4254 E ReactNativeJS: { [Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.]
+12-02 22:18:52.163  3834  4254 E ReactNativeJS:   isComponentError: true }
+12-02 22:18:52.174  3834  4255 E AndroidRuntime: FATAL EXCEPTION: mqt_v_native
+12-02 22:20:15.114  7072  7143 E ReactNativeJS: { [Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.]
+12-02 22:20:15.114  7072  7143 E ReactNativeJS:   isComponentError: true }
+12-02 22:20:15.119  7072  7144 E AndroidRuntime: FATAL EXCEPTION: mqt_v_native
+12-02 22:20:19.798  7242  7242 E AndroidRuntime: FATAL EXCEPTION: main
+12-02 22:20:26.169  7280  7320 E ReactNativeJS: { [Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.]
+12-02 22:20:26.169  7280  7320 E ReactNativeJS:   isComponentError: true }
+12-02 22:20:26.173  7280  7321 E AndroidRuntime: FATAL EXCEPTION: mqt_v_native
+12-02 22:20:30.196  7474  7474 E AndroidRuntime: FATAL EXCEPTION: main
+12-02 22:20:36.346  7509  7551 E ReactNativeJS: { [Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.]
+12-02 22:20:36.346  7509  7551 E ReactNativeJS:   isComponentError: true }
+12-02 22:20:36.348  7509  7552 E AndroidRuntime: FATAL EXCEPTION: mqt_v_native
+12-02 22:20:40.791  7689  7689 E AndroidRuntime: FATAL EXCEPTION: main
+12-02 22:20:48.453  7724  7764 E ReactNativeJS: { [Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.]
+12-02 22:20:48.453  7724  7764 E ReactNativeJS:   isComponentError: true }
+12-02 22:20:48.462  7724  7765 E AndroidRuntime: FATAL EXCEPTION: mqt_v_native
+12-02 22:20:57.446  7916  7957 E ReactNativeJS: { [Error: Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate. React limits the number of nested updates to prevent infinite loops.]
+12-02 22:20:57.446  7916  7957 E ReactNativeJS:   isComponentError: true }
