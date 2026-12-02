@@ -8,7 +8,17 @@ import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import { ADHKAR, type AdhkarChapter } from "@/lib/adhkar-data";
+import { ADHKAR as ADHKAR_BASE, type AdhkarChapter } from "@/lib/adhkar-data";
+import { QURAN_DUAS } from "@/lib/quran-duas-data";
+
+const SURAH: Record<number, string> = { 2: "البقرة", 3: "آل عمران", 5: "المائدة", 7: "الأعراف", 10: "يونس", 11: "هود", 12: "يوسف", 14: "إبراهيم", 17: "الإسراء", 18: "الكهف", 20: "طه", 21: "الأنبياء", 23: "المؤمنون", 25: "الفرقان", 26: "الشعراء", 27: "النمل", 28: "القصص", 37: "الصافات", 38: "ص", 43: "الزخرف", 46: "الأحقاف", 59: "الحشر", 60: "الممتحنة", 66: "التحريم" };
+/** أدعية الأنبياء والصالحين من القرآن — النص من المصحف كما هو، والمرجع سورة وآية. */
+const QURAN_CHAPTER: AdhkarChapter = {
+  id: 9001,
+  title: "أدعية الأنبياء والصالحين من القرآن الكريم",
+  items: QURAN_DUAS.map((d) => ({ text: d.text, count: 1, ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
+};
+const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, QURAN_CHAPTER];
 
 const K = "wanas.adhkar.counts.v1";
 type Counts = Record<string, number>;
