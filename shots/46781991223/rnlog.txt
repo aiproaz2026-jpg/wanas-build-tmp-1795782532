@@ -1020,3 +1020,18 @@
 12-02 00:59:07.028 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 00:59:10.574 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 00:59:15.807 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:59:17.795 W/ActivityManager(  529): setHasOverlayUi called on unknown pid: 6373
+12-02 00:59:19.237 W/ActivityManager(  529): Slow operation: 220ms so far, now at startProcess: returned from zygote!
+12-02 00:59:19.240 W/ActivityManager(  529): Slow operation: 223ms so far, now at startProcess: done updating battery stats
+12-02 00:59:19.241 W/ActivityManager(  529): Slow operation: 223ms so far, now at startProcess: building log message
+12-02 00:59:19.241 W/ActivityManager(  529): Slow operation: 223ms so far, now at startProcess: starting to update pids map
+12-02 00:59:19.241 W/ActivityManager(  529): Slow operation: 223ms so far, now at startProcess: done updating pids map
+12-02 00:59:20.449 I/ReactNativeJS( 9041): Running "main"
+12-02 00:59:20.700 W/ReactNativeJS( 9041): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 00:59:22.152 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:59:28.495 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:59:34.553 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:59:36.778 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:59:38.884 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:59:41.934 W/ActivityManager(  529): setHasOverlayUi called on unknown pid: 9041
+12-02 00:59:42.431 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
