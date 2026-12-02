@@ -153,3 +153,20 @@
 12-02 03:41:42.246 W/ActivityManager(  528): Unbind failed: could not find connection for android.os.BinderProxy@aa4283
 12-02 03:41:42.924 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 03:41:49.304 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:41:50.592 W/ActivityManager(  528): ProcessRecord{fe04781 0:com.android.settings/1000} is attached to a previous process 1054
+12-02 03:41:50.634 W/ActivityManager(  528): setHasOverlayUi called on unknown pid: 1054
+12-02 03:41:55.501 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:42:01.110 W/ActivityManager(  528): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-02 03:42:09.194 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:42:13.555 W/ActivityManager(  528): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-02 03:42:13.577 E/ActivityManager(  528): Unable to freeze binder for 4054: -11
+12-02 03:42:13.601 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 1000ms for connection
+12-02 03:42:13.601 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 10999ms for connection
+12-02 03:42:13.601 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 20999ms for connection
+12-02 03:42:13.638 W/ActivityManager(  528): ProcessRecord{2303cb0 0:com.google.android.settings.intelligence/u0a118} is attached to a previous process 4054
+12-02 03:42:13.736 W/ActivityManager(  528): Slow operation: 98ms so far, now at startProcess: asking zygote to start proc
+12-02 03:42:13.755 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: returned from zygote!
+12-02 03:42:13.755 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: done updating battery stats
+12-02 03:42:13.755 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: building log message
+12-02 03:42:13.756 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: starting to update pids map
+12-02 03:42:13.759 W/ActivityManager(  528): Slow operation: 121ms so far, now at startProcess: done updating pids map
