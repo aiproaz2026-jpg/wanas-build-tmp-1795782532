@@ -97,6 +97,19 @@ for r in ROUTES:
     t = screen_text(); ok = alive() and not login_screen() and not any(b in t for b in BAD)
     shot("r-" + name.replace("/", "_")); rec("route /" + r, ok)
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
+# إثبات الثيم على الجهاز: منتقي الثيم -> ثيم «ورقي فاتح» -> الرئيسية والملف بلون الثيم -> رجوع للافتراضي
+sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "wanas:///chat-theme", PKG); time.sleep(6)
+shot("t-00-picker")
+if tap_text("ورقي فاتح"):
+    time.sleep(3); shot("t-01-picker-paper")
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "wanas:///", PKG); time.sleep(7)
+    shot("t-02-home-paper")
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "wanas:///profile", PKG); time.sleep(7)
+    shot("t-03-profile-paper")
+    rec("theme-paper-alive", alive() and not login_screen(), "")
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "wanas:///chat-theme", PKG); time.sleep(5)
+    if tap_text("ونس الذهبي"):
+        time.sleep(2); shot("t-04-back-to-gold")
 # فحص اللوج عن انهيارات
 log = sh("logcat", "-d").stdout.decode("utf8", "ignore")
 fatal = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or "ReactNativeJS" in l and "Error" in l][:20]
