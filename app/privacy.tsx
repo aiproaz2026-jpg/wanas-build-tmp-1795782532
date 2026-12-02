@@ -119,6 +119,15 @@ export default function PrivacyScreen() {
     return friends.filter((f) => !inCircle.has(f.id) && (!t || `${nameOf(f)} ${f.username ?? ""}`.toLowerCase().includes(t)));
   }, [friends, circle, q]);
 
+  const signOutOthers = () => {
+    designedAlert("الخروج من الأجهزة التانية؟", "هتطلع من كل الأجهزة ما عدا الجهاز ده.", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "اخرج منها", style: "destructive", onPress: async () => {
+        const { error } = await supabase.auth.signOut({ scope: "others" });
+        showSnack(error ? "ماقدرناش، جرّب تاني" : "اتعمل. الأجهزة التانية اتفصلت.");
+      } },
+    ]);
+  };
   const Row = ({ p, action, label, danger }: { p: Person; action: () => void; label: string; danger?: boolean }) => (
     <View style={styles.personRow}>
       <Pressable onPress={() => router.push({ pathname: "/user/[id]", params: { id: p.id } })} style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10, flex: 1 }} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي">
@@ -150,6 +159,22 @@ export default function PrivacyScreen() {
               <Switch value={locked} onValueChange={(v) => void toggleLock(v)} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} accessibilityLabel="قفل الحساب" />
             </View>
             <Text style={styles.meta}>اللي مش صديقك ومش متابعة متبادلة بيشوف بس الصورة والاسم واليوزر مع «الحساب مقفول». المنشورات والقصص والمتابعين والإحصائيات ما بتظهرش له، والمنع من السيرفر.</Text>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <DrawnIcon name="shield-checkmark-outline" size={16} color={colors.goldText} />
+              <Text style={styles.cardTitle}>الأمان</Text>
+            </View>
+            <Pressable onPress={() => router.push("/two-factor" as never)} style={styles.switchRow} accessibilityRole="button" accessibilityLabel="التحقق بخطوتين">
+              <Text style={styles.switchLabel}>التحقق بخطوتين</Text>
+              <Ionicons name="chevron-back" size={16} color={colors.muted} />
+            </Pressable>
+            <Pressable onPress={signOutOthers} style={styles.switchRow} accessibilityRole="button" accessibilityLabel="اخرج من الأجهزة التانية">
+              <Text style={styles.switchLabel}>اخرج من الأجهزة التانية</Text>
+              <Ionicons name="chevron-back" size={16} color={colors.muted} />
+            </Pressable>
+            <Text style={styles.meta}>حسابك بيفضل مفتوح على الجهاز ده لحد ما تطلع بنفسك. لو شكّيت في حاجة، اخرج من الأجهزة التانية وغيّر كلمة المرور.</Text>
           </View>
 
           <View style={styles.card}>
