@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 // POST {post: uuid} بتوكن المستخدم -> {ok, cues:[{s,e,t}]} أو {ok:true, cues:[], none:true}
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const MAX_BYTES = 14 * 1024 * 1024;
 
 function b64(buf: Uint8Array) {
@@ -43,8 +43,8 @@ Deno.serve(async (req) => {
   const ck = `captions:${path}`;
   const { data: cached } = await admin.from("ai_cache").select("value").eq("key", ck).maybeSingle();
   if (cached?.value) { try { return J({ ok: true, cues: JSON.parse(cached.value), cached: true }); } catch { /* كمّل */ } }
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return J({ ok: false, error: "الترجمة مش متاحة دلوقتي" }, 503);
+  const keys = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEMINI_API_KEY_PRIMARY")].filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
+  if (!keys.length) return J({ ok: false, error: "الترجمة مش متاحة دلوقتي" }, 503);
   const dl = await admin.storage.from("chat-media").download(path);
   if (dl.error || !dl.data) return J({ ok: false, error: "مقدرناش نوصل للفيديو" }, 404);
   const bytes = new Uint8Array(await dl.data.arrayBuffer());
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   const mime = ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4";
   const prompt = "Transcribe the speech in this video into short timed caption lines (max ~8 words each), in the language spoken (Egyptian Arabic stays Egyptian Arabic in Arabic script). Return ONLY a JSON array like [{\"s\":0.0,\"e\":2.4,\"t\":\"text\"}] where s and e are seconds from the start. If there is no speech, return [].";
   const errs: string[] = [];
-  for (const m of MODELS) {
+  for (const [key, m] of keys.flatMap((k) => MODELS.map((mm) => [k, mm] as const))) {
     let r: Response;
     try {
       r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
