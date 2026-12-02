@@ -49,6 +49,7 @@ import { StickerPicker } from "@/components/sticker-picker";
 import { GifPicker } from "@/components/gif-picker";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useChatTheme } from "@/lib/chat-themes";
+import { ChatBackdrop } from "@/components/chat-backdrop";
 import { createAudioPlayer, useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -1443,6 +1444,8 @@ export default function ChatScreen() {
           ))}
         </View>
       ) : (
+        <View style={{ flex: 1 }}>
+        <ChatBackdrop theme={chatTheme} />
         <FlatList
           ref={listRef}
           data={listData}
@@ -1472,6 +1475,7 @@ export default function ChatScreen() {
             setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 140);
           }}
         />
+        </View>
       )}
 
       {editing && (
