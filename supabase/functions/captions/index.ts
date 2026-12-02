@@ -43,6 +43,33 @@ Deno.serve(async (req) => {
   const ck = `captions:${path}`;
   const { data: cached } = await admin.from("ai_cache").select("value").eq("key", ck).maybeSingle();
   if (cached?.value) { try { return J({ ok: true, cues: JSON.parse(cached.value), cached: true }); } catch { /* كمّل */ } }
+  // بوابة الذكاء المجانية أولًا: تفريغ بتوقيت (whisper) بعد حارس "مفيش كلام"، وبعدها موديلات فيديو مباشرة، وبعدين Gemini القديم.
+  const gw = async (body: Record<string, unknown>) => {
+    try {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-gateway`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": "application/json" }, body: JSON.stringify({ budget_ms: 55000, ...body }), signal: AbortSignal.timeout(65000) });
+      return await r.json().catch(() => ({}));
+    } catch { return {}; }
+  };
+  const dl0 = await admin.storage.from("chat-media").download(path);
+  if (dl0.data && !dl0.error) {
+    const by0 = new Uint8Array(await dl0.data.arrayBuffer());
+    if (by0.length <= MAX_BYTES) {
+      const ext0 = (path.split(".").pop() ?? "mp4").toLowerCase();
+      const mime0 = ext0 === "webm" ? "video/webm" : ext0 === "mov" ? "video/quicktime" : "video/mp4";
+      const sp = await gw({ pool: "speech", audio_b64: b64(by0), mime: mime0 });
+      if (sp?.ok && sp.none) { await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: "[]" }); return J({ ok: true, cues: [], none: true }); }
+      if (sp?.ok && Array.isArray(sp.segments) && sp.segments.length) {
+        const cues = clean(sp.segments);
+        if (cues.length) { await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) }); return J({ ok: true, cues, provider: sp.model }); }
+      }
+      const vp = await gw({ pool: "video", video_b64: b64(by0), mime: mime0, prompt: "Transcribe the speech in this video into short timed caption lines (max ~8 words each), in the language spoken (Egyptian Arabic stays Egyptian Arabic in Arabic script). Return ONLY a JSON array like [{\"s\":0.0,\"e\":2.4,\"t\":\"text\"}] where s and e are seconds from the start. If there is no speech, return []." });
+      if (vp?.ok) {
+        let cues: Cue[] = [];
+        try { cues = clean(JSON.parse(String(vp.text).replace(/^```(?:json)?\s*|\s*```$/g, ""))); } catch { /* كمّل */ }
+        if (cues.length) { await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) }); return J({ ok: true, cues, provider: vp.model }); }
+      }
+    }
+  }
   const keys = [Deno.env.get("GEMINI_API_KEY"), Deno.env.get("GEMINI_API_KEY_PRIMARY")].filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
   if (!keys.length) return J({ ok: false, error: "الترجمة مش متاحة دلوقتي" }, 503);
   const dl = await admin.storage.from("chat-media").download(path);

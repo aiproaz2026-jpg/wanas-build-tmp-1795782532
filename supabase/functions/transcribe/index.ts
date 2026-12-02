@@ -7,6 +7,8 @@ const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, 
 const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const MIME: Record<string, string> = { m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", webm: "audio/webm", "3gp": "audio/3gpp" };
 
+// جمل اختتام معروفة بتتألّف لما مفيش كلام (الحارس الكامل في ai-gateway/guard.ts)
+const HALLUC = /(اشترك(وا)? في (ال)?قناة|ترجمة نانسي قنقر|شكرا لمشاهدتكم|thanks? for watching|subtitles? by|amara\.org)/;
 function b64(buf: Uint8Array) {
   let s = "";
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
@@ -44,10 +46,23 @@ Deno.serve(async (req) => {
   const ck = `transcribe:${hash}`;
   const { data: cached } = await admin.from("ai_cache").select("value").eq("key", ck).maybeSingle();
   if (cached?.value) return J({ ok: true, text: cached.value, cached: true });
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return J({ ok: false, error: "التفريغ مش متاح دلوقتي" }, 503);
   const ext = (path.split(".").pop() ?? "m4a").toLowerCase();
   const mime = (dl.data.type && dl.data.type.startsWith("audio/") ? dl.data.type : MIME[ext]) ?? "audio/mp4";
+  // بوابة الذكاء المجانية (ai-gateway): تدوير على موديلات كتير + حارس "مفيش كلام". Gemini احتياطي بعدها.
+  try {
+    const gr = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-gateway`, {
+      method: "POST", headers: { authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": "application/json" },
+      body: JSON.stringify({ pool: "speech", audio_b64: b64(bytes), mime, budget_ms: 60000 }), signal: AbortSignal.timeout(70000),
+    });
+    const g = await gr.json().catch(() => ({}));
+    if (g?.ok) {
+      const t = g.none ? "" : String(g.text ?? "").trim();
+      await admin.from("ai_cache").upsert({ key: ck, kind: "transcribe", value: t || "(بدون كلام)" });
+      return J({ ok: true, text: t || "(بدون كلام)", provider: g.model ?? null });
+    }
+  } catch { /* كمّل على Gemini */ }
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return J({ ok: false, error: "التفريغ مش متاح دلوقتي" }, 503);
   const prompt = "Transcribe this voice message exactly as spoken, in the language spoken (Egyptian Arabic stays Egyptian Arabic, written in Arabic script). Return ONLY the transcript text, no commentary. If there is no speech, return an empty string.";
   const errs: string[] = [];
   for (const m of MODELS) {
@@ -61,7 +76,8 @@ Deno.serve(async (req) => {
     } catch (e) { errs.push(m + ":" + String(e).slice(0, 60)); continue; }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { errs.push(m + ":" + r.status + " " + (d?.error?.message ?? "").slice(0, 80)); continue; }
-    const out = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+    let out = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+    if (HALLUC.test(out.replace(/[\u064B-\u065F\u0640]/g, "").replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim().toLowerCase())) out = ""; // حارس بسيط لو Gemini ألّف جملة اختتام
     await admin.from("ai_cache").upsert({ key: ck, kind: "transcribe", value: out || "(بدون كلام)" });
     return J({ ok: true, text: out || "(بدون كلام)" });
   }

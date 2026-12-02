@@ -114,15 +114,30 @@ async function transcribeGroq(a: Att): Promise<string | null> {
     if (!r.ok) return null; const d = await r.json().catch(() => ({})); return String(d?.text ?? "").trim() || null;
   } catch { return null; }
 }
+// بوابة الذكاء المجانية (ai-gateway): مجموعات كلام/صورة/فيديو بتدوير تلقائي على موديلات كتير.
+async function gateway(body: Record<string, unknown>): Promise<{ ok?: boolean; text?: string; none?: boolean; model?: string }> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-gateway`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": "application/json" }, body: JSON.stringify({ budget_ms: 45000, ...body }), signal: AbortSignal.timeout(55000) });
+    return await r.json().catch(() => ({}));
+  } catch { return {}; }
+}
 const SYS_MSG: OAIMsg = { role: "system", content: SYSTEM };
 /** مسار بدون Gemini: نص/ملفات نصية دايمًا، صور/صوت لو في مفتاح Groq أو OpenRouter، الباقي بنقول صراحة إنه مش متاح. */
 async function askFallback(msgs: Msg[], atts: Att[]): Promise<{ ok: true; text: string; model: string } | { ok: false; error: string; status: number }> {
   const last = msgs[msgs.length - 1]; let userText = last.content; const imgs: Att[] = []; const unread: string[] = [];
   for (const a of atts) {
     if (a.mime.startsWith("text/") || a.mime === "application/json") { try { userText += `\n\n[ملف ${a.name ?? ""}]\n` + new TextDecoder().decode(Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0))).slice(0, 9000); } catch { unread.push(a.name ?? "ملف"); } }
-    else if (a.mime.startsWith("audio/")) { const t = await transcribeGroq(a); if (t) userText += `\n\n[تفريغ الفويس المرفق]\n${t.slice(0, 6000)}`; else unread.push("الفويس"); }
+    else if (a.mime.startsWith("audio/")) { const gt = await gateway({ pool: "speech", audio_b64: a.data, mime: a.mime }); const t = gt.ok ? (gt.none ? "(بدون كلام)" : String(gt.text ?? "")) : await transcribeGroq(a); if (t) userText += `\n\n[تفريغ الفويس المرفق]\n${t.slice(0, 6000)}`; else unread.push("الفويس"); }
     else if (a.mime.startsWith("image/") && (GROQ_KEY || OR_KEY) && a.data.length < 5_000_000) imgs.push(a);
     else unread.push(a.mime.startsWith("image/") ? "الصورة" : a.mime.startsWith("video/") ? "الفيديو" : "الملف");
+  }
+  if (unread.length || imgs.length) {
+    // صور/فيديو: نجرّب مجموعات الصور/الفيديو في البوابة (موديلات مجانية كتير) قبل ما نقول "مش متاح".
+    const vids = atts.filter((a) => a.mime.startsWith("video/") && a.data.length < 20_000_000);
+    const picAtts = atts.filter((a) => a.mime.startsWith("image/") && a.data.length < 5_000_000);
+    const q = `${SYSTEM}\n\nسؤال المستخدم: ${userText}`.slice(0, 6000);
+    const g = vids.length ? await gateway({ pool: "video", video_b64: vids[0].data, mime: vids[0].mime, prompt: q }) : picAtts.length ? await gateway({ pool: "image", image_b64: picAtts.map((a) => a.data), mime: picAtts[0].mime, prompt: q }) : {};
+    if (g.ok && g.text) return { ok: true, text: g.text, model: `gateway:${g.model}` };
   }
   if (unread.length) return { ok: false, status: 501, error: `مش قادر أقرا ${[...new Set(unread)].join(" و")} دلوقتي: التحليل ده محتاج مزوّد ذكاء مجاني متوصّل بالسيرفر وهو مش متاح حاليًا. النص والرسم شغّالين.` };
   const hist: OAIMsg[] = msgs.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
