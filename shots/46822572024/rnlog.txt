@@ -578,3 +578,50 @@
 12-02 06:26:36.996 W/ReactNativeJS( 8391): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
 12-02 06:26:41.842 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 06:26:47.867 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:26:52.923 E/AndroidRuntime( 8594): FATAL EXCEPTION: main
+12-02 06:26:52.923 E/AndroidRuntime( 8594): PID: 8594
+12-02 06:26:52.923 E/AndroidRuntime( 8594): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@1b1e93ealready registered!
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): Caused by: android.os.RemoteException: Remote stack trace:
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 
+12-02 06:26:52.923 E/AndroidRuntime( 8594): Error reporting crash
+12-02 06:26:52.923 E/AndroidRuntime( 8594): java.lang.RuntimeException: Bad file descriptor
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.util.Singleton.get(Singleton.java:43)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-02 06:26:52.923 E/AndroidRuntime( 8594): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-02 06:26:53.539 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:26:55.596 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:26:58.526 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:26:59.984 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:27:02.080 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:27:05.307 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:27:11.370 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
