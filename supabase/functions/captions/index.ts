@@ -70,5 +70,25 @@ Deno.serve(async (req) => {
     await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) });
     return J({ ok: true, cues, none: cues.length === 0 });
   }
+  // احتياطي مجاني: Cloudflare Workers AI (Whisper)
+  const cfId = Deno.env.get("CF_ACCOUNT_ID"), cfTok = Deno.env.get("CF_API_TOKEN");
+  if (cfId && cfTok) {
+    try {
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cfId}/ai/run/@cf/openai/whisper-large-v3-turbo`, {
+        method: "POST", headers: { Authorization: `Bearer ${cfTok}`, "content-type": "application/json" },
+        body: JSON.stringify({ audio: b64(bytes), language: "ar", task: "transcribe" }),
+        signal: AbortSignal.timeout(60000),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d?.success !== false) {
+        const segs = (d?.result?.segments ?? []) as { start?: number; end?: number; text?: string }[];
+        let cues = clean(segs.map((x) => ({ s: x.start, e: x.end, t: x.text })));
+        if (!cues.length && typeof d?.result?.text === "string" && d.result.text.trim()) cues = [{ s: 0, e: 4, t: d.result.text.trim().slice(0, 160) }];
+        await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) });
+        return J({ ok: true, cues, none: cues.length === 0, via: "cf" });
+      }
+      errs.push("cf:" + r.status + " " + JSON.stringify(d?.errors ?? "").slice(0, 120));
+    } catch (e) { errs.push("cf:" + String(e).slice(0, 80)); }
+  } else errs.push("cf:not-configured");
   return J({ ok: false, error: "الترجمة فشلت دلوقتي — جرّب بعد شوية", detail: errs }, 502);
 });
