@@ -210,3 +210,4 @@
 12-02 00:54:14.482 E/AndroidRuntime( 5989): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
 12-02 00:54:15.655 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 00:54:23.742 W/ActivityManager(  529): SLOW OOM ADJ: 506ms for pid 1650 = 0
+12-02 00:54:44.759 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
