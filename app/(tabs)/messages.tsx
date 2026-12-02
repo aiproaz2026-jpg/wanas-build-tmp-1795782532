@@ -719,6 +719,7 @@ export default function MessagesScreen() {
         onClose={() => setMenuOpen(false)}
         title="الرسائل"
         sections={[{ key: "msg-sections", items: SECTION_TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, badge: tab.key === "requests" && requestCount > 0 ? String(requestCount) : null, onPress: () => setSection(tab.key) })).concat([
+          { key: "starred", label: tr("رسائل مميزة"), icon: "star-outline" as never, badge: null, onPress: () => router.push("/starred" as never) },
           { key: "blocked-list", label: tr("المحظورين"), icon: "ban-outline" as never, badge: blocked.length ? String(blocked.length) : null, onPress: () => { setSection("settings"); setFocusTo("blocked"); } },
           { key: "activity-status", label: tr("حالة النشاط"), icon: "pulse-outline" as never, badge: null, onPress: () => { setSection("settings"); setFocusTo("activity"); } },
         ] as never) }]}

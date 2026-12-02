@@ -85,6 +85,15 @@ export default function HomeScreen() {
     })();
   }, []);
   const listRef = useRef<FlatList<unknown>>(null);
+  // «إخفاء المنشورات اللي شفتها»: بنسجّل اللي ظهر ثانية ونص على الأقل
+  const seenPosts = useRef<Set<string>>(new Set());
+  const seenLoaded = useRef(false);
+  const viewCfg = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 1500 }).current;
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: { id?: string } }[] }) => {
+    let changed = false;
+    for (const v of viewableItems) { const id = v.item?.id; if (id && !seenPosts.current.has(id)) { seenPosts.current.add(id); changed = true; } }
+    if (changed) void AsyncStorage.setItem("wanas:seen-posts", JSON.stringify([...seenPosts.current].slice(-400))).catch(() => undefined);
+  }).current;
   const [subs, setSubs] = useState<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>([]);
 
   const load = useCallback(async () => {
@@ -144,6 +153,20 @@ export default function HomeScreen() {
         const now = Date.now();
         const score = (p: FeedPost) => ((p.likes_count ?? 0) + 2 * (p.comments_count ?? 0) + 1) / Math.pow((now - new Date(p.created_at).getTime()) / 3600000 + 2, 1.3);
         list = [...list].sort((a, b) => score(b) - score(a)).slice(0, 30);
+      }
+      // «منشورات مقترحة» مقفولة: الموجز من اللي بتتابعهم ومنشوراتك بس
+      if (uid && (await getContentPref("posts", "suggested", true)) === false) {
+        const { data: fl } = await supabase.from("follows").select("followed_id").eq("follower_id", uid).limit(2000);
+        const allowed = new Set([uid, ...((fl ?? []) as { followed_id: string }[]).map((r) => r.followed_id)]);
+        list = list.filter((p) => allowed.has(p.author_id));
+      }
+      // «إخفاء المنشورات اللي شفتها»
+      if (await getContentPref("posts", "hideSeen", false)) {
+        if (!seenLoaded.current) {
+          try { for (const id of JSON.parse((await AsyncStorage.getItem("wanas:seen-posts")) ?? "[]") as string[]) seenPosts.current.add(id); } catch { /* فاضي */ }
+          seenLoaded.current = true;
+        }
+        list = list.filter((p) => p.author_id === uid ? true : !seenPosts.current.has(p.id));
       }
       fresh.current = true;
       setPosts(list);
@@ -327,6 +350,8 @@ export default function HomeScreen() {
         maxToRenderPerBatch={4}
         windowSize={7}
         removeClippedSubviews
+        onViewableItemsChanged={onViewable as never}
+        viewabilityConfig={viewCfg}
         ListHeaderComponent={storiesRow}
         contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 120 }}
         refreshControl={

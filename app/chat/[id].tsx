@@ -209,6 +209,7 @@ export default function ChatScreen() {
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
   const [forwardUsers, setForwardUsers] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [forwardSearch, setForwardSearch] = useState("");
+  const [starredIds, setStarredIds] = useState<string[]>([]);
   const [forwardSel, setForwardSel] = useState<string[]>([]);
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -318,6 +319,7 @@ export default function ChatScreen() {
       setMessages(((data ?? []) as DM[]).filter((message) => !hidden.has(message.id)));
     }
     setLoading(false);
+    void supabase.from("starred_messages").select("message_id").eq("user_id", me).then(({ data: st }) => setStarredIds(((st ?? []) as { message_id: string }[]).map((r) => r.message_id)));
 
     // إيصالات القراءة اختيارية حسب إعداد المستخدم.
     const chatMeta = localState?.conversations[peerId ?? ""];
@@ -799,6 +801,20 @@ export default function ChatScreen() {
     setSelectedMessage(null);
   }
 
+  async function toggleStar(m: DM) {
+    if (!me || m.id.startsWith("local-")) return;
+    const on = starredIds.includes(m.id);
+    setStarredIds((cur) => (on ? cur.filter((x) => x !== m.id) : [...cur, m.id]));
+    setSelectedMessage(null);
+    const { error } = on
+      ? await supabase.from("starred_messages").delete().eq("user_id", me).eq("message_id", m.id)
+      : await supabase.from("starred_messages").insert({ user_id: me, message_id: m.id });
+    if (error) {
+      setStarredIds((cur) => (on ? [...cur, m.id] : cur.filter((x) => x !== m.id)));
+      setToast("تعذّر تمييز الرسالة");
+    } else setToast(on ? "اتشالت من المميزة" : "اتحطت في الرسائل المميزة");
+  }
+
   async function copyMessage(m: DM) {
     await Clipboard.setStringAsync(m.body ?? "");
     setSelectedMessage(null);
@@ -850,6 +866,7 @@ export default function ChatScreen() {
     }
     main.push({ key: "pin", label: m.pinned ? "فك التثبيت" : "تثبيت", icon: "pin-outline", onPress: () => void togglePin(m) });
     main.push({ key: "save", label: saved ? "إلغاء الحفظ على الجهاز" : "حفظ على الجهاز", icon: "bookmark-outline", onPress: () => void saveMessageLocally(m) });
+    main.push({ key: "star", label: starredIds.includes(m.id) ? tr("شيل التمييز") : tr("رسالة مميزة"), icon: starredIds.includes(m.id) ? "star" : "star-outline", onPress: () => void toggleStar(m) });
     main.push({ key: "forward", label: "تحويل", icon: "arrow-redo-outline", onPress: () => { setSelectedMessage(null); void openForward(m); } });
     if (m.media_type?.startsWith("image") && !m.viewed_once) {
       main.push({ key: "stamp", label: "اختم الصورة", icon: "ribbon-outline", onPress: () => { setSelectedMessage(null); void stampFromMessage(m); } });
@@ -1090,7 +1107,7 @@ export default function ChatScreen() {
       ? "#000000"
       : darkUi ? "#F5F5F7" : "#111111";
     const firstUrl = m.body && m.media_type !== "audio" && m.media_type !== "file" ? (m.body.match(new RegExp(URL_RE.source, "i"))?.[0] ?? null) : null;
-    const inlineMeta = !!m.body && !m.media_url && !m.media_type && !firstUrl && !m.reaction && !translated[m.id] && !m.disappear_after && !m.viewed_once && !m.pinned && !locked;
+    const inlineMeta = !!m.body && !m.media_url && !m.media_type && !firstUrl && !m.reaction && !translated[m.id] && !m.disappear_after && !m.viewed_once && !m.pinned && !locked && !starredIds.includes(m.id);
     const bodyLtr = !/[\u0590-\u08FF]/.test(m.body ?? "");
     const urlHost = firstUrl ? firstUrl.replace(/^(https?:\/\/|www\.)/i, "").split(/[/?#]/)[0] : "";
     const replyTargetId = m.reply_to;
@@ -1254,6 +1271,7 @@ export default function ChatScreen() {
           })()}
           {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={bodyColor} /><Text style={[styles.expiryTag, { color: bodyColor, opacity: 0.7 }]}>رسالة مؤقتة</Text></View>}
           <View style={[styles.metaRow, inlineMeta && (bodyLtr ? styles.metaInlineR : styles.metaInline)]}>
+            {starredIds.includes(m.id) && <Ionicons name="star" size={11} color={bodyColor} />}
             {!!m.edited_at && <Text style={[styles.time, { color: bodyColor }]}>اتعدلت</Text>}
             <Text style={[styles.time, { color: bodyColor }]}>{fmtTime(m.created_at)}</Text>
             {renderStatus(m, bodyColor)}
