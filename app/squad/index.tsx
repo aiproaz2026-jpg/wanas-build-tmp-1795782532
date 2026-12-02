@@ -5,7 +5,7 @@ import { IText, AppIcon } from "@/components/app-icon";
 import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -36,7 +36,8 @@ export default function SquadsScreen() {
   const [squads, setSquads] = useState<MySquad[]>([]);
   const [invites, setInvites] = useState<Awaited<ReturnType<typeof listMySquadInvites>>>([]);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<"none" | "create" | "join">("none");
+  const routeParams = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<"none" | "create" | "join">(routeParams.mode === "create" ? "create" : "none");
 
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("👥");
