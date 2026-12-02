@@ -48,8 +48,6 @@ Deno.serve(async (req) => {
   if (cached?.value) return J({ ok: true, text: cached.value, cached: true });
   const { data: okRate } = await admin.rpc("sec_rate_hit", { p_key: `transcribe:${u.user.id}`, p_max: 60, p_window_seconds: 3600 }); // [sec]
   if (okRate === false) return J({ ok: false, error: "كتير أوي، جرّب بعد شوية" }, 429);
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) return J({ ok: false, error: "التفريغ مش متاح دلوقتي" }, 503);
   const ext = (path.split(".").pop() ?? "m4a").toLowerCase();
   const mime = (dl.data.type && dl.data.type.startsWith("audio/") ? dl.data.type : MIME[ext]) ?? "audio/mp4";
   // بوابة الذكاء المجانية (ai-gateway): تدوير على موديلات كتير + حارس "مفيش كلام". Gemini احتياطي بعدها.
