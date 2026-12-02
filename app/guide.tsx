@@ -12,6 +12,9 @@ import { VerificationBadge } from "@/components/verification-badge";
 import { colors } from "@/constants/wanas";
 import { cairoFonts } from "@/lib/fonts";
 import { supabase } from "@/lib/supabase";
+import { sendTestPush } from "@/lib/push";
+import { showSnack } from "@/lib/dialog";
+import { useUpdateAvailable } from "@/lib/app-update";
 import { friendsCount, getProfile, myPages, myMedals, MEDAL_LABELS, type PageRow, type PublicProfile } from "@/lib/social";
 import { signedMediaUrl } from "@/lib/media";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -28,6 +31,7 @@ import { UI_LANGS, useLang } from "@/lib/i18n";
 type Counts = { friends: number; saved: number; memories: number; pages: number };
 
 export default function GuideScreen() {
+  const update = useUpdateAvailable();
   const { lang, setLang, t } = useLang();
   const router = useRouter();
   const { colorScheme, mode, setThemeMode } = useThemeContext();
@@ -240,7 +244,8 @@ export default function GuideScreen() {
             <MenuItem icon="eye-off-outline" label="كلمات مكتومة" onPress={() => router.push("/muted-words")} />
             <MenuItem icon="document-text-outline" label="الشروط والخصوصية" onPress={() => router.push("/legal")} />
             <MenuItem icon="people-circle-outline" label="قواعد المجتمع" onPress={() => router.push("/community-rules")} />
-            <MenuItem icon="arrow-up-circle-outline" label="جديد ونس — تحديث البرنامج" onPress={() => router.push("/whatsnew")} />
+            <MenuItem icon="notifications-outline" label="ابعتلي إشعار تجربة" onPress={() => { void sendTestPush().then((r) => showSnack(r.error ? "ما قدرناش نبعت الإشعار دلوقتي" : r.permission !== "granted" ? "إذن الإشعارات مقفول من إعدادات الموبايل" : r.queued > 0 ? "اتبعت، هيوصلك في دقيقة تقريبًا" : "مفيش جهاز مسجّل للإشعارات، افتح التطبيق وجرّب تاني")); }} />
+            <MenuItem icon="arrow-up-circle-outline" label="تحديث التطبيق" note={update ? update.version : null} onPress={() => router.push("/whatsnew")} />
             <Text style={styles.subLabel}>الأمان والبلاغات</Text>
             <MenuItem icon="shield-outline" label="مركز الأمان والبلاغات" onPress={() => router.push("/safety")} />
             <MenuItem icon="flag-outline" label="بلّغ عن مشكلة" onPress={() => router.push("/support?mode=bug")} />
@@ -301,11 +306,12 @@ function KeyItem({ label, icon, onPress }: { label: string; icon: React.Componen
   );
 }
 
-function MenuItem({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void }) {
+function MenuItem({ icon, label, onPress, note }: { icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void; note?: string | null }) {
   return (
     <Pressable style={styles.row} onPress={onPress}>
       <Ionicons name={icon} size={20} color={colors.text} />
       <Text style={styles.rowLabel}>{label}</Text>
+      {note ? <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 5 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#9B6DE8" }} /><Text style={{ color: "#9B6DE8", fontSize: 12, fontFamily: "Cairo_700Bold" }}>{note}</Text></View> : null}
       <Ionicons name="chevron-back" size={16} color={colors.muted} />
     </Pressable>
   );
