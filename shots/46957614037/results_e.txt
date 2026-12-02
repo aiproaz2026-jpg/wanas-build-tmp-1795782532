@@ -1,0 +1,3 @@
+FAIL upload audio >48MB (wav) tap_tool=False picked=False (no success text; see screenshots)
+FAIL upload video >50MB tap_tool=False picked=False (no success text; see screenshots)
+FAIL no-fatal/OOM during big uploads 12-02 20:48:20.490 12443 12443 E AndroidRuntime: FATAL EXCEPTION: main; 12-02 20:48:38.107 12556 12556 E AndroidRuntime: FATAL EXCEPTION: main
