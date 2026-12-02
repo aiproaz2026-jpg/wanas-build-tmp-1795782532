@@ -9,3 +9,7 @@ PASS dark screen settings-media
 PASS dark screen content-settings 
 PASS dark screen saved 
 PASS dark screen notifications 
+PASS dark screen call-settings 
+PASS dark screen subscription 
+PASS dark screen language 
+PASS dark screen login-code 
