@@ -20,6 +20,7 @@ import { bigStorageAvailable } from "@/lib/storage-big";
 import { fitAudio } from "@/lib/audio-fit";
 import { pickAudio, pickFile, pickImage, pickMediaMulti, pickVideo, type PickedMedia } from "@/lib/media";
 import { MAX_POST_MEDIA, type PostMediaItem } from "@/lib/post-media-items";
+import { AccountCard, TagPeopleSheet, type TaggedPerson } from "@/components/post-tags";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
@@ -114,7 +115,10 @@ export default function NewPostScreen() {
   const [pollOpts, setPollOpts] = useState<string[]>(["", ""]);
   const [media, setMedia] = useState<PickedMedia | null>(null);
   /** ألبوم المنشور: صور وفيديو مع بعض في منشور واحد (حتى MAX_POST_MEDIA عنصر). */
-  const [album, setAlbum] = useState<PickedMedia[]>([]);
+  const [album, setAlbum] = useState<(PickedMedia & { tags?: TaggedPerson[] })[]>([]);
+  /** العنصر اللي بنوسم عليه دلوقتي (مؤشر في الألبوم). */
+  const [tagTarget, setTagTarget] = useState<number | null>(null);
+  const [tagSheetOpen, setTagSheetOpen] = useState(false);
   const [cover, setCover] = useState<string | null>(null);
   const [audience, setAudience] = useState<AudienceKey>("public");
   const [allowComments, setAllowComments] = useState(true);
@@ -219,6 +223,19 @@ export default function NewPostScreen() {
       return [...base, ...ok].slice(0, MAX_POST_MEDIA);
     });
     if (media && (media.mime.startsWith("image") || media.mime.startsWith("video"))) setMedia(null);
+  }
+
+  function openTagsFor(i: number) {
+    setTagTarget(i);
+    setTagSheetOpen(true);
+  }
+
+  function addTags(i: number, people: TaggedPerson[]) {
+    setAlbum((prev) => prev.map((m, k) => (k === i ? { ...m, tags: [...(m.tags ?? []), ...people.filter((p) => !(m.tags ?? []).some((t) => t.id === p.id))] } : m)));
+  }
+
+  function removeTag(i: number, personId: string) {
+    setAlbum((prev) => prev.map((m, k) => (k === i ? { ...m, tags: (m.tags ?? []).filter((t) => t.id !== personId) } : m)));
   }
 
   function removeAlbumAt(i: number) {
@@ -341,6 +358,7 @@ export default function NewPostScreen() {
               type: item.mime.startsWith("video") ? "video" : "image",
               ...(item.duration ? { dur: item.duration } : {}),
               ...(item.w && item.h ? { w: item.w, h: item.h } : {}),
+              ...(item.tags?.length ? { tags: item.tags.map((t) => ({ id: t.id, username: t.username, name: t.name ?? null })) } : {}),
             });
           } catch {
             failed.push(item.name);
@@ -391,6 +409,13 @@ export default function NewPostScreen() {
         if (opts.length >= 2) await (supabase.from as unknown as (n: string) => { insert: (r: object) => Promise<unknown> })("post_polls").insert({ post_id: inserted.id, options: opts });
       }
       if (audience === "specific") await saveAudienceMembers("post_audience_members", "post_id", inserted.id, specificIds);
+      // إشعار واحد لكل شخص اتوسم على أي عنصر (من غير تكرار)
+      const taggedIds = Array.from(new Set(albumItems.flatMap((it) => (it.tags ?? []).map((t) => t.id)))).filter((id) => id !== me.id);
+      if (taggedIds.length) {
+        const rows = taggedIds.map((rid) => ({ recipient_id: rid, actor_id: me.id, kind: "tag", payload: { post: inserted.id, text: body.slice(0, 120) } }));
+        const { tErr } = { tErr: (await supabase.from("notifications").insert(rows)).error };
+        if (tErr) setError("المنشور اتنشر، بس إشعار الوسم ماوصلش: " + errorMessage(tErr));
+      }
       if (mentioned.length) {
         // إشعار لكل شخص اتعمله منشن في العنوان
         const rows = mentioned
@@ -676,6 +701,12 @@ export default function NewPostScreen() {
                         <Text style={styles.albumMoveText}>رتّب</Text>
                       </Pressable>
                     )}
+                    {!busy && (
+                      <Pressable style={styles.albumTagBtn} onPress={() => openTagsFor(i)} accessibilityLabel="وسم أشخاص على العنصر">
+                        <Ionicons name="pricetag" size={11} color={colors.ink} />
+                        {!!(m.tags?.length) && <Text style={styles.albumTagCount}>{m.tags.length}</Text>}
+                      </Pressable>
+                    )}
                   </View>
                 ))}
               </View>
@@ -683,7 +714,22 @@ export default function NewPostScreen() {
                 <Ionicons name="add" size={18} color={colors.goldText} />
                 <Text style={styles.albumAddText}>{album.length >= MAX_POST_MEDIA ? `وصلت للحد (${MAX_POST_MEDIA} عنصر)` : `زوّد صور أو فيديو (${album.length} من ${MAX_POST_MEDIA})`}</Text>
               </Pressable>
-              <Text style={styles.hint}>الرقم = ترتيب الظهور في المنشور. «رتّب» بيقدّم العنصر خطوة، و✕ بيشيله. الصور والفيديو بيترفعوا بجودتهم الأصلية.</Text>
+              {tagTarget != null && !!(album[tagTarget]?.tags?.length) && (
+                <View style={styles.tagsBox}>
+                  <Text style={styles.tagsTitle}>{`متوسمين على العنصر ${tagTarget + 1}`}</Text>
+                  <View style={styles.tagsRow}>
+                    {(album[tagTarget]?.tags ?? []).map((t) => (
+                      <View key={t.id} style={styles.tagChip}>
+                        <Text style={styles.tagChipText} numberOfLines={1}>{t.name || t.username}</Text>
+                        <Pressable onPress={() => removeTag(tagTarget, t.id)} hitSlop={8} accessibilityLabel="شيل الوسم">
+                          <Ionicons name="close" size={12} color={colors.ink} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+              <Text style={styles.hint}>الرقم = ترتيب الظهور في المنشور. «رتّب» بيقدّم العنصر خطوة، و✕ بيشيله. أيقونة الوسم بتحطّ أشخاص على العنصر ده لوحده. الصور والفيديو بيترفعوا بجودتهم الأصلية.</Text>
             </View>
           )}
 
@@ -807,6 +853,12 @@ export default function NewPostScreen() {
         onClose={() => setStudioOpen(false)}
         onDone={(m, t) => { setMedia(m); setCover(null); setCardStyle(null); setBody((b) => b.trim() || t); setStudioOpen(false); }}
       />
+      <TagPeopleSheet
+        visible={tagSheetOpen}
+        onClose={() => setTagSheetOpen(false)}
+        already={tagTarget != null ? (album[tagTarget]?.tags ?? []).map((t) => t.id) : []}
+        onDone={(people) => { if (tagTarget != null) addTags(tagTarget, people); }}
+      />
       <FeelingsSheet visible={feelingsOpen} onClose={() => setFeelingsOpen(false)} onSelect={setFeeling} />
     </ScreenShell>
   );
@@ -867,6 +919,13 @@ const styles = themedStyles(() =>
     albumRemove: { position: "absolute", top: 4, left: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.62)", alignItems: "center", justifyContent: "center" },
     albumMove: { position: "absolute", bottom: 4, right: 4, paddingHorizontal: 8, height: 22, borderRadius: 8, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     albumMoveText: { color: colors.ink, fontSize: 10.5, fontFamily: "Cairo_700Bold" },
+    albumTagBtn: { position: "absolute", bottom: 4, left: 4, flexDirection: "row-reverse", alignItems: "center", gap: 2, paddingHorizontal: 7, height: 22, borderRadius: 8, backgroundColor: colors.gold, justifyContent: "center" },
+    albumTagCount: { color: colors.ink, fontSize: 10, fontFamily: "Cairo_700Bold" },
+    tagsBox: { gap: 6, padding: 10, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+    tagsTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "right" },
+    tagsRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
+    tagChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderColor: colors.border },
+    tagChipText: { color: colors.text, fontSize: 11.5, fontFamily: "Cairo_600SemiBold", maxWidth: 110 },
     albumAdd: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 46, borderRadius: 14, borderWidth: 1.5, borderColor: colors.goldText, backgroundColor: colors.background },
     albumAddText: { color: colors.goldText, fontSize: 13, fontFamily: "Cairo_700Bold" },
     progressCard: { backgroundColor: colors.surface, borderRadius: 24, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border },

@@ -6,6 +6,8 @@
  * أول عنصر في `media_url`/`media_type` عشان أي نسخة قديمة من التطبيق تفضل شغالة.
  */
 
+export type PostMediaTag = { id: string; username: string; name?: string | null; avatar?: string | null };
+
 export type PostMediaItem = {
   /** مسار التخزين (أو رابط كامل) زي ما هو مخزّن في posts.media_url. */
   url: string;
@@ -15,6 +17,8 @@ export type PostMediaItem = {
   h?: number;
   /** مدة الفيديو بالثواني. */
   dur?: number;
+  /** أشخاص متوسمين على العنصر ده تحديدًا. */
+  tags?: PostMediaTag[];
 };
 
 /** أقصى عدد عناصر في منشور واحد. */
@@ -54,6 +58,18 @@ export function parsePostMedia(raw: unknown): PostMediaItem[] {
     if (typeof o.w === "number" && o.w > 0) item.w = Math.round(o.w);
     if (typeof o.h === "number" && o.h > 0) item.h = Math.round(o.h);
     if (typeof o.dur === "number" && o.dur > 0) item.dur = Math.round(o.dur);
+    if (Array.isArray(o.tags)) {
+      const tags = (o.tags as Record<string, unknown>[])
+        .filter((t) => t && typeof t === "object" && typeof t.id === "string" && typeof t.username === "string")
+        .slice(0, 20)
+        .map((t) => ({
+          id: t.id as string,
+          username: t.username as string,
+          name: typeof t.name === "string" ? t.name : null,
+          avatar: typeof t.avatar === "string" ? t.avatar : null,
+        }));
+      if (tags.length) item.tags = tags;
+    }
     out.push(item);
     if (out.length >= MAX_POST_MEDIA) break;
   }

@@ -7,7 +7,9 @@ import { Image } from "@/components/fast-image";
 import { PostMedia } from "@/components/post-media";
 import { colors } from "@/constants/wanas";
 import { publicMediaUrl } from "@/lib/media";
-import { type PostMediaItem } from "@/lib/post-media-items";
+import { type PostMediaItem, type PostMediaTag } from "@/lib/post-media-items";
+import { AccountCard, TagChip } from "@/components/post-tags";
+import { useRouter } from "expo-router";
 
 /**
  * كاروسيل منشور: صور وفيديو في منشور واحد.
@@ -26,6 +28,8 @@ export function PostCarousel({
 }) {
   const [width, setWidth] = useState(Dimensions.get("window").width - 32);
   const [index, setIndex] = useState(0);
+  const [tagPerson, setTagPerson] = useState<PostMediaTag | null>(null);
+  const router = useRouter();
   const listRef = useRef<FlatList<PostMediaItem>>(null);
 
   const onViewable = useRef(({ viewableItems }: { viewableItems: { index: number | null }[] }) => {
@@ -57,8 +61,19 @@ export function PostCarousel({
               cover={item.type === "video" ? cover : null}
               onPress={item.type === "image" ? () => onOpenAt?.(i) : undefined}
             />
+            {!!item.tags?.length && (
+              <View style={styles.tagsLayer} pointerEvents="box-none">
+                <TagChip person={item.tags[0]} extra={item.tags.length - 1} onPress={() => setTagPerson(item.tags![0])} />
+              </View>
+            )}
           </View>
         )}
+      />
+      <AccountCard
+        person={tagPerson}
+        visible={!!tagPerson}
+        onClose={() => setTagPerson(null)}
+        onOpenProfile={(id) => { setTagPerson(null); router.push({ pathname: "/user/[id]", params: { id } }); }}
       />
       <View pointerEvents="none" style={styles.counter}>
         <Text style={styles.counterText}>{`${index + 1}/${items.length}`}</Text>
@@ -178,6 +193,8 @@ export function PostCarouselViewer({
 }) {
   const { width, height } = Dimensions.get("window");
   const [index, setIndex] = useState(startIndex);
+  const [viewerTag, setViewerTag] = useState<PostMediaTag | null>(null);
+  const router = useRouter();
   const listRef = useRef<FlatList<PostMediaItem>>(null);
   const thumbsRef = useRef<FlatList<PostMediaItem>>(null);
 
@@ -230,6 +247,11 @@ export function PostCarouselViewer({
           viewabilityConfig={viewConfig}
           renderItem={({ item }) => (
             <View style={{ width, height: height - 190 }}>
+              {!!item.tags?.length && (
+                <View style={styles.viewerTags} pointerEvents="box-none">
+                  <TagChip person={item.tags[0]} extra={item.tags.length - 1} onPress={() => setViewerTag(item.tags![0])} />
+                </View>
+              )}
               {item.type === "video" ? (
                 <View style={styles.viewerVideo}>
                   <PostMedia path={item.url} type="video" cover={cover} autoPlay />
@@ -241,6 +263,12 @@ export function PostCarouselViewer({
           )}
         />
 
+        <AccountCard
+          person={viewerTag}
+          visible={!!viewerTag}
+          onClose={() => setViewerTag(null)}
+          onOpenProfile={(id) => { setViewerTag(null); router.push({ pathname: "/user/[id]", params: { id } }); }}
+        />
         {items.length > 1 && (
           <View style={styles.strip}>
             <FlatList
@@ -283,6 +311,8 @@ const styles = StyleSheet.create({
   viewerVideo: { flex: 1, justifyContent: "center" },
   zoomReset: { position: "absolute", bottom: 14, right: 16, width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   strip: { position: "absolute", bottom: 26, left: 0, right: 0 },
+  tagsLayer: { position: "absolute", bottom: 14, left: 14 },
+  viewerTags: { position: "absolute", bottom: 16, left: 16, zIndex: 3 },
   thumb: { width: 54, height: 54, borderRadius: 10, overflow: "hidden", borderWidth: 2, borderColor: "transparent", opacity: 0.65 },
   thumbOn: { borderColor: colors.gold, opacity: 1 },
   thumbImg: { width: "100%", height: "100%" },

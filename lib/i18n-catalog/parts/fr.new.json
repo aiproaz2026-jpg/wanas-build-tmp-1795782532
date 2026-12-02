@@ -1889,5 +1889,16 @@
 "Monter l'élément",
 "Aucun élément de l'album n'a pu être téléversé. Réessayez.",
 "Limite atteinte ({0} éléments)",
-"Quitter le plein écran"
+"Quitter le plein écran",
+"Voir le profil complet",
+"Identifier {0}",
+"Abonné",
+"Rechercher par nom ou pseudo",
+"Ses publications, abonnés et tout le reste",
+"Identifiés sur l'élément {0}",
+"Retirer l'identifiant",
+"La publication est en ligne, mais la notification d'identification n'est pas partie :",
+"Identifier des personnes sur cet élément",
+"Le numéro est l'ordre d'affichage. «رتّب » remonte l'élément d'un cran, ✕ le retire. L'icône d'identification ajoute des personnes à cet élément uniquement. Photos et vidéos sont téléversées à leur qualité d'origine.",
+"Identifier des personnes sur cet élément"
 ]

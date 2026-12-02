@@ -1889,5 +1889,16 @@
 "Move item up",
 "We could not upload any item in the album. Try again.",
 "You reached the limit ({0} items)",
-"Exit full screen"
+"Exit full screen",
+"View full profile",
+"Tag {0}",
+"Following",
+"Search by name or username",
+"Their posts, followers and everything about them",
+"Tagged on item {0}",
+"Remove tag",
+"The post is published, but the tag notification did not go out:",
+"Tag people on this item",
+"The number is the display order. \"رتّب\" moves the item up one step, ✕ removes it. The tag icon adds people to this item only. Photos and videos upload at original quality.",
+"Tag people on this item"
 ]
