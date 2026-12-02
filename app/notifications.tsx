@@ -338,6 +338,23 @@ export default function NotificationsScreen() {
     }
   }, []);
 
+  /** تحديث حي: إشعار جديد أو تغيير في حالة القراءة بيظهر على طول من غير refresh. */
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    const ch = supabase
+      .channel(`notif-live-${uid}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${uid}` }, () => {
+        if (liveTimer.current) clearTimeout(liveTimer.current);
+        liveTimer.current = setTimeout(() => { void load(); }, 350);
+      })
+      .subscribe();
+    return () => {
+      if (liveTimer.current) clearTimeout(liveTimer.current);
+      void supabase.removeChannel(ch);
+    };
+  }, [uid, load]);
+
   useEffect(() => {
     void load();
     return () => {

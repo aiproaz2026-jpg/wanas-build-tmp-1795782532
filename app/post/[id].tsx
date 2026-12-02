@@ -423,6 +423,30 @@ export default function PostDetailScreen() {
   useEffect(() => {
     void loadLikes();
   }, [loadLikes]);
+
+  /** تحديث حي: تعليق جديد أو تفاعل بيوصل على الشاشة من غير refresh. */
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    const bump = () => {
+      if (liveTimer.current) clearTimeout(liveTimer.current);
+      liveTimer.current = setTimeout(() => { void load(); }, 350);
+    };
+    const ch = supabase
+      .channel(`post-live-${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${id}` }, bump)
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_reactions", filter: `post_id=eq.${id}` }, bump)
+      .subscribe();
+    const ch2 = supabase
+      .channel(`post-live-reacts-${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comment_reactions" }, () => { void loadLikes(); })
+      .subscribe();
+    return () => {
+      if (liveTimer.current) clearTimeout(liveTimer.current);
+      void supabase.removeChannel(ch);
+      void supabase.removeChannel(ch2);
+    };
+  }, [id, load, loadLikes]);
   async function toggleLike(c: Comment) {
     if (!me) return;
     const cur = likes[c.id] ?? { n: 0, mine: false };
