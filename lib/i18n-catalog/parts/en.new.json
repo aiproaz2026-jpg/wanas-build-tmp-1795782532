@@ -1888,5 +1888,6 @@
 "A video is larger than 50 MB and was left out.",
 "Move item up",
 "We could not upload any item in the album. Try again.",
-"You reached the limit ({0} items)"
+"You reached the limit ({0} items)",
+"Exit full screen"
 ]

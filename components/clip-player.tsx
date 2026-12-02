@@ -181,6 +181,9 @@ export function ClipPlayer({
   // تجربة مشغّل زي FB/IG: ضغطة تشغّل/توقف، أزرار بتختفي لوحدها، شريط تقدم بيتسحب، تقديم/تأخير ١٠ ثواني.
   const [playing, setPlaying] = useState(true);
   const [controls, setControls] = useState(true);
+  /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
+  const [immersive, setImmersive] = useState(false);
+  const [chromePeek, setChromePeek] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
   const [barWidth, setBarWidth] = useState(0);
@@ -247,18 +250,24 @@ export function ClipPlayer({
     return () => clearInterval(t);
   }, [visible, player]);
 
+  // الأزرار والشريط العلوي بيفضلوا ظاهرين دايمًا (قرار المستخدم ٢ ديسمبر ٢٠٢٦):
+  // مفيش إخفاء أوتوماتيك. الإخفاء بس لما هو يفعّل ملء الشاشة بنفسه.
   const wakeControls = React.useCallback(() => {
     setControls(true);
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setControls(false), 3000);
+    if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
   }, []);
 
   useEffect(() => {
     if (visible && !purity) wakeControls();
     return () => {
-      if (hideTimer.current) clearTimeout(hideTimer.current);
+      if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
     };
   }, [visible, purity, wakeControls]);
+
+  // أي خروج من الشاشة بيرجّع التحكم ظاهر
+  useEffect(() => { if (!visible) { setImmersive(false); setChromePeek(false); } }, [visible]);
+
+  const showChrome = purity ? false : !immersive || chromePeek;
 
   const togglePlay = React.useCallback(() => {
     try {
@@ -410,7 +419,8 @@ export function ClipPlayer({
             style={StyleSheet.absoluteFill}
             onPress={() => {
               if (purity) { setPurity(false); wakeControls(); return; }
-              if (!controls) { wakeControls(); return; }
+              if (immersive && !chromePeek) { setChromePeek(true); return; }
+              if (immersive && chromePeek) { setChromePeek(false); return; }
               togglePlay();
             }}
             onLongPress={startPurity}
@@ -425,7 +435,7 @@ export function ClipPlayer({
             </View>
           )}
           {!purity && (
-            <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents={controls ? "box-none" : "none"}>
+            <View style={[styles.overlay, !showChrome && styles.overlayGhost]} pointerEvents={showChrome ? "box-none" : "none"}>
               <View style={styles.topRow}>
                 <Pressable onPress={onClose} hitSlop={12}>
                   <Ionicons name="close" size={28} color="#fff" />
@@ -433,6 +443,14 @@ export function ClipPlayer({
                 <View style={{ flex: 1 }} />
                 <Pressable onPress={() => setPortrait((v) => !v)} hitSlop={12} style={styles.iconBtn}>
                   <Text style={styles.iconLabel}>{portrait ? "9:16" : "16:9"}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { setImmersive((v) => !v); setChromePeek(false); }}
+                  hitSlop={12}
+                  style={styles.iconBtn}
+                  accessibilityLabel={immersive ? "اخرج من ملء الشاشة" : "ملء الشاشة"}
+                >
+                  <Ionicons name={immersive ? "contract-outline" : "expand-outline"} size={21} color="#fff" />
                 </Pressable>
                 <Pressable onPress={toggleMute} hitSlop={12} style={styles.iconBtn}>
                   <Ionicons name={muted ? "volume-mute" : "volume-high"} size={20} color="#fff" />
