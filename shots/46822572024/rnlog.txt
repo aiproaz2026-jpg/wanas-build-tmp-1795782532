@@ -66,3 +66,39 @@
 12-02 06:23:07.487 W/ActivityManager(  519): Unbind failed: could not find connection for android.os.BinderProxy@ccf66e8
 12-02 06:23:09.008 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 06:23:15.036 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:23:22.204 W/ActivityManager(  519): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-02 06:23:22.472 W/ActivityManager(  519): ProcessRecord{7595301 0:com.android.settings/1000} is attached to a previous process 1046
+12-02 06:23:22.527 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 1046
+12-02 06:23:22.535 W/ActivityManager(  519): Slow operation: 62ms so far, now at startProcess: returned from zygote!
+12-02 06:23:22.539 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: done updating battery stats
+12-02 06:23:22.539 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: building log message
+12-02 06:23:22.539 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: starting to update pids map
+12-02 06:23:22.539 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: done updating pids map
+12-02 06:23:23.765 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:23:24.153 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-02 06:23:24.153 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: building log message
+12-02 06:23:24.153 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: starting to update pids map
+12-02 06:23:24.153 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-02 06:23:24.175 W/ActivityManager(  519): Slow operation: 71ms so far, now at startProcess: returned from zygote!
+12-02 06:23:24.186 W/ActivityManager(  519): Slow operation: 81ms so far, now at startProcess: done updating battery stats
+12-02 06:23:24.186 W/ActivityManager(  519): Slow operation: 81ms so far, now at startProcess: building log message
+12-02 06:23:24.186 W/ActivityManager(  519): Slow operation: 81ms so far, now at startProcess: starting to update pids map
+12-02 06:23:24.187 W/ActivityManager(  519): Slow operation: 83ms so far, now at startProcess: done updating pids map
+12-02 06:23:24.214 W/ActivityManager(  519): Slow operation: 58ms so far, now at startProcess: returned from zygote!
+12-02 06:23:24.228 W/ActivityManager(  519): Slow operation: 72ms so far, now at startProcess: done updating battery stats
+12-02 06:23:24.228 W/ActivityManager(  519): Slow operation: 72ms so far, now at startProcess: building log message
+12-02 06:23:24.228 W/ActivityManager(  519): Slow operation: 72ms so far, now at startProcess: starting to update pids map
+12-02 06:23:24.228 W/ActivityManager(  519): Slow operation: 72ms so far, now at startProcess: done updating pids map
+12-02 06:23:24.235 W/ActivityManager(  519): ProcessRecord{e1725ea 0:com.google.android.cellbroadcastreceiver/u0a183} is attached to a previous process 1270
+12-02 06:23:24.288 W/ActivityManager(  519): Slow operation: 52ms so far, now at startProcess: done updating battery stats
+12-02 06:23:24.288 W/ActivityManager(  519): Slow operation: 52ms so far, now at startProcess: building log message
+12-02 06:23:24.288 W/ActivityManager(  519): Slow operation: 52ms so far, now at startProcess: starting to update pids map
+12-02 06:23:24.288 W/ActivityManager(  519): Slow operation: 52ms so far, now at startProcess: done updating pids map
+12-02 06:23:25.467 W/ActivityManager(  519): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+12-02 06:23:26.000 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:23:31.519 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:23:32.790 W/ActivityManager(  519): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-02 06:23:32.968 W/ActivityManager(  519): ProcessRecord{df329e1 0:com.android.settings/1000} is attached to a previous process 5722
+12-02 06:23:37.365 W/ActivityManager(  519): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-02 06:23:37.956 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:23:46.607 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
