@@ -8,7 +8,7 @@ const AGNES = Deno.env.get("AGNES_API_KEY"); const BIG = Deno.env.get("BIGMODEL_
 const REP = Deno.env.get("REPLICATE_API_TOKEN");
 const NOV = Deno.env.get("NOVAI_API_KEY");
 const AG_BASE = "https://apihub.agnes-ai.com";
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-push-secret" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANAS الاجتماعي. رد بلهجة المستخدم وباختصار، وساعده في الكتابة والأفكار والأسئلة العامة. التطبيق نفسه بيولّد الصور والفيديوهات: ما تقولش أبدًا إنك مش قادر تعمل صور أو فيديوهات، ولو المستخدم طلب فيديو اطلب منه يكتب وصف المقطع (مثلًا: اعملي فيديو لـ ...).";
 type Msg = { role: "user" | "assistant"; content: string };
@@ -538,8 +538,26 @@ async function process(id: string): Promise<{ id: string; out: string }> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // [sec] auth: (a) cron sends x-push-secret (validated in the DB vault), or (b) a signed-in user who owns the job_id.
   const body = await req.json().catch(() => ({}));
   const jobId = typeof body?.job_id === "string" && /^[0-9a-f-]{36}$/i.test(body.job_id) ? body.job_id : null;
+  const supplied = req.headers.get("x-push-secret");
+  let trusted = false;
+  if (supplied) {
+    const { data: okSecret } = await adm.rpc("validate_push_drain_secret", { p_secret: supplied });
+    trusted = okSecret === true;
+  }
+  if (!trusted) {
+    const tok = (req.headers.get("Authorization") ?? "").replace(/^Bearer /i, "");
+    const asUser = createClient(SB_URL, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${tok}` } } });
+    const { data: au } = tok ? await asUser.auth.getUser(tok) : { data: { user: null } };
+    const uid = au?.user?.id;
+    if (!uid || !jobId) return J({ error: "unauthorized" }, 401);
+    const { data: own } = await adm.from("ai_jobs").select("id").eq("id", jobId).eq("user_id", uid).maybeSingle();
+    if (!own) return J({ error: "unauthorized" }, 403);
+    const { data: okRate } = await adm.rpc("sec_rate_hit", { p_key: `aijob:${uid}`, p_max: 60, p_window_seconds: 60 });
+    if (okRate === false) return J({ error: "rate_limited" }, 429);
+  }
   let ids: string[];
   if (jobId) ids = [jobId];
   else {

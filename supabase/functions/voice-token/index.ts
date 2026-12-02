@@ -88,6 +88,13 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return J({ error: "محتاج تسجيل دخول" }, 401);
+  { // [sec] 240 calls/min per user (token mint + room actions)
+    const sk = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (sk) {
+      const { data: okRate } = await createClient(Deno.env.get("SUPABASE_URL")!, sk).rpc("sec_rate_hit", { p_key: `vt:${u.user.id}`, p_max: 240, p_window_seconds: 60 });
+      if (okRate === false) return J({ error: "كتير أوي، استنى شوية" }, 429);
+    }
+  }
   const { kind, id, exclude, action, target } = await req.json().catch(() => ({}));
   if (!["call", "vcall", "council", "squad", "live"].includes(kind) || typeof id !== "string") return J({ error: "طلب غير صحيح" }, 400);
   const room = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;

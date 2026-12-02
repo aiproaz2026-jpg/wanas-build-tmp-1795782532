@@ -43,6 +43,8 @@ Deno.serve(async (req) => {
   const ck = `captions:${path}`;
   const { data: cached } = await admin.from("ai_cache").select("value").eq("key", ck).maybeSingle();
   if (cached?.value) { try { return J({ ok: true, cues: JSON.parse(cached.value), cached: true }); } catch { /* كمّل */ } }
+  const { data: okRate } = await admin.rpc("sec_rate_hit", { p_key: `captions:${u.user.id}`, p_max: 20, p_window_seconds: 3600 }); // [sec]
+  if (okRate === false) return J({ ok: false, error: "كتير أوي، جرّب بعد شوية" }, 429);
   // بوابة الذكاء المجانية أولًا: تفريغ بتوقيت (whisper) بعد حارس "مفيش كلام"، وبعدها موديلات فيديو مباشرة، وبعدين Gemini القديم.
   const gw = async (body: Record<string, unknown>) => {
     try {

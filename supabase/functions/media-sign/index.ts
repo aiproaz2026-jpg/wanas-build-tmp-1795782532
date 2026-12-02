@@ -83,6 +83,9 @@ Deno.serve(async (req) => {
   }
   if (body.action === "put") {
     if (!cfg) return J({ error: "big storage not configured" }, 503);
+    // [sec] per-user cap on upload-URL minting (each call also bumps the shared quota counter)
+    const { data: okRate } = await svc().rpc("sec_rate_hit", { p_key: `msput:${uid}`, p_max: 120, p_window_seconds: 3600 });
+    if (okRate === false) return J({ error: "rate" }, 429);
     const size = Number(body.size ?? 0);
     if (!(size > 0) || size > MAX_PUT) return J({ error: "bad size" }, 400);
     if ((await used()) + size > QUOTA_BYTES) return J({ error: "full" }, 507);

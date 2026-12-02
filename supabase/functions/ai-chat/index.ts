@@ -278,13 +278,13 @@ Deno.serve(async (req) => {
 
   if (body.mode === "image") {
     const g = await genImage(await toEnglishPrompt(merged[merged.length - 1].content));
-    if (!g) return J({ error: "مقدرتش أعمل الصورة دلوقتي، جرّب وصف تاني أو بعد شوية.", ...(body.debug ? { trace: dbg } : {}) }, 502);
+    if (!g) return J({ error: "مقدرتش أعمل الصورة دلوقتي، جرّب وصف تاني أو بعد شوية.", ...((body.debug && Deno.env.get("WANAS_DEBUG") === "1") ? { trace: dbg } : {}) }, 502);
     return J({ reply: "(صورة)", image: { mime: g.mime, data: g.data }, provider: g.via });
   }
   let result: Result = { ok: false, error: FRIENDLY_FAIL, status: 502 }; let provider = "gemini";
   if (gemini) result = await askGemini(merged, atts);
-  if (!result.ok) { const fb = await askFallback(merged, atts); if (fb.ok) return J({ reply: fb.text, provider: fb.model }); if (!anthropic || atts.length) return J({ error: fb.error, ...(body.debug ? { trace: dbg } : {}) }, fb.status); }
+  if (!result.ok) { const fb = await askFallback(merged, atts); if (fb.ok) return J({ reply: fb.text, provider: fb.model }); if (!anthropic || atts.length) return J({ error: fb.error, ...((body.debug && Deno.env.get("WANAS_DEBUG") === "1") ? { trace: dbg } : {}) }, fb.status); }
   if (!result.ok && anthropic) { result = await askAnthropic(anthropic, merged); provider = "anthropic"; }
-  if (!result.ok) return J({ error: result.error, ...(body.debug ? { trace: lastTrace } : {}) }, result.status);
+  if (!result.ok) return J({ error: result.error, ...((body.debug && Deno.env.get("WANAS_DEBUG") === "1") ? { trace: lastTrace } : {}) }, result.status);
   return J({ reply: result.text, provider: `${provider}${result.model ? ":" + result.model : ""}` });
 });
