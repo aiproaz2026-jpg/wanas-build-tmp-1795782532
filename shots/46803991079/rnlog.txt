@@ -66,3 +66,90 @@
 12-02 03:41:26.488 W/ReactNativeJS( 3818): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
 12-02 03:41:26.488 W/ReactNativeJS( 3818): Provide the preferred URI scheme to the Linking API.
 12-02 03:41:26.589 W/ActivityManager(  528): Timeout executing service: ServiceRecord{ff6fdd3 u0 com.google.android.gms/com.google.android.location.network.NetworkLocationService}
+12-02 03:41:29.098 E/ActivityManager(  528): ANR in com.google.android.gms.persistent
+12-02 03:41:29.098 E/ActivityManager(  528): PID: 1399
+12-02 03:41:29.098 E/ActivityManager(  528): Reason: executing service com.google.android.gms/com.google.android.location.network.NetworkLocationService
+12-02 03:41:29.098 E/ActivityManager(  528): ErrorId: b72add78-001c-4b9b-a963-de588dabf91f
+12-02 03:41:29.098 E/ActivityManager(  528): Frozen: false
+12-02 03:41:29.098 E/ActivityManager(  528): Load: 0.0 / 0.0 / 0.0
+12-02 03:41:29.098 E/ActivityManager(  528): ----- Output from /proc/pressure/memory -----
+12-02 03:41:29.098 E/ActivityManager(  528): some avg10=29.49 avg60=13.61 avg300=3.68 total=12069122
+12-02 03:41:29.098 E/ActivityManager(  528): full avg10=2.70 avg60=1.83 avg300=0.57 total=2213945
+12-02 03:41:29.098 E/ActivityManager(  528): ----- End output from /proc/pressure/memory -----
+12-02 03:41:29.098 E/ActivityManager(  528): ----- Output from /proc/pressure/cpu -----
+12-02 03:41:29.098 E/ActivityManager(  528): some avg10=89.35 avg60=54.60 avg300=16.24 total=53903996
+12-02 03:41:29.098 E/ActivityManager(  528): full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+12-02 03:41:29.098 E/ActivityManager(  528): ----- End output from /proc/pressure/cpu -----
+12-02 03:41:29.098 E/ActivityManager(  528): ----- Output from /proc/pressure/io -----
+12-02 03:41:29.098 E/ActivityManager(  528): some avg10=19.38 avg60=15.13 avg300=4.93 total=16936314
+12-02 03:41:29.098 E/ActivityManager(  528): full avg10=0.28 avg60=1.80 avg300=0.76 total=3051018
+12-02 03:41:29.098 E/ActivityManager(  528): ----- End output from /proc/pressure/io -----
+12-02 03:41:29.098 E/ActivityManager(  528): 
+12-02 03:41:29.098 E/ActivityManager(  528): CPU usage from 8891ms to -378ms ago (2026-12-02 03:41:18.165 to 2026-12-02 03:41:27.434):
+12-02 03:41:29.098 E/ActivityManager(  528):   18% 528/system_server: 11% user + 6.9% kernel / faults: 13096 minor 140 major
+12-02 03:41:29.098 E/ActivityManager(  528):   9.8% 381/android.hardware.graphics.composer3-service.ranchu: 0.3% user + 9.5% kernel / faults: 2 minor
+12-02 03:41:29.098 E/ActivityManager(  528):   6.7% 1399/com.google.android.gms.persistent: 4.8% user + 1.8% kernel / faults: 11857 minor 210 major
+12-02 03:41:29.098 E/ActivityManager(  528):   5.5% 1867/com.google.android.googlequicksearchbox:search: 3.3% user + 2.2% kernel / faults: 9102 minor 362 major
+12-02 03:41:29.098 E/ActivityManager(  528):   3.7% 41/kswapd0: 0% user + 3.7% kernel
+12-02 03:41:29.098 E/ActivityManager(  528):   3.5% 402/surfaceflinger: 1% user + 2.4% kernel / faults: 103 minor 15 major
+12-02 03:41:29.098 E/ActivityManager(  528):   3.5% 841/com.android.systemui: 1.7% user + 1.8% kernel / faults: 5280 minor 240 major
+12-02 03:41:29.098 E/ActivityManager(  528):   3.7% 1460/com.google.android.gms: 2.2% user + 1.5% kernel / faults: 5583 minor 215 major
+12-02 03:41:29.098 E/ActivityManager(  528):   3.7% 3200/com.google.android.gms.unstable: 1.6% user + 2% kernel / faults: 2481 minor 15 major
+12-02 03:41:29.098 E/ActivityManager(  528):   3.5% 1094/com.google.android.apps.nexuslauncher: 2.1% user + 1.4% kernel / faults: 7171 minor 44 major
+12-02 03:41:29.098 E/ActivityManager(  528): 97% TOTAL: 46% user + 46% kernel + 1% iowait + 3.7% softirq
+12-02 03:41:29.098 E/ActivityManager(  528): CPU usage from 85983ms to 85983ms ago (1970-01-01 00:00:00.000 to 1970-01-01 00:00:00.000) with 0% awake:
+12-02 03:41:29.098 E/ActivityManager(  528): 0% TOTAL: 0% user + 0% kernel
+12-02 03:41:29.234 W/ActivityManager(  528): ProcessRecord{355bc9e 1399:com.google.android.gms.persistent/u0a130} is attached to a previous process
+12-02 03:41:29.240 W/ActivityManager(  528): Existing proc ProcessRecord{355bc9e 1399:com.google.android.gms.persistent/u0a130} was killed 118ms ago when adding ProcessRecord{b64d72c 0:com.google.android.gms.persistent/u0a130}
+12-02 03:41:29.396 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: returned from zygote!
+12-02 03:41:29.396 W/ActivityManager(  528): Slow operation: 62ms so far, now at startProcess: done updating battery stats
+12-02 03:41:29.397 W/ActivityManager(  528): Slow operation: 62ms so far, now at startProcess: building log message
+12-02 03:41:29.397 W/ActivityManager(  528): Slow operation: 63ms so far, now at startProcess: starting to update pids map
+12-02 03:41:29.398 W/ActivityManager(  528): Slow operation: 63ms so far, now at startProcess: done updating pids map
+12-02 03:41:30.184 W/ActivityManager(  528): Receiver with filter android.content.IntentFilter@f931ccf already registered for pid 4273, callerPackage is com.google.android.googlequicksearchbox
+12-02 03:41:30.308 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 15312ms for start-requested
+12-02 03:41:30.308 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 42726ms for start-requested
+12-02 03:41:30.308 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 1000ms for connection
+12-02 03:41:30.308 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 25312ms for connection
+12-02 03:41:30.308 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 52726ms for connection
+12-02 03:41:30.308 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.PendingIntentCallbackService in 62726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService in 72726ms for connection
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 82726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.reporting.service.ReportingAndroidService in 92726ms for connection
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 102726ms for connection
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.gcm.PushMessagingRegistrarProxy in 112726ms for connection
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.rcs.binding.RcsBindingPersistentService in 122726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 132726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 142726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.auth.GetToken in 152726ms for connection
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps in 162726ms for connection
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.nearby.discovery.service.DiscoveryService in 172726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.tron.CollectionService in 182726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 192726ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 202725ms for start-requested
+12-02 03:41:30.309 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.lockbox.service.LockboxBrokerService in 212725ms for connection
+12-02 03:41:30.310 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.gcm.http.GoogleHttpService in 222724ms for connection
+12-02 03:41:30.310 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 232724ms for connection
+12-02 03:41:30.310 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 242724ms for connection
+12-02 03:41:30.310 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 252724ms for start-requested
+12-02 03:41:30.310 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 262724ms for connection
+12-02 03:41:30.310 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 272724ms for start-requested
+12-02 03:41:30.311 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 282724ms for connection
+12-02 03:41:30.317 W/ActivityManager(  528): Slow operation: 1076ms so far, now at startProcess: asking zygote to start proc
+12-02 03:41:30.324 W/ActivityManager(  528): Slow operation: 1084ms so far, now at startProcess: returned from zygote!
+12-02 03:41:30.325 W/ActivityManager(  528): Slow operation: 1085ms so far, now at startProcess: done updating battery stats
+12-02 03:41:30.325 W/ActivityManager(  528): Slow operation: 1085ms so far, now at startProcess: building log message
+12-02 03:41:30.325 W/ActivityManager(  528): Slow operation: 1085ms so far, now at startProcess: starting to update pids map
+12-02 03:41:30.326 W/ActivityManager(  528): Slow operation: 1085ms so far, now at startProcess: done updating pids map
+12-02 03:41:30.807 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:41:32.478 W/ActivityManager(  528): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+12-02 03:41:35.653 W/ActivityManager(  528): Slow operation: 54ms so far, now at startProcess: done updating battery stats
+12-02 03:41:35.656 W/ActivityManager(  528): Slow operation: 57ms so far, now at startProcess: building log message
+12-02 03:41:35.656 W/ActivityManager(  528): Slow operation: 57ms so far, now at startProcess: starting to update pids map
+12-02 03:41:35.656 W/ActivityManager(  528): Slow operation: 57ms so far, now at startProcess: done updating pids map
+12-02 03:41:36.059 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:41:36.956 E/ActivityManager(  528): Cannot find package for uid: 1013
+12-02 03:41:42.237 W/ActivityManager(  528): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-02 03:41:42.246 W/ActivityManager(  528): Unbind failed: could not find connection for android.os.BinderProxy@aa4283
+12-02 03:41:42.924 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:41:49.304 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
