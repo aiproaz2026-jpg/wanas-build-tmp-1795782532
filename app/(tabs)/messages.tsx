@@ -296,16 +296,19 @@ export default function MessagesScreen() {
 
   const visibleConversations = useMemo(() => {
     const meta = localState?.conversations ?? {};
+    // «أرشفة المحادثات الصامتة بعد شهر»: صامتة + مفيهاش حاجة جديدة من 30 يوم (مش بتتمسح، بتفضل في الأرشيف)
+    const autoOn = peekContentPref("messages", "archiveAuto", false) === true;
+    const isArchived = (c: Conversation) => !!meta[c.peer_id]?.archived || (autoOn && !!meta[c.peer_id]?.muted && !c.unread && !!c.last_at && Date.now() - new Date(c.last_at).getTime() > 30 * 86400000);
     return conversations
       .filter((conversation) => {
         const heldRow = held.find((h) => h.peer_id === conversation.peer_id);
         if (section === "requests") return heldRow?.status === "pending";
         if (heldRow) return false; // رسائل محجوزة: مش بتظهر في القوائم العادية
-        if (section === "archive") return !!meta[conversation.peer_id]?.archived;
+        if (section === "archive") return isArchived(conversation);
         if (section === "locked") return !!meta[conversation.peer_id]?.locked;
         if (section === "active") return onlineIds.includes(conversation.peer_id);
         if (section !== "inbox") return false;
-        return !meta[conversation.peer_id]?.archived && !meta[conversation.peer_id]?.locked;
+        return !isArchived(conversation) && !meta[conversation.peer_id]?.locked;
       })
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
