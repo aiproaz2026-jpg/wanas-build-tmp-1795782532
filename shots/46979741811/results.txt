@@ -1,0 +1,50 @@
+FAIL launch 
+PASS login logged in
+PASS home-no-error 
+FAIL route / 
+FAIL route /video 
+FAIL route /stories 
+FAIL route /councils 
+FAIL route /messages 
+FAIL route /profile 
+FAIL route /settings 
+FAIL route /guide 
+FAIL route /capsule 
+FAIL route /squad 
+FAIL route /thank-card 
+FAIL route /wellbeing 
+FAIL route /morning 
+FAIL route /help 
+FAIL route /prayer 
+FAIL route /notifications 
+FAIL route /verification 
+FAIL route /moderation 
+FAIL route /post/new 
+FAIL route /story/new 
+FAIL route /friends 
+FAIL route /saved 
+FAIL route /medals 
+FAIL route /visitors 
+FAIL route /ideas 
+FAIL route /discover 
+FAIL route /sounds 
+FAIL route /quiet-mode 
+FAIL route /whatsnew 
+FAIL route /glossary 
+FAIL route /creator 
+FAIL route /earnings 
+FAIL route /safety 
+FAIL route /account 
+FAIL route /chat-theme 
+FAIL route /tasbeeh 
+FAIL route /stamps 
+FAIL route /stickers 
+FAIL route /memories 
+FAIL route /my-card 
+FAIL route /support 
+FAIL route /dialect 
+FAIL route /legal 
+FAIL route /call-settings 
+FAIL route /two-factor 
+FAIL route /this-route-does-not-exist 
+FAIL no-fatal-in-log 
