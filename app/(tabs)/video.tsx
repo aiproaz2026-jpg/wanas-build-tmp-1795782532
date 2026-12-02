@@ -151,7 +151,15 @@ export default function VideoScreen() {
         .order("created_at", { ascending: false })
         .limit(30), cat);
       if (err) throw err;
-      const rows = (data ?? []) as unknown as VideoPost[];
+      let rows = (data ?? []) as unknown as VideoPost[];
+      try {
+        const u0 = (await supabase.auth.getUser()).data.user?.id;
+        if (u0) {
+          const { data: hid } = await supabase.from("post_prefs").select("post_id").eq("user_id", u0).in("kind", ["not_interested", "muted"]);
+          const hide = new Set(((hid ?? []) as { post_id: string }[]).map((r) => r.post_id));
+          if (hide.size) rows = rows.filter((r) => !hide.has(r.id));
+        }
+      } catch { /* اختياري */ }
       setPosts(rows);
       // حالة تفاعلي وحفظي لكل الفيديوهات بطلبين بس (مش طلبين لكل كارت)
       const uid = (await supabase.auth.getUser()).data.user?.id;
