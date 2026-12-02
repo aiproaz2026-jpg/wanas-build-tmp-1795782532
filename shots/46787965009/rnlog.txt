@@ -333,3 +333,19 @@
 12-02 01:38:40.184 W/ActivityManager(  528): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
 12-02 01:38:43.776 W/ActivityManager(  528): setHasOverlayUi called on unknown pid: 4638
 12-02 01:38:44.985 W/ActivityManager(  528): registerReceiverWithFeature: no app for null
+12-02 01:38:46.126 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: done updating battery stats
+12-02 01:38:46.126 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: building log message
+12-02 01:38:46.126 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: starting to update pids map
+12-02 01:38:46.126 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: done updating pids map
+12-02 01:38:46.204 W/ActivityManager(  528): Slow operation: 74ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-02 01:38:46.204 W/ActivityManager(  528): Slow operation: 74ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-02 01:38:49.896 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 01:38:50.779 I/ReactNativeJS( 7092): Running "main"
+12-02 01:38:51.432 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 01:38:52.161 W/ReactNativeJS( 7092): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 01:38:52.343 W/ReactNativeJS( 7092): Linking found multiple possible URI schemes in your Expo config.
+12-02 01:38:52.343 W/ReactNativeJS( 7092): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 01:38:52.343 W/ReactNativeJS( 7092): Provide the preferred URI scheme to the Linking API.
+12-02 01:38:59.584 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 01:39:08.566 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 01:39:16.137 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
