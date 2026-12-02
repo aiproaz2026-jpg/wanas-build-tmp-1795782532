@@ -1,0 +1,36 @@
+--------- beginning of system
+12-02 01:35:51.415 W/ActivityManager(  528): Slow operation: 117ms so far, now at startProcess: done creating new process record
+12-02 01:35:51.415 W/ActivityManager(  528): Slow operation: 117ms so far, now at startProcess: stepping in to startProcess
+12-02 01:35:51.430 W/ActivityManager(  528): Slow operation: 132ms so far, now at startProcess: done starting proc!
+12-02 01:35:51.813 W/ActivityManager(  528): Slow operation: 398ms so far, now at startProcess: returned from zygote!
+12-02 01:35:51.813 W/ActivityManager(  528): Slow operation: 399ms so far, now at startProcess: done updating battery stats
+12-02 01:35:51.814 W/ActivityManager(  528): Slow operation: 399ms so far, now at startProcess: building log message
+12-02 01:35:51.814 W/ActivityManager(  528): Slow operation: 399ms so far, now at startProcess: starting to update pids map
+12-02 01:35:51.817 W/ActivityManager(  528): Slow operation: 402ms so far, now at startProcess: done updating pids map
+12-02 01:35:54.304 W/ActivityManager(  528): registerReceiverWithFeature: no app for null
+12-02 01:35:56.848 W/ActivityManager(  528): Slow operation: 158ms so far, now at startProcess: done creating new process record
+12-02 01:35:56.848 W/ActivityManager(  528): Slow operation: 158ms so far, now at startProcess: stepping in to startProcess
+12-02 01:35:56.849 W/ActivityManager(  528): Slow operation: 159ms so far, now at startProcess: done starting proc!
+12-02 01:35:56.933 W/ActivityManager(  528): Slow operation: 85ms so far, now at startProcess: done updating battery stats
+12-02 01:35:56.934 W/ActivityManager(  528): Slow operation: 86ms so far, now at startProcess: building log message
+12-02 01:35:56.936 W/ActivityManager(  528): Slow operation: 88ms so far, now at startProcess: starting to update pids map
+12-02 01:35:56.937 W/ActivityManager(  528): Slow operation: 89ms so far, now at startProcess: done updating pids map
+12-02 01:36:00.806 W/ActivityManager(  528): Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-02 01:36:00.807 W/ActivityManager(  528): Slow operation: 51ms so far, now at startProcess: building log message
+12-02 01:36:00.807 W/ActivityManager(  528): Slow operation: 51ms so far, now at startProcess: starting to update pids map
+12-02 01:36:00.807 W/ActivityManager(  528): Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-02 01:36:01.131 W/ActivityManager(  528): Slow operation: 102ms so far, now at attachApplicationLocked: before bindApplication
+12-02 01:36:01.132 W/ActivityManager(  528): Slow operation: 103ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-02 01:36:01.135 W/ActivityManager(  528): Slow operation: 106ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-02 01:36:01.135 W/ActivityManager(  528): Slow operation: 106ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-02 01:36:01.229 W/ActivityManager(  528): Slow operation: 84ms so far, now at startProcess: returned from zygote!
+12-02 01:36:01.314 W/ActivityManager(  528): Slow operation: 169ms so far, now at startProcess: done updating battery stats
+12-02 01:36:01.314 W/ActivityManager(  528): Slow operation: 169ms so far, now at startProcess: building log message
+12-02 01:36:01.314 W/ActivityManager(  528): Slow operation: 170ms so far, now at startProcess: starting to update pids map
+12-02 01:36:01.323 W/ActivityManager(  528): Slow operation: 178ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+12-02 01:36:02.188 I/ReactNativeJS( 4638): Running "main"
+12-02 01:36:02.723 W/ReactNativeJS( 4638): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 01:36:02.945 W/ReactNativeJS( 4638): Linking found multiple possible URI schemes in your Expo config.
+12-02 01:36:02.945 W/ReactNativeJS( 4638): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 01:36:02.945 W/ReactNativeJS( 4638): Provide the preferred URI scheme to the Linking API.
