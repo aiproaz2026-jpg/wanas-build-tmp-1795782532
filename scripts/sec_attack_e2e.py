@@ -63,10 +63,13 @@ s, b = req("GET", f"{B}/functions/v1/media-sign?r=b2/../../etc/passwd", None, {}
 check("media-sign rejects bad ref", s == 400, (s, b))
 # ---------------- QA account ----------------
 em, pw = os.environ.get("WANAS_QA_EMAIL"), os.environ.get("WANAS_QA_PASSWORD")
-if not (em and pw):
+if not ((em and pw) or os.environ.get("WANAS_QA_TOKEN")):
     print("SKIP QA checks: set WANAS_QA_EMAIL / WANAS_QA_PASSWORD (aiproaz2026 QA account only)")
 else:
-    s, r = req("POST", f"{B}/auth/v1/token?grant_type=password", {"email": em, "password": pw}, {"apikey": ANON})
+    if os.environ.get("WANAS_QA_TOKEN"):
+        s, r = 200, {"access_token": os.environ["WANAS_QA_TOKEN"], "user": {"id": os.environ["WANAS_QA_ID"]}}
+    else:
+        s, r = req("POST", f"{B}/auth/v1/token?grant_type=password", {"email": em, "password": pw}, {"apikey": ANON})
     if s != 200:
         print("FAIL QA login", s); sys.exit(1)
     TOK, ME = r["access_token"], r["user"]["id"]
