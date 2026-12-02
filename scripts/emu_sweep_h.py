@@ -770,7 +770,7 @@ def lp1(pattern, tries=(0.5, 0.3, 0.7), wait=2.5, expect=("خيارات الرس
     l, tt, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
     for fx in tries:
         x, y = int(l + (r - l) * fx), (tt + b) // 2
-        sh("shell", "input", "swipe", str(x), str(y), str(x + 1), str(y + 1), "1300"); time.sleep(wait)
+        sh("shell", "input", "motionevent", "DOWN", str(x), str(y)); time.sleep(1.2); sh("shell", "input", "motionevent", "UP", str(x), str(y)); time.sleep(wait)
         if any(e in text() for e in expect): return True
     return False
 def open_ai_chat(title):
@@ -844,7 +844,18 @@ def h18_flow(tag):
     rec(f"{tag} AI assistant msg long-press has copy only", ok and "نسخ الرسالة كلها" in t and "تعديل الرسالة" not in t, t[:140])
     back()
 
-FLOWS = dict(h18=h18_flow, chatui=chatui_flow, contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
+def launch_flow(tag):
+    sh("shell", "am", "force-stop", PKG); time.sleep(2)
+    sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    t0 = time.time(); seen = []
+    for i in range(14):
+        shot(f"h-{tag}-launch-{i:02d}"); t = text(); seen.append((round(time.time() - t0, 1), ("بنجهز دخولك" in t, "Built and programmed" in t)))
+        time.sleep(0.25)
+    rec(f"{tag} launch no auth-loading screen flash", not any(x[1][0] for x in seen), str(seen)[:200])
+    rec(f"{tag} launch shows brand splash", any(x[1][1] for x in seen), str(seen)[:200])
+
+
+FLOWS = dict(launch=launch_flow, h18=h18_flow, chatui=chatui_flow, contact=contact_flow, tabs=tabs_flow, settingssearch=settingssearch_flow, closecircle=closecircle_flow, storydelete=storydelete_flow, blockvis=blockvis_flow, scrollbar=scrollbar_flow, storynew=storynew_flow, liveguest=liveguest_flow, livehost=livehost_flow, livecm=livecm_flow, storycomments=storycomments_flow, aireq=aireq_flow, majlis=majlis_flow, kinds=kinds_flow, stories=stories_flow, i18n=i18n_flow, perf=perf_flow, links=links_flow, keyboard=keyboard_flow, calls=calls_flow, extra=extra_flow, ai=ai_panel_flow, reactions=reactions_flow, sheet=sheet_flow, stamps=stamps_flow, screens=screens_flow, comment=comment_sheet, owner=owner_menu, video=video_tab, messages=messages_flow, profile=profile_flow, verification=verification_flow)
 sh("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
 _only = [x for x in os.environ.get("SWEEP_FLOWS", "").split(",") if x]
 for _n, _f in FLOWS.items():
