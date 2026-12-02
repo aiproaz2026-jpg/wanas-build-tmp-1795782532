@@ -456,7 +456,7 @@ const styles = themedStyles(() =>
   feedTitle: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 4 },
     empty: { color: colors.muted, textAlign: "center", marginTop: 30 },
     error: { color: colors.red, textAlign: "center", padding: 10 },
-    badge: { position: "absolute", top: -2, right: -4, backgroundColor: colors.red, borderRadius: 9, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+    badge: { position: "absolute", top: -2, right: -4, backgroundColor: "#9B6DE8", borderRadius: 9, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
     badgeText: { color: "#fff", fontSize: 9.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     fabBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.35)" },
     fabMenu: { position: "absolute", left: 20, bottom: 96, gap: 8 },

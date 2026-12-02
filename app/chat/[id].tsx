@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onChannelStatus, useResync } from "@/lib/resync";
+import { sendTypingTo } from "@/lib/typing-signal";
+import { markLocalRead } from "@/lib/local-read";
+import { refreshTabBadges } from "@/lib/tab-badges";
+import { peekContentPref } from "@/lib/content-prefs";
 import { linkify, URL_RE, openAnyLink } from "@/components/link-text";
 import Svg, { Defs, Pattern, Path, Rect } from "react-native-svg";
 import { IText } from "@/components/app-icon";
@@ -313,7 +317,8 @@ export default function ChatScreen() {
     const chatMeta = localState?.conversations[peerId ?? ""];
     const { data: heldRows } = await supabase.rpc("held_message_peers");
     const isHeld = ((heldRows ?? []) as { peer_id: string }[]).some((h) => h.peer_id === peerId);
-    const noReceipts = localState?.global.readReceipts === false || chatMeta?.readReceipts === false || chatMeta?.restricted || isHeld;
+    const noReceipts = localState?.global.readReceipts === false || chatMeta?.readReceipts === false || chatMeta?.restricted || isHeld || peekContentPref("messages", "readReceipts", true) === false;
+    if (noReceipts && me && peerId && !isHeld) void markLocalRead(me, peerId).then(() => refreshTabBadges());
     const unread = noReceipts ? [] : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
     if (unread.length) {
       const { error: readErr } = await supabase
@@ -1407,8 +1412,9 @@ export default function ChatScreen() {
           value={draft}
           onChangeText={(t) => {
             setDraft(t);
-            if (!localState?.global.hideTyping && !meta.hideTyping) {
+            if (!localState?.global.hideTyping && !meta.hideTyping && peekContentPref("messages", "typing", true) !== false) {
               if (reqStateRef.current === "none") void liveChannel.current?.send({ type: "broadcast", event: "typing", payload: { userId: me, typing: Boolean(t.trim()) } });
+              if (reqStateRef.current === "none" && me && peerId) sendTypingTo(peerId, me, Boolean(t.trim()));
             }
             const m = t.match(/@([\p{L}\p{N}_]{0,20})$/u);
             if (!m) {
