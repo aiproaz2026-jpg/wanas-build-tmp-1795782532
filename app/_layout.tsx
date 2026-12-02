@@ -22,6 +22,7 @@ import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { ThemeScopeBridge } from "@/lib/theme-apply";
 import { LastRouteRestore } from "@/lib/last-route";
+import { colors } from "@/constants/wanas";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LanguageProvider, applyDirection } from "@/lib/i18n";
 import {
@@ -274,7 +275,7 @@ export default function RootLayout() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: scheme === "light" ? "#FFFFFF" : "#000000" }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ErrorBoundary>{tree}</ErrorBoundary>
     </View>
   );
