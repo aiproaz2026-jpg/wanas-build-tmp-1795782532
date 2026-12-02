@@ -485,3 +485,23 @@
 12-02 03:43:35.049 W/ActivityManager(  528): Slow operation: 116ms so far, now at attachApplicationLocked: after updateLruProcessLocked
 12-02 03:43:35.109 W/ActivityManager(  528): Slow operation: 61ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
 12-02 03:43:35.113 W/ActivityManager(  528): Slow operation: 64ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-02 03:43:53.192 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:44:02.504 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:44:04.377 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gms/.chimera.UiIntentOperationService in 1000ms for start-requested
+12-02 03:44:04.599 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:44:04.808 W/ActivityManager(  528): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-02 03:44:04.823 W/ActivityManager(  528): Unbind failed: could not find connection for android.os.BinderProxy@9dbce79
+12-02 03:44:05.453 W/ActivityManager(  528): Slow operation: 53ms so far, now at startProcess: returned from zygote!
+12-02 03:44:05.464 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: done updating battery stats
+12-02 03:44:05.464 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: building log message
+12-02 03:44:05.464 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: starting to update pids map
+12-02 03:44:05.464 W/ActivityManager(  528): Slow operation: 64ms so far, now at startProcess: done updating pids map
+12-02 03:44:07.068 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:44:08.953 W/ActivityManager(  528): setHasOverlayUi called on unknown pid: 3818
+12-02 03:44:10.242 W/ActivityManager(  528): registerReceiverWithFeature: no app for null
+12-02 03:44:11.657 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:44:12.964 I/ReactNativeJS( 7298): Running "main"
+12-02 03:44:13.277 W/ReactNativeJS( 7298): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 03:44:13.377 W/ReactNativeJS( 7298): Linking found multiple possible URI schemes in your Expo config.
+12-02 03:44:13.377 W/ReactNativeJS( 7298): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 03:44:13.377 W/ReactNativeJS( 7298): Provide the preferred URI scheme to the Linking API.
