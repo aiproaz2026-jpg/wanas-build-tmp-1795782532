@@ -1,0 +1,4 @@
+PASS dark launch no auth-loading screen flash [(10.2, (False, False)), (15.1, (False, False)), (19.8, (False, False)), (24.9, (False, False)), (29.3, (False, False)), (33.9, (False, False)), (39.5, (False, False)), (43.4, (False, False)), (47.2, 
+FAIL dark launch shows brand splash [(10.2, (False, False)), (15.1, (False, False)), (19.8, (False, False)), (24.9, (False, False)), (29.3, (False, False)), (33.9, (False, False)), (39.5, (False, False)), (43.4, (False, False)), (47.2, 
+PASS dark screen wellbeing 
+PASS dark screen prayer 
