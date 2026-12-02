@@ -58,9 +58,13 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 
 const rawSignOut = supabase.auth.signOut.bind(supabase.auth);
 supabase.auth.signOut = (async (...args: Parameters<typeof rawSignOut>) => {
-  userInitiatedSignOut = true;
+  const scope = (args[0] as { scope?: string } | undefined)?.scope;
+  if (scope !== "others") userInitiatedSignOut = true;
   try {
-    return await rawSignOut(...args);
+    const res = await rawSignOut(...args);
+    // offline/5xx: supabase-js keeps the local session. User asked to leave, so force a local sign out.
+    if (res?.error && scope !== "others") return await rawSignOut({ scope: "local" });
+    return res;
   } finally {
     // نسيب العلم لحد ما أحداث الخروج توصل، وبعدين نصفّره عشان تسجيل دخول جديد يبدأ نضيف.
     setTimeout(() => { userInitiatedSignOut = false; }, 2000);

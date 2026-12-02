@@ -47,7 +47,7 @@ export function useSession() {
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
       if (!active) return;
-      if (event === "SIGNED_OUT" && !next && !wasUserInitiatedSignOut()) {
+      if (!next && (event === "SIGNED_OUT" || event === "INITIAL_SESSION") && !wasUserInitiatedSignOut()) {
         // خروج مش مقصود: نتأكد إن التخزين فعلاً اتمسح (سحب سيرفر) قبل ما نطلّع.
         void readStoredSession(authStorage, AUTH_STORAGE_KEY).then((stored) => {
           if (!active) return;

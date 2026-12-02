@@ -84,7 +84,7 @@ export default function GuideScreen() {
         text: "اخرج",
         style: "destructive",
         onPress: async () => {
-          await unregisterCurrentDevice();
+          try { await unregisterCurrentDevice(); } catch { /* never block logout */ }
           await supabase.auth.signOut();
           router.replace("/auth");
         },

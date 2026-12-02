@@ -37,6 +37,9 @@ export function createResilientStorage(primary: KV, mirror: KV, retries = 2) {
     async setItem(key: string, value: string): Promise<void> {
       let primaryErr: unknown = null;
       try { await primary.setItem(key, value); } catch (e) { primaryErr = e; }
+      // primary failed: drop its stale copy so reads fall through to the newer mirror
+      // (a stale rotated refresh token would be "already used" and force a logout).
+      if (primaryErr) { try { await primary.removeItem(key); } catch { /* ignore */ } }
       try { await mirror.setItem(MIRROR_PREFIX + key, value); } catch (e) { if (primaryErr) throw e; }
     },
     async removeItem(key: string): Promise<void> {
