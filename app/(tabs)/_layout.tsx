@@ -88,8 +88,8 @@ export default function TabLayout() {
       paddingTop: 8,
       paddingBottom: bottomPadding,
       height: tabBarHeight,
-      backgroundColor: colorScheme === "dark" ? "#000000" : "#FFFFFF",
-      borderTopColor: colorScheme === "dark" ? "#2B2B35" : "#DCDCE4",
+      backgroundColor: colors.background,
+      borderTopColor: colors.border,
       borderTopWidth: 0.5,
     },
   }), [bottomPadding, colorScheme, tabBarHeight]);

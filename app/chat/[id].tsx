@@ -48,7 +48,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { StickerPicker } from "@/components/sticker-picker";
 import { GifPicker } from "@/components/gif-picker";
 import { useThemeContext } from "@/lib/theme-provider";
-import { useChatTheme } from "@/lib/chat-themes";
+import { useTabTheme } from "@/lib/theme-scope";
 import { ChatBackdrop } from "@/components/chat-backdrop";
 import { createAudioPlayer, useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
@@ -161,7 +161,7 @@ let mentionSeq = 0;
 
 export default function ChatScreen() {
   const chatUnlock = useChatUnlock();
-  const { colorScheme } = useThemeContext();  const { theme: chatTheme } = useChatTheme();
+  const { colorScheme } = useThemeContext();  const { theme: chatTheme } = useTabTheme("chat");
   const { id: peerId, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const router = useRouter();
   const [messages, setMessages] = useState<DM[]>([]);
@@ -1377,6 +1377,9 @@ export default function ChatScreen() {
           onPress={() => router.push({ pathname: "/chat/info/[id]", params: { id: peerId, name: name ?? "" } })}
         >
           <Ionicons name="information-circle-outline" size={22} color={colors.text} />
+        </Pressable>
+        <Pressable hitSlop={10} onPress={() => router.push("/guide")} accessibilityRole="button" accessibilityLabel="القائمة">
+          <Ionicons name="menu" size={22} color={colors.text} />
         </Pressable>
       </View>
 

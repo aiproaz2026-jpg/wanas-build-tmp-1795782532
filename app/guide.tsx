@@ -150,6 +150,7 @@ export default function GuideScreen() {
 
         {/* الأقسام الأساسية */}
         <MenuItem icon="people-outline" label={`الأصدقاء (${counts.friends})`} onPress={() => router.push("/friends")} />
+        <MenuItem icon="color-palette-outline" label="ثيم التطبيق والتبويبات" onPress={() => router.push("/chat-theme")} />
         <MenuItem icon="stats-chart-outline" label="لوحة معلومات المنشئ" onPress={() => router.push("/creator")} />
         <MenuItem icon="bookmark-outline" label={`المحفوظات (${counts.saved})`} onPress={() => router.push("/saved")} />
         <MenuItem icon="time-outline" label={`ذكريات ونس (${counts.memories})`} onPress={() => router.push("/memories")} />
