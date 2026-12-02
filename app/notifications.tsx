@@ -44,6 +44,7 @@ const GREEN = "#4ADE80";
 
 const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
   founding_verify: { text: "تقدر توثّق حسابك: إنت من أول 100 مستخدم", icon: "shield-checkmark-outline" },
+  moderation: { text: "مراجعة المحتوى", icon: "shield-checkmark-outline" },
   reaction: { text: "تفاعل مع منشورك", icon: "heart-outline" },
   comment: { text: "علّق على منشورك", icon: "chatbubble-outline" },
   reply: { text: "رد على تعليقك", icon: "return-down-back-outline" },
@@ -131,6 +132,7 @@ function bodyText(n: Notification): string {
   const t = typeof n.payload?.text === "string" ? (n.payload.text as string) : "";
   if (n.kind === "founding_verify") return t || base;
   if ((n.kind === "reaction" || n.kind === "comment") && typeof n.payload?.story_id === "string" && t) return t;
+  if (n.kind === "moderation") return typeof n.payload?.body === "string" ? (n.payload.body as string) : base;
   if (n.kind === "morning") return typeof n.payload?.body === "string" ? (n.payload.body as string) : base;
   if (n.kind === "reaction") {
     const c = Number(n.payload?.count ?? 0);
@@ -581,6 +583,9 @@ export default function NotificationsScreen() {
         break;
       case "founding_verify":
         router.push("/verification" as never);
+        break;
+      case "moderation":
+        router.push("/mod-notice" as never);
         break;
       case "remix_request":
       case "remix_auto":

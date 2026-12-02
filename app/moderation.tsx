@@ -9,9 +9,10 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { ModCaseCard, type ModCase } from "@/components/mod-case-card";
 import { VerificationBadge, BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 
-type Queue = "reports" | "councils" | "verify" | "audit";
+type Queue = "reports" | "councils" | "verify" | "audit" | "auto";
 type VReq = { id: string; user_id: string; reason: string | null; link_url: string | null; created_at: string };
 
 type Report = {
@@ -101,6 +102,7 @@ export default function ModerationScreen() {
   const [councils, setCouncils] = useState<CouncilReport[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [vreqs, setVreqs] = useState<VReq[]>([]);
+  const [autoCases, setAutoCases] = useState<ModCase[]>([]);
   const [vTone, setVTone] = useState<Record<string, string>>({});
   const [contents, setContents] = useState<Record<string, Content>>({});
   const [names, setNames] = useState<Record<string, string>>({});
@@ -155,6 +157,18 @@ export default function ModerationScreen() {
       setCouncils((maj.data ?? []) as CouncilReport[]);
       setAudit((aud.data ?? []) as AuditRow[]);
       {
+        // الإشراف التلقائي: الحالات المفتوحة (مخفي/حظر/مراجعة)، اللي عليها اعتراض، واللي ما اتفحصتش
+        const { data: ac } = await supabase.from("mod_cases").select("id, kind, content_id, author_id, source, state, confidence, category, appeal_state, appeal_text, appealed_at, created_at")
+          .or("state.in.(hidden,banned,review,skipped),appeal_state.eq.pending").order("created_at", { ascending: false }).limit(60);
+        const al = ((ac ?? []) as ModCase[]).sort((a, b) => Number(b.appeal_state === "pending") - Number(a.appeal_state === "pending") || (a.created_at < b.created_at ? 1 : -1));
+        setAutoCases(al);
+        const aids = Array.from(new Set(al.map((x) => x.author_id)));
+        if (aids.length) {
+          const { data: ap } = await supabase.from("profiles").select("id, display_name, username").in("id", aids);
+          setNames((prev) => ({ ...prev, ...Object.fromEntries(((ap ?? []) as { id: string; display_name: string | null; username: string | null }[]).map((x) => [x.id, x.display_name || x.username || "—"])) }));
+        }
+      }
+      {
         const { data: vr } = await supabase.from("verification_requests").select("id, user_id, reason, link_url, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50);
         const vl = (vr ?? []) as VReq[];
         setVreqs(vl);
@@ -189,14 +203,15 @@ export default function ModerationScreen() {
       );
       if (userIds.length) {
         const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", userIds);
-        setNames(
-          Object.fromEntries(
+        setNames((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
             (profs ?? []).map((p) => [
               p.id as string,
               (p.display_name ?? p.username ?? "مستخدم") as string,
             ]),
           ),
-        );
+        }));
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر تحميل لوحة الإشراف");
@@ -482,6 +497,7 @@ export default function ModerationScreen() {
                 [
                   ["reports", `بلاغات (${openReports.length})`],
                   ["councils", `مجالس (${councils.length})`],
+                  ["auto", `تلقائي (${autoCases.length})`],
                   ["verify", `توثيق (${vreqs.length})`],
                   ["audit", `السجل (${audit.length})`],
                 ] as [Queue, string][]
@@ -495,6 +511,15 @@ export default function ModerationScreen() {
                 </Pressable>
               ))}
             </View>
+
+            {queue === "auto" && (
+              <>
+                {autoCases.length === 0 && <Text style={styles.empty}>مفيش حالات تلقائية مفتوحة.</Text>}
+                {autoCases.map((c) => (
+                  <ModCaseCard key={c.id} c={c} name={names[c.author_id] ?? "—"} onChanged={() => void load()} />
+                ))}
+              </>
+            )}
 
             {queue === "verify" && (
               <>

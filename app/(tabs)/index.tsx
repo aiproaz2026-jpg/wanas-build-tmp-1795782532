@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { ModNoticeBanner } from "@/components/mod-notice";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { StoryBubble, OwnAvatar } from "@/components/story-bubble";
 import { ringColorFor } from "@/lib/audience-colors";
@@ -345,6 +346,7 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      <ModNoticeBanner />
       {loading && posts.length === 0 && <FeedSkeleton />}
       {!!error && <Text style={styles.error}>{error}</Text>}
 
