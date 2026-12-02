@@ -2,6 +2,7 @@ import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
 import { AppIcon } from "@/components/app-icon";
 import { IText } from "@/components/app-icon";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onChannelStatus, useResync } from "@/lib/resync";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TextInput, Modal } from "react-native";
 import { Image } from "@/components/fast-image";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -338,6 +339,7 @@ export default function NotificationsScreen() {
     }
   }, []);
 
+  useResync(load);
   /** تحديث حي: إشعار جديد أو تغيير في حالة القراءة بيظهر على طول من غير refresh. */
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -348,7 +350,7 @@ export default function NotificationsScreen() {
         if (liveTimer.current) clearTimeout(liveTimer.current);
         liveTimer.current = setTimeout(() => { void load(); }, 350);
       })
-      .subscribe();
+      .subscribe(onChannelStatus(() => { void load(); }));
     return () => {
       if (liveTimer.current) clearTimeout(liveTimer.current);
       void supabase.removeChannel(ch);

@@ -2,6 +2,7 @@ import { playSfx } from "@/lib/sfx";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { onChannelStatus, useResync } from "@/lib/resync";
 import { tr } from "@/lib/i18n-runtime";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { peekContentPref } from "@/lib/content-prefs";
@@ -233,27 +234,36 @@ export default function MessagesScreen() {
   useEffect(() => {
   }, []);
 
+  useResync(load);
   useEffect(() => {
     let active = true;
     (async () => { if (active) await load(); })();
     return () => { active = false; };
   }, [load]);
 
+  const hideFromKey = Object.entries(localState?.conversations ?? {}).filter(([, m]) => m?.hideActivity).map(([id]) => id).sort().join(",");
   useEffect(() => {
     if (!userId) return;
     // supabase.channel بيرجّع نفس القناة لو الاسم متكرر؛ لو قناة قديمة (من شاشة الشات) لسه موجودة نشيلها الأول عشان ما نضيفش presence بعد subscribe
     for (const old of supabase.getChannels()) if (old.topic === "realtime:wanas-messages-presence") void supabase.removeChannel(old);
+    const reload = onChannelStatus(() => void load());
     const channel = supabase
       .channel("wanas-messages-presence", { config: { presence: { key: userId } } })
-      .on("presence", { event: "sync" }, () => setOnlineIds(Object.keys(channel.presenceState())))
+      .on("presence", { event: "sync" }, () => {
+        const st = channel.presenceState() as Record<string, Array<{ hideFrom?: string[] }>>;
+        setOnlineIds(Object.keys(st).filter((k) => !(st[k] ?? []).every((m) => (m.hideFrom ?? []).includes(userId))));
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => void load())
       .subscribe((status) => {
+        reload(status);
         if (status === "SUBSCRIBED" && localState?.global.hideActivity !== true) {
-          void channel.track({ userId, online: true, at: new Date().toISOString() });
+          // hideFrom: أشخاص أخفيت نشاطي عنهم في محادثتهم (بيشيلوني من «متصل» عندهم)
+          const hideFrom = hideFromKey ? hideFromKey.split(",") : [];
+          void channel.track({ userId, online: true, hideFrom, at: new Date().toISOString() });
         }
       });
     return () => { supabase.removeChannel(channel); };
-  }, [load, localState?.global.hideActivity, userId]);
+  }, [load, localState?.global.hideActivity, hideFromKey, userId]);
 
   const visibleConversations = useMemo(() => {
     const meta = localState?.conversations ?? {};

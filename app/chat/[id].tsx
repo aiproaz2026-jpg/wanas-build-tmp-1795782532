@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onChannelStatus, useResync } from "@/lib/resync";
 import { linkify, URL_RE, openAnyLink } from "@/components/link-text";
 import Svg, { Defs, Pattern, Path, Rect } from "react-native-svg";
 import { IText } from "@/components/app-icon";
@@ -201,6 +202,7 @@ export default function ChatScreen() {
   const [forwardSearch, setForwardSearch] = useState("");
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reqState, setReqState] = useState<"none" | "waiting" | "incoming">("none");
   const reqStateRef = useRef<"none" | "waiting" | "incoming">("none");
   useEffect(() => { reqStateRef.current = reqState; if (reqState !== "none") setTyping(false); }, [reqState]);
@@ -382,11 +384,13 @@ export default function ChatScreen() {
       active = false;
     };
   }, [load]);
+  useResync(load, 30000);
 
   useEffect(() => {
     if (!me || !peerId) return;
     const roomId = [me, peerId].sort().join(":");
     const hideActivity = localState?.global.hideActivity || meta.hideActivity;
+    const reloadOnResub = onChannelStatus(() => load());
     const channel = supabase
       .channel(`dm-live-${roomId}`, { config: { presence: { key: me } } })
       .on(
@@ -396,6 +400,7 @@ export default function ChatScreen() {
           const row = (payload as { eventType?: string; new?: { sender_id?: string; recipient_id?: string } }).new;
           if (payload.eventType === "INSERT" && row?.sender_id !== me && row?.recipient_id === me) {
             playUiSound("receive");
+            setTyping(false);
           }
           load();
         }
@@ -404,9 +409,15 @@ export default function ChatScreen() {
         setOnline(Object.keys(channel.presenceState()).includes(peerId));
       })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (payload?.userId === peerId && reqStateRef.current === "none") setTyping(Boolean(payload.typing));
+        if (payload?.userId === peerId && reqStateRef.current === "none") {
+          const on = Boolean(payload.typing);
+          setTyping(on);
+          if (typingTimer.current) clearTimeout(typingTimer.current);
+          if (on) typingTimer.current = setTimeout(() => setTyping(false), 4000); // لو الإشارة وقفت (التطبيق اتقفل) نشيل «يكتب الآن» بعد ٤ ثواني
+        }
       })
       .subscribe((status) => {
+        reloadOnResub(status);
         if (status === "SUBSCRIBED" && !hideActivity) {
           void channel.track({ userId: me, online: true, at: new Date().toISOString() });
         }
@@ -424,10 +435,10 @@ export default function ChatScreen() {
     if (supabase.getChannels().some((c) => c.topic === "realtime:wanas-messages-presence")) return;
     const presence = supabase.channel("wanas-messages-presence", { config: { presence: { key: me } } });
     presence.subscribe((status) => {
-      if (status === "SUBSCRIBED") void presence.track({ userId: me, online: true, at: new Date().toISOString() });
+      if (status === "SUBSCRIBED") void presence.track({ userId: me, online: true, hideFrom: meta.hideActivity && peerId ? [peerId] : [], at: new Date().toISOString() });
     });
     return () => { void supabase.removeChannel(presence); };
-  }, [localState?.global.hideActivity, me]);
+  }, [localState?.global.hideActivity, me, meta.hideActivity, peerId]);
 
   const updateLocal = useCallback(async (update: (state: MessageLocalState) => MessageLocalState) => {
     if (!me) return;
@@ -1244,7 +1255,7 @@ export default function ChatScreen() {
           accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي"
         >
           <Text style={styles.peerName} numberOfLines={1}>{meta.nickname || (name ?? "").replace(/^@/, "") || "الونسة"}</Text>
-          {reqState === "none" ? <Text style={[styles.presence, { color: typing || online ? colors.green : colors.muted }]}>{typing ? "بيكتب دلوقتي…" : online ? "متصل دلوقتي" : "غير متصل"}</Text> : <Text style={[styles.presence, { color: colors.muted }]}>طلب ونسة</Text>}
+          {reqState === "none" ? <Text style={[styles.presence, { color: typing || online ? colors.green : colors.muted }]}>{typing ? "يكتب الآن" : online ? "متصل دلوقتي" : "غير متصل"}</Text> : <Text style={[styles.presence, { color: colors.muted }]}>طلب ونسة</Text>}
         </Pressable>
         <Pressable
           hitSlop={10}
