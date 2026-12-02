@@ -30,6 +30,7 @@ const BASES: Record<string, { base: () => string | undefined; key?: string }> = 
   cf: { base: () => (env("CF_ACCOUNT_ID") ? `https://api.cloudflare.com/client/v4/accounts/${env("CF_ACCOUNT_ID")}/ai/v1` : undefined), key: "CF_API_TOKEN" },
   poll: { base: () => "https://text.pollinations.ai/openai" },
 };
+const PRIVATE_BLOCK = new Set(["or", "hf", "poll"]); // مزوّدين مجانيين مش بنبعتلهم مرفقات خاصة
 const GEM_KEYS = (): string[] => [env("GEMINI_API_KEY_PRIMARY"), env("GEMINI_API_KEY")].filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
 
 const E = (id: string, pool: Pool, ad: Adapter, model: string, tier: 1 | 2 | 3, x: Partial<Entry> = {}): Entry => ({ id, pool, ad, model, tier, ...x });
@@ -269,7 +270,9 @@ Deno.serve(async (req) => {
     const images: string[] = Array.isArray(b.image_b64) ? b.image_b64 : typeof b.image_b64 === "string" ? [b.image_b64] : [];
     if (!images.length || images.join("").length > MAX_B64) return J({ ok: false, error: "الصورة مش صالحة أو كبيرة" }, 400);
     const multi = images.length > 1;
-    const r = await rotate(entriesFor("image").filter((e) => !multi || e.multi), { images, mime: b.mime, prompt: String(b.prompt ?? "اوصف الصورة دي بإيجاز.").slice(0, 2000) }, (o) => !!o.text.trim(), { budgetMs: budgetOf(b) });
+    // [privacy] مرفقات خاصة (شات/DM): مش بنبعتها لبولّينات أو مجمّعات مجانية تالتة
+    const priv = b.private === true;
+    const r = await rotate(entriesFor("image").filter((e) => !multi || e.multi).filter((e) => !(priv && PRIVATE_BLOCK.has(e.id.split(":")[0]))), { images, mime: b.mime, prompt: String(b.prompt ?? "اوصف الصورة دي بإيجاز.").slice(0, 2000) }, (o) => !!o.text.trim(), { budgetMs: budgetOf(b) });
     return r.ok ? J({ ok: true, text: r.out.text.trim(), model: r.model, tried: r.tried }) : J({ ok: false, error: FRIENDLY, tried: r.tried }, r.tried.length ? 502 : 503);
   }
   // video

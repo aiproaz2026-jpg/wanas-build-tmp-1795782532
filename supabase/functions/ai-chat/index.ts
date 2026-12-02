@@ -134,7 +134,7 @@ async function askFallback(msgs: Msg[], atts: Att[]): Promise<{ ok: true; text: 
     const vids = atts.filter((a) => a.mime.startsWith("video/") && a.data.length < 20_000_000);
     const picAtts = atts.filter((a) => a.mime.startsWith("image/") && a.data.length < 5_000_000);
     const q = `${SYSTEM}\n\nسؤال المستخدم: ${userText}`.slice(0, 6000);
-    const g = vids.length ? await gateway({ pool: "video", video_b64: vids[0].data, mime: vids[0].mime, prompt: q }) : picAtts.length ? await gateway({ pool: "image", image_b64: picAtts.map((a) => a.data), mime: picAtts[0].mime, prompt: q }) : {};
+    const g = vids.length ? await gateway({ pool: "video", video_b64: vids[0].data, mime: vids[0].mime, prompt: q }) : picAtts.length ? await gateway({ pool: "image", image_b64: picAtts.map((a) => a.data), mime: picAtts[0].mime, prompt: q, private: true }) : {};
     if (g.ok && g.text) return { ok: true, text: g.text, model: `gateway:${g.model}` };
   }
   if (unread.length) return { ok: false, status: 501, error: `مش قادر أقرا ${[...new Set(unread)].join(" و")} دلوقتي: التحليل ده محتاج مزوّد ذكاء مجاني متوصّل بالسيرفر وهو مش متاح حاليًا. النص والرسم شغّالين.` };

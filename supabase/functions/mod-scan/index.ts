@@ -143,10 +143,10 @@ Deno.serve(async (req: Request) => {
       const w = worst(results);
       if (!results.length && !failed) { await admin.rpc("mod_mark_skipped", { p_case: c.case_id, p_why: "too_big_or_empty" }); out[c.case_id] = "skipped"; continue; }
       if (w.conf === "low" && failed) { await admin.rpc("mod_release_case", { p_case: c.case_id, p_err: out[c.case_id + ":err"] ?? "download_failed" }); out[c.case_id] = "retry"; continue; }
-      // ملف كبير اتخطى الفحص: مينفعش يعدّي كـ low وهو مش متفحص. بنرفعه للمراجعة (إخفاء لحد ما حد يبص) ونعلّم السبب.
-      const big = tooBig > 0 && w.conf === "low";
+      // ملف كبير اتخطى الفحص: المنشور بيفضل ظاهر (قرار المستخدم) بس بيتعلّم للمراجعة في الكونسول
+      const big = tooBig > 0;
       const detail = big ? "too_big_review" : skipped ? `partial:${[tooBig ? "too_big" : "", overLimit ? "over_limit" : ""].filter(Boolean).join("+")}` : null;
-      const { data: st, error: ve } = await admin.rpc("mod_apply_verdict", { p_case: c.case_id, p_conf: big ? "medium" : w.conf, p_cat: w.cat, p_detail: detail });
+      const { data: st, error: ve } = await admin.rpc("mod_apply_verdict", { p_case: c.case_id, p_conf: w.conf, p_cat: w.cat, p_detail: detail });
       if (ve) throw new Error(ve.message);
       out[c.case_id] = String(st);
     } catch (e) {
