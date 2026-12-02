@@ -42,6 +42,9 @@ export function subscribePalette(fn: () => void): () => void {
 }
 
 export function setActiveWanasPalette(p: PaletteOverlay | null) {
+  // نفس الثيم بيتنادى مع كل تنقّل — من غير الحاجز ده كل انتقال بيعيد رسم التطبيق كله
+  const prev = (globalThis as ThemeGlobal).__WANAS_PALETTE__ ?? null;
+  if (JSON.stringify(prev) === JSON.stringify(p)) return;
   (globalThis as ThemeGlobal).__WANAS_PALETTE__ = p;
   (globalThis as ThemeGlobal).__WANAS_THEME_KEY__ = getThemeKey() + 1;
   paletteListeners.forEach((l) => l());
