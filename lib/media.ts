@@ -22,6 +22,9 @@ export type PickedMedia = {
   kind: BagKind;
   /** مدة الفيديو بالثواني لو المتاح (الحد في القصص 90 ثانية). */
   duration?: number;
+  /** أبعاد الملف الأصلية لو رجّعها المنتقي (بتستخدم لعرض الميديا بمقاسها الصح). */
+  w?: number;
+  h?: number;
 };
 
 const MAX_BYTES = 50 * 1024 * 1024; // 50MB per the bucket limit
@@ -237,4 +240,33 @@ export async function saveToDevice(url: string, filename: string, opts?: { track
     if (track && !canceled) { dlUpdate(id, { status: "error", cancel: undefined }); setTimeout(() => dlDismiss(id), 4000); }
     throw e;
   }
+}
+
+/**
+ * اختيار عدة صور وفيديو مع بعض (حتى limit عنصر) لمنشور واحد — كاروسيل.
+ * بيرجّعهم بترتيب اختياره، وكل عنصر بنفس شكل PickedMedia.
+ */
+export async function pickMediaMulti(limit = 20): Promise<PickedMedia[]> {
+  if (!(await askPermission())) return [];
+  const res = await ImagePicker.launchImageLibraryAsync({
+    quality: 1,
+    mediaTypes: ["images", "videos"],
+    allowsMultipleSelection: true,
+    selectionLimit: Math.max(2, Math.min(20, limit)),
+    orderedSelection: true,
+    videoMaxDuration: 90,
+  });
+  if (res.canceled || !res.assets?.length) return [];
+  return res.assets.slice(0, 20).map((a) => {
+    const name = a.fileName ?? (a.type === "video" ? "clip.mp4" : "photo.jpg");
+    return {
+      uri: a.uri,
+      name,
+      mime: normalizeMime(a.mimeType, name),
+      size: a.fileSize,
+      kind: a.type === "video" ? "video" : "image",
+      duration: a.duration ? Math.round(a.duration / 1000) : undefined,
+      ...(a.width && a.height ? { w: a.width, h: a.height } : {}),
+    } as PickedMedia;
+  });
 }

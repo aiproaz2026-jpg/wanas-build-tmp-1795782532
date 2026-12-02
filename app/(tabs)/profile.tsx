@@ -108,7 +108,7 @@ export default function ProfileTab() {
       const baseQuery = () =>
         supabase
           .from("posts")
-          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+          .select("id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
           .eq("author_id", id)
           .is("deleted_at", null)
           .is("archived_at", null)

@@ -1874,5 +1874,19 @@
 "Copy whole message",
 "Full text, no selection needed",
 "We'll resend it and redo the reply from here",
-"Assistant"
+"Assistant",
+"{0} items uploaded and now at the top of the feed.",
+"Album",
+"Post album",
+"{0} of {1} uploaded. Failed: {2}",
+"Albums are photos and videos only. Remove the file or audio first if you want an album.",
+"The number is the display order in the post. \"رتّب\" moves the item up one step, and ✕ removes it. Photos and videos upload at their original quality.",
+"Move up",
+"Add photos or videos ({0} of {1})",
+"Remove item",
+"A video is longer than 90 seconds, so it was left out. Trim it and upload again.",
+"A video is larger than 50 MB and was left out.",
+"Move item up",
+"We could not upload any item in the album. Try again.",
+"You reached the limit ({0} items)"
 ]

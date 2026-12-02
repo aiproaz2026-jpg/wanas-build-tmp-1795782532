@@ -32,6 +32,8 @@ import { playReactionSound } from "@/lib/reactions";
 import { translateText, getAutoSuggest, getTargetLang, sameScriptAsTarget } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
+import { PostCarousel, PostCarouselViewer } from "@/components/post-carousel";
+import { postMediaItems } from "@/lib/post-media-items";
 import { FilterLayers } from "@/components/media-filters";
 import { TextCard } from "@/components/text-cards";
 import { MusicChip, type MusicMeta } from "@/components/music-chip";
@@ -47,6 +49,8 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
+  /** عناصر المنشور المتعددة (كاروسيل) — أول عنصر مكرر في media_url للتوافق. */
+  media?: unknown;
   music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number; rd?: Renditions; remix_of?: string; remix_credit?: string | null }) | null;
   created_at: string;
   likes_count: number | null;
@@ -81,6 +85,7 @@ function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
 function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?: () => void }) {
   const router = useRouter();
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
   const author = post.profiles;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>(null);
@@ -147,6 +152,8 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const hideCounts = notMine && (!ownerShowCounts || (theirKind === "clips" && !ownerShowViews));
   // جودة العرض: نسخة 720/480 لو موجودة، أو الأصلية، حسب الاختيار/الشبكة
   const playback = usePlaybackUrl(post.media_url ?? null, (post.music as { rd?: Renditions } | null | undefined)?.rd);
+  const mediaItems = postMediaItems(post);
+  const carousel = mediaItems.length > 1;
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));
   }, []);
@@ -166,7 +173,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
   useEffect(() => {
     if (!sharedId) return;
-    void supabase.from("posts").select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
+    void supabase.from("posts").select("id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
   }, [sharedId]);
 
   /** تصدير بطاقة النص كصورة PNG ومشاركتها/حفظها. */
@@ -423,7 +430,16 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           </>) : <Text style={{ color: colors.muted, textAlign: "right" }}>المنشور الأصلي مش متاح</Text>}
         </Pressable>
       )}
-      {!!post.media_url && (
+      {carousel && (
+        <View style={{ borderRadius: 20, overflow: "hidden" }}>
+          <PostCarousel
+            items={mediaItems}
+            cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
+            onOpenAt={(i) => { setCarouselIndex(i); setViewerOpen(true); }}
+          />
+        </View>
+      )}
+      {!carousel && !!post.media_url && (
         <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
           path={(post.media_type ?? "").toLowerCase() === "video" && playback.url ? playback.url : post.media_url}
@@ -438,7 +454,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         </View>
       )}
       <ImageViewer
-        visible={viewerOpen}
+        visible={viewerOpen && !carousel}
         url={publicMediaUrl(post.media_url)}
         onClose={() => setViewerOpen(false)}
         onComments={() => {
@@ -446,6 +462,15 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           router.push({ pathname: "/post/[id]", params: { id: post.id } });
         }}
       />
+      {carousel && (
+        <PostCarouselViewer
+          visible={viewerOpen}
+          items={mediaItems}
+          startIndex={carouselIndex}
+          cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
+          onClose={() => setViewerOpen(false)}
+        />
+      )}
       <QuickVoiceComment visible={voiceOpen} postId={post.id} onClose={() => setVoiceOpen(false)} />
       {!!post.music?.ai && (
         <Text style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>المحتوى ده اتعمل بالذكاء الاصطناعي</Text>

@@ -1874,5 +1874,19 @@
 "Copier tout le message",
 "Texte complet, sans sélection",
 "On la renvoie et on refait la réponse à partir d'ici",
-"Assistant"
+"Assistant",
+"{0} éléments téléversés, maintenant en haut du fil.",
+"Album",
+"Album de la publication",
+"{0} sur {1} téléversés. Échecs : {2}",
+"Les albums ne contiennent que des photos et vidéos. Retirez d'abord le fichier ou l'audio si vous voulez un album.",
+"Le numéro est l'ordre d'affichage dans la publication. «رتّب » remonte l'élément d'un cran, et ✕ le retire. Photos et vidéos sont téléversées à leur qualité d'origine.",
+"Monter",
+"Ajouter des photos ou vidéos ({0} sur {1})",
+"Retirer l'élément",
+"Une vidéo dépasse 90 secondes, elle a été écartée. Coupez-la et réessayez.",
+"Une vidéo dépasse 50 Mo et a été écartée.",
+"Monter l'élément",
+"Aucun élément de l'album n'a pu être téléversé. Réessayez.",
+"Limite atteinte ({0} éléments)"
 ]
