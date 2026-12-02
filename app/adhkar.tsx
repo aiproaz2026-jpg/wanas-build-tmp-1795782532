@@ -101,6 +101,11 @@ export default function AdhkarScreen() {
   return (
     <ScreenShell>
       <Header title="الأذكار" />
+      <Pressable onPress={() => router.push("/tasbeeh" as never)} style={s.tasbeehRow} accessibilityRole="button" accessibilityLabel="عدّاد التسبيح">
+        <Ionicons name="repeat" size={18} color={colors.goldText} />
+        <Text style={s.tasbeehTx}>عدّاد التسبيح</Text>
+        <Ionicons name="chevron-back" size={16} color={colors.muted} />
+      </Pressable>
       <View style={s.searchWrap}>
         <Ionicons name="search" size={17} color={colors.muted} />
         <TextInput
@@ -142,6 +147,8 @@ const s = themedStyles(() => StyleSheet.create({
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   topTitle: { flex: 1, color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "right" },
   topMeta: { color: colors.muted, fontSize: 12 },
+  tasbeehRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginHorizontal: 16, marginTop: 10, paddingHorizontal: 14, minHeight: 44, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.gold },
+  tasbeehTx: { flex: 1, color: colors.text, fontSize: 13.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   searchWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginHorizontal: 16, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
   search: { flex: 1, color: colors.text, fontSize: 14, textAlign: "right" },
   wrap: { padding: 16, gap: 10, paddingBottom: 40 },
