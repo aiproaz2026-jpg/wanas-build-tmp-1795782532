@@ -31,7 +31,7 @@ import { ringColorFor } from "@/lib/audience-colors";
 import { grantChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
 import { SkeletonBox } from "@/components/skeleton";
-import { useChatTheme } from "@/lib/chat-themes";
+import { useTabTheme } from "@/lib/theme-scope";
 
 type Conversation = {
   peer_id: string;
@@ -95,7 +95,7 @@ const SHORTCUTS: { key: string; label: string; icon: React.ComponentProps<typeof
 
 export default function MessagesScreen() {
   useThemeContext();
-  const { theme } = useChatTheme();
+  const { theme } = useTabTheme("messages");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const chatUnlock = useChatUnlock();
   const router = useRouter();

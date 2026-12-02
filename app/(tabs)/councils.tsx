@@ -9,7 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ScreenShell } from "@/components/wanas-ui";
 import { SectionHeader } from "@/components/section-header";
-import { useChatTheme } from "@/lib/chat-themes";
+import { useTabTheme } from "@/lib/theme-scope";
 import { colors } from "@/constants/wanas";
 import { listCouncils, createCouncil, type CouncilRoom } from "@/lib/councils";
 import { useContentPrefs } from "@/lib/content-prefs";
@@ -39,7 +39,7 @@ const COUNCIL_CATEGORIES = ["حكايات", "نقاش", "قرآن وذكر", "ت
 export default function CouncilsScreen() {
   const { lift } = useKeyboardLift();
   useThemeContext();
-  const { theme } = useChatTheme();
+  const { theme } = useTabTheme("majalis");
   const router = useRouter();
   const [rooms, setRooms] = useState<CouncilRoom[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
