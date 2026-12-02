@@ -1,3 +1,4 @@
+import { peerPref } from "@/lib/peer-prefs";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { DrawnIcon } from "@/components/premium-ui";
@@ -416,6 +417,9 @@ export default function CouncilRoom() {
     const staff = isHost || myRole === "moderator" || myRole === "speaker";
     if (st.comments === "closed" && !isHost) return Alert.alert("التعليقات مقفولة", "المضيف قفل التعليقات.");
     if (st.comments === "speakers" && !staff) return Alert.alert("للمتحدثين بس", "التعليقات متاحة للمتحدثين فقط.");
+    const wcp = room?.host_id ? await peerPref<string>(room.host_id, "majlis", "whoCanPost", "all") : "all";
+    if (!isHost && wcp === "owner") return Alert.alert("النشر مقفول", "صاحب المجلس مقفل النشر عليه هو بس.");
+    if (!isHost && wcp === "mods" && myRole !== "moderator") return Alert.alert("للمشرفين بس", "النشر في المجلس للمشرفين بس.");
     const body = draft.trim();
     setDraft("");
     const { error: err } = await supabase
