@@ -2,3 +2,8 @@ PASS dark launch frames captured
 FAIL dark comment long-press sheet 
 PASS dark post menu opens 
 FAIL dark delete card visible 
+PASS dark messages list 
+PASS dark hamburger menu button present 
+PASS dark old shortcut row gone from list 
+PASS dark menu lists all five 
+PASS dark back closes menu, still on messages 
