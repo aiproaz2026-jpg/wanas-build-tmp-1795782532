@@ -7,3 +7,5 @@ PASS dark hamburger menu button present
 PASS dark old shortcut row gone from list 
 PASS dark menu lists all five 
 PASS dark back closes menu, still on messages 
+PASS dark msg section requests opens (chip shown) 
+PASS dark system back returns to list from requests 
