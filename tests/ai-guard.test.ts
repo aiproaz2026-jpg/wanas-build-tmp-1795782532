@@ -7,8 +7,11 @@ describe("no-speech guard (whisper hallucinations)", () => {
     expect(g.none).toBe(false);
     expect(g.text).toContain("السينما");
   });
-  it("keeps a real short thanks (no low-confidence metadata)", () => {
-    expect(guardTranscript("شكرا").none).toBe(false);
+  it("keeps a real short thanks when whisper is confident (has metrics)", () => {
+    expect(guardTranscript("شكرا", [{ s: 0, e: 1, t: "شكرا", nsp: 0.02, lp: -0.2 }]).none).toBe(false);
+  });
+  it("drops a lone weak phrase from a model with no confidence metrics (silence hallucination)", () => {
+    expect(guardTranscript("Thank you.").none).toBe(true);
   });
   it("drops known hallucinated outros", () => {
     for (const t of ["اشتركوا في القناة", "ترجمة نانسي قنقر", "Thanks for watching!", "Subtitles by the Amara.org community", "شكرا لمشاهدتكم", "موسيقى"]) {

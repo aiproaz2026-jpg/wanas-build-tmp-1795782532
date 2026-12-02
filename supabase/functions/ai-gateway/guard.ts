@@ -50,6 +50,8 @@ export function guardTranscript(text: string, segments: Seg[] = [], opts: { dura
   const segs = segments.filter((s) => s.t.trim() && !segLooksEmpty(s) && !isHallucinationLine(s.t));
   let out = segments.length ? segs.map((s) => s.t.trim()).join(" ").trim() : (text ?? "").trim();
   if (!out) return { text: "", segments: [], none: true, reason: segments.length ? "segments_filtered" : "empty" };
+  // موديل من غير مقاييس ثقة (مثلًا Cloudflare) ورجّع جملة قصيرة مشبوهة لوحدها = غالبًا صمت.
+  if (!segments.length && isWeakHallucination(out)) return { text: "", segments: [], none: true, reason: "weak_no_metrics" };
   if (!segments.length && isHallucinationLine(out)) return { text: "", segments: [], none: true, reason: "hallucination" };
   if (!out) return { text: "", segments: [], none: true, reason: segments.length ? "segments_filtered" : "empty" };
   if (isLooping(out)) return { text: "", segments: [], none: true, reason: "loop" };

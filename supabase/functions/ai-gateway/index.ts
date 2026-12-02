@@ -208,7 +208,13 @@ async function who(req: Request): Promise<"service" | "user" | null> {
   if (svc && auth === `Bearer ${svc}`) return "service";
   const sb = createClient(env("SUPABASE_URL")!, env("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
   const { data } = await sb.auth.getUser();
-  return data?.user ? "user" : null;
+  if (data?.user) return "user";
+  // مفتاح الخدمة قد يكون بصيغة تانية من اللي في الـenv: نتأكد منه فعليًا عند Auth (الأدمن بس بيعدّي).
+  if (auth.startsWith("Bearer ey") || auth.startsWith("Bearer sb_secret_")) {
+    const r = await fetch(`${env("SUPABASE_URL")}/auth/v1/admin/users?per_page=1`, { headers: { Authorization: auth, apikey: auth.slice(7) }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (r?.ok) return "service";
+  }
+  return null;
 }
 const budgetOf = (b: { budget_ms?: number }) => Math.min(Math.max(Number(b.budget_ms) || 100000, 8000), 100000);
 const FRIENDLY = "الذكاء الاصطناعي مشغول دلوقتي، جرّب كمان شوية.";
