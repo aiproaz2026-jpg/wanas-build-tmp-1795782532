@@ -149,3 +149,15 @@
 12-02 00:52:59.158 W/ActivityManager(  529): setHasOverlayUi called on unknown pid: 1074
 12-02 00:53:01.697 W/ActivityManager(  529): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
 12-02 00:53:01.761 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:53:12.944 W/ActivityManager(  529): Slow operation: 202ms so far, now at startProcess: returned from zygote!
+12-02 00:53:12.988 W/ActivityManager(  529): Slow operation: 246ms so far, now at startProcess: done updating battery stats
+12-02 00:53:13.070 W/ActivityManager(  529): Slow operation: 265ms so far, now at startProcess: building log message
+12-02 00:53:13.070 W/ActivityManager(  529): Slow operation: 328ms so far, now at startProcess: starting to update pids map
+12-02 00:53:13.071 W/ActivityManager(  529): Slow operation: 328ms so far, now at startProcess: done updating pids map
+12-02 00:53:15.265 W/ActivityManager(  529): Slow operation: 377ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-02 00:53:15.268 W/ActivityManager(  529): Slow operation: 380ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-02 00:53:15.285 W/ActivityManager(  529): Slow operation: 398ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-02 00:53:17.871 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:53:24.929 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:53:26.395 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:53:32.178 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
