@@ -62,7 +62,8 @@ if not (tok1 and tok2):
     open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
 
 # ---------- 1) رسالة توصل والشات مفتوح ----------
-go(f"chat/{QA2}", 8)
+go(f"chat/{QA2}", 12)
+time.sleep(4)
 before = text()
 shot("dm-before")
 body = "اختبار لحظي " + str(int(time.time()) % 100000)
@@ -74,7 +75,7 @@ rec("dm-realtime-insert", st in (200, 201) and body in after and body not in bef
 
 # ---------- 2) علامة واحدة ثم علامتين لما الطرف التاني يقرا ----------
 now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
-stm, mine = http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA, "recipient_id": QA2, "body": "ticktest " + str(int(time.time()) % 1000), "delivered_at": now}, tok1, {"Prefer": "return=representation"})
+stm, mine = http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA, "recipient_id": QA2, "body": "ticktest " + str(int(time.time()) % 1000)}, tok1, {"Prefer": "return=representation"})
 mid = mine[0]["id"] if isinstance(mine, list) and mine else None
 time.sleep(5)
 shot("tick-one")
@@ -102,7 +103,7 @@ rec("comment-realtime-insert", st2 in (200, 201) and cbody in cafter, f"http {st
 # ---------- 4) تفاعل يوصل والمنشور مفتوح ----------
 lb = text()
 shot("react-before")
-st3, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": pid, "user_id": QA2, "type": "like"}, tok2)
+st3, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": pid, "user_id": QA2, "reaction": "like"}, tok2)
 time.sleep(5)
 lafter = text()
 shot("react-after")
@@ -112,11 +113,11 @@ rec("reaction-realtime", st3 in (200, 201) and lafter != lb, f"http {st3}")
 go("notifications", 8)
 nbefore = text()
 shot("notif-before")
-st4, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": ids["image"], "user_id": QA2, "type": "like"}, tok2)
-time.sleep(6)
+st4, _ = http("POST", SB + "/rest/v1/comments", {"post_id": ids["image"], "author_id": QA2, "body": "notif test " + str(int(time.time()) % 100000)}, tok2)
+time.sleep(7)
 nafter = text()
 shot("notif-after")
-rec("notification-list-realtime", nafter != nbefore, f"http {st4}")
+rec("notification-list-realtime", st4 in (200, 201) and nafter != nbefore, f"http {st4}")
 
 # ---------- 6) push والتطبيق مقفول ----------
 sh("shell", "am", "force-stop", PKG); time.sleep(2)
