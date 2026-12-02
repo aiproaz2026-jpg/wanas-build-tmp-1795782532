@@ -692,3 +692,16 @@
 12-02 00:56:10.877 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 00:56:14.329 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
 12-02 00:56:15.769 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:22.381 W/ActivityManager(  529): Slow operation: 59ms so far, now at attachApplicationLocked: before bindApplication
+12-02 00:56:22.383 W/ActivityManager(  529): Slow operation: 62ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-02 00:56:22.388 W/ActivityManager(  529): Slow operation: 66ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-02 00:56:22.396 W/ActivityManager(  529): Slow operation: 74ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-02 00:56:23.159 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:24.649 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:27.169 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:29.081 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:35.654 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:36.683 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:38.963 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:42.816 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:56:47.885 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
