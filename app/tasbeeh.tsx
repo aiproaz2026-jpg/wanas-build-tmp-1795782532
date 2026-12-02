@@ -1,0 +1,148 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, StyleSheet, Pressable as RNPressable } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Haptics from "expo-haptics";
+import { ScreenShell, Header } from "@/components/wanas-ui";
+import { Pressable } from "@/components/sound-pressable";
+import { DrawnIcon } from "@/components/premium-ui";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@/constants/wanas";
+import { themedStyles } from "@/lib/theme-runtime";
+import { useThemeContext } from "@/lib/theme-provider";
+import { useChatTheme } from "@/lib/chat-themes";
+import { playSfx } from "@/lib/sfx";
+
+/**
+ * عدّاد التسبيح — عدّاد لمس، محفوظ على الجهاز، بصوت ونس واهتزاز خفيف،
+ * وزر تصفير. الأذكار كلها لسه فيها عدّادها جوه شاشة الأذكار (مفيش حاجة اتشالت).
+ */
+type Dhikr = { key: string; text: string; target: number };
+const PRESETS: Dhikr[] = [
+  { key: "subhan", text: "سُبْحَانَ الله", target: 33 },
+  { key: "hamd", text: "الْحَمْدُ لِلَّه", target: 33 },
+  { key: "akbar", text: "اللهُ أَكْبَر", target: 34 },
+  { key: "tahlil", text: "لَا إِلَهَ إِلَّا الله", target: 100 },
+  { key: "istighfar", text: "أَسْتَغْفِرُ الله", target: 100 },
+  { key: "salawat", text: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّد", target: 100 },
+];
+const K = "wanas.tasbeeh.v1";
+
+export default function TasbeehScreen() {
+  useThemeContext();
+  const { theme } = useChatTheme();
+  const [idx, setIdx] = useState(0);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(K);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { counts?: Record<string, number>; total?: number };
+          setCounts(parsed.counts ?? {});
+          setTotal(parsed.total ?? 0);
+        }
+      } catch {
+        /* يبدأ من صفر */
+      }
+    })();
+  }, []);
+
+  const persist = useCallback(async (next: Record<string, number>, nextTotal: number) => {
+    try {
+      await AsyncStorage.setItem(K, JSON.stringify({ counts: next, total: nextTotal }));
+    } catch {
+      /* العدّ شغال في الجلسة */
+    }
+  }, []);
+
+  const dhikr = PRESETS[idx];
+  const value = counts[dhikr.key] ?? 0;
+
+  function tap() {
+    playSfx("tab");
+    if (process.env.EXPO_OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    const nextValue = value + 1;
+    const next = { ...counts, [dhikr.key]: nextValue };
+    const nextTotal = total + 1;
+    setCounts(next);
+    setTotal(nextTotal);
+    if (nextValue === dhikr.target) playSfx("done");
+    void persist(next, nextTotal);
+  }
+
+  function reset() {
+    playSfx("tab");
+    const next = { ...counts, [dhikr.key]: 0 };
+    setCounts(next);
+    void persist(next, total);
+  }
+
+  const pct = Math.min(1, value / dhikr.target);
+  return (
+    <ScreenShell>
+      <Header title="عدّاد التسبيح" />
+      <View style={[styles.wrap, { backgroundColor: theme.bg }]}>
+        <View style={styles.chips}>
+          {PRESETS.map((p, i) => (
+            <Pressable
+              key={p.key}
+              onPress={() => { playSfx("tab"); setIdx(i); }}
+              style={[styles.chip, { backgroundColor: i === idx ? theme.accent : theme.surface2, borderColor: i === idx ? theme.accent : theme.border }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: i === idx }}
+              accessibilityLabel={p.text}
+            >
+              <Text style={[styles.chipTx, { color: i === idx ? theme.accentText : theme.text }]} numberOfLines={1}>{p.text}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={[styles.dhikr, { color: theme.text }]}>{dhikr.text}</Text>
+
+        <RNPressable
+          onPress={tap}
+          style={[styles.counter, { borderColor: theme.accent, backgroundColor: theme.surface }]}
+          accessibilityRole="button"
+          accessibilityLabel={`عدّاد ${dhikr.text}، ${value} من ${dhikr.target}`}
+        >
+          <Text style={[styles.count, { color: theme.text }]}>{value}</Text>
+          <Text style={[styles.target, { color: theme.muted }]}>من {dhikr.target}</Text>
+          <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
+            <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: theme.accent }]} />
+          </View>
+        </RNPressable>
+
+        <View style={styles.actions}>
+          <Pressable onPress={reset} style={[styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]} accessibilityRole="button" accessibilityLabel="تصفير العدّاد">
+            <Ionicons name="refresh" size={18} color={theme.text} />
+            <Text style={[styles.actionTx, { color: theme.text }]}>تصفير</Text>
+          </Pressable>
+          <View style={[styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
+            <DrawnIcon name="stats-chart-outline" size={18} color={theme.accent} />
+            <Text style={[styles.actionTx, { color: theme.text }]}>إجمالي اليوم {total}</Text>
+          </View>
+        </View>
+        <Text style={[styles.note, { color: theme.muted }]}>العدّ محفوظ على جهازك. لو وصلت للعدد المستهدف بيطلع صوت تهنئة خفيف.</Text>
+      </View>
+    </ScreenShell>
+  );
+}
+
+const styles = themedStyles(() => (StyleSheet.create({
+  wrap: { flex: 1, padding: 16, gap: 14, alignItems: "center" },
+  chips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, justifyContent: "center" },
+  chip: { paddingHorizontal: 12, minHeight: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center", maxWidth: "48%" },
+  chipTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  dhikr: { fontSize: 24, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "center", marginTop: 8 },
+  counter: { width: 240, height: 240, borderRadius: 120, borderWidth: 3, alignItems: "center", justifyContent: "center", gap: 6 },
+  count: { fontSize: 64, fontFamily: "Cairo_900Black", fontWeight: "900" },
+  target: { fontSize: 13 },
+  track: { width: 150, height: 6, borderRadius: 3, overflow: "hidden", marginTop: 6 },
+  fill: { height: 6 },
+  actions: { flexDirection: "row-reverse", gap: 10, marginTop: 4 },
+  action: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 14, minHeight: 44, borderRadius: 14, borderWidth: 1 },
+  actionTx: { fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  note: { fontSize: 11.5, textAlign: "center", lineHeight: 18, marginTop: 4, paddingHorizontal: 20 },
+})));

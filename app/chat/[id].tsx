@@ -48,6 +48,8 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { StickerPicker } from "@/components/sticker-picker";
 import { GifPicker } from "@/components/gif-picker";
 import { useThemeContext } from "@/lib/theme-provider";
+import { useChatTheme } from "@/lib/chat-themes";
+import { ChatBackdrop } from "@/components/chat-backdrop";
 import { createAudioPlayer, useAudioRecorder, useAudioRecorderState, requestRecordingPermissionsAsync, RecordingPresets } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -159,7 +161,7 @@ let mentionSeq = 0;
 
 export default function ChatScreen() {
   const chatUnlock = useChatUnlock();
-  const { colorScheme } = useThemeContext();
+  const { colorScheme } = useThemeContext();  const { theme: chatTheme } = useChatTheme();
   const { id: peerId, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const router = useRouter();
   const [messages, setMessages] = useState<DM[]>([]);
@@ -184,6 +186,7 @@ export default function ChatScreen() {
     setTranscripts((c) => ({ ...c, [id]: text }));
   }
   const [bagOpen, setBagOpen] = useState(false);
+  const [bagKind, setBagKind] = useState<import("@/lib/media").BagKind | null>(null);
   const [gifOpen, setGifOpen] = useState(false);
   const [mentionList, setMentionList] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [stickerOpen, setStickerOpen] = useState(false);
@@ -1145,9 +1148,7 @@ export default function ChatScreen() {
     const vanished = m.disappear_after && new Date(m.created_at).getTime() + parseInterval(m.disappear_after) < nowTs;
     const hiddenOnce = m.viewed_once && m.viewed_at && m.sender_id !== me;
     const darkUi = colorScheme !== "light";
-    const bodyColor = mine
-      ? "#000000"
-      : darkUi ? "#F5F5F7" : "#111111";
+    const bodyColor = mine ? chatTheme.bubbleOutText : chatTheme.bubbleInText;
     const firstUrl = m.body && m.media_type !== "audio" && m.media_type !== "file" ? (m.body.match(new RegExp(URL_RE.source, "i"))?.[0] ?? null) : null;
     const inlineMeta = !!m.body && !m.media_url && !m.media_type && !firstUrl && !m.reaction && !translated[m.id] && !m.disappear_after && !m.viewed_once && !m.pinned && !locked && !starredIds.includes(m.id);
     const bodyLtr = !/[\u0590-\u08FF]/.test(m.body ?? "");
@@ -1178,7 +1179,7 @@ export default function ChatScreen() {
             if (!m.pending) setSelectedMessage(m);
           }}
           delayLongPress={330}
-          style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null, highlightId === m.id ? styles.bubbleHighlight : null]}
+          style={[styles.bubble, mine ? colorScheme === "light" ? styles.bubbleMineLight : styles.bubbleMineDark : colorScheme === "light" ? styles.bubbleTheirsLight : styles.bubbleTheirsDark, grouped ? styles.bubbleGrouped : null, highlightId === m.id ? styles.bubbleHighlight : null, { backgroundColor: mine ? chatTheme.bubbleOut : chatTheme.bubbleIn, borderColor: mine ? chatTheme.bubbleOut : chatTheme.border }]}
         >
           {darkUi && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "48%", backgroundColor: mine ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.018)" }} />}
           {darkUi && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: "22%", backgroundColor: mine ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.018)" }} />}
@@ -1443,6 +1444,8 @@ export default function ChatScreen() {
           ))}
         </View>
       ) : (
+        <View style={{ flex: 1 }}>
+        <ChatBackdrop theme={chatTheme} />
         <FlatList
           ref={listRef}
           data={listData}
@@ -1472,6 +1475,7 @@ export default function ChatScreen() {
             setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 140);
           }}
         />
+        </View>
       )}
 
       {editing && (
@@ -1520,14 +1524,37 @@ export default function ChatScreen() {
         </View>
       )}
       {trayOpen ? (
+        <>
+        <View style={styles.attachGrid}>
+          {([
+            { k: "image", label: "الصور", icon: "image-outline" },
+            { k: "video", label: "الفيديو", icon: "videocam-outline" },
+            { k: "file", label: "الملفات", icon: "document-outline" },
+            { k: "location", label: "الموقع", icon: "location-outline" },
+            { k: "contact", label: "جهة اتصال", icon: "person-outline" },
+            { k: "camera", label: "الكاميرا", icon: "camera-outline" },
+          ] as const).map((tile) => (
+            <Pressable
+              key={tile.k}
+              style={[styles.attachTile, { backgroundColor: chatTheme.surface2, borderColor: chatTheme.border }]}
+              onPress={() => { setTrayOpen(false); setBagKind(tile.k); setBagOpen(true); }}
+              accessibilityRole="button"
+              accessibilityLabel={tile.label}
+            >
+              <Ionicons name={tile.icon} size={20} color={chatTheme.accent} />
+              <Text style={[styles.attachLabel, { color: chatTheme.text }]}>{tile.label}</Text>
+            </Pressable>
+          ))}
+        </View>
         <View style={styles.trayRow}>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setBagOpen(true); }}><Ionicons name="bag-handle-outline" size={18} color={colors.goldText} /><Text style={styles.trayTx}>الشنطة</Text></Pressable>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setGifOpen(true); }} accessibilityLabel="GIF"><Text style={styles.gifLabel}>GIF</Text></Pressable>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setEmojiOpen(true); }} accessibilityLabel="إيموجي"><Ionicons name="happy-outline" size={20} color={colors.goldText} /><Text style={styles.trayTx}>إيموجي</Text></Pressable>
           <Pressable style={styles.trayBtn} onPress={() => { setTrayOpen(false); setStickerOpen(true); }} accessibilityLabel="ستيكر"><Ionicons name="pricetag-outline" size={19} color={colors.goldText} /><Text style={styles.trayTx}>ستيكر</Text></Pressable>
         </View>
+        </>
       ) : null}
-      <View style={styles.composer}>
+      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
@@ -1553,7 +1580,7 @@ export default function ChatScreen() {
           }}
           placeholder="اكتب ونستك… و @ لمنشن"
           placeholderTextColor={colors.muted}
-          style={[styles.input, { borderColor: colorScheme === "light" ? "#000000" : "#FFD54A" }]}
+          style={[styles.input, { borderColor: colorScheme === "light" ? "#000000" : "#FFD54A", backgroundColor: chatTheme.inputBg, color: chatTheme.text }]}
           multiline
         />
         {draft.trim() ? (
@@ -1588,7 +1615,8 @@ export default function ChatScreen() {
 
       <AttachmentBag
         visible={bagOpen}
-        onClose={() => setBagOpen(false)}
+        initialKind={bagKind}
+        onClose={() => { setBagOpen(false); setBagKind(null); }}
         onSend={sendFromBag}
         sending={sending}
       />
@@ -1721,6 +1749,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   bubbleGrouped: { borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
   daySep: { alignSelf: "center", backgroundColor: colors.surface2, borderWidth: 1, borderColor: "rgba(242,200,91,0.3)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 10 },
   daySepTx: { color: colors.muted, fontSize: 11, fontFamily: "Cairo_700Bold" },
+  attachGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingHorizontal: 12, paddingTop: 10 },
+  attachTile: { width: "31%", minHeight: 64, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 5 },
+  attachLabel: { fontSize: 11.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   trayRow: { flexDirection: "row-reverse", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.surface },
   trayBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 38, borderRadius: 19, backgroundColor: colors.surface2 },
   trayTx: { color: colors.text, fontSize: 12, fontFamily: "Cairo_700Bold" },

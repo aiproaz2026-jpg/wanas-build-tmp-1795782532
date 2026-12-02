@@ -324,14 +324,12 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
+      {/* صف واحد من اليمين للشمال: لوجو WANAS · «هتونسنا النهارده؟» · مسافة · الختم · الإشعارات · البحث · ☰ أقصى الشمال */}
       <View style={styles.header}>
         <BrandMark compact />
-        <Text style={styles.hello}>{t("home.hello")}</Text>
-        <Pressable onPress={() => router.push("/discover")} hitSlop={6} style={styles.headerAction}>
-          <Ionicons name="search" size={26} color={colors.text} />
-        </Pressable>
+        <Text style={styles.hello} numberOfLines={1}>{t("home.hello")}</Text>
         <Pressable onPress={() => router.push("/stamps")} hitSlop={6} style={styles.headerAction}>
-          <IText style={{ fontSize: 22 }}>🏷</IText>
+          <Ionicons name="pricetags-outline" size={24} color={colors.gold} />
         </Pressable>
         <Pressable onPress={() => router.push("/notifications")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="notifications-outline" size={26} color={colors.text} />
@@ -340,6 +338,9 @@ export default function HomeScreen() {
               <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
             </View>
           )}
+        </Pressable>
+        <Pressable onPress={() => router.push("/discover")} hitSlop={6} style={styles.headerAction}>
+          <Ionicons name="search" size={26} color={colors.text} />
         </Pressable>
         <Pressable onPress={() => router.push("/guide")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="menu" size={26} color={colors.text} />
@@ -448,9 +449,9 @@ const styles = themedStyles(() =>
     catchLine: { flex: 1, height: 1, backgroundColor: colors.border },
     catchTx: { color: colors.muted, fontSize: 11.5 },
     screen: { flex: 1, backgroundColor: colors.background },
-    header: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+    header: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     headerAction: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
-    hello: { color: colors.text, fontSize: 15, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
+    hello: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
     quickRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
     quick: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: colors.border, flexGrow: 1, flexBasis: "47%", justifyContent: "center" },
     quickLabel: { color: colors.text, fontSize: 11.5 },

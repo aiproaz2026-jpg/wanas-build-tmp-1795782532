@@ -63,11 +63,14 @@ export function AttachmentBag({
   onClose,
   onSend,
   sending,
+  initialKind = null,
 }: {
   visible: boolean;
   onClose: () => void;
   onSend: (payload: BagPayload) => Promise<void>;
   sending?: boolean;
+  /** فتح الحقيبة على نوع مرفق معيّن مباشرة (من شبكة المرفقات في المحادثة) */
+  initialKind?: BagKind | null;
 }) {
   const insets = useSafeAreaInsets();
   const [picked, setPicked] = useState<PickedMedia | null>(null);
@@ -77,6 +80,14 @@ export function AttachmentBag({
   const [onceSeconds, setOnceSeconds] = useState<10 | 15 | 30 | 60>(15);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // الفتح من شبكة المرفقات: نبدأ على النوع المطلوب فورًا (choose مرفوعة فوق فبتشتغل هنا)
+  React.useEffect(() => {
+    if (!visible || !initialKind) return;
+    const opt = OPTIONS.find((o) => o.kind === initialKind);
+    if (opt) void choose(opt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, initialKind]);
 
   const [location, setLocation] = useState<BagPayload["location"]>(undefined);
   const [contact, setContact] = useState<BagPayload["contact"]>(undefined);

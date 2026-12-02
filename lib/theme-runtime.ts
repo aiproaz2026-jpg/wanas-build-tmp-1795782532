@@ -1,9 +1,16 @@
 import type { ViewStyle, TextStyle, ImageStyle } from "react-native";
-import { brandPalette, type Scheme } from "@/constants/brand";
+import { brandPalette, type BrandPalette, type Scheme } from "@/constants/brand";
 
 export type WanasStyle = ViewStyle | TextStyle | ImageStyle;
 
-type ThemeGlobal = typeof globalThis & { __WANAS_ACTIVE_SCHEME__?: Scheme };
+/** طبقة ألوان بتغلب الوضع الفاتح/الداكن — دي اللي بتخلي ثيمات الونسة الخمسة تسري على التطبيق كله. */
+export type PaletteOverlay = Partial<BrandPalette> & { surface2?: string; surface3?: string };
+
+type ThemeGlobal = typeof globalThis & {
+  __WANAS_ACTIVE_SCHEME__?: Scheme;
+  __WANAS_PALETTE__?: PaletteOverlay | null;
+  __WANAS_THEME_KEY__?: number;
+};
 
 let activeScheme: Scheme = (globalThis as ThemeGlobal).__WANAS_ACTIVE_SCHEME__ ?? "dark";
 
@@ -24,19 +31,44 @@ export function getActiveBrandPalette() {
   return brandPalette[readActiveScheme()];
 }
 
+const paletteListeners = new Set<() => void>();
+
+/** يرجّع إلغاء الاشتراك. */
+export function subscribePalette(fn: () => void): () => void {
+  paletteListeners.add(fn);
+  return () => {
+    paletteListeners.delete(fn);
+  };
+}
+
+export function setActiveWanasPalette(p: PaletteOverlay | null) {
+  (globalThis as ThemeGlobal).__WANAS_PALETTE__ = p;
+  (globalThis as ThemeGlobal).__WANAS_THEME_KEY__ = getThemeKey() + 1;
+  paletteListeners.forEach((l) => l());
+}
+
+export function getActiveWanasPalette(): PaletteOverlay | null {
+  return (globalThis as ThemeGlobal).__WANAS_PALETTE__ ?? null;
+}
+
+/** مفتاح بيتغيّر مع كل تبديل ثيم — بيخلي الكاش بتاع الأنماط يتجدد. */
+export function getThemeKey(): number {
+  return (globalThis as ThemeGlobal).__WANAS_THEME_KEY__ ?? 0;
+}
+
 /**
  * Returns a stable, read-only proxy whose style entries are created lazily and cached per theme.
  * This preserves existing module-level StyleSheet declarations while making screen styles
  * respond to theme changes on both native and web.
  */
 export function themedStyles<T extends Record<PropertyKey, unknown>>(factory: () => T): T {
-  const cache = new Map<Scheme, T>();
+  const cache = new Map<string, T>();
   const current = () => {
-    const scheme = readActiveScheme();
-    let styles = cache.get(scheme);
+    const key = `${readActiveScheme()}:${getThemeKey()}`;
+    let styles = cache.get(key);
     if (!styles) {
       styles = factory();
-      cache.set(scheme, styles);
+      cache.set(key, styles);
     }
     return styles;
   };

@@ -19,7 +19,8 @@ import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
-import { ScreenShell, Header, Avatar, VerificationBadge } from "@/components/wanas-ui";
+import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
+import { SectionHeader } from "@/components/section-header";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -30,6 +31,7 @@ import { ringColorFor } from "@/lib/audience-colors";
 import { grantChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
 import { SkeletonBox } from "@/components/skeleton";
+import { useChatTheme } from "@/lib/chat-themes";
 
 type Conversation = {
   peer_id: string;
@@ -83,8 +85,18 @@ const fmtListTime = (iso: string | null) => {
   return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" });
 };
 
+/** كروت الاختصارات في أول قائمة الرسائل — كلها بتفتح شاشات موجودة بالفعل */
+const SHORTCUTS: { key: string; label: string; icon: React.ComponentProps<typeof Ionicons>["name"]; href: string; params?: Record<string, string> }[] = [
+  { key: "ai", label: "مساعد ونس", icon: "sparkles-outline", href: "/ai-chat" },
+  { key: "friends", label: "أصدقاء ونس", icon: "people-outline", href: "/friends" },
+  { key: "groups", label: "المجموعات", icon: "chatbubbles-outline", href: "/squad" },
+  { key: "create", label: "إنشاء مجموعة", icon: "add-circle-outline", href: "/squad", params: { mode: "create" } },
+];
+
 export default function MessagesScreen() {
   useThemeContext();
+  const { theme } = useChatTheme();
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const chatUnlock = useChatUnlock();
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -154,6 +166,7 @@ export default function MessagesScreen() {
   useResync(loadRings, 60000);
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
   const [search, setSearch] = useState("");
+  const searchRef = useRef<TextInput>(null);
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
 
   const fresh = React.useRef(false);
@@ -311,10 +324,12 @@ export default function MessagesScreen() {
         if (section !== "inbox") return false;
         return !isArchived(conversation) && !meta[conversation.peer_id]?.locked;
       })
+      .filter((conversation) => !unreadOnly || conversation.unread_count > 0)
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
-  }, [blocked, conversations, held, localState?.conversations, onlineIds, search, section]);
+  }, [blocked, conversations, held, localState?.conversations, onlineIds, search, section, unreadOnly]);
   const requestCount = held.filter((h) => h.status === "pending").length;
+  const unreadCount = conversations.filter((c) => c.unread_count > 0).length;
 
   async function answerRequest(peerId: string, accept: boolean) {
     const { error: err } = await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: accept });
@@ -476,7 +491,7 @@ export default function MessagesScreen() {
     const online = onlineIds.includes(item.peer_id);
     return (
       <Pressable
-        style={[styles.row, item.unread && styles.rowUnread]}
+        style={[styles.row, item.unread && styles.rowUnread, { backgroundColor: item.unread ? theme.surface2 : theme.surface, borderColor: item.unread ? theme.accent : theme.border, borderRadius: theme.radius }]}
         onPress={() => void openConversation(item)}
         onLongPress={() => conversationActions(item)}
         delayLongPress={350}
@@ -613,13 +628,24 @@ export default function MessagesScreen() {
   ] : [];
   return (
     <ScreenShell>
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
       {chatUnlock.element}
-      <Header title="الرسائل" />
+      <SectionHeader
+        title="الرسائل"
+        bg={theme.bg}
+        text={theme.text}
+        muted={theme.muted}
+        accent={theme.accent}
+        accentText={theme.accentText}
+        border={theme.border}
+        bellCount={requestCount}
+        settingsLabel="إعدادات الرسائل"
+        bellLabel="التنبيهات"
+        onSettings={() => { playSfx("tab"); setSection("settings"); }}
+        onMenu={() => { playSfx("tab"); setMenuOpen(true); }}
+        onBell={() => router.push("/notifications" as never)}
+      />
       <View style={styles.menuBar}>
-        <Pressable onPress={() => { playSfx("tab"); setMenuOpen(true); }} style={styles.menuBtn} accessibilityRole="button" accessibilityLabel="القائمة">
-          <Ionicons name="menu" size={24} color={colors.text} />
-          {requestCount > 0 && <View style={styles.menuDot} />}
-        </Pressable>
         {section !== "inbox" && (() => {
           const cur = SECTION_TABS.find((t) => t.key === section);
           return cur ? (
@@ -655,6 +681,12 @@ export default function MessagesScreen() {
                   ))}
                 </View>
               </View>
+              <Text style={styles.sectionTitle}>الشكل</Text>
+              <Pressable style={styles.utilityRow} onPress={() => router.push("/chat-theme" as never)} accessibilityRole="button" accessibilityLabel="ثيم الونسة">
+                <DrawnIcon name="color-palette-outline" size={17} color={colors.text} />
+                <View style={{ flex: 1 }}><Text style={styles.utilityTitle}>ثيم الونسة</Text><Text style={styles.utilityHint}>شكل الرسائل والمحادثة والمجالس</Text></View>
+                <Ionicons name="chevron-back" size={17} color={colors.muted} />
+              </Pressable>
               <Text style={styles.sectionTitle}>عام</Text>
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
@@ -682,7 +714,7 @@ export default function MessagesScreen() {
           {(section === "inbox" || section === "active" || section === "archive" || section === "locked" || section === "requests") && (
             <View style={styles.searchWrap}>
               <DrawnIcon name="search-outline" size={17} color={colors.muted} />
-              <TextInput style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
+              <TextInput ref={searchRef} style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
             </View>
           )}
           {loading ? (
@@ -715,14 +747,53 @@ export default function MessagesScreen() {
               contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 10, flexGrow: 1 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
               ListHeaderComponent={section === "inbox" ? (
-                <Pressable onPress={() => router.push("/ai-chat" as never)} style={styles.aiRow} accessibilityLabel="مساعدك في WANAS">
-                  <View style={styles.aiAv}><AppIcon name="sparkle" size={26} /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.aiName}>مساعدك في WANAS</Text>
-                    <Text style={styles.aiSub} numberOfLines={1}>اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا</Text>
+                <View style={{ gap: 10 }}>
+                  <View style={styles.shortcutRow}>
+                    {SHORTCUTS.map((s) => (
+                      <Pressable
+                        key={s.key}
+                        onPress={() => { playSfx("tab"); router.push({ pathname: s.href, params: s.params } as never); }}
+                        style={[styles.shortcutCard, { backgroundColor: theme.surface, borderColor: s.key === "ai" ? theme.accent : theme.border, borderRadius: theme.radius }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={s.label}
+                      >
+                        <View style={[styles.shortcutIco, { backgroundColor: theme.surface2, borderColor: theme.border }]}>{
+                          <DrawnIcon name={s.icon} size={20} color={s.key === "ai" ? theme.accent : theme.text} />
+                        }</View>
+                        <Text style={[styles.shortcutLabel, { color: theme.text }]} numberOfLines={2}>{s.label}</Text>
+                      </Pressable>
+                    ))}
                   </View>
-                  <View style={styles.aiPill}><Text style={styles.aiPillTx}>ذكي</Text></View>
-                </Pressable>
+                  <View style={styles.pinHead}>
+                    <DrawnIcon name="pin-outline" size={13} color={theme.muted} />
+                    <Text style={[styles.pinHeadText, { color: theme.muted }]}>المحادثات المثبتة</Text>
+                  </View>
+                  <Pressable onPress={() => router.push("/ai-chat" as never)} style={[styles.banner, { backgroundColor: theme.surface, borderColor: theme.accent, borderRadius: theme.radius }]} accessibilityRole="button" accessibilityLabel="مساعدك في WANAS">
+                    <View style={[styles.bannerBtn, { backgroundColor: theme.accent }]}>
+                      <Text style={[styles.bannerBtnTx, { color: theme.accentText }]}>ابدأ الآن</Text>
+                      <DrawnIcon name="arrow-back" size={12} color={theme.accentText} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.aiName, { color: theme.text }]}>مساعدك في WANAS</Text>
+                      <Text style={[styles.aiSub, { color: theme.muted }]} numberOfLines={1}>اسأله أو اطلب منه أي حاجة، بيرد عليك فورًا</Text>
+                    </View>
+                    <View style={[styles.aiAv, { backgroundColor: theme.surface2, borderColor: theme.accent }]}><AppIcon name="sparkle" size={26} /></View>
+                  </Pressable>
+                  <View style={styles.chipRow}>
+                    <Pressable onPress={() => { playSfx("tab"); setMenuOpen(true); }} style={[styles.chipIcon, { backgroundColor: theme.surface2, borderColor: theme.border }]} accessibilityRole="button" accessibilityLabel="فلتر المحادثات">
+                      <DrawnIcon name="options-outline" size={16} color={theme.text} />
+                    </Pressable>
+                    <Pressable onPress={() => setUnreadOnly(false)} style={[styles.chip, { backgroundColor: unreadOnly ? theme.surface2 : theme.accent, borderColor: unreadOnly ? theme.border : theme.accent }]} accessibilityRole="button">
+                      <Text style={[styles.chipTx, { color: unreadOnly ? theme.text : theme.accentText }]}>الكل</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setUnreadOnly(true)} style={[styles.chip, { backgroundColor: unreadOnly ? theme.accent : theme.surface2, borderColor: unreadOnly ? theme.accent : theme.border }]} accessibilityRole="button">
+                      <Text style={[styles.chipTx, { color: unreadOnly ? theme.accentText : theme.text }]}>{unreadCount > 0 ? `غير المقروء ${unreadCount}` : "غير المقروء"}</Text>
+                    </Pressable>
+                    <Pressable onPress={() => router.push("/squad" as never)} style={[styles.chip, { backgroundColor: theme.surface2, borderColor: theme.border }]} accessibilityRole="button">
+                      <Text style={[styles.chipTx, { color: theme.text }]}>مجموعات</Text>
+                    </Pressable>
+                  </View>
+                </View>
               ) : null}
               ListEmptyComponent={(
                 <View style={styles.emptyState}>
@@ -754,6 +825,7 @@ export default function MessagesScreen() {
         subtitle={actionConversation ? `@${actionConversation.username}` : null}
         sections={menuSections}
       />
+      </View>
     </ScreenShell>
   );
 }
@@ -772,6 +844,19 @@ function GlobalSwitch({ label, hint, value, onChange }: { label: string; hint: s
 
 const styles = themedStyles(() => (StyleSheet.create({
   aiRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.gold, padding: 12, marginBottom: 2 },
+  shortcutRow: { flexDirection: "row-reverse", gap: 8, paddingTop: 2 },
+  shortcutCard: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12, paddingHorizontal: 4, borderWidth: 1, minHeight: 96 },
+  shortcutIco: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", borderWidth: 1 },
+  shortcutLabel: { fontSize: 11.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "center", lineHeight: 16 },
+  pinHead: { flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 2, paddingTop: 2 },
+  pinHeadText: { fontSize: 12, fontFamily: "Cairo_600SemiBold" },
+  banner: { flexDirection: "row-reverse", alignItems: "center", gap: 12, padding: 12, borderWidth: 1.5 },
+  bannerBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 12, minHeight: 36, borderRadius: 18 },
+  bannerBtnTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  chipRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  chipTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  chipIcon: { width: 38, height: 36, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   aiAv: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, borderWidth: 2, borderColor: colors.gold, alignItems: "center", justifyContent: "center" },
   aiName: { color: colors.text, fontSize: 15.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
   aiSub: { color: colors.muted, fontSize: 12, fontFamily: "Cairo_400Regular", textAlign: "right" },

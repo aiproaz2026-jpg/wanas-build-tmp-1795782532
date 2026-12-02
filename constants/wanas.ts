@@ -1,5 +1,5 @@
 import { brandPalette, categoryColors, surface2 } from "@/constants/brand";
-import { getActiveWanasScheme } from "@/lib/theme-runtime";
+import { getActiveWanasScheme, getActiveWanasPalette } from "@/lib/theme-runtime";
 import { Platform } from "react-native";
 
 export type VerificationTone = "red" | "orange" | "green" | "blue" | "yellow" | "purple" | "mint" | "sky" | "pink" | "black" | "white" | "rose" | "olive" | "teal" | "tan";
@@ -64,6 +64,25 @@ export const colors = new Proxy({} as WanasColors, {
       pink: categoryColors.pink,
       turquoise: categoryColors.turquoise,
     };
+    // ثيم الونسة المختار بيغلب الوضع الفاتح/الداكن على مستوى التطبيق كله
+    const overlay = getActiveWanasPalette();
+    if (overlay) {
+      const map: Partial<Record<keyof WanasColors, string | undefined>> = {
+        background: overlay.background,
+        surface: overlay.surface,
+        surface2: overlay.surface2,
+        surface3: overlay.surface3 ?? overlay.border,
+        border: overlay.border,
+        text: overlay.text,
+        muted: overlay.muted,
+        yellow: overlay.goldText ?? overlay.gold,
+        goldText: overlay.goldText ?? overlay.gold,
+        gold: overlay.gold,
+        goldSoft: overlay.goldSoft,
+      };
+      const pick = map[String(property) as keyof WanasColors];
+      if (pick) return pick;
+    }
     const key = String(property) as keyof WanasColors;
     const cssVariable = webThemeVariables[key];
     if (Platform.OS === "web" && cssVariable) return `var(${cssVariable})`;

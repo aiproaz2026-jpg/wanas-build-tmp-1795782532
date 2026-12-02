@@ -234,6 +234,19 @@ export default function ProfileTab() {
           </View>
         </View>
       </Modal>
+      {/* هيدر الملف: «الملف» يمين · بحث · قلم · ☰ أقصى الشمال */}
+      <View style={styles.head}>
+        <Text style={styles.headTitle}>الملف</Text>
+        <Pressable onPress={() => router.push("/discover")} hitSlop={8} style={styles.headBtn} accessibilityRole="button" accessibilityLabel="ابحث">
+          <Ionicons name="search" size={24} color={colors.text} />
+        </Pressable>
+        <Pressable onPress={() => setEditOpen(true)} hitSlop={8} style={styles.headBtn} accessibilityRole="button" accessibilityLabel="عدّل ركنك">
+          <Ionicons name="create-outline" size={24} color={colors.text} />
+        </Pressable>
+        <Pressable onPress={() => router.push("/profile-settings" as never)} hitSlop={8} style={styles.headBtn} accessibilityRole="button" accessibilityLabel="إعدادات ركنك">
+          <Ionicons name="menu" size={24} color={colors.text} />
+        </Pressable>
+      </View>
       <ScrollView
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={
@@ -257,9 +270,6 @@ export default function ProfileTab() {
           <Pressable style={styles.coverEdit} onPress={() => changeImage("cover")}>
             <Ionicons name="camera-outline" size={16} color="#fff" />
             <Text style={styles.coverEditText}>غيّر الغلاف</Text>
-          </Pressable>
-          <Pressable style={styles.topAction} onPress={() => router.push("/profile-settings" as never)} accessibilityRole="button" accessibilityLabel="إعدادات ركنك">
-            <Ionicons name="menu" size={22} color="#fff" />
           </Pressable>
         </View>
 
@@ -705,6 +715,9 @@ const styles = themedStyles(() =>
     coverEdit: { position: "absolute", bottom: 10, left: 10, flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
     coverEditText: { color: "#fff", fontSize: 11 },
     topAction: { position: "absolute", top: 10, right: 12, backgroundColor: "rgba(0,0,0,0.45)", padding: 7, borderRadius: 14 },
+    head: { flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
+    headTitle: { flex: 1, color: colors.text, fontSize: 20, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+    headBtn: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 19 },
     identity: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, marginTop: 0 },
     identityText: { flex: 1, gap: 2, paddingTop: 6 },
     avatarWrap: { width: 88, height: 88, borderRadius: 44, borderWidth: 3, borderColor: colors.background, overflow: "visible", marginTop: -44 },

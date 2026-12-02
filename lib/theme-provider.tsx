@@ -5,11 +5,13 @@ import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
 import { brandPalette } from "@/constants/brand";
 import * as SecureStore from "expo-secure-store";
-import { setActiveWanasScheme } from "@/lib/theme-runtime";
+import { getThemeKey, setActiveWanasScheme, subscribePalette } from "@/lib/theme-runtime";
 
 export type ThemeMode = "light" | "dark" | "system";
 type ThemeContextValue = {
   colorScheme: ColorScheme;
+  /** بيتغيّر مع كل تبديل لثيم الونسة — أي شاشة بتستهلكه بتترسم من جديد */
+  themeKey: number;
   mode: ThemeMode;
   setColorScheme: (scheme: ColorScheme) => void;
   setThemeMode: (mode: ThemeMode) => void;
@@ -22,6 +24,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // ونس وجهتها الأساسية لايت مود — الدارك مود اختياري من الإعدادات
   // الافتراضي "حسب الجهاز": الوضع الفعلي بيتبع نظام الموبايل ويتغيّر لايف.
   const [mode, setModeState] = useState<ThemeMode>("system");
+  const [themeKey, setThemeKey] = useState(getThemeKey);
   const system = useSystemScheme();
   const colorScheme: ColorScheme = mode === "system" ? (system === "dark" ? "dark" : "light") : mode;
 
@@ -56,6 +59,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.body.style.backgroundColor = palette.background;
     }
   }, []);
+
+  useEffect(() => subscribePalette(() => setThemeKey(getThemeKey())), []);
 
   const setThemeMode = useCallback((m: ThemeMode) => {
     modeRef.current = m;
@@ -108,11 +113,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       colorScheme,
+      themeKey,
       mode,
       setColorScheme,
       setThemeMode,
     }),
-    [colorScheme, mode, setColorScheme, setThemeMode],
+    [colorScheme, themeKey, mode, setColorScheme, setThemeMode],
   );
 
   return (
