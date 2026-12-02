@@ -1,3 +1,4 @@
+import { peerPref } from "@/lib/peer-prefs";
 import { supabase } from "@/lib/supabase";
 import { signedMediaUrl, saveToDevice } from "@/lib/media";
 
@@ -29,6 +30,7 @@ export async function checkDownloadAllowed(postId: string, mediaKind?: string): 
     const mus = post.music as { dl?: string; dlt?: Record<string, string> } | null;
     const kind = mediaKind ?? (post.media_type as string | null) ?? "";
     const scope = mus?.dlt?.[kind] ?? mus?.dl;
+    if (!scope && kind === "video" && (await peerPref<boolean>(post.author_id, "clips", "allowDownload", true)) === false) return "private";
     if (scope === "me") return "private";
     if (scope === "friends") {
       const { data: fr } = await supabase

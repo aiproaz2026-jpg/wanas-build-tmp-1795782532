@@ -10,6 +10,7 @@ import { QuickVoiceComment } from "@/components/quick-voice-comment";
 import { SeeMoreText } from "@/components/see-more-text";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
+import { usePeerPref } from "@/lib/peer-prefs";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
 import * as ExpoLinking from "expo-linking";
@@ -135,6 +136,15 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const cardRef = useRef<View>(null);
   const hasCard = !!post.music?.card && !post.media_url;
   const [meId, setMeId] = useState<string | null>(null);
+  // اختيارات صاحب المنشور (من الإعدادات): المشاركة والحفظ وإظهار الأعداد والتنزيل
+  const theirKind = post.media_type === "video" ? "clips" : "posts";
+  const notMine = !!meId && meId !== post.author_id;
+  const ownerAllowShare = usePeerPref(post.author_id, "posts", "allowShare", true);
+  const ownerAllowSave = usePeerPref(post.author_id, "posts", "allowSave", true);
+  const ownerShowCounts = usePeerPref(post.author_id, "posts", "showCounts", true);
+  const ownerShowViews = usePeerPref(post.author_id, "clips", "showViews", true);
+  const ownerAllowDl = usePeerPref(post.author_id, "clips", "allowDownload", true);
+  const hideCounts = notMine && (!ownerShowCounts || (theirKind === "clips" && !ownerShowViews));
   // جودة العرض: نسخة 720/480 لو موجودة، أو الأصلية، حسب الاختيار/الشبكة
   const playback = usePlaybackUrl(post.media_url ?? null, (post.music as { rd?: Renditions } | null | undefined)?.rd);
   useEffect(() => {
@@ -510,17 +520,17 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           ) : (
             <Ionicons name="heart-outline" size={22} color={colors.muted} />
           )}
-          {total > 0 && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
+          {total > 0 && !hideCounts && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
         </Pressable>
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} onLongPress={() => setVoiceOpen(true)} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات (ضغطة طويلة لتعليق صوتي)">
           <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
-          {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
+          {(post.comments_count ?? 0) > 0 && !hideCounts && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
         <View style={styles.actionBtn} accessibilityLabel="المشاهدات">
           <Ionicons name="eye-outline" size={21} color={colors.muted} />
-          <Text style={styles.actionCount}>{fmtViews(post.views_count)}</Text>
+          <Text style={styles.actionCount}>{hideCounts ? "" : fmtViews(post.views_count)}</Text>
         </View>
-        <Pressable onPress={sharePost} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
+        <Pressable onPress={() => { if (notMine && !ownerAllowShare) { showSnack("صاحب المنشور مش مسمّح بالمشاركة"); return; } sharePost(); }} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
           <Ionicons name="paper-plane-outline" size={21} color={colors.muted} />
         </Pressable>
         {hasCard && (
@@ -528,7 +538,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
             <Ionicons name="image-outline" size={21} color={colors.muted} />
           </Pressable>
         )}
-        {!!post.media_url && !(post.music?.dl === "me" && meId !== post.author_id) && (
+        {!!post.media_url && !(post.music?.dl === "me" && meId !== post.author_id) && !(theirKind === "clips" && notMine && !ownerAllowDl && !post.music?.dl) && (
           <Pressable onPress={downloadMedia} disabled={downloading} hitSlop={8} style={styles.actionBtn} accessibilityLabel="تنزيل ميديا المنشور">
             {downloading ? <ActivityIndicator size="small" color={colors.goldText} /> : <Ionicons name="download-outline" size={21} color={colors.muted} />}
           </Pressable>
@@ -546,7 +556,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
             )}
           </Pressable>
         )}
-        <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
+        <Pressable onPress={() => { if (notMine && !ownerAllowSave && !saved) { showSnack("صاحب المنشور مش مسمّح بالحفظ"); return; } void quickSave(); }} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
           <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={colors.gold} />
         </Pressable>
       </View>

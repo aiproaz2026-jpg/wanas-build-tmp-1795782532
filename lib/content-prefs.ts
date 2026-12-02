@@ -34,6 +34,14 @@ export async function syncPublicPrefs(all: Record<string, PrefValues>, changed?:
     if (!uid) return;
     await supabase.from("user_public_prefs").upsert({ user_id: uid, prefs: all, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     // «مين يبعتلي» و«تصفية الطلبات» بيتحوّلوا لإعداد الرسايل في السيرفر
+    if (changed?.key === "allowRemix") {
+      try {
+        const cur = await supabase.rpc("remix_settings_get");
+        const auto = !!(cur.data as { auto_approve?: boolean } | null)?.auto_approve;
+        const allow = (all[changed.kind] ?? {}).allowRemix !== false;
+        await supabase.rpc("remix_settings_set", { p_allow: allow, p_auto: auto });
+      } catch { /* بنحاول تاني */ }
+    }
     const m = all.messages ?? {};
     const wcm = m.whoCanMessage as string | undefined;
     const filt = m.filterRequests as boolean | string | undefined;
