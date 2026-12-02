@@ -1,4 +1,4 @@
-import { peerPref } from "@/lib/peer-prefs";
+import { peerPref, usePeerPref } from "@/lib/peer-prefs";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { DrawnIcon } from "@/components/premium-ui";
@@ -22,7 +22,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { startActiveCall } from "@/lib/active-call";
 import { usePresence } from "@/lib/room-presence";
 import { SpeakingRing } from "@/components/speaking-ring";
-import { inviteToRoom, askQuestion, voteQuestion, pickQuestion, finishQuestion, markHighlight, listQuestions, type MajlisQuestion } from "@/lib/councils";
+import { inviteToRoom, askQuestion, voteQuestion, pickQuestion, finishQuestion, markHighlight, listQuestions, type MajlisQuestion, listPolls, createPoll, votePoll, closePoll, listJoinRequests, decideJoin, type MajlisPoll, type MajlisJoinRequest } from "@/lib/councils";
 type Room = {
   id: string;
   host_id: string;
@@ -57,6 +57,14 @@ export type RoomSettings = {
   qa?: boolean;
   /** who may join: all | followers */
   joinPolicy?: "all" | "followers";
+  /** قواعد المجلس المكتوبة (بتظهر مثبتة لو pinRules) */
+  rules?: string;
+  /** تثبيت القواعد أعلى المجلس */
+  pinRules?: boolean;
+  /** كل طلب انضمام يستنى موافقة المضيف */
+  approveJoin?: boolean;
+  /** السماح بالاستطلاعات */
+  allowPolls?: boolean;
 };
 const DEFAULT_SETTINGS: RoomSettings = { handPolicy: "all", autoAccept: false, reactions: true, comments: "open", maxAttendees: 0, locked: false, speakerLimit: 0, tags: [] };
 
@@ -112,12 +120,30 @@ export default function CouncilRoom() {
   const [attended, setAttended] = useState<number | null>(null);
   const [lastEmoji, setLastEmoji] = useState("👏");
   const [toast, setToast] = useState<string | null>(null);
+  const [polls, setPolls] = useState<MajlisPoll[]>([]);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollQ, setPollQ] = useState("");
+  const [pollOpts, setPollOpts] = useState<string[]>(["", ""]);
+  const [pollMulti, setPollMulti] = useState(false);
+  const [pollBusy, setPollBusy] = useState(false);
+  const [joinPending, setJoinPending] = useState(false);
+  const [joinReqs, setJoinReqs] = useState<MajlisJoinRequest[]>([]);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [rulesDraft, setRulesDraft] = useState("");
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const st: RoomSettings = { ...DEFAULT_SETTINGS, ...(room?.settings ?? {}) };
   const rejectSeen = useRef<Record<string, number>>({});
   const isHost = !!me && room?.host_id === me;
   const isMod = !isHost && members.some((m) => m.user_id === me && m.role === "moderator");
+  // اختيارات المضيف العامة (إعدادات المجلس) بتحكم الغرفة لو مفيش اختيار صريح جوه الغرفة
+  const hostAllowPolls = usePeerPref(room?.host_id, "majlis", "allowPolls", true);
+  const hostPinRules = usePeerPref(room?.host_id, "majlis", "pinRules", true);
+  const hostApproveJoin = usePeerPref(room?.host_id, "majlis", "approveJoin", false);
+  const allowPolls = st.allowPolls ?? hostAllowPolls;
+  const pinRules = st.pinRules ?? hostPinRules;
+  const approveJoin = st.approveJoin ?? hostApproveJoin;
+  const rulesText = String(st.rules ?? "").trim();
   const presence = usePresence();
   const myMember = members.find((m) => m.user_id === me);
   const [inviteDismissed, setInviteDismissed] = useState(false);
@@ -184,6 +210,11 @@ export default function CouncilRoom() {
         .select("user_id, status")
         .eq("room_id", roomId);
       setRequests((reqs ?? []) as Request[]);
+      // استطلاعات الغرفة + طلبات الانضمام للمضيف/المشرف
+      void listPolls(roomId).then(setPolls);
+      const amHost = !!auth.user?.id && r?.host_id === auth.user.id;
+      const amMod = (mem ?? []).some((m) => m.user_id === auth.user?.id && m.role === "moderator");
+      if (amHost || amMod) void listJoinRequests(roomId).then(setJoinReqs);
       const myReq = (reqs ?? []).find((q: { user_id: string }) => q.user_id === auth.user?.id) as Request | undefined;
       if (auth.user?.id && myReq?.status === "declined" && !rejectSeen.current[auth.user.id]) rejectSeen.current[auth.user.id] = Date.now();
     } catch (e) {
@@ -214,6 +245,9 @@ export default function CouncilRoom() {
       .on("postgres_changes", { event: "*", schema: "public", table: "majlis_requests", filter: `room_id=eq.${roomId}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "majlis_rooms", filter: `id=eq.${roomId}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "majlis_questions", filter: `room_id=eq.${roomId}` }, () => { void listQuestions(roomId).then(setQuestions); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "majlis_polls", filter: `room_id=eq.${roomId}` }, () => { void listPolls(roomId).then(setPolls); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "majlis_poll_votes" }, () => { void listPolls(roomId).then(setPolls); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "majlis_join_requests", filter: `room_id=eq.${roomId}` }, () => { void listJoinRequests(roomId).then(setJoinReqs); })
       .subscribe();
     return () => { if (t) clearTimeout(t); void supabase.removeChannel(ch); };
   }, [roomId, load]);
@@ -236,15 +270,64 @@ export default function CouncilRoom() {
     (async () => {
       const already = members.some((m) => m.user_id === me);
       if (already) return;
-      const { error: je } = await supabase.rpc("join_room", { p_room: room.id });
+      const { data: jr, error: je } = await supabase.rpc("join_room", { p_room: room.id });
       if (je) { Alert.alert("مش مسموح", rpcMessage(je.message)); router.back(); return; }
-      if (active) await load();
+      if ((jr as { pending?: boolean } | null)?.pending) { if (active) setJoinPending(true); return; }
+      if (active) { setJoinPending(false); await load(); }
     })();
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me, room?.id]);
+
+  // طلب الانضمام مستني موافقة: أول ما نتقبل، نطفي شاشة الانتظار (مع فحص كل ١٢ ثانية كاحتياط)
+  useEffect(() => {
+    if (!joinPending) return;
+    const t = setInterval(async () => {
+      if (!roomId || !me) return;
+      const { data } = await supabase.from("majlis_members").select("user_id").eq("room_id", roomId).eq("user_id", me).is("left_at", null).limit(1);
+      if (data && data.length) { setJoinPending(false); void load(); }
+    }, 12000);
+    return () => clearInterval(t);
+  }, [joinPending, roomId, me, load]);
+  useEffect(() => { if (myMember && joinPending) setJoinPending(false); }, [myMember, joinPending]);
+
+  async function vote(p: MajlisPoll, idx: number) {
+    if (p.closed_at) return;
+    const { error: e } = await votePoll(p.id, idx);
+    if (e) { showToast(rpcMessage(e.message)); return; }
+    void listPolls(roomId).then(setPolls);
+  }
+  async function publishPoll() {
+    const q = pollQ.trim();
+    const opts = pollOpts.map((o) => o.trim()).filter(Boolean);
+    if (q.length < 2) return Alert.alert("السؤال قصير", "اكتب سؤال الاستطلاع.");
+    if (opts.length < 2) return Alert.alert("محتاج اختيارين", "اكتب اختيارين على الأقل.");
+    setPollBusy(true);
+    const { error: e } = await createPoll(roomId, q, opts, pollMulti);
+    setPollBusy(false);
+    if (e) return Alert.alert("الاستطلاع مطلعش", rpcMessage(e.message));
+    setPollQ(""); setPollOpts(["", ""]); setPollMulti(false); setPollOpen(false);
+    showToast("الاستطلاع اتفتح");
+    void listPolls(roomId).then(setPolls);
+  }
+  async function shutPoll(p: MajlisPoll) {
+    const { error: e } = await closePoll(p.id);
+    if (e) return showToast(rpcMessage(e.message));
+    void listPolls(roomId).then(setPolls);
+  }
+  async function decide(req: MajlisJoinRequest, ok: boolean) {
+    const { error: e } = await decideJoin(roomId, req.user_id, ok);
+    if (e) return Alert.alert("مش اتنفّذ", rpcMessage(e.message));
+    setJoinReqs((cur) => cur.filter((x) => x.user_id !== req.user_id));
+    showToast(ok ? "اتقبل الانضمام" : "الطلب اترفض");
+  }
+  async function saveRules() {
+    await saveSettings({ rules: rulesDraft.trim().slice(0, 600) });
+    setRulesDraft("");
+    showToast("القواعد اتحفظت");
+  }
 
   // speaking timer for the host / approved speaker
   useEffect(() => {
@@ -610,6 +693,24 @@ export default function CouncilRoom() {
 
       {!!error && <Text style={styles.error}>{error}</Text>}
 
+      {joinPending && (
+        <View style={styles.waitBox} accessibilityLiveRegion="polite">
+          <Ionicons name="time-outline" size={22} color={colors.goldText} />
+          <Text style={styles.waitTitle}>طلبك مستني موافقة المضيف</Text>
+          <Text style={styles.waitBody}>هتقدر تدخل وتشارك أول ما المضيف يقبل الطلب. سيبك في الصفحة دي.</Text>
+        </View>
+      )}
+
+      {!!rulesText && pinRules && (
+        <View style={styles.rulesBox}>
+          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
+            <DrawnIcon name="document-text-outline" size={16} color={colors.goldText} />
+            <Text style={styles.rulesTitle}>قواعد المجلس</Text>
+          </View>
+          <Text style={styles.rulesBody}>{rulesText}</Text>
+        </View>
+      )}
+
       <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 30 + insets.bottom }}>
         {/* الصوت جوه ونس — زر الدخول الكبير 56dp */}
         {room?.status !== "ended" && (<Pressable style={styles.voiceBanner} onPress={() => roomId && startActiveCall({ kind: "council", room: String(roomId), name: room?.title ?? "مجلس", video: false })} accessibilityLabel="انضم بالصوت">
@@ -698,6 +799,59 @@ export default function CouncilRoom() {
           <View style={styles.pinnedBox}>
             <Text style={styles.pinnedLabel}>مثبت</Text>
             <Text style={styles.pinnedBody}>{pinnedMsg.body}</Text>
+          </View>
+        )}
+
+        {/* استطلاعات المجلس */}
+        {(polls.length > 0 || (allowPolls && !joinPending)) && (
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={styles.sectionLabel}>استطلاعات{polls.length ? ` (${polls.length})` : ""}</Text>
+              {allowPolls && !joinPending && room?.status !== "ended" && (
+                <Pressable style={styles.pollAdd} onPress={() => setPollOpen(true)} accessibilityLabel="استطلاع جديد">
+                  <Ionicons name="add" size={16} color={colors.goldText} />
+                  <Text style={styles.pollAddTx}>استطلاع</Text>
+                </Pressable>
+              )}
+            </View>
+            {polls.map((p) => {
+              const total = p.counts.reduce((a, b) => a + b, 0);
+              return (
+                <View key={p.id} style={styles.pollCard}>
+                  <Text style={styles.pollQ}>{p.question}</Text>
+                  {p.options.map((opt, i) => {
+                    const c = p.counts[i] ?? 0;
+                    const pct = total ? Math.round((c / total) * 100) : 0;
+                    const voted = p.mine.includes(i);
+                    return (
+                      <Pressable
+                        key={i}
+                        onPress={() => void vote(p, i)}
+                        disabled={!!p.closed_at}
+                        style={[styles.pollOpt, voted && { borderColor: colors.gold }]}
+                        accessibilityLabel={`${opt} — ${pct}%`}
+                      >
+                        <View style={[styles.pollBar, { width: `${pct}%` }, voted && { backgroundColor: colors.gold }]} />
+                        <View style={{ flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" }}>
+                          <Text style={[styles.pollOptTx, voted && { fontFamily: "Cairo_700Bold", color: colors.text }]}>{opt}</Text>
+                          <Text style={styles.pollPct}>{pct}%</Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                  <View style={{ flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text style={styles.pollMeta}>
+                      {total} صوت{p.allow_multi ? " · اختيار أكتر من واحد" : ""}{p.closed_at ? " · اتقفل" : ""}
+                    </Text>
+                    {!p.closed_at && (isHost || isMod || p.author_id === me) && (
+                      <Pressable onPress={() => void shutPoll(p)} hitSlop={8}>
+                        <Text style={styles.pollClose}>اقفل التصويت</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
           </View>
         )}
 
@@ -833,6 +987,12 @@ export default function CouncilRoom() {
                 <Text style={styles.menuText}>ادعو حد</Text>
               </Pressable>
             )}
+            {(isHost || isMod) && joinReqs.length > 0 && (
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setJoinOpen(true); }}>
+                <Ionicons name="person-add-outline" size={20} color={colors.goldText} />
+                <Text style={styles.menuText}>{`طلبات الانضمام (${joinReqs.length})`}</Text>
+              </Pressable>
+            )}
             {isHost && room?.status === "scheduled" && (
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); void startNow(); }}>
                 <DrawnIcon name="play-circle-outline" size={20} color={colors.text} />
@@ -840,7 +1000,7 @@ export default function CouncilRoom() {
               </Pressable>
             )}
             {(isHost || isMod) && room?.status !== "ended" && (
-              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setSettingsOpen(true); }}>
+              <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setRulesDraft(rulesText); setSettingsOpen(true); }}>
                 <Ionicons name="settings-outline" size={20} color={colors.text} />
                 <Text style={styles.menuText}>إعدادات الغرفة</Text>
               </Pressable>
@@ -881,6 +1041,94 @@ export default function CouncilRoom() {
               <SettingSwitch label="قبول طلبات الكلام تلقائيًا" value={st.autoAccept} onChange={(v) => void saveSettings({ autoAccept: v })} />
               <SettingSwitch label="التفاعلات (إيموجي)" value={st.reactions} onChange={(v) => void saveSettings({ reactions: v })} />
               <SettingSwitch label="إيقاف دخول أعضاء جدد (قفل الغرفة)" value={st.locked} onChange={(v) => void saveSettings({ locked: v })} />
+              <SettingSwitch label="الموافقة على الانضمام" value={approveJoin} onChange={(v) => void saveSettings({ approveJoin: v })} />
+              <SettingSwitch label="السماح بالاستطلاعات" value={allowPolls} onChange={(v) => void saveSettings({ allowPolls: v })} />
+              <SettingSwitch label="تثبيت القواعد أعلى المجلس" value={pinRules} onChange={(v) => void saveSettings({ pinRules: v })} />
+              <View style={{ gap: 8 }}>
+                <Text style={styles.setLabel}>قواعد المجلس</Text>
+                <TextInput
+                  value={rulesDraft}
+                  onChangeText={setRulesDraft}
+                  placeholder="اكتب قواعد المجلس اللي تظهر للأعضاء"
+                  placeholderTextColor={colors.muted}
+                  style={[styles.input, { minHeight: 90, textAlignVertical: "top" }]}
+                  multiline
+                  maxLength={600}
+                />
+                <Pressable style={styles.approveBtn} onPress={() => void saveRules()}>
+                  <Text style={styles.approveText}>احفظ القواعد</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={pollOpen} transparent animationType="slide" onRequestClose={() => setPollOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setPollOpen(false)}>
+          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => undefined}>
+            <Text style={styles.sheetTitle}>استطلاع جديد</Text>
+            <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 10 }} keyboardShouldPersistTaps="handled">
+              <TextInput
+                value={pollQ}
+                onChangeText={setPollQ}
+                placeholder="السؤال…"
+                placeholderTextColor={colors.muted}
+                style={styles.input}
+                maxLength={300}
+              />
+              {pollOpts.map((o, i) => (
+                <View key={i} style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+                  <TextInput
+                    value={o}
+                    onChangeText={(t) => setPollOpts((cur) => cur.map((x, j) => (j === i ? t : x)))}
+                    placeholder={`الاختيار ${i + 1}`}
+                    placeholderTextColor={colors.muted}
+                    style={[styles.input, { flex: 1 }]}
+                    maxLength={80}
+                  />
+                  {pollOpts.length > 2 && (
+                    <Pressable onPress={() => setPollOpts((cur) => cur.filter((_, j) => j !== i))} hitSlop={8} accessibilityLabel="احذف الاختيار">
+                      <Ionicons name="close-circle-outline" size={20} color={colors.muted} />
+                    </Pressable>
+                  )}
+                </View>
+              ))}
+              {pollOpts.length < 6 && (
+                <Pressable onPress={() => setPollOpts((cur) => [...cur, ""])} style={styles.pollAdd}>
+                  <Ionicons name="add" size={16} color={colors.goldText} />
+                  <Text style={styles.pollAddTx}>زوّد اختيار</Text>
+                </Pressable>
+              )}
+              <View style={styles.setRow}>
+                <Text style={styles.setLabel}>اختيار أكتر من واحد</Text>
+                <Switch value={pollMulti} onValueChange={setPollMulti} trackColor={{ true: colors.gold, false: colors.surface3 }} thumbColor={colors.text} />
+              </View>
+              <Pressable style={[styles.approveBtn, pollBusy && { opacity: 0.6 }]} onPress={() => void publishPoll()} disabled={pollBusy}>
+                <Text style={styles.approveText}>{pollBusy ? "بيتنشر…" : "انشر الاستطلاع"}</Text>
+              </Pressable>
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={joinOpen} transparent animationType="slide" onRequestClose={() => setJoinOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setJoinOpen(false)}>
+          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => undefined}>
+            <Text style={styles.sheetTitle}>طلبات الانضمام</Text>
+            <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10 }}>
+              {joinReqs.length === 0 && <Text style={styles.setLabel}>مفيش طلبات مستنية دلوقتي.</Text>}
+              {joinReqs.map((r) => (
+                <View key={r.user_id} style={styles.requestRow}>
+                  <Text style={styles.requestName}>{r.name}</Text>
+                  <Pressable style={styles.approveBtn} onPress={() => void decide(r, true)}>
+                    <Text style={styles.approveText}>اسمح</Text>
+                  </Pressable>
+                  <Pressable style={styles.declineBtn} onPress={() => void decide(r, false)}>
+                    <Text style={styles.declineText}>اعتذر</Text>
+                  </Pressable>
+                </View>
+              ))}
             </ScrollView>
           </Pressable>
         </Pressable>
@@ -938,6 +1186,13 @@ export default function CouncilRoom() {
       </Modal>
 
       {/* Composer */}
+      {joinPending ? (
+        <View style={styles.pendingBar}>
+          <Ionicons name="lock-closed-outline" size={16} color={colors.muted} />
+          <Text style={styles.pendingBarTx}>الكتابة بتفتح بعد موافقة المضيف</Text>
+        </View>
+      ) : (
+      <>
       {!!mentionList.length && (
         <View style={styles.mentionBox}>
           {mentionList.map((u) => (
@@ -978,6 +1233,8 @@ export default function CouncilRoom() {
           <Ionicons name="send" size={18} color={colors.ink} />
         </Pressable>
       </View>
+      </>
+      )}
 
       {/* Summary modal */}
       {summaryOpen && (
@@ -1078,6 +1335,24 @@ const styles = themedStyles(() => (StyleSheet.create({
   declineBtn: { backgroundColor: colors.surface3, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
   declineText: { color: colors.muted, fontSize: 11 },
   pinnedBox: { backgroundColor: colors.surface2, borderRadius: 14, padding: 12, borderLeftWidth: 3, borderLeftColor: colors.goldText, gap: 4 },
+  waitBox: { marginHorizontal: 16, marginTop: 8, padding: 16, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6, alignItems: "center" },
+  waitTitle: { color: colors.text, fontFamily: "Cairo_700Bold", fontSize: 15, textAlign: "center" },
+  waitBody: { color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 18 },
+  rulesBox: { backgroundColor: colors.surface2, borderRadius: 14, padding: 12, borderLeftWidth: 3, borderLeftColor: colors.goldText, gap: 6 },
+  rulesTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  rulesBody: { color: colors.text, fontSize: 13, textAlign: "right", lineHeight: 20 },
+  pollAdd: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: colors.surface2 },
+  pollAddTx: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold" },
+  pollCard: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 },
+  pollQ: { color: colors.text, fontSize: 14, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  pollOpt: { borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2, overflow: "hidden", padding: 10 },
+  pollBar: { position: "absolute", top: 0, bottom: 0, right: 0, backgroundColor: colors.surface3 },
+  pollOptTx: { color: colors.muted, fontSize: 13, textAlign: "right", flexShrink: 1 },
+  pollPct: { color: colors.muted, fontSize: 12, marginLeft: 8 },
+  pollMeta: { color: colors.muted, fontSize: 11, textAlign: "right" },
+  pollClose: { color: colors.red, fontSize: 11 },
+  pendingBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  pendingBarTx: { color: colors.muted, fontSize: 12 },
   pinnedLabel: { color: colors.goldText, fontSize: 11, textAlign: "right" },
   pinnedBody: { color: colors.text, fontSize: 13, textAlign: "right" },
   comment: { backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6, borderWidth: 1, borderColor: colors.border },

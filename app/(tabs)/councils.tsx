@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { listCouncils, createCouncil, type CouncilRoom } from "@/lib/councils";
+import { useContentPrefs } from "@/lib/content-prefs";
 import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -67,6 +68,35 @@ export default function CouncilsScreen() {
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<string>("");
   const [newCat, setNewCat] = useState<string>("");
+  // اقتراح مواضيع للمتابعة (إعداد «اقتراح مواضيع» في إعدادات المجالس)
+  const majlisPrefs = useContentPrefs("majlis");
+  const followTopics = majlisPrefs.vals.followTopics !== false;
+  const [interests, setInterests] = useState<string[]>([]);
+  useEffect(() => {
+    if (!followTopics) return;
+    let live = true;
+    void (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data } = await supabase.from("profiles").select("interests").eq("id", auth.user.id).maybeSingle();
+      const raw = (data as { interests?: unknown } | null)?.interests;
+      const list = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string" && !!x.trim()) : [];
+      if (live) setInterests(list.slice(0, 6));
+    })();
+    return () => { live = false; };
+  }, [followTopics]);
+  const topics = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const r of rooms) {
+      const x = r as CouncilRoom & { topic?: string; settings?: { tags?: string[] } | null };
+      const t = String(x.topic ?? "").trim();
+      if (t) counts[t] = (counts[t] ?? 0) + 1;
+      for (const tag of x.settings?.tags ?? []) if (tag) counts[tag] = (counts[tag] ?? 0) + 1;
+    }
+    const out = [...interests];
+    for (const [k] of Object.entries(counts).sort((a, b) => b[1] - a[1])) if (!out.includes(k)) out.push(k);
+    return out.slice(0, 8);
+  }, [rooms, interests]);
 
   const fresh = React.useRef(false);
   useEffect(() => {
@@ -223,6 +253,20 @@ export default function CouncilsScreen() {
             </Pressable>
           ))}
         </ScrollView>
+
+        {followTopics && topics.length > 0 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.catRow}>
+            <Text style={styles.topicLabel}>مواضيع ليك</Text>
+            {topics.map((t) => {
+              const on = query.trim() === t;
+              return (
+                <Pressable key={t} onPress={() => setQuery(on ? "" : t)} style={[styles.topicChip, on && styles.topicChipOn]}>
+                  <Text style={[styles.topicChipTx, on && styles.topicChipTxOn]} numberOfLines={1}>{t}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {!loading && rooms.length === 0 && !error && (
           <Text style={styles.empty}>مفيش مجالس مفتوحة دلوقتي. افتح مجلسك وأجمع الونس.</Text>
@@ -438,6 +482,11 @@ const styles = themedStyles(() => (StyleSheet.create({
   catRow: { flexDirection: "row-reverse", gap: 8, paddingVertical: 2 },
   chipRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: colors.surface3, borderWidth: 1, borderColor: colors.border },
+  topicLabel: { color: colors.muted, fontSize: 11, alignSelf: "center", marginLeft: 4 },
+  topicChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2, maxWidth: 150 },
+  topicChipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  topicChipTx: { color: colors.muted, fontSize: 12 },
+  topicChipTxOn: { color: colors.ink, fontFamily: "Cairo_700Bold" },
   chipActive: { backgroundColor: colors.gold, borderColor: colors.goldText },
   chipText: { color: colors.muted, fontSize: 12 },
   chipTextActive: { color: colors.ink, fontFamily: "Cairo_700Bold", fontWeight: "bold" },

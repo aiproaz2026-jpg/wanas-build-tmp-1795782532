@@ -145,3 +145,42 @@ export async function listQuestions(room: string): Promise<MajlisQuestion[]> {
   const { data } = await _sbx.from('majlis_questions').select('*').eq('room_id', room).is('answered_at', null).order('votes', { ascending: false }).order('created_at').limit(100);
   return (data as MajlisQuestion[]) ?? [];
 }
+
+// ===== استطلاعات المجلس (1.0.21) =====
+export type MajlisPoll = {
+  id: string;
+  question: string;
+  options: string[];
+  allow_multi: boolean;
+  closed_at: string | null;
+  author_id: string;
+  created_at: string;
+  voters: number;
+  counts: number[];
+  mine: number[];
+};
+
+export const createPoll = (room: string, question: string, options: string[], multi = false) =>
+  _sbx.rpc("majlis_poll_create", { p_room: room, p_question: question, p_options: options, p_multi: multi });
+export const votePoll = (id: string, idx: number) => _sbx.rpc("majlis_poll_vote", { p_poll: id, p_idx: idx });
+export const closePoll = (id: string) => _sbx.rpc("majlis_poll_close", { p_poll: id });
+export async function listPolls(room: string): Promise<MajlisPoll[]> {
+  const { data, error } = await _sbx.rpc("majlis_polls_list", { p_room: room });
+  if (error) return [];
+  return ((data as MajlisPoll[] | null) ?? []).map((p) => ({
+    ...p,
+    options: Array.isArray(p.options) ? p.options : [],
+    counts: Array.isArray(p.counts) ? p.counts : [],
+    mine: Array.isArray(p.mine) ? p.mine : [],
+  }));
+}
+
+// ===== طلبات الانضمام للمجلس (1.0.21) =====
+export type MajlisJoinRequest = { user_id: string; status: string; created_at: string; name: string };
+export async function listJoinRequests(room: string): Promise<MajlisJoinRequest[]> {
+  const { data, error } = await _sbx.rpc("majlis_join_requests_list", { p_room: room });
+  if (error) return [];
+  return (data as MajlisJoinRequest[] | null) ?? [];
+}
+export const decideJoin = (room: string, user: string, approve: boolean) =>
+  _sbx.rpc("majlis_join_decide", { p_room: room, p_user: user, p_approve: approve });
