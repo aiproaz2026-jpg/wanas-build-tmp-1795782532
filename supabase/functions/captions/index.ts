@@ -1,0 +1,74 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// ترجمة الكليبات (Gemini، طبقة مجانية): سطور بتوقيت من كلام الفيديو، بتتحفظ مرة واحدة لكل فيديو.
+// POST {post: uuid} بتوكن المستخدم -> {ok, cues:[{s,e,t}]} أو {ok:true, cues:[], none:true}
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info" };
+const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const MODELS = [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const MAX_BYTES = 14 * 1024 * 1024;
+
+function b64(buf: Uint8Array) {
+  let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+type Cue = { s: number; e: number; t: string };
+function clean(raw: unknown): Cue[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Cue[] = [];
+  for (const c of raw as Record<string, unknown>[]) {
+    const s = Number(c?.s), e = Number(c?.e), t = String(c?.t ?? "").trim();
+    if (!t || !isFinite(s) || !isFinite(e) || e <= s || s < 0) continue;
+    out.push({ s: Math.round(s * 10) / 10, e: Math.round(e * 10) / 10, t: t.slice(0, 160) });
+    if (out.length >= 300) break;
+  }
+  return out;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const auth = req.headers.get("Authorization") ?? "";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const { data: u } = await sb.auth.getUser();
+  if (!u?.user) return J({ ok: false, error: "سجّل دخولك الأول" }, 401);
+  const { post } = await req.json().catch(() => ({}));
+  if (typeof post !== "string" || !/^[0-9a-f-]{36}$/.test(post)) return J({ ok: false, error: "طلب غير صحيح" }, 400);
+  // RLS: لو مش من حقه يشوف المنشور، مش هيرجع صف
+  const { data: row } = await sb.from("posts").select("media_url, media_type").eq("id", post).is("deleted_at", null).maybeSingle();
+  const path = (row as { media_url?: string | null } | null)?.media_url ?? "";
+  if (!path || path.includes("..") || path.startsWith("b2/") || /^https?:/i.test(path)) return J({ ok: true, cues: [], none: true, reason: "unsupported" });
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const ck = `captions:${path}`;
+  const { data: cached } = await admin.from("ai_cache").select("value").eq("key", ck).maybeSingle();
+  if (cached?.value) { try { return J({ ok: true, cues: JSON.parse(cached.value), cached: true }); } catch { /* كمّل */ } }
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) return J({ ok: false, error: "الترجمة مش متاحة دلوقتي" }, 503);
+  const dl = await admin.storage.from("chat-media").download(path);
+  if (dl.error || !dl.data) return J({ ok: false, error: "مقدرناش نوصل للفيديو" }, 404);
+  const bytes = new Uint8Array(await dl.data.arrayBuffer());
+  if (bytes.length > MAX_BYTES) return J({ ok: true, cues: [], none: true, reason: "too_big" });
+  const ext = (path.split(".").pop() ?? "mp4").toLowerCase();
+  const mime = ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4";
+  const prompt = "Transcribe the speech in this video into short timed caption lines (max ~8 words each), in the language spoken (Egyptian Arabic stays Egyptian Arabic in Arabic script). Return ONLY a JSON array like [{\"s\":0.0,\"e\":2.4,\"t\":\"text\"}] where s and e are seconds from the start. If there is no speech, return [].";
+  const errs: string[] = [];
+  for (const m of MODELS) {
+    let r: Response;
+    try {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64(bytes) } }] }], generationConfig: { temperature: 0, maxOutputTokens: 8000, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } } }),
+        signal: AbortSignal.timeout(55000),
+      });
+    } catch (e) { errs.push(m + ":" + String(e).slice(0, 60)); continue; }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { errs.push(m + ":" + r.status); continue; }
+    const txt = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+    let cues: Cue[] = [];
+    try { cues = clean(JSON.parse(txt)); } catch { errs.push(m + ":parse"); continue; }
+    await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) });
+    return J({ ok: true, cues, none: cues.length === 0 });
+  }
+  return J({ ok: false, error: "الترجمة فشلت دلوقتي — جرّب بعد شوية", detail: errs }, 502);
+});

@@ -1,9 +1,10 @@
 import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
+import { fetchCaptions, cueAt, type Cue } from "@/lib/clip-captions";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated, Easing } from "react-native";
+import { ActivityIndicator, View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated, Easing } from "react-native";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -183,6 +184,27 @@ export function ClipPlayer({
   const [controls, setControls] = useState(true);
   /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
   const [immersive, setImmersive] = useState(false);
+  const [ccOn, setCcOn] = useState(false);
+  const [cues, setCues] = useState<Cue[] | null>(null);
+  const [ccBusy, setCcBusy] = useState(false);
+  useEffect(() => { setCues(null); setCcOn(false); }, [postId]);
+  useEffect(() => {
+    if (!visible || !postId || cues) return;
+    void getContentPref("clips", "captions", false).then((on) => { if (on === true) void turnCc(true); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, postId]);
+  async function turnCc(on: boolean) {
+    if (!on) { setCcOn(false); return; }
+    if (!postId) { showSnack("الترجمة للكليبات المنشورة بس"); return; }
+    setCcOn(true);
+    if (cues) return;
+    setCcBusy(true);
+    const c = await fetchCaptions(postId);
+    setCcBusy(false);
+    if (c === null) { setCcOn(false); showSnack("الترجمة مش متاحة دلوقتي، جرّب بعد شوية"); return; }
+    setCues(c);
+    if (!c.length) showSnack("مفيش كلام في الكليب ده يتترجم");
+  }
   const [chromePeek, setChromePeek] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
@@ -452,6 +474,9 @@ export function ClipPlayer({
                 >
                   <Ionicons name={immersive ? "contract-outline" : "expand-outline"} size={21} color="#fff" />
                 </Pressable>
+                <Pressable onPress={() => void turnCc(!ccOn)} hitSlop={12} style={[styles.iconBtn, ccOn && { backgroundColor: colors.gold }]} accessibilityLabel="الترجمة">
+                  {ccBusy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="text" size={20} color={ccOn ? colors.ink : "#fff"} />}
+                </Pressable>
                 <Pressable onPress={toggleMute} hitSlop={12} style={styles.iconBtn}>
                   <Ionicons name={muted ? "volume-mute" : "volume-high"} size={20} color="#fff" />
                 </Pressable>
@@ -531,6 +556,11 @@ export function ClipPlayer({
                 
               </View>
               <View>
+                {ccOn && !!cues?.length && !!cueAt(cues, pos) && (
+                  <View style={{ alignSelf: "center", maxWidth: "92%", backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 8 }} pointerEvents="none">
+                    <Text style={{ color: "#fff", fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "center" }}>{cueAt(cues, pos)}</Text>
+                  </View>
+                )}
                 <View style={styles.progressRow}>
                   <Text style={styles.timeText}>{fmt(pos)}</Text>
                   <Pressable
