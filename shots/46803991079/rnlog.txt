@@ -1,0 +1,68 @@
+--------- beginning of system
+12-02 03:41:15.888 W/ActivityManager(  528): Slow operation: 59ms so far, now at startProcess: returned from zygote!
+12-02 03:41:15.968 W/ActivityManager(  528): Slow operation: 140ms so far, now at startProcess: done updating battery stats
+12-02 03:41:15.968 W/ActivityManager(  528): Slow operation: 140ms so far, now at startProcess: building log message
+12-02 03:41:15.968 W/ActivityManager(  528): Slow operation: 140ms so far, now at startProcess: starting to update pids map
+12-02 03:41:15.969 W/ActivityManager(  528): Slow operation: 140ms so far, now at startProcess: done updating pids map
+12-02 03:41:17.043 W/ActivityManager(  528): registerReceiverWithFeature: no app for null
+12-02 03:41:18.164 W/ActivityManager(  528): Slow operation: 111ms so far, now at startProcess: done creating new process record
+12-02 03:41:18.164 W/ActivityManager(  528): Slow operation: 112ms so far, now at startProcess: stepping in to startProcess
+12-02 03:41:18.171 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: done starting proc!
+--------- beginning of main
+12-02 03:41:19.464 E/ActivityManager(  528): Sending non-protected broadcast com.android.settings.battery.action.PERIODIC_JOB_RECHECK from system 1054:com.android.settings/1000 pkg com.android.settings
+12-02 03:41:19.464 E/ActivityManager(  528): java.lang.Throwable
+12-02 03:41:19.464 E/ActivityManager(  528): 	at com.android.server.am.ActivityManagerService.checkBroadcastFromSystem(ActivityManagerService.java:14306)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at com.android.server.am.ActivityManagerService.broadcastIntentLockedTraced(ActivityManagerService.java:15131)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at com.android.server.am.ActivityManagerService.broadcastIntentLocked(ActivityManagerService.java:14370)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at com.android.server.am.ActivityManagerService.broadcastIntentWithFeature(ActivityManagerService.java:15336)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2653)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 03:41:19.464 E/ActivityManager(  528): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 03:41:19.822 W/ActivityManager(  528): Slow operation: 108ms so far, now at startProcess: asking zygote to start proc
+12-02 03:41:19.828 W/ActivityManager(  528): Slow operation: 115ms so far, now at startProcess: returned from zygote!
+12-02 03:41:19.828 W/ActivityManager(  528): Slow operation: 131ms so far, now at startProcess: done starting proc!
+12-02 03:41:19.834 W/ActivityManager(  528): Slow operation: 121ms so far, now at startProcess: done updating battery stats
+12-02 03:41:19.834 W/ActivityManager(  528): Slow operation: 121ms so far, now at startProcess: building log message
+12-02 03:41:19.835 W/ActivityManager(  528): Slow operation: 121ms so far, now at startProcess: starting to update pids map
+12-02 03:41:19.835 W/ActivityManager(  528): Slow operation: 121ms so far, now at startProcess: done updating pids map
+12-02 03:41:20.571 E/ActivityManager(  528): Unable to freeze binder for 2288: -11
+12-02 03:41:20.952 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gm/androidx.work.impl.background.systemjob.SystemJobService in 1000ms for connection
+12-02 03:41:20.952 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gm/.job.GoogleMailWidgetAndShortcutSwitchJob$GoogleMailWidgetAndShortcutSwitchJobService in 11000ms for connection
+12-02 03:41:20.952 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.UpgradeJob$UpgradeJobService in 21000ms for connection
+12-02 03:41:20.952 W/ActivityManager(  528): Scheduling restart of crashed service com.google.android.gm/com.android.email.job.MigrateDaJob$MigrateDaJobService in 31000ms for connection
+12-02 03:41:21.030 W/ActivityManager(  528): finishReceiver: no app for android.os.BinderProxy@c52da68
+12-02 03:41:21.338 W/ActivityManager(  528): ProcessRecord{8d78fc0 0:com.google.android.gm/u0a142} is attached to a previous process 2288
+12-02 03:41:21.648 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: returned from zygote!
+12-02 03:41:21.649 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: done updating battery stats
+12-02 03:41:21.649 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: building log message
+12-02 03:41:21.649 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: starting to update pids map
+12-02 03:41:21.649 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: done updating pids map
+12-02 03:41:22.132 W/ActivityManager(  528): ProcessRecord{8d78fc0 0:com.google.android.gm/u0a142} is attached to a previous process 2288
+12-02 03:41:22.320 I/ReactNativeJS( 3818): Running "main"
+12-02 03:41:22.554 E/ActivityManager(  528): Unable to freeze binder for 3952: -11
+12-02 03:41:22.599 W/ActivityManager(  528): finishReceiver: no app for android.os.BinderProxy@c48950f
+12-02 03:41:22.604 W/ActivityManager(  528): Slow operation: 1266ms so far, now at startProcess: asking zygote to start proc
+12-02 03:41:22.626 W/ActivityManager(  528): Slow operation: 1287ms so far, now at startProcess: returned from zygote!
+12-02 03:41:22.626 W/ActivityManager(  528): Slow operation: 1288ms so far, now at startProcess: done updating battery stats
+12-02 03:41:22.626 W/ActivityManager(  528): Slow operation: 1288ms so far, now at startProcess: building log message
+12-02 03:41:22.628 W/ActivityManager(  528): Slow operation: 1288ms so far, now at startProcess: starting to update pids map
+12-02 03:41:22.628 W/ActivityManager(  528): Slow operation: 1289ms so far, now at startProcess: done updating pids map
+12-02 03:41:22.739 W/ReactNativeJS( 3818): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 03:41:22.846 W/ActivityManager(  528): ProcessRecord{a8ececd 0:com.google.android.settings.intelligence/u0a118} is attached to a previous process 3952
+12-02 03:41:22.848 W/ReactNativeJS( 3818): Linking found multiple possible URI schemes in your Expo config.
+12-02 03:41:22.848 W/ReactNativeJS( 3818): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 03:41:22.848 W/ReactNativeJS( 3818): Provide the preferred URI scheme to the Linking API.
+12-02 03:41:23.098 W/ActivityManager(  528): Slow operation: 252ms so far, now at startProcess: asking zygote to start proc
+12-02 03:41:23.130 W/ActivityManager(  528): Slow operation: 284ms so far, now at startProcess: returned from zygote!
+12-02 03:41:23.130 W/ActivityManager(  528): Slow operation: 284ms so far, now at startProcess: done updating battery stats
+12-02 03:41:23.130 W/ActivityManager(  528): Slow operation: 284ms so far, now at startProcess: building log message
+12-02 03:41:23.130 W/ActivityManager(  528): Slow operation: 284ms so far, now at startProcess: starting to update pids map
+12-02 03:41:23.131 W/ActivityManager(  528): Slow operation: 284ms so far, now at startProcess: done updating pids map
+12-02 03:41:25.341 W/ActivityManager(  528): Slow operation: 266ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-02 03:41:26.058 I/ReactNativeJS( 3818): Running "main"
+12-02 03:41:26.456 W/ReactNativeJS( 3818): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 03:41:26.488 W/ReactNativeJS( 3818): Linking found multiple possible URI schemes in your Expo config.
+12-02 03:41:26.488 W/ReactNativeJS( 3818): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 03:41:26.488 W/ReactNativeJS( 3818): Provide the preferred URI scheme to the Linking API.
+12-02 03:41:26.589 W/ActivityManager(  528): Timeout executing service: ServiceRecord{ff6fdd3 u0 com.google.android.gms/com.google.android.location.network.NetworkLocationService}
