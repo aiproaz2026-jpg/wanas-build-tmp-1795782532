@@ -21,6 +21,7 @@ import { useLang } from "@/lib/i18n";
 import { MusicChip } from "@/components/music-chip";
 import { setEndedHandler } from "@/lib/autoplay-registry";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { Dimensions } from "react-native";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
@@ -110,6 +111,16 @@ export default function VideoScreen() {
   const [mineMap, setMineMap] = useState<Record<string, string>>({});
   const [savedSet, setSavedSet] = useState<Record<string, true>>({});
   const [stories, setStories] = useState<PublicStory[]>([]);
+  // اعرض آخر نسخة محفوظة فورًا (يشتغل بالنت المقطوع) وبعدين حدّث في الخلفية
+  React.useEffect(() => {
+    let live = true;
+    void readCache<{ rows: VideoPost[] }>("video").then((c) => {
+      if (!live || !c?.rows?.length) return;
+      setPosts((cur) => (cur.length ? cur : c.rows));
+      setLoading(false);
+    });
+    return () => { live = false; };
+  }, []);
   const listRef = React.useRef<FlatList>(null);
   const offRef = React.useRef(0);
   React.useEffect(() => {
@@ -168,6 +179,7 @@ export default function VideoScreen() {
         }
       } catch { /* اختياري */ }
       setPosts(rows);
+      writeCache("video", { rows });
       // حالة تفاعلي وحفظي لكل الفيديوهات بطلبين بس (مش طلبين لكل كارت)
       const uid = (await supabase.auth.getUser()).data.user?.id;
       if (uid && rows.length) {
