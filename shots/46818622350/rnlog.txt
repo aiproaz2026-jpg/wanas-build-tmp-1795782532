@@ -8,3 +8,21 @@
 12-02 05:41:31.727 W/ActivityManager(  519): Slow operation: 91ms so far, now at attachApplicationLocked: after updateLruProcessLocked
 12-02 05:41:32.540 W/ActivityManager(  519): registerReceiverWithFeature: no app for null
 12-02 05:41:32.935 W/ActivityManager(  519): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+--------- beginning of main
+12-02 05:41:35.126 I/ReactNativeJS( 4409): Running "main"
+12-02 05:41:35.555 W/ReactNativeJS( 4409): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 05:41:35.924 W/ReactNativeJS( 4409): Linking found multiple possible URI schemes in your Expo config.
+12-02 05:41:35.924 W/ReactNativeJS( 4409): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 05:41:35.924 W/ReactNativeJS( 4409): Provide the preferred URI scheme to the Linking API.
+12-02 05:41:37.433 I/ReactNativeJS( 4409): Running "main"
+12-02 05:41:37.613 W/ReactNativeJS( 4409): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 05:41:37.644 W/ReactNativeJS( 4409): Linking found multiple possible URI schemes in your Expo config.
+12-02 05:41:37.644 W/ReactNativeJS( 4409): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 05:41:37.644 W/ReactNativeJS( 4409): Provide the preferred URI scheme to the Linking API.
+12-02 05:41:39.729 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 1000ms for connection
+12-02 05:41:39.758 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 10972ms for connection
+12-02 05:41:39.771 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 1087
+12-02 05:41:50.015 W/ActivityManager(  519): Receiver with filter android.content.IntentFilter@68e9ef0 already registered for pid 5025, callerPackage is com.google.android.googlequicksearchbox
+12-02 05:41:50.443 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 05:41:50.508 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 05:41:53.008 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
