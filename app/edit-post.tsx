@@ -12,6 +12,7 @@ import { errorMessage } from "@/lib/errors";
 import { publicMediaUrl, pickMediaMulti, type PickedMedia } from "@/lib/media";
 import { uploadWithProgress } from "@/lib/upload";
 import { MAX_POST_MEDIA, postMediaItems, type PostMediaItem } from "@/lib/post-media-items";
+import { removeStoredMedia } from "@/lib/storage-cleanup";
 import { TagPeopleSheet, type TaggedPerson } from "@/components/post-tags";
 
 type Cell = { key: string; old?: PostMediaItem; fresh?: PickedMedia; tags: TaggedPerson[] };
@@ -151,6 +152,9 @@ export default function EditPostScreen() {
       if (fresh.length) {
         await supabase.from("notifications").insert(fresh.map((rid) => ({ recipient_id: rid, actor_id: meId, kind: "tag", payload: { post: id, text: body.slice(0, 120) } })));
       }
+      // امسح الملفات اللي اتشالت/اتبدلت (بعد ما الحفظ نجح، ومش اللي لسه مستخدم)
+      const keep = new Set(out.map((o) => o.url));
+      void removeStoredMedia(meId, original.map((o) => o.url).filter((u) => !keep.has(u)));
       showSnack(failed ? `اتحفظ. ${failed} عنصر ماترفعش` : "اتحفظ التعديل");
       router.back();
     } catch (e) {

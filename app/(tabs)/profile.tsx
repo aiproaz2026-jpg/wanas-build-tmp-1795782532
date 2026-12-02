@@ -449,6 +449,9 @@ export default function ProfileTab() {
                   <Text style={{ color: postTab === k ? colors.ink : colors.text, fontSize: 13 }}>{l}</Text>
                 </Pressable>
               ))}
+              <Pressable onPress={() => router.push("/tagged-posts" as never)} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }} accessibilityRole="button">
+                <Text style={{ color: colors.text, fontSize: 13 }}>متوسم فيها</Text>
+              </Pressable>
             </View>
             {pinnedIds.length > 0 && postTab === "all" && (
               <Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right" }}>مثبّتة · {pinnedIds.length} من 3</Text>

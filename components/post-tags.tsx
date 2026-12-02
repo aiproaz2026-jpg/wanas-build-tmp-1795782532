@@ -163,7 +163,16 @@ export function TagPeopleSheet({
       if (term) query = query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`);
       const { data } = await query;
       if (!alive) return;
+      // اللي ضابط «مين يقدر يوسمني» مش بيظهر لو مش مسموحلك
+      let allowed: Set<string> | null = null;
+      const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+      if (ids.length) {
+        const { data: ok } = await supabase.rpc("taggable_ids", { p_ids: ids });
+        if (Array.isArray(ok)) allowed = new Set(ok as string[]);
+      }
+      if (!alive) return;
       setRows(((data ?? []) as { id: string; username: string; display_name: string | null; avatar_url: string | null }[])
+        .filter((r) => !allowed || allowed.has(r.id))
         .filter((r) => !already.includes(r.id))
         .map((r) => ({ id: r.id, username: r.username, name: r.display_name, avatar: r.avatar_url })));
       setLoading(false);

@@ -30,6 +30,7 @@ export default function PrivacyScreen() {
   const [me, setMe] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
+  const [tagPolicy, setTagPolicy] = useState<"everyone" | "following" | "nobody">("everyone");
   const [lp, setLp] = useState({ followers: false, following: false, friends: false });
   const [circle, setCircle] = useState<Person[]>([]);
   const [friends, setFriends] = useState<Person[]>([]);
@@ -41,13 +42,14 @@ export default function PrivacyScreen() {
     setMe(uid);
     if (!uid) { setLoading(false); return; }
     const [{ data: pr }, { data: cc }, { data: fr }, { data: hf }] = await Promise.all([
-      supabase.from("profiles").select("account_locked, hide_followers, hide_following, hide_friends").eq("id", uid).maybeSingle(),
+      supabase.from("profiles").select("account_locked, hide_followers, hide_following, hide_friends, tag_policy").eq("id", uid).maybeSingle(),
       supabase.from("close_circle").select("friend_id").eq("user_id", uid),
       supabase.from("friends").select("user_a, user_b").or(`user_a.eq.${uid},user_b.eq.${uid}`).limit(500),
       supabase.from("hidden_from_viewers").select("viewer_id").eq("owner_id", uid),
     ]);
     const d = pr as { account_locked?: boolean; hide_followers?: boolean; hide_following?: boolean; hide_friends?: boolean } | null;
     setLocked(!!d?.account_locked);
+    { const tp = (pr as { tag_policy?: string } | null)?.tag_policy; if (tp === "following" || tp === "nobody") setTagPolicy(tp); }
     setLp({ followers: !!d?.hide_followers, following: !!d?.hide_following, friends: !!d?.hide_friends });
     const circleIds = ((cc ?? []) as { friend_id: string }[]).map((r) => r.friend_id);
     const friendIds = ((fr ?? []) as { user_a: string; user_b: string }[]).map((r) => (r.user_a === uid ? r.user_b : r.user_a));
@@ -77,6 +79,13 @@ export default function PrivacyScreen() {
     setLp(next);
     const { error } = await supabase.rpc("set_list_privacy", { p_followers: next.followers, p_following: next.following, p_friends: next.friends });
     if (error) { setLp(prev); showSnack("ما قدرناش نحفظ، جرّب تاني"); }
+  }
+  async function saveTagPolicy(v: "everyone" | "following" | "nobody") {
+    if (!me) return;
+    const prev = tagPolicy;
+    setTagPolicy(v);
+    const { error } = await supabase.from("profiles").update({ tag_policy: v }).eq("id", me);
+    if (error) { setTagPolicy(prev); showSnack("ما قدرناش نحفظ، جرّب تاني"); }
   }
   async function addToCircle(p: Person) {
     if (!me) return;
@@ -155,6 +164,20 @@ export default function PrivacyScreen() {
               </View>
             ))}
             <Text style={styles.meta}>لو شغّلتها، محدش غيرك بيشوف القايمة دي ولا عددها، والمنع من السيرفر. إنت بتشوف قوايمك عادي.</Text>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <DrawnIcon name="pricetag-outline" size={16} color={colors.goldText} />
+              <Text style={styles.cardTitle}>مين يقدر يوسمني؟</Text>
+            </View>
+            {([["everyone", "الكل"], ["following", "اللي بتتابعهم بس"], ["nobody", "محدش"]] as const).map(([k, label]) => (
+              <Pressable key={k} onPress={() => void saveTagPolicy(k)} style={styles.switchRow} accessibilityRole="radio" accessibilityState={{ selected: tagPolicy === k }} accessibilityLabel={label}>
+                <Text style={styles.switchLabel}>{label}</Text>
+                <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.goldText, backgroundColor: tagPolicy === k ? colors.goldText : "transparent" }} />
+              </Pressable>
+            ))}
+            <Text style={styles.meta}>اللي مش مسموحله يوسمك مش بيظهر في بحث الوسم، والمنع من السيرفر. الوسوم القديمة مش بتتأثر، وتقدر تشيل وسمك من «متوسم فيها».</Text>
           </View>
 
           <View style={[styles.card, { borderColor: TAN }]}>
