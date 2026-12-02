@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onChannelStatus, useResync } from "@/lib/resync";
+import * as Network from "expo-network";
 import { peerPref } from "@/lib/peer-prefs";
 import { tr } from "@/lib/i18n-runtime";
 import { sendTypingTo } from "@/lib/typing-signal";
@@ -209,6 +210,13 @@ export default function ChatScreen() {
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
   const [forwardUsers, setForwardUsers] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [forwardSearch, setForwardSearch] = useState("");
+  // «تنزيل الصور الواردة تلقائيًا (واي فاي بس)»
+  const [onWifi, setOnWifi] = useState(true);
+  const [manualImg, setManualImg] = useState<Record<string, true>>({});
+  useEffect(() => {
+    void Network.getNetworkStateAsync().then((n) => setOnWifi(n.type === Network.NetworkStateType.WIFI || n.type === Network.NetworkStateType.ETHERNET)).catch(() => undefined);
+  }, []);
+  const autoImages = peekContentPref("messages", "mediaAuto", true) !== false && onWifi;
   const [starredIds, setStarredIds] = useState<string[]>([]);
   const [forwardSel, setForwardSel] = useState<string[]>([]);
   const [online, setOnline] = useState(false);
@@ -1195,9 +1203,14 @@ export default function ChatScreen() {
               {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && /giphy|media\d*\.giphy/.test(mediaUrls[m.id]) && (
                 <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 200, height: 150, borderRadius: 12 }} resizeMode="cover" />
               )}
-              {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && !/giphy/.test(mediaUrls[m.id]) && (
+              {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && !/giphy/.test(mediaUrls[m.id]) && (m.sender_id === me || autoImages || manualImg[m.id] ? (
                 <Image source={{ uri: mediaUrls[m.id] }} style={styles.media} resizeMode="cover" />
-              )}
+              ) : (
+                <Pressable onPress={() => setManualImg((cur) => ({ ...cur, [m.id]: true }))} style={[styles.media, { alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.surface2 }]} accessibilityRole="button" accessibilityLabel={tr("اضغط لتحميل الصورة")}>
+                  <Ionicons name="image-outline" size={28} color={colors.muted} />
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{tr("اضغط لتحميل الصورة")}</Text>
+                </Pressable>
+              ))}
               {!!mediaUrls[m.id] && m.media_type?.startsWith("video") && (
                 <Pressable onPress={() => setPlaying(mediaUrls[m.id])} style={styles.videoCard}>
                   <Ionicons name="play-circle" size={34} color={colors.goldText} />
