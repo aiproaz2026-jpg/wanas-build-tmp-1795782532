@@ -7,3 +7,25 @@
 12-02 06:22:35.242 W/ActivityManager(  519): registerReceiverWithFeature: no app for null
 --------- beginning of main
 12-02 06:22:37.638 I/ReactNativeJS( 4359): Running "main"
+12-02 06:22:38.171 W/ReactNativeJS( 4359): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 06:22:38.224 W/ReactNativeJS( 4359): Linking found multiple possible URI schemes in your Expo config.
+12-02 06:22:38.224 W/ReactNativeJS( 4359): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 06:22:38.224 W/ReactNativeJS( 4359): Provide the preferred URI scheme to the Linking API.
+12-02 06:22:39.928 I/ReactNativeJS( 4359): Running "main"
+12-02 06:22:40.262 W/ReactNativeJS( 4359): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 06:22:40.311 W/ReactNativeJS( 4359): Linking found multiple possible URI schemes in your Expo config.
+12-02 06:22:40.311 W/ReactNativeJS( 4359): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 06:22:40.311 W/ReactNativeJS( 4359): Provide the preferred URI scheme to the Linking API.
+12-02 06:22:42.618 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 1000ms for connection
+12-02 06:22:42.618 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 10999ms for connection
+12-02 06:22:42.638 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 1082
+12-02 06:22:49.140 W/ActivityManager(  519): Receiver with filter android.content.IntentFilter@b351223 already registered for pid 4832, callerPackage is com.google.android.googlequicksearchbox
+12-02 06:22:50.510 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 06:22:53.616 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-02 06:22:54.521 W/ActivityManager(  519): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-02 06:22:55.370 W/ActivityManager(  519): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-02 06:22:55.412 E/ActivityManager(  519): Unable to freeze binder for 4608: -11
+12-02 06:22:55.418 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+12-02 06:22:55.419 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 10999ms for connection
+12-02 06:22:55.419 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.ComputeNewInferencesJobService in 20999ms for connection
+12-02 06:22:56.984 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
