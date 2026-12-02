@@ -18,7 +18,9 @@ import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
 import { bigStorageAvailable } from "@/lib/storage-big";
 import { fitAudio } from "@/lib/audio-fit";
-import { pickAudio, pickFile, pickImage, pickVideo, type PickedMedia } from "@/lib/media";
+import { pickAudio, pickFile, pickImage, pickMediaMulti, pickVideo, type PickedMedia } from "@/lib/media";
+import { MAX_POST_MEDIA, postMediaItems, type PostMediaItem } from "@/lib/post-media-items";
+import { AccountCard, TagPeopleSheet, type TaggedPerson } from "@/components/post-tags";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
 import { uploadWithProgress } from "@/lib/upload";
@@ -112,6 +114,11 @@ export default function NewPostScreen() {
   const [pollOn, setPollOn] = useState(false);
   const [pollOpts, setPollOpts] = useState<string[]>(["", ""]);
   const [media, setMedia] = useState<PickedMedia | null>(null);
+  /** ألبوم المنشور: صور وفيديو مع بعض في منشور واحد (حتى MAX_POST_MEDIA عنصر). */
+  const [album, setAlbum] = useState<(PickedMedia & { tags?: TaggedPerson[] })[]>([]);
+  /** العنصر اللي بنوسم عليه دلوقتي (مؤشر في الألبوم). */
+  const [tagTarget, setTagTarget] = useState<number | null>(null);
+  const [tagSheetOpen, setTagSheetOpen] = useState(false);
   const [cover, setCover] = useState<string | null>(null);
   const [audience, setAudience] = useState<AudienceKey>("public");
   const [allowComments, setAllowComments] = useState(true);
@@ -192,6 +199,64 @@ export default function NewPostScreen() {
     setMedia(picked);
   }
 
+  /**
+   * اختيار متعدد للألبوم: صور وفيديو مع بعض. لو فيه مرفق فردي (صورة/فيديو) موجود،
+   * بيتحوّل لأول عنصر في الألبوم عشان المنشور يفضل منشور واحد.
+   */
+  async function addAlbum() {
+    if (album.length >= MAX_POST_MEDIA) return;
+    if (media && !media.mime.startsWith("image") && !media.mime.startsWith("video")) {
+      setError("الألبوم للصور والفيديو بس. شيل الملف أو الصوت الأول لو عايز ألبوم.");
+      return;
+    }
+    const picked = await pickMediaMulti(MAX_POST_MEDIA - album.length);
+    if (!picked.length) return;
+    const tooLong = picked.filter((m) => m.mime.startsWith("video") && (m.duration ?? 0) > 90);
+    const tooBig = picked.filter((m) => (m.size ?? 0) > 50 * 1024 * 1024);
+    const ok = picked.filter((m) => !tooLong.includes(m) && !tooBig.includes(m));
+    if (tooLong.length) setError("فيه فيديو أطول من ٩٠ ثانية — بيتشال. قصّه وارفع تاني.");
+    else if (tooBig.length) setError("فيه فيديو أكبر من ٥٠ ميجا — بيتشال.");
+    if (!ok.length) return;
+    setError(null);
+    setAlbum((prev) => {
+      const base = prev.length === 0 && media && (media.mime.startsWith("image") || media.mime.startsWith("video")) ? [media] : prev;
+      return [...base, ...ok].slice(0, MAX_POST_MEDIA);
+    });
+    if (media && (media.mime.startsWith("image") || media.mime.startsWith("video"))) setMedia(null);
+  }
+
+  function openTagsFor(i: number) {
+    setTagTarget(i);
+    setTagSheetOpen(true);
+  }
+
+  function addTags(i: number, people: TaggedPerson[]) {
+    setAlbum((prev) => prev.map((m, k) => (k === i ? { ...m, tags: [...(m.tags ?? []), ...people.filter((p) => !(m.tags ?? []).some((t) => t.id === p.id))] } : m)));
+  }
+
+  function removeTag(i: number, personId: string) {
+    setAlbum((prev) => prev.map((m, k) => (k === i ? { ...m, tags: (m.tags ?? []).filter((t) => t.id !== personId) } : m)));
+  }
+
+  function removeAlbumAt(i: number) {
+    setAlbum((prev) => prev.filter((_, k) => k !== i));
+  }
+
+  function moveAlbumEarlier(i: number) {
+    setAlbum((prev) => {
+      if (i <= 0 || i >= prev.length) return prev;
+      const next = [...prev];
+      [next[i - 1], next[i]] = [next[i], next[i - 1]];
+      return next;
+    });
+  }
+
+  function fmtDuration(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const r = Math.max(0, Math.round(sec % 60));
+    return `${m}:${String(r).padStart(2, "0")}`;
+  }
+
   async function startRecording() {
     const perm = await requestRecordingPermissionsAsync();
     if (!perm.granted) {
@@ -212,7 +277,7 @@ export default function NewPostScreen() {
 
   const publish = async () => {
     if (stage !== "idle" && stage !== "done") return;
-    if (!body.trim() && !media) {
+    if (!body.trim() && !media && !album.length) {
       Alert.alert("المنشور فاضي", "اكتب حاجة أو ضيف مرفق الأول.");
       return;
     }
@@ -272,18 +337,53 @@ export default function NewPostScreen() {
           } catch { coverUrl = null; /* الغلاف اختياري — النشر يكمل */ }
         }
       }
+      // ألبوم: كل عنصر بيترفع لوحده — فشل عنصر مش بيوقف الباقي
+      let albumItems: PostMediaItem[] = [];
+      if (album.length) {
+        setStage("uploading");
+        setUploadStatus({ state: "uploading", percent: 0, kind: album[0].mime.startsWith("video") ? "video" : "image" });
+        const n = album.length;
+        const done: PostMediaItem[] = [];
+        const failed: string[] = [];
+        for (let i = 0; i < n; i++) {
+          const item = album[i];
+          try {
+            const url = await uploadWithProgress(me.id, item, (pc) => {
+              const total = Math.round(((i + pc / 100) / n) * 100);
+              setProgress(total);
+              setUploadStatus({ percent: total });
+            });
+            done.push({
+              url,
+              type: item.mime.startsWith("video") ? "video" : "image",
+              ...(item.duration ? { dur: item.duration } : {}),
+              ...(item.w && item.h ? { w: item.w, h: item.h } : {}),
+              ...(item.tags?.length ? { tags: item.tags.map((t) => ({ id: t.id, username: t.username, name: t.name ?? null })) } : {}),
+            });
+          } catch {
+            failed.push(item.name);
+          }
+        }
+        if (!done.length) throw new Error("مقدرناش نرفع أي عنصر من الألبوم — جرّب تاني");
+        if (failed.length) setError(`اترفع ${done.length} من ${n}. اللي مشي: ${failed.slice(0, 3).join(" · ")}`);
+        albumItems = done;
+        mediaUrl = done[0].url;
+        mediaType = done[0].type;
+      }
       setStage("saving");
       setUploadStatus({ state: "saving", percent: 100 });
+      const hasAnyMedia = !!media || albumItems.length > 0;
       const row = {
           author_id: me.id,
           body: feeling ? `— بيحس إنه ${feeling} —\n${body.trim()}`.trim() : body.trim() || (remixOf ? remixCredit(remixHandle) : ""),
           media_url: mediaUrl,
           media_type: mediaType,
+          ...(albumItems.length ? { media: albumItems as unknown as never } : {}),
           ...(mediaType === "video" ? { category: vcat } : {}),
           audience,
           expires_at: expiryToIso(expiry),
           allow_comments: allowComments,
-          music: (music || mediaFilter || (cardStyle && !media) || (media && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(media && dlScope !== "all" ? { dl: dlScope } : {}), ...(media && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(media && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
+          music: (music || mediaFilter || (cardStyle && !media) || (hasAnyMedia && (dlScope !== "all" || dlExtra.dlt || dlExtra.wm)) || coverUrl || aiMade || commentsFriendsOnly || remixOf || rdPaths ? { ...(music ?? {}), ...(remixOf ? { remix_of: remixOf, remix_credit: remixHandle } : {}), ...(commentsFriendsOnly ? { cm: "friends" } : {}), ...(hasAnyMedia && dlScope !== "all" ? { dl: dlScope } : {}), ...(hasAnyMedia && dlExtra.dlt ? { dlt: dlExtra.dlt } : {}), ...(hasAnyMedia && dlExtra.wm ? { wm: 1 } : {}), ...(mediaFilter ? { filter: mediaFilter, strength: filterStrength } : {}), ...(cardStyle && !media ? { card: cardStyle } : {}), ...(coverUrl ? { vc: coverUrl } : {}), ...(aiMade ? { ai: 1 } : {}), ...(rdPaths ? { rd: rdPaths } : {}) } : null) as unknown as never,
           mentions: mentioned.map((m) => ({ id: m.id, username: m.username, display_name: m.display_name })) as unknown as never,
       };
       if (schedIso) {
@@ -310,6 +410,14 @@ export default function NewPostScreen() {
         if (opts.length >= 2) await (supabase.from as unknown as (n: string) => { insert: (r: object) => Promise<unknown> })("post_polls").insert({ post_id: inserted.id, options: opts });
       }
       if (audience === "specific") await saveAudienceMembers("post_audience_members", "post_id", inserted.id, specificIds);
+      // إشعار واحد لكل شخص اتوسم على أي عنصر (من غير تكرار) — بنقرأ الوسوم المحفوظة فعليًا (تريجر tag_privacy بيشيل اللي مانع الوسم)
+      const { data: storedRow } = await supabase.from("posts").select("media").eq("id", inserted.id).maybeSingle();
+      const taggedIds = Array.from(new Set(postMediaItems(storedRow).flatMap((it) => (it.tags ?? []).map((t) => t.id)))).filter((id) => id !== me.id);
+      if (taggedIds.length) {
+        const rows = taggedIds.map((rid) => ({ recipient_id: rid, actor_id: me.id, kind: "tag", payload: { post: inserted.id, text: body.slice(0, 120) } }));
+        const { tErr } = { tErr: (await supabase.from("notifications").insert(rows)).error };
+        if (tErr) setError("المنشور اتنشر، بس إشعار الوسم ماوصلش: " + errorMessage(tErr));
+      }
       if (mentioned.length) {
         // إشعار لكل شخص اتعمله منشن في العنوان
         const rows = mentioned
@@ -328,7 +436,9 @@ export default function NewPostScreen() {
       void Notifications.scheduleNotificationAsync({
         content: {
           title: "تم النشر",
-          body: media
+          body: albumItems.length
+            ? `${albumItems.length} عناصر اترفعت وظهرت أول حاجة في آخر الأخبار.`
+            : media
             ? media.mime.startsWith("video")
               ? "الفيديو اترفع وظهر أول حاجة في آخر الأخبار."
               : media.mime.startsWith("audio")
@@ -565,6 +675,66 @@ export default function NewPostScreen() {
             </View>
           )}
 
+          {album.length > 0 && (
+            <View style={styles.albumBox}>
+              <View style={styles.albumHead}>
+                <Text style={styles.albumTitle}>ألبوم المنشور</Text>
+                <Text style={styles.albumCount}>{`${album.length}/${MAX_POST_MEDIA}`}</Text>
+              </View>
+              <View style={styles.albumGrid}>
+                {album.map((m, i) => (
+                  <View key={`${m.uri}-${i}`} style={styles.albumCell}>
+                    {m.mime.startsWith("video") ? (
+                      <View style={[styles.albumThumb, styles.albumVideoThumb]}>
+                        <Ionicons name="videocam" size={22} color="#fff" />
+                        {!!m.duration && <Text style={styles.albumDur}>{fmtDuration(m.duration)}</Text>}
+                      </View>
+                    ) : (
+                      <Image source={{ uri: m.uri }} style={styles.albumThumb} resizeMode="cover" />
+                    )}
+                    <View style={styles.albumOrder}><Text style={styles.albumOrderText}>{i + 1}</Text></View>
+                    {!busy && (
+                      <Pressable style={styles.albumRemove} onPress={() => removeAlbumAt(i)} accessibilityLabel="شيل العنصر">
+                        <Ionicons name="close" size={13} color="#fff" />
+                      </Pressable>
+                    )}
+                    {i > 0 && !busy && (
+                      <Pressable style={styles.albumMove} onPress={() => moveAlbumEarlier(i)} accessibilityLabel="قدّم العنصر">
+                        <Text style={styles.albumMoveText}>رتّب</Text>
+                      </Pressable>
+                    )}
+                    {!busy && (
+                      <Pressable style={styles.albumTagBtn} onPress={() => openTagsFor(i)} accessibilityLabel="وسم أشخاص على العنصر">
+                        <Ionicons name="pricetag" size={11} color={colors.ink} />
+                        {!!(m.tags?.length) && <Text style={styles.albumTagCount}>{m.tags.length}</Text>}
+                      </Pressable>
+                    )}
+                  </View>
+                ))}
+              </View>
+              <Pressable style={[styles.albumAdd, (busy || album.length >= MAX_POST_MEDIA) && { opacity: 0.55 }]} onPress={() => void addAlbum()} disabled={busy || album.length >= MAX_POST_MEDIA}>
+                <Ionicons name="add" size={18} color={colors.goldText} />
+                <Text style={styles.albumAddText}>{album.length >= MAX_POST_MEDIA ? `وصلت للحد (${MAX_POST_MEDIA} عنصر)` : `زوّد صور أو فيديو (${album.length} من ${MAX_POST_MEDIA})`}</Text>
+              </Pressable>
+              {tagTarget != null && !!(album[tagTarget]?.tags?.length) && (
+                <View style={styles.tagsBox}>
+                  <Text style={styles.tagsTitle}>{`متوسمين على العنصر ${tagTarget + 1}`}</Text>
+                  <View style={styles.tagsRow}>
+                    {(album[tagTarget]?.tags ?? []).map((t) => (
+                      <View key={t.id} style={styles.tagChip}>
+                        <Text style={styles.tagChipText} numberOfLines={1}>{t.name || t.username}</Text>
+                        <Pressable onPress={() => removeTag(tagTarget, t.id)} hitSlop={8} accessibilityLabel="شيل الوسم">
+                          <Ionicons name="close" size={12} color={colors.ink} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+              <Text style={styles.hint}>الرقم = ترتيب الظهور في المنشور. «رتّب» بيقدّم العنصر خطوة، وزرار الإغلاق بيشيله. أيقونة الوسم بتحطّ أشخاص على العنصر ده لوحده. الصور والفيديو بيترفعوا بجودتهم الأصلية.</Text>
+            </View>
+          )}
+
           {busy && (
             <View style={styles.progressCard}>
               <View style={styles.progressHead}>
@@ -596,6 +766,7 @@ export default function NewPostScreen() {
           <View style={styles.tools}>
             <Tool icon="image-outline" label="صورة" onPress={() => attach("image")} disabled={busy} />
             <Tool icon="videocam-outline" label="فيديو" onPress={() => attach("video")} disabled={busy} />
+            <Tool icon="images-outline" label="ألبوم" onPress={() => void addAlbum()} disabled={busy} />
             <Tool icon="document-outline" label="ملف / PDF" onPress={() => attach("file")} disabled={busy} />
             <Tool icon="mic-outline" label="سجّل صوتك" onPress={() => setRecOpen(true)} disabled={busy} />
             <Tool icon="sparkles-outline" label={aiMade ? "ذكاء اصطناعي: نعم" : "اتعمل بـ AI؟"} onPress={() => setAiMade((v) => !v)} disabled={busy} />
@@ -684,6 +855,12 @@ export default function NewPostScreen() {
         onClose={() => setStudioOpen(false)}
         onDone={(m, t) => { setMedia(m); setCover(null); setCardStyle(null); setBody((b) => b.trim() || t); setStudioOpen(false); }}
       />
+      <TagPeopleSheet
+        visible={tagSheetOpen}
+        onClose={() => setTagSheetOpen(false)}
+        already={tagTarget != null ? (album[tagTarget]?.tags ?? []).map((t) => t.id) : []}
+        onDone={(people) => { if (tagTarget != null) addTags(tagTarget, people); }}
+      />
       <FeelingsSheet visible={feelingsOpen} onClose={() => setFeelingsOpen(false)} onSelect={setFeeling} />
     </ScreenShell>
   );
@@ -730,6 +907,29 @@ const styles = themedStyles(() =>
     fileRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, padding: 16 },
     fileName: { color: colors.text, fontSize: 13, flex: 1, textAlign: "right" },
     removeMedia: { position: "absolute", top: 8, left: 8, backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 14, padding: 5 },
+    albumBox: { gap: 10, padding: 12, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+    albumHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
+    albumTitle: { color: colors.text, fontSize: 13.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
+    albumCount: { color: colors.muted, fontSize: 11.5 },
+    albumGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+    albumCell: { width: "31.2%", aspectRatio: 1, borderRadius: 12, overflow: "hidden", backgroundColor: colors.surface2 },
+    albumThumb: { width: "100%", height: "100%" },
+    albumVideoThumb: { alignItems: "center", justifyContent: "center", backgroundColor: "#1d1b26" },
+    albumDur: { position: "absolute", bottom: 5, left: 6, color: "#fff", fontSize: 10, fontFamily: "Cairo_600SemiBold" },
+    albumOrder: { position: "absolute", top: 5, right: 5, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.92)", alignItems: "center", justifyContent: "center" },
+    albumOrderText: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold" },
+    albumRemove: { position: "absolute", top: 4, left: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.62)", alignItems: "center", justifyContent: "center" },
+    albumMove: { position: "absolute", bottom: 4, right: 4, paddingHorizontal: 8, height: 22, borderRadius: 8, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+    albumMoveText: { color: colors.ink, fontSize: 10.5, fontFamily: "Cairo_700Bold" },
+    albumTagBtn: { position: "absolute", bottom: 4, left: 4, flexDirection: "row-reverse", alignItems: "center", gap: 2, paddingHorizontal: 7, height: 22, borderRadius: 8, backgroundColor: colors.gold, justifyContent: "center" },
+    albumTagCount: { color: colors.ink, fontSize: 10, fontFamily: "Cairo_700Bold" },
+    tagsBox: { gap: 6, padding: 10, borderRadius: 14, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+    tagsTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "right" },
+    tagsRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
+    tagChip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5, borderWidth: 1, borderColor: colors.border },
+    tagChipText: { color: colors.text, fontSize: 11.5, fontFamily: "Cairo_600SemiBold", maxWidth: 110 },
+    albumAdd: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 46, borderRadius: 14, borderWidth: 1.5, borderColor: colors.goldText, backgroundColor: colors.background },
+    albumAddText: { color: colors.goldText, fontSize: 13, fontFamily: "Cairo_700Bold" },
     progressCard: { backgroundColor: colors.surface, borderRadius: 24, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border },
     progressHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
     progressLabel: { color: colors.text, fontSize: 12.5 },

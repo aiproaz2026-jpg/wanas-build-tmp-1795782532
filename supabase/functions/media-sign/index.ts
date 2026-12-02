@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
   const { data: u } = await anon.auth.getUser(token);
   const uid = u?.user?.id;
   if (!uid) return J({ error: "auth" }, 401);
-  let body: { action?: string; size?: number; mime?: string; name?: string } = {};
+  let body: { action?: string; size?: number; mime?: string; name?: string; refs?: string[] } = {};
   try { body = await req.json(); } catch { /* empty */ }
   if (body.action === "status") {
     const full = (await used()) >= QUOTA_BYTES;
@@ -83,6 +83,9 @@ Deno.serve(async (req) => {
   }
   if (body.action === "put") {
     if (!cfg) return J({ error: "big storage not configured" }, 503);
+    // [sec] per-user cap on upload-URL minting (each call also bumps the shared quota counter)
+    const { data: okRate } = await svc().rpc("sec_rate_hit", { p_key: `msput:${uid}`, p_max: 120, p_window_seconds: 3600 });
+    if (okRate === false) return J({ error: "rate" }, 429);
     const size = Number(body.size ?? 0);
     if (!(size > 0) || size > MAX_PUT) return J({ error: "bad size" }, 400);
     if ((await used()) + size > QUOTA_BYTES) return J({ error: "full" }, 507);
@@ -92,6 +95,18 @@ Deno.serve(async (req) => {
     const put = await presign({ method: "PUT", host: cfg.host, path: `/${cfg.bucket}/${key}`, region: cfg.region, accessKey: cfg.keyId, secretKey: cfg.appKey, expires: 7200, now: new Date() });
     try { await svc().rpc("storage_usage_add", { p: "b2", b: size }); } catch { /* best effort */ }
     return J({ providers: [{ provider: "b2", ref: `b2/${key}`, method: "PUT", url: put, headers: { "content-type": body.mime || "application/octet-stream" } }] });
+  }
+  if (body.action === "delete") {
+    // حذف ملفات المستخدم نفسه بس (b2/<uid>/...) بعد تعديل منشور
+    if (!cfg) return J({ error: "big storage not configured" }, 503);
+    const refs = ((body as { refs?: unknown }).refs as string[] | undefined) ?? [];
+    let deleted = 0;
+    for (const r of refs.slice(0, 40)) {
+      if (typeof r !== "string" || !REF.test(r) || !r.startsWith(`b2/${uid}/`)) continue;
+      const del = await presign({ method: "DELETE", host: cfg.host, path: `/${cfg.bucket}/${r.slice(3)}`, region: cfg.region, accessKey: cfg.keyId, secretKey: cfg.appKey, expires: 120, now: new Date() });
+      try { const res = await fetch(del, { method: "DELETE" }); if (res.ok || res.status === 404) deleted++; } catch { /* best effort */ }
+    }
+    return J({ deleted });
   }
   return J({ error: "action" }, 400);
 });

@@ -2,6 +2,7 @@ import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
 import { AppIcon } from "@/components/app-icon";
 import { IText } from "@/components/app-icon";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onChannelStatus, useResync } from "@/lib/resync";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TextInput, Modal } from "react-native";
 import { Image } from "@/components/fast-image";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -43,6 +44,7 @@ const GREEN = "#4ADE80";
 
 const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
   founding_verify: { text: "تقدر توثّق حسابك: إنت من أول 100 مستخدم", icon: "shield-checkmark-outline" },
+  moderation: { text: "مراجعة المحتوى", icon: "shield-checkmark-outline" },
   reaction: { text: "تفاعل مع منشورك", icon: "heart-outline" },
   comment: { text: "علّق على منشورك", icon: "chatbubble-outline" },
   reply: { text: "رد على تعليقك", icon: "return-down-back-outline" },
@@ -130,6 +132,7 @@ function bodyText(n: Notification): string {
   const t = typeof n.payload?.text === "string" ? (n.payload.text as string) : "";
   if (n.kind === "founding_verify") return t || base;
   if ((n.kind === "reaction" || n.kind === "comment") && typeof n.payload?.story_id === "string" && t) return t;
+  if (n.kind === "moderation") return typeof n.payload?.body === "string" ? (n.payload.body as string) : base;
   if (n.kind === "morning") return typeof n.payload?.body === "string" ? (n.payload.body as string) : base;
   if (n.kind === "reaction") {
     const c = Number(n.payload?.count ?? 0);
@@ -338,6 +341,7 @@ export default function NotificationsScreen() {
     }
   }, []);
 
+  useResync(load);
   /** تحديث حي: إشعار جديد أو تغيير في حالة القراءة بيظهر على طول من غير refresh. */
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -348,7 +352,7 @@ export default function NotificationsScreen() {
         if (liveTimer.current) clearTimeout(liveTimer.current);
         liveTimer.current = setTimeout(() => { void load(); }, 350);
       })
-      .subscribe();
+      .subscribe(onChannelStatus(() => { void load(); }));
     return () => {
       if (liveTimer.current) clearTimeout(liveTimer.current);
       void supabase.removeChannel(ch);
@@ -579,6 +583,9 @@ export default function NotificationsScreen() {
         break;
       case "founding_verify":
         router.push("/verification" as never);
+        break;
+      case "moderation":
+        router.push("/mod-notice" as never);
         break;
       case "remix_request":
       case "remix_auto":

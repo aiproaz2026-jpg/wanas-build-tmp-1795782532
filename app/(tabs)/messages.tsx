@@ -2,6 +2,8 @@ import { playSfx } from "@/lib/sfx";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { onChannelStatus, useResync } from "@/lib/resync";
+import { getLocalReads, isUnreadHere } from "@/lib/local-read";
 import { tr } from "@/lib/i18n-runtime";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { peekContentPref } from "@/lib/content-prefs";
@@ -23,8 +25,11 @@ import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { loadMessageState, updateMessageState, withConversation, type MessageGlobalPreferences, type MessageLocalState } from "@/lib/chat-preferences";
+import { listenTyping } from "@/lib/typing-signal";
+import { ringColorFor } from "@/lib/audience-colors";
 import { grantChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
+import { SkeletonBox } from "@/components/skeleton";
 
 type Conversation = {
   peer_id: string;
@@ -122,6 +127,31 @@ export default function MessagesScreen() {
   const [userId, setUserId] = useState<string | null>(null);
   const [localState, setLocalState] = useState<MessageLocalState | null>(null);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
+  const [typingIds, setTypingIds] = useState<string[]>([]);
+  const typingTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  useEffect(() => {
+    if (!userId) return;
+    const stop = listenTyping(userId, (from, on) => {
+      if (typingTimers.current[from]) clearTimeout(typingTimers.current[from]);
+      setTypingIds((cur) => (on ? (cur.includes(from) ? cur : [...cur, from]) : cur.filter((x) => x !== from)));
+      if (on) typingTimers.current[from] = setTimeout(() => setTypingIds((cur) => cur.filter((x) => x !== from)), 4000);
+    });
+    return () => { stop(); Object.values(typingTimers.current).forEach(clearTimeout); };
+  }, [userId]);
+  const [storyRings, setStoryRings] = useState<Record<string, string>>({});
+  const peerKey = conversations.map((c) => c.peer_id).sort().join(",");
+  const loadRings = useCallback(async () => {
+    const ids = peerKey ? peerKey.split(",") : [];
+    if (!ids.length) { setStoryRings({}); return; }
+    const { data } = await supabase.from("stories").select("user_id, audience").in("user_id", ids).gt("expires_at", new Date().toISOString()).is("deleted_at", null);
+    const by = new Map<string, (string | null)[]>();
+    for (const r of (data ?? []) as { user_id: string; audience: string | null }[]) by.set(r.user_id, [...(by.get(r.user_id) ?? []), r.audience]);
+    const out: Record<string, string> = {};
+    by.forEach((aud, id) => { out[id] = ringColorFor(aud) ?? colors.gold; });
+    setStoryRings(out);
+  }, [peerKey]);
+  useEffect(() => { void loadRings(); }, [loadRings]);
+  useResync(loadRings, 60000);
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
   const [search, setSearch] = useState("");
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
@@ -167,17 +197,18 @@ export default function MessagesScreen() {
         .limit(1000);
       if (dmError) throw dmError;
 
+      const localReads = await getLocalReads(uid);
       const byPeer = new Map<string, { body: string; type: string | null; at: string; unread: boolean; mine: boolean }>();
       const unreadCounts = new Map<string, number>();
       for (const message of data ?? []) {
         const peer = message.sender_id === uid ? message.recipient_id : message.sender_id;
-        if (message.recipient_id === uid && !message.read_at) unreadCounts.set(peer, (unreadCounts.get(peer) ?? 0) + 1);
+        if (message.recipient_id === uid && isUnreadHere(message, localReads[peer])) unreadCounts.set(peer, (unreadCounts.get(peer) ?? 0) + 1);
         if (!byPeer.has(peer)) {
           byPeer.set(peer, {
             body: message.body ?? "",
             type: message.media_type ?? null,
             at: message.created_at,
-            unread: message.recipient_id === uid && !message.read_at,
+            unread: message.recipient_id === uid && isUnreadHere(message, localReads[peer]),
             mine: message.sender_id === uid,
           });
         }
@@ -233,40 +264,52 @@ export default function MessagesScreen() {
   useEffect(() => {
   }, []);
 
+  useResync(load);
   useEffect(() => {
     let active = true;
     (async () => { if (active) await load(); })();
     return () => { active = false; };
   }, [load]);
 
+  const hideFromKey = Object.entries(localState?.conversations ?? {}).filter(([, m]) => m?.hideActivity).map(([id]) => id).sort().join(",");
   useEffect(() => {
     if (!userId) return;
     // supabase.channel بيرجّع نفس القناة لو الاسم متكرر؛ لو قناة قديمة (من شاشة الشات) لسه موجودة نشيلها الأول عشان ما نضيفش presence بعد subscribe
     for (const old of supabase.getChannels()) if (old.topic === "realtime:wanas-messages-presence") void supabase.removeChannel(old);
+    const reload = onChannelStatus(() => void load());
     const channel = supabase
       .channel("wanas-messages-presence", { config: { presence: { key: userId } } })
-      .on("presence", { event: "sync" }, () => setOnlineIds(Object.keys(channel.presenceState())))
+      .on("presence", { event: "sync" }, () => {
+        const st = channel.presenceState() as Record<string, Array<{ hideFrom?: string[] }>>;
+        setOnlineIds(Object.keys(st).filter((k) => !(st[k] ?? []).every((m) => (m.hideFrom ?? []).includes(userId))));
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, () => void load())
       .subscribe((status) => {
+        reload(status);
         if (status === "SUBSCRIBED" && localState?.global.hideActivity !== true) {
-          void channel.track({ userId, online: true, at: new Date().toISOString() });
+          // hideFrom: أشخاص أخفيت نشاطي عنهم في محادثتهم (بيشيلوني من «متصل» عندهم)
+          const hideFrom = hideFromKey ? hideFromKey.split(",") : [];
+          void channel.track({ userId, online: true, hideFrom, at: new Date().toISOString() });
         }
       });
     return () => { supabase.removeChannel(channel); };
-  }, [load, localState?.global.hideActivity, userId]);
+  }, [load, localState?.global.hideActivity, hideFromKey, userId]);
 
   const visibleConversations = useMemo(() => {
     const meta = localState?.conversations ?? {};
+    // «أرشفة المحادثات الصامتة بعد شهر»: صامتة + مفيهاش حاجة جديدة من 30 يوم (مش بتتمسح، بتفضل في الأرشيف)
+    const autoOn = peekContentPref("messages", "archiveAuto", false) === true;
+    const isArchived = (c: Conversation) => !!meta[c.peer_id]?.archived || (autoOn && !!meta[c.peer_id]?.muted && !c.unread && !!c.last_at && Date.now() - new Date(c.last_at).getTime() > 30 * 86400000);
     return conversations
       .filter((conversation) => {
         const heldRow = held.find((h) => h.peer_id === conversation.peer_id);
         if (section === "requests") return heldRow?.status === "pending";
         if (heldRow) return false; // رسائل محجوزة: مش بتظهر في القوائم العادية
-        if (section === "archive") return !!meta[conversation.peer_id]?.archived;
+        if (section === "archive") return isArchived(conversation);
         if (section === "locked") return !!meta[conversation.peer_id]?.locked;
         if (section === "active") return onlineIds.includes(conversation.peer_id);
         if (section !== "inbox") return false;
-        return !meta[conversation.peer_id]?.archived && !meta[conversation.peer_id]?.locked;
+        return !isArchived(conversation) && !meta[conversation.peer_id]?.locked;
       })
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
@@ -441,7 +484,7 @@ export default function MessagesScreen() {
         accessibilityLabel={`ونسة مع ${shownName(item)}${item.unread_count ? `، ${item.unread_count} رسالة جديدة` : ""}`}
       >
         <Pressable onPress={() => router.push({ pathname: "/user/[id]", params: { id: item.peer_id } })} accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي" hitSlop={4}>
-          <View style={[styles.avatarWrap, online && styles.avatarOnline]}>
+          <View style={[styles.avatarWrap, storyRings[item.peer_id] ? { borderColor: storyRings[item.peer_id], borderWidth: 2.5 } : null]}>
             <Avatar initial={shownName(item).replace(/^@/, "")[0] ?? "؟"} color={colors.surface3} userId={item.peer_id} size={50} />
           </View>
           {online && <View style={styles.onlineDot} />}
@@ -456,9 +499,9 @@ export default function MessagesScreen() {
             {blocked.some((b) => b.id === item.peer_id) && <Text style={{ color: colors.red, fontSize: 10, fontWeight: "700" }}>{tr("محظور")}</Text>}
           </View>
           <View style={styles.previewLine}>
-            {preview.icon ? <DrawnIcon name={preview.icon} size={12} color={colors.muted} /> : null}
-            <Text numberOfLines={1} style={[styles.preview, item.unread && styles.previewUnread]}>
-              {item.last_mine && preview.text ? "أنت: " : ""}{preview.text || "ابدأ الونسة…"}
+            {preview.icon && !typingIds.includes(item.peer_id) ? <DrawnIcon name={preview.icon} size={12} color={colors.muted} /> : null}
+            <Text numberOfLines={1} style={[styles.preview, item.unread && styles.previewUnread, typingIds.includes(item.peer_id) && { color: colors.green, fontFamily: "Cairo_700Bold" }]}>
+              {typingIds.includes(item.peer_id) ? tr("يكتب الآن") : <>{item.last_mine && preview.text ? "أنت: " : ""}{preview.text || "ابدأ الونسة…"}</>}
             </Text>
           </View>
         </View>
@@ -642,7 +685,26 @@ export default function MessagesScreen() {
               <TextInput style={styles.search} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} />
             </View>
           )}
-          {loading ? <ActivityIndicator color={colors.goldText} style={{ marginTop: 30 }} /> : error ? <Text style={styles.error}>{error}</Text> : (
+          {loading ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 14 }}>
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <View key={i} style={{ flexDirection: "row-reverse", alignItems: "center", gap: 12 }}>
+                  <SkeletonBox width={52} height={52} radius={26} />
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <SkeletonBox width={i % 2 ? "42%" : "58%"} height={13} />
+                    <SkeletonBox width={i % 3 ? "70%" : "52%"} height={11} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : error ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 24, gap: 10 }}>
+              <Text style={styles.error}>{error}</Text>
+              <Pressable onPress={() => { setRefreshing(true); void load(); }} style={{ alignSelf: "center", paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
+                <Text style={{ color: colors.text, fontSize: 13 }}>جرّب تاني</Text>
+              </Pressable>
+            </View>
+          ) : (
             <FlatList
               data={visibleConversations}
               keyExtractor={(conversation) => conversation.peer_id}
@@ -680,6 +742,7 @@ export default function MessagesScreen() {
         onClose={() => setMenuOpen(false)}
         title="الرسائل"
         sections={[{ key: "msg-sections", items: SECTION_TABS.map((tab) => ({ key: tab.key, label: tab.label, icon: tab.icon, badge: tab.key === "requests" && requestCount > 0 ? String(requestCount) : null, onPress: () => setSection(tab.key) })).concat([
+          { key: "starred", label: tr("رسائل مميزة"), icon: "star-outline" as never, badge: null, onPress: () => router.push("/starred" as never) },
           { key: "blocked-list", label: tr("المحظورين"), icon: "ban-outline" as never, badge: blocked.length ? String(blocked.length) : null, onPress: () => { setSection("settings"); setFocusTo("blocked"); } },
           { key: "activity-status", label: tr("حالة النشاط"), icon: "pulse-outline" as never, badge: null, onPress: () => { setSection("settings"); setFocusTo("activity"); } },
         ] as never) }]}
@@ -716,13 +779,13 @@ const styles = themedStyles(() => (StyleSheet.create({
   aiPillTx: { color: colors.ink, fontSize: 11, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   menuBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
   menuBtn: { width: 46, height: 46, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  menuDot: { position: "absolute", top: 8, right: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.red ?? "#e5484d" },
+  menuDot: { position: "absolute", top: 8, right: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: "#9B6DE8" },
   menuChip: { flexDirection: "row-reverse", alignItems: "center", gap: 6, height: 38, borderRadius: 19, paddingHorizontal: 14, backgroundColor: colors.gold, maxWidth: "70%" },
   menuChipText: { color: colors.ink, fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold", flexShrink: 1 },
   tabs: { flexDirection: "row-reverse", justifyContent: "space-around", paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
   tab: { flex: 1, minWidth: 0, minHeight: 56, borderRadius: 14, backgroundColor: colors.surface, flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.gold, borderColor: colors.gold },
-  tabBadge: { position: "absolute", top: -6, right: -10, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.red ?? "#e5484d", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  tabBadge: { position: "absolute", top: -6, right: -10, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#9B6DE8", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   tabBadgeText: { color: "#fff", fontSize: 10, fontFamily: "Cairo_700Bold" },
   tabText: { color: colors.muted, fontSize: 10.5, maxWidth: "100%", fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   tabTextActive: { color: colors.ink },
@@ -747,8 +810,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   previewLine: { flexDirection: "row-reverse", alignItems: "center", gap: 4 },
   preview: { color: colors.muted, fontSize: 12.5, textAlign: "right", flexShrink: 1 },
   previewUnread: { color: colors.text, fontFamily: "Cairo_600SemiBold" },
-  unreadPill: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  unreadPillText: { color: colors.ink, fontSize: 10.5, fontFamily: "Cairo_700Bold" },
+  unreadPill: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: "#9B6DE8", alignItems: "center", justifyContent: "center" },
+  unreadPillText: { color: "#FFFFFF", fontSize: 10.5, fontFamily: "Cairo_700Bold" },
   requestCard: { backgroundColor: colors.surface, borderRadius: 20, padding: 12, gap: 10, borderWidth: 1, borderColor: colors.gold },
   requestHead: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
   requestPreview: { color: colors.muted, fontSize: 12.5, textAlign: "right", marginTop: 2 },

@@ -173,7 +173,7 @@ Deno.serve(async (req) => {
   const okId = async (id: string) => { if (adm) await adm.rpc("ai_usage_bump", { p_user: u.user.id, p_kind: "video" }); return J({ id }); };
   const secs = String(Math.max(4, Math.min(8, Number(body.seconds) || 5)));
   const notes: string[] = [];
-  const only = body.debug ? String(body.only ?? "") : "";
+  const only = (body.debug && Deno.env.get("WANAS_DEBUG") === "1") ? String(body.only ?? "") : "";
   const want = (k: string) => !only || only === k;
   if (want("rep") && REP) { const r = await startRep(prompt); if (r.id) return await okId(r.id!); notes.push(r.note); }
   if (want("ltx")) { const ls = Math.max(2, Math.min(4, Number(body.seconds) || 3));
@@ -186,5 +186,5 @@ Deno.serve(async (req) => {
   if (AGNES) { const r = await startAgnes(prompt, secs); if (r.id) return await okId(r.id!); notes.push(r.note); }
   if (BIG) { const r = await startBig(prompt); if (r.id) return await okId(r.id!); notes.push(r.note); }
   console.log("ai-video start failed", notes.join(" | "));
-  return J({ error: BUSY, ...(body.debug ? { trace: notes } : {}) }, 502);
+  return J({ error: BUSY, ...((body.debug && Deno.env.get("WANAS_DEBUG") === "1") ? { trace: notes } : {}) }, 502);
 });

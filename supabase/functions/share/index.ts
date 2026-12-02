@@ -17,7 +17,11 @@ type Post = {
   media_type: string | null;
   created_at: string;
   music: Record<string, unknown> | null;
-  profiles?: { username?: string | null; display_name?: string | null } | null;
+  audience?: string | null;
+  deleted_at?: string | null;
+  archived_at?: string | null;
+  expires_at?: string | null;
+  profiles?: { username?: string | null; display_name?: string | null; account_locked?: boolean | null } | null;
 };
 
 const esc = (s: string) =>
@@ -30,12 +34,19 @@ function mediaUrl(path: string | null): string | null {
 }
 
 async function getPost(id: string): Promise<Post | null> {
-  const url = `${SB}/rest/v1/posts?id=eq.${encodeURIComponent(id)}&select=id,body,media_url,media_type,created_at,music,profiles!posts_author_id_fkey(username,display_name)&limit=1`;
+  const url = `${SB}/rest/v1/posts?id=eq.${encodeURIComponent(id)}&select=id,body,media_url,media_type,created_at,music,audience,deleted_at,archived_at,expires_at,profiles!posts_author_id_fkey(username,display_name,account_locked)&limit=1`;
   try {
     const r = await fetch(url, { headers: { apikey: KEY, authorization: `Bearer ${KEY}` } });
     if (!r.ok) return null;
     const rows = (await r.json()) as Post[];
-    return rows?.[0] ?? null;
+    const row = rows?.[0] ?? null;
+    // [sec] this function reads with the service key, so it must enforce visibility itself: public, live, unlocked author only
+    if (!row) return null;
+    if (row.audience && row.audience !== "public") return null;
+    if (row.deleted_at || row.archived_at) return null;
+    if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return null;
+    if (row.profiles?.account_locked) return null;
+    return row;
   } catch {
     return null;
   }
@@ -138,7 +149,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const p = url.searchParams.get("p") ?? url.searchParams.get("path") ?? "/";
   const wantJson = url.searchParams.get("json") === "1";
-  const m = /^\/post\/([0-9a-fA-F-]{8,})/.exec(p);
+  const m = /^\/post\/([0-9a-fA-F-]{36})/.exec(p);
   if (!m) {
     return page({
       title: "ونس",
@@ -162,7 +173,7 @@ Deno.serve(async (req) => {
     const { data: row } = await fetch(`${SB}/rest/v1/posts?id=eq.${encodeURIComponent(post.id)}&select=audience,deleted_at&limit=1`, {
       headers: { apikey: KEY, authorization: `Bearer ${KEY}` },
     }).then((r) => r.json()).then((rows) => ({ data: rows?.[0] ?? null })).catch(() => ({ data: null }));
-    if (!row || row.deleted_at || (row.audience !== "public" && row.audience !== "friends")) {
+    if (!row || row.deleted_at || (row.audience && row.audience !== "public")) {
       return J({ ok: false, error: "not_public" }, 403);
     }
     return J({

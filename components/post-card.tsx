@@ -8,8 +8,9 @@ import { HiddenNotice, isHiddenBody } from "@/components/hidden-notice";
 import { IText } from "@/components/app-icon";
 import { QuickVoiceComment } from "@/components/quick-voice-comment";
 import { SeeMoreText } from "@/components/see-more-text";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Alert, ActivityIndicator, Modal, FlatList, Image } from "react-native";
+import { usePeerPref } from "@/lib/peer-prefs";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
 import * as ExpoLinking from "expo-linking";
@@ -31,6 +32,8 @@ import { playReactionSound } from "@/lib/reactions";
 import { translateText, getAutoSuggest, getTargetLang, sameScriptAsTarget } from "@/lib/translate";
 import { PostActionsSheet } from "@/components/post-actions";
 import { ImageViewer, PostMedia } from "@/components/post-media";
+import { PostCarousel, PostCarouselViewer } from "@/components/post-carousel";
+import { postMediaItems } from "@/lib/post-media-items";
 import { FilterLayers } from "@/components/media-filters";
 import { TextCard } from "@/components/text-cards";
 import { MusicChip, type MusicMeta } from "@/components/music-chip";
@@ -46,6 +49,8 @@ export type FeedPost = {
   body: string | null;
   media_type: string | null;
   media_url?: string | null;
+  /** عناصر المنشور المتعددة (كاروسيل) — أول عنصر مكرر في media_url للتوافق. */
+  media?: unknown;
   music?: (MusicMeta & { filter?: string; strength?: number; card?: string; dl?: "all" | "friends" | "me"; wm?: number; vc?: string; ai?: number; rd?: Renditions; remix_of?: string; remix_credit?: string | null }) | null;
   created_at: string;
   likes_count: number | null;
@@ -80,6 +85,7 @@ function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
 function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?: () => void }) {
   const router = useRouter();
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
   const author = post.profiles;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>(null);
@@ -135,8 +141,19 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const cardRef = useRef<View>(null);
   const hasCard = !!post.music?.card && !post.media_url;
   const [meId, setMeId] = useState<string | null>(null);
+  // اختيارات صاحب المنشور (من الإعدادات): المشاركة والحفظ وإظهار الأعداد والتنزيل
+  const theirKind = post.media_type === "video" ? "clips" : "posts";
+  const notMine = !!meId && meId !== post.author_id;
+  const ownerAllowShare = usePeerPref(post.author_id, "posts", "allowShare", true);
+  const ownerAllowSave = usePeerPref(post.author_id, "posts", "allowSave", true);
+  const ownerShowCounts = usePeerPref(post.author_id, "posts", "showCounts", true);
+  const ownerShowViews = usePeerPref(post.author_id, "clips", "showViews", true);
+  const ownerAllowDl = usePeerPref(post.author_id, "clips", "allowDownload", true);
+  const hideCounts = notMine && (!ownerShowCounts || (theirKind === "clips" && !ownerShowViews));
   // جودة العرض: نسخة 720/480 لو موجودة، أو الأصلية، حسب الاختيار/الشبكة
   const playback = usePlaybackUrl(post.media_url ?? null, (post.music as { rd?: Renditions } | null | undefined)?.rd);
+  const mediaItems = useMemo(() => postMediaItems(post), [post]);
+  const carousel = mediaItems.length > 1;
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));
   }, []);
@@ -156,7 +173,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const sharedId = (post.music as { shared_post_id?: string } | null | undefined)?.shared_post_id;
   useEffect(() => {
     if (!sharedId) return;
-    void supabase.from("posts").select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
+    void supabase.from("posts").select("id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)").eq("id", sharedId).is("deleted_at", null).maybeSingle().then(({ data }) => setOrig((data as unknown as FeedPost) ?? null));
   }, [sharedId]);
 
   /** تصدير بطاقة النص كصورة PNG ومشاركتها/حفظها. */
@@ -413,7 +430,16 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           </>) : <Text style={{ color: colors.muted, textAlign: "right" }}>المنشور الأصلي مش متاح</Text>}
         </Pressable>
       )}
-      {!!post.media_url && (
+      {carousel && (
+        <View style={{ borderRadius: 20, overflow: "hidden" }}>
+          <PostCarousel
+            items={mediaItems}
+            cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
+            onOpenAt={(i) => { setCarouselIndex(i); setViewerOpen(true); }}
+          />
+        </View>
+      )}
+      {!carousel && !!post.media_url && (
         <View style={{ borderRadius: 20, overflow: "hidden" }}>
         <PostMedia
           path={(post.media_type ?? "").toLowerCase() === "video" && playback.url ? playback.url : post.media_url}
@@ -428,7 +454,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         </View>
       )}
       <ImageViewer
-        visible={viewerOpen}
+        visible={viewerOpen && !carousel}
         url={publicMediaUrl(post.media_url)}
         onClose={() => setViewerOpen(false)}
         onComments={() => {
@@ -436,6 +462,15 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           router.push({ pathname: "/post/[id]", params: { id: post.id } });
         }}
       />
+      {carousel && (
+        <PostCarouselViewer
+          visible={viewerOpen}
+          items={mediaItems}
+          startIndex={carouselIndex}
+          cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
+          onClose={() => setViewerOpen(false)}
+        />
+      )}
       <QuickVoiceComment visible={voiceOpen} postId={post.id} onClose={() => setVoiceOpen(false)} />
       {!!post.music?.ai && (
         <Text style={{ color: colors.goldText, fontSize: 11, textAlign: "right", paddingHorizontal: 4 }}>المحتوى ده اتعمل بالذكاء الاصطناعي</Text>
@@ -510,17 +545,17 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           ) : (
             <Ionicons name="heart-outline" size={22} color={colors.muted} />
           )}
-          {total > 0 && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
+          {total > 0 && !hideCounts && <Text style={[styles.actionCount, mine ? { color: mineMeta?.color ?? colors.goldText } : null]}>{total}</Text>}
         </Pressable>
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} onLongPress={() => setVoiceOpen(true)} hitSlop={8} style={styles.actionBtn} accessibilityLabel="التعليقات (ضغطة طويلة لتعليق صوتي)">
           <Ionicons name="chatbubble-outline" size={21} color={colors.muted} />
-          {(post.comments_count ?? 0) > 0 && <Text style={styles.actionCount}>{post.comments_count}</Text>}
+          {(post.comments_count ?? 0) > 0 && !hideCounts && <Text style={styles.actionCount}>{post.comments_count}</Text>}
         </Pressable>
         <View style={styles.actionBtn} accessibilityLabel="المشاهدات">
           <Ionicons name="eye-outline" size={21} color={colors.muted} />
-          <Text style={styles.actionCount}>{fmtViews(post.views_count)}</Text>
+          <Text style={styles.actionCount}>{hideCounts ? "" : fmtViews(post.views_count)}</Text>
         </View>
-        <Pressable onPress={sharePost} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
+        <Pressable onPress={() => { if (notMine && !ownerAllowShare) { showSnack("صاحب المنشور مش مسمّح بالمشاركة"); return; } sharePost(); }} hitSlop={8} style={styles.actionBtn} accessibilityLabel="مشاركة المنشور">
           <Ionicons name="paper-plane-outline" size={21} color={colors.muted} />
         </Pressable>
         {hasCard && (
@@ -528,7 +563,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
             <Ionicons name="image-outline" size={21} color={colors.muted} />
           </Pressable>
         )}
-        {!!post.media_url && !(post.music?.dl === "me" && meId !== post.author_id) && (
+        {!!post.media_url && !(post.music?.dl === "me" && meId !== post.author_id) && !(theirKind === "clips" && notMine && !ownerAllowDl && !post.music?.dl) && (
           <Pressable onPress={downloadMedia} disabled={downloading} hitSlop={8} style={styles.actionBtn} accessibilityLabel="تنزيل ميديا المنشور">
             {downloading ? <ActivityIndicator size="small" color={colors.goldText} /> : <Ionicons name="download-outline" size={21} color={colors.muted} />}
           </Pressable>
@@ -546,7 +581,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
             )}
           </Pressable>
         )}
-        <Pressable onPress={() => void quickSave()} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
+        <Pressable onPress={() => { if (notMine && !ownerAllowSave && !saved) { showSnack("صاحب المنشور مش مسمّح بالحفظ"); return; } void quickSave(); }} hitSlop={8} style={styles.actionBtn} accessibilityLabel="حفظ في المحفوظات">
           <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={colors.gold} />
         </Pressable>
       </View>
@@ -555,7 +590,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={react} anchor={anchor} current={mine as ReactionType | null} />
       <PostActionsSheet
         visible={menuOpen}
-        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null, media_url: post.media_url ?? null, media_type: post.media_type ?? null }}
+        post={{ id: post.id, author_id: post.author_id, body: post.body, allow_comments: (post as { allow_comments?: boolean | null }).allow_comments, music: post.music as Record<string, unknown> | null, media_url: post.media_url ?? null, media_type: post.media_type ?? null, media: (post as { media?: unknown }).media }}
         isMine={!!meId && meId === post.author_id}
         onClose={() => setMenuOpen(false)}
       />

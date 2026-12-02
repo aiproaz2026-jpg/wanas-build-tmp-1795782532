@@ -47,7 +47,7 @@ export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visibl
       onSent?.();
       onClose();
     } catch (e) {
-      Alert.alert("التعليق الصوتي مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق الصوتي مش اتبعت", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : e instanceof Error ? e.message : "جرّب تاني"); }
     } finally { setSending(false); }
   }
 

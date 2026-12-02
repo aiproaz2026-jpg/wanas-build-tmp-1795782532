@@ -10,6 +10,8 @@ import { colors } from "@/constants/wanas";
 import { WanasVideo } from "@/components/wanas-video";
 import { publicMediaUrl } from "@/lib/media";
 import { autoplayAllowed, onNetworkChange, useMediaPrefs } from "@/lib/media-prefs";
+import { mediaBox } from "@/lib/media-display";
+import { createVideoPlayer } from "expo-video";
 import { useFocusEffect } from "expo-router";
 import { claimManual, dropVideo, reportVisibility, subscribeActive, videoEnded } from "@/lib/autoplay-registry";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -17,6 +19,8 @@ import { themedStyles } from "@/lib/theme-runtime";
 export type PostMediaProps = {
   /** المسار المخزّن في posts.media_url (مسار داخل bucket أو رابط كامل). */
   path: string | null | undefined;
+  /** نسبة العرض÷الارتفاع الأصلية لو معروفة (من posts.media) — بتوفر قراءة المقاس. */
+  aspect?: number | null;
   /** نوع المرفق المخزّن في posts.media_type: image · video · audio · file · pdf. */
   type: string | null | undefined;
   /** هل نشغّل الفيديو تلقائيًا (تبويب الفيديو)؟ */
@@ -27,6 +31,39 @@ export type PostMediaProps = {
   cover?: string | null;
 };
 
+/** أبعاد الفيديو الأصلية (كاش على مستوى الموديول) — بتُقرأ مرة واحدة لكل رابط من غير تشغيل. */
+const videoAspectCache = new Map<string, number>();
+function useVideoAspect(url: string | null): number | null {
+  const [aspect, setAspect] = React.useState<number | null>(() => (url ? videoAspectCache.get(url) ?? null : null));
+  React.useEffect(() => {
+    if (!url) return;
+    const cached = videoAspectCache.get(url);
+    if (cached) { setAspect(cached); return; }
+    type Probe = { addListener?: (e: string, cb: (ev: unknown) => void) => { remove: () => void }; release?: () => void };
+    let player: Probe | null = null;
+    let sub: { remove: () => void } | null = null;
+    const done = () => {
+      try { sub?.remove(); } catch { /* اتشال خلاص */ }
+      try { player?.release?.(); } catch { /* اتحرر خلاص */ }
+    };
+    try {
+      player = createVideoPlayer(url) as unknown as Probe;
+      sub = player?.addListener?.("sourceLoad", (ev: unknown) => {
+        const tracks = (ev as { availableVideoTracks?: { size?: { width: number; height: number } }[] }).availableVideoTracks;
+        const sz = tracks?.[0]?.size;
+        if (sz && sz.width > 0 && sz.height > 0) {
+          const a = sz.width / sz.height;
+          videoAspectCache.set(url, a);
+          setAspect(a);
+        }
+        done();
+      }) ?? null;
+    } catch { done(); }
+    return done;
+  }, [url]);
+  return aspect;
+}
+
 let vidSeq = 0;
 /**
  * مشغّل الفيديو داخل الكارت. مفيش مشغّل بيتبني غير لواحد بس في نفس الوقت (OOM في الملف/تبويب الفيديو):
@@ -35,6 +72,9 @@ let vidSeq = 0;
  */
 function VideoAttachment({ url, cover }: { url: string; cover?: string | null }) {
   const idRef = React.useRef(`v${++vidSeq}`);
+  const [boxW, setBoxW] = React.useState(Dimensions.get("window").width);
+  const vAspect = useVideoAspect(url);
+  const vBox = mediaBox(vAspect, boxW);
   const boxRef = React.useRef<View>(null);
   const prefs = useMediaPrefs();
   const [allowed, setAllowed] = React.useState(false);
@@ -74,16 +114,18 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
   React.useEffect(() => { if (manual && !active) setManual(false); }, [manual, active]);
 
   const playing = manual || (allowed && active);
+  const boxStyle = { width: "100%" as const, height: vBox.height, maxHeight: undefined };
   if (!playing) {
     return (
       <Pressable
         ref={boxRef as never}
-        style={styles.videoBox}
+        onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w && w !== boxW) setBoxW(w); }}
+        style={[styles.videoBox, boxStyle]}
         onPress={() => { claimManual(id); setManual(true); }}
         accessibilityRole="button"
         accessibilityLabel="تشغيل الفيديو"
       >
-        {cover ? <Image source={{ uri: cover }} style={styles.video} resizeMode="contain" /> : <View style={[styles.video, { backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }]}><Ionicons name="videocam-outline" size={40} color={colors.goldText} /><Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Cairo_700Bold", marginTop: 6 }}>اضغط لتشغيل الفيديو</Text></View>}
+        {cover ? <Image source={{ uri: cover }} style={styles.video} resizeMode={vBox.cropped ? "cover" : "contain"} /> : <View style={[styles.video, { backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border }]}><Ionicons name="videocam-outline" size={40} color={colors.goldText} /><Text style={{ color: colors.muted, fontSize: 12, fontFamily: "Cairo_700Bold", marginTop: 6 }}>اضغط لتشغيل الفيديو</Text></View>}
         <View style={{ position: "absolute", alignSelf: "center", top: "42%", width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="play" size={26} color="#fff" />
         </View>
@@ -91,24 +133,27 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
     );
   }
   return (
-    <View ref={boxRef} collapsable={false}>
+    <View ref={boxRef} collapsable={false} style={boxStyle}>
       <WanasVideo url={url} autoPlay autoMuted={!manual} onEnd={() => videoEnded(id)} />
     </View>
   );
 }
 
 /** صورة المنشور: في توفير البيانات / الجودة الموفّرة بتتحمّل بضغطة («حمّل الأصلية»). */
-function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () => void; onFail: () => void }) {
+function PhotoAttachment({ url, onPress, onFail, aspect: knownAspect }: { url: string; onPress?: () => void; onFail: () => void; aspect?: number | null }) {
   const prefs = useMediaPrefs();
   const [loadOriginal, setLoadOriginal] = useState(false);
   const lazy = (prefs.dataSaver || prefs.quality === "480") && !loadOriginal;
-  // الصورة بنسبتها الحقيقية من غير قص ولا حواف سودا كبيرة
-  const [ratio, setRatio] = useState(4 / 5);
+  // الصورة بنسبتها الحقيقية، وبس لو أطول من الريل بتتقص لحد ارتفاع الريل (والضغط بيفتحها كاملة)
+  const [ratio, setRatio] = useState<number | null>(knownAspect ?? null);
+  const [boxW, setBoxW] = useState(Dimensions.get("window").width);
   React.useEffect(() => {
+    if (knownAspect) { setRatio(knownAspect); return; }
     let alive = true;
-    Image.getSize(url, (w, h) => { if (alive && w > 0 && h > 0) setRatio(Math.max(0.5, Math.min(2, w / h))); }, () => undefined);
+    Image.getSize(url, (w, h) => { if (alive && w > 0 && h > 0) setRatio(w / h); }, () => undefined);
     return () => { alive = false; };
-  }, [url]);
+  }, [url, knownAspect]);
+  const box = mediaBox(ratio, boxW);
   if (lazy) {
     return (
       <Pressable onPress={() => setLoadOriginal(true)} style={[styles.image, { alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: colors.border }]} accessibilityLabel="حمّل الصورة الأصلية">
@@ -119,8 +164,18 @@ function PhotoAttachment({ url, onPress, onFail }: { url: string; onPress?: () =
     );
   }
   return (
-    <Pressable onPress={onPress} accessibilityRole="imagebutton" accessibilityLabel="افتح صورة المنشور">
-      <Image source={{ uri: url }} style={[styles.image, { aspectRatio: ratio, maxHeight: undefined }]} resizeMode="contain" onError={onFail} />
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="imagebutton"
+      accessibilityLabel="افتح صورة المنشور"
+      onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w && w !== boxW) setBoxW(w); }}
+    >
+      <Image
+        source={{ uri: url }}
+        style={[styles.image, { width: "100%", height: box.height, aspectRatio: undefined, maxHeight: undefined }]}
+        resizeMode={box.cropped ? "cover" : "contain"}
+        onError={onFail}
+      />
     </Pressable>
   );
 }
@@ -178,7 +233,7 @@ function FileAttachment({ url, label }: { url: string; label: string }) {
  * مرفق المنشور الحقيقي: صورة / فيديو / صوت / ملف — بيظهر في آخر الأخبار
  * وفي الملف الشخصي وفي تبويب الفيديو، وكل نوع ليه عارض مناسب.
  */
-export function PostMedia({ path, type, autoPlay, onPress, cover }: PostMediaProps) {
+export function PostMedia({ path, type, autoPlay, onPress, cover, aspect }: PostMediaProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const url = publicMediaUrl(path);
   if (!url) return null;
@@ -198,7 +253,7 @@ export function PostMedia({ path, type, autoPlay, onPress, cover }: PostMediaPro
   if (imageFailed) {
     return <FileAttachment url={url} label="مرفق" />;
   }
-  return <PhotoAttachment url={url} onPress={onPress} onFail={() => setImageFailed(true)} />;
+  return <PhotoAttachment url={url} onPress={onPress} aspect={aspect} onFail={() => setImageFailed(true)} />;
 }
 
 /**
@@ -253,14 +308,14 @@ export function ImageViewer({
 }
 
 const styles = themedStyles(() => StyleSheet.create({
-  image: { width: "100%", aspectRatio: 4 / 5, maxHeight: 480, borderRadius: 20, marginTop: 0, backgroundColor: colors.surface2 },
+  image: { width: "100%", borderRadius: 20, marginTop: 0, backgroundColor: colors.surface2 },
   viewerBackdrop: { flex: 1, backgroundColor: "#000" },
   viewerBar: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 48, paddingBottom: 10 },
   viewerScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   viewerImage: { width: 360, height: 520 },
   viewerComments: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 8, margin: 16, backgroundColor: colors.gold, borderRadius: 16, paddingVertical: 12 },
   viewerCommentsText: { color: colors.ink, fontSize: 13.5, fontWeight: "800" },
-  videoBox: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", marginTop: 0, backgroundColor: "#000" },
+  videoBox: { width: "100%", borderRadius: 20, overflow: "hidden", marginTop: 0, backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   audioBox: {
     flexDirection: "row-reverse",

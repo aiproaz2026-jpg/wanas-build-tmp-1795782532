@@ -32,6 +32,7 @@ import type { EdgeInsets, Metrics, Rect } from "react-native-safe-area-context";
 import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-runtime";
 import { AuthGate } from "@/components/auth-gate";
 import { MfaGate } from "@/components/mfa-gate";
+import { WhatsNewSheet } from "@/components/whatsnew-sheet";
 import { UpdateGate } from "@/components/update-gate";
 import { WellbeingGuard } from "@/components/wellbeing-guard";
 import { ErrorBoundary } from "@/components/error-boundary";
@@ -240,6 +241,7 @@ export default function RootLayout() {
             </UpdateGate>
           </MessageLockGate>
           <DownloadBar />
+          <WhatsNewSheet />
           <DialogHost />
           <StatusBar style="auto" />
     </GestureHandlerRootView>

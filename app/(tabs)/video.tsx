@@ -13,13 +13,14 @@ import { WanasVideo } from "@/components/wanas-video";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { fetchRankedPosts, rankSeed } from "@/lib/ranking";
 import { publicMediaUrl } from "@/lib/media";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
 import { MusicChip } from "@/components/music-chip";
 import { setEndedHandler } from "@/lib/autoplay-registry";
-import { getMediaPrefs } from "@/lib/media-prefs";
+import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { Dimensions } from "react-native";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { ClipPlayer } from "@/components/clip-player";
@@ -143,15 +144,29 @@ export default function VideoScreen() {
     void loadStories();
     try {
       setError(null);
-      const { data, error: err } = await applyVideoCategory(supabase
+      await loadMediaPrefs();
+      const CLIP_SELECT = "id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)";
+      // ترتيب شخصي للكليبات (rank_posts) لما ترتيب الموجز «مقترح»؛ لو مش متاح نرجع للأحدث
+      const serverRanked = getMediaPrefs().feedOrder === "suggested"
+        ? await fetchRankedPosts<VideoPost>(CLIP_SELECT, "clips", { limit: 30, category: cat && cat !== "all" ? cat : null, seed: rankSeed() })
+        : null;
+      const { data, error: err } = serverRanked ? { data: serverRanked, error: null } : await applyVideoCategory(supabase
         .from("posts")
-        .select("id, author_id, body, media_url, media_type, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, avatar_url, is_verified, verification_tone)")
+        .select(CLIP_SELECT)
         .eq("media_type", "video")
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .limit(30), cat);
       if (err) throw err;
-      const rows = (data ?? []) as unknown as VideoPost[];
+      let rows = (data ?? []) as unknown as VideoPost[];
+      try {
+        const u0 = (await supabase.auth.getUser()).data.user?.id;
+        if (u0) {
+          const { data: hid } = await supabase.from("post_prefs").select("post_id").eq("user_id", u0).in("kind", ["not_interested", "muted"]);
+          const hide = new Set(((hid ?? []) as { post_id: string }[]).map((r) => r.post_id));
+          if (hide.size) rows = rows.filter((r) => !hide.has(r.id));
+        }
+      } catch { /* اختياري */ }
       setPosts(rows);
       // حالة تفاعلي وحفظي لكل الفيديوهات بطلبين بس (مش طلبين لكل كارت)
       const uid = (await supabase.auth.getUser()).data.user?.id;

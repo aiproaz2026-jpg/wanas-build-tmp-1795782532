@@ -108,7 +108,7 @@ export default function ProfileTab() {
       const baseQuery = () =>
         supabase
           .from("posts")
-          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+          .select("id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
           .eq("author_id", id)
           .is("deleted_at", null)
           .is("archived_at", null)
@@ -449,6 +449,9 @@ export default function ProfileTab() {
                   <Text style={{ color: postTab === k ? colors.ink : colors.text, fontSize: 13 }}>{l}</Text>
                 </Pressable>
               ))}
+              <Pressable onPress={() => router.push("/tagged-posts" as never)} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: "center", borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }} accessibilityRole="button">
+                <Text style={{ color: colors.text, fontSize: 13 }}>متوسم فيها</Text>
+              </Pressable>
             </View>
             {pinnedIds.length > 0 && postTab === "all" && (
               <Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right" }}>مثبّتة · {pinnedIds.length} من 3</Text>

@@ -1,3 +1,4 @@
+import { getContentPref } from "@/lib/content-prefs";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { softDone } from "@/lib/soft-done";
 import React, { useEffect, useState } from "react";
@@ -179,6 +180,18 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   async function notInterested() {
     if (!me || !postId) return;
     await supabase.from("post_prefs").upsert({ post_id: postId, user_id: me, kind: "not_interested" }).then(() => undefined, () => undefined);
+    // «تقليل الكليبات المتشابهة»: نخبّي كمان باقي كليبات نفس الصاحب من الموجز
+    try {
+      if ((await getContentPref("clips", "notInterested", true)) !== false) {
+        const { data: src } = await supabase.from("posts").select("author_id").eq("id", postId).maybeSingle();
+        const authorId = (src as { author_id?: string } | null)?.author_id;
+        if (authorId && authorId !== me) {
+          const { data: more } = await supabase.from("posts").select("id").eq("author_id", authorId).eq("media_type", "video").is("deleted_at", null).limit(60);
+          const rows = ((more ?? []) as { id: string }[]).map((r) => ({ post_id: r.id, user_id: me, kind: "not_interested" }));
+          if (rows.length) await supabase.from("post_prefs").upsert(rows);
+        }
+      }
+    } catch { /* اختياري */ }
     softDone();
     ctl.onNotInterested();
   }

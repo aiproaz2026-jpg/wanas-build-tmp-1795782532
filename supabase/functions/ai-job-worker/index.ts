@@ -8,7 +8,7 @@ const AGNES = Deno.env.get("AGNES_API_KEY"); const BIG = Deno.env.get("BIGMODEL_
 const REP = Deno.env.get("REPLICATE_API_TOKEN");
 const NOV = Deno.env.get("NOVAI_API_KEY");
 const AG_BASE = "https://apihub.agnes-ai.com";
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-push-secret" };
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const SYSTEM = "أنت «ونس»، مساعد ودود داخل تطبيق WANAS الاجتماعي. رد بلهجة المستخدم وباختصار، وساعده في الكتابة والأفكار والأسئلة العامة. التطبيق نفسه بيولّد الصور والفيديوهات: ما تقولش أبدًا إنك مش قادر تعمل صور أو فيديوهات، ولو المستخدم طلب فيديو اطلب منه يكتب وصف المقطع (مثلًا: اعملي فيديو لـ ...).";
 type Msg = { role: "user" | "assistant"; content: string };
@@ -114,15 +114,30 @@ async function transcribeGroq(a: Att): Promise<string | null> {
     if (!r.ok) return null; const d = await r.json().catch(() => ({})); return String(d?.text ?? "").trim() || null;
   } catch { return null; }
 }
+// بوابة الذكاء المجانية (ai-gateway): مجموعات كلام/صورة/فيديو بتدوير تلقائي على موديلات كتير.
+async function gateway(body: Record<string, unknown>): Promise<{ ok?: boolean; text?: string; none?: boolean; model?: string }> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-gateway`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": "application/json" }, body: JSON.stringify({ budget_ms: 45000, ...body }), signal: AbortSignal.timeout(55000) });
+    return await r.json().catch(() => ({}));
+  } catch { return {}; }
+}
 const SYS_MSG: OAIMsg = { role: "system", content: SYSTEM };
 /** مسار بدون Gemini: نص/ملفات نصية دايمًا، صور/صوت لو في مفتاح Groq أو OpenRouter، الباقي بنقول صراحة إنه مش متاح. */
 async function askFallback(msgs: Msg[], atts: Att[]): Promise<{ ok: true; text: string; model: string } | { ok: false; error: string; status: number }> {
   const last = msgs[msgs.length - 1]; let userText = last.content; const imgs: Att[] = []; const unread: string[] = [];
   for (const a of atts) {
     if (a.mime.startsWith("text/") || a.mime === "application/json") { try { userText += `\n\n[ملف ${a.name ?? ""}]\n` + new TextDecoder().decode(Uint8Array.from(atob(a.data), (c) => c.charCodeAt(0))).slice(0, 9000); } catch { unread.push(a.name ?? "ملف"); } }
-    else if (a.mime.startsWith("audio/")) { const t = await transcribeGroq(a); if (t) userText += `\n\n[تفريغ الفويس المرفق]\n${t.slice(0, 6000)}`; else unread.push("الفويس"); }
+    else if (a.mime.startsWith("audio/")) { const gt = await gateway({ pool: "speech", audio_b64: a.data, mime: a.mime }); const t = gt.ok ? (gt.none ? "(بدون كلام)" : String(gt.text ?? "")) : await transcribeGroq(a); if (t) userText += `\n\n[تفريغ الفويس المرفق]\n${t.slice(0, 6000)}`; else unread.push("الفويس"); }
     else if (a.mime.startsWith("image/") && (GROQ_KEY || OR_KEY) && a.data.length < 5_000_000) imgs.push(a);
     else unread.push(a.mime.startsWith("image/") ? "الصورة" : a.mime.startsWith("video/") ? "الفيديو" : "الملف");
+  }
+  if (unread.length || imgs.length) {
+    // صور/فيديو: نجرّب مجموعات الصور/الفيديو في البوابة (موديلات مجانية كتير) قبل ما نقول "مش متاح".
+    const vids = atts.filter((a) => a.mime.startsWith("video/") && a.data.length < 20_000_000);
+    const picAtts = atts.filter((a) => a.mime.startsWith("image/") && a.data.length < 5_000_000);
+    const q = `${SYSTEM}\n\nسؤال المستخدم: ${userText}`.slice(0, 6000);
+    const g = vids.length ? await gateway({ pool: "video", video_b64: vids[0].data, mime: vids[0].mime, prompt: q }) : picAtts.length ? await gateway({ pool: "image", image_b64: picAtts.map((a) => a.data), mime: picAtts[0].mime, prompt: q }) : {};
+    if (g.ok && g.text) return { ok: true, text: g.text, model: `gateway:${g.model}` };
   }
   if (unread.length) return { ok: false, status: 501, error: `مش قادر أقرا ${[...new Set(unread)].join(" و")} دلوقتي: التحليل ده محتاج مزوّد ذكاء مجاني متوصّل بالسيرفر وهو مش متاح حاليًا. النص والرسم شغّالين.` };
   const hist: OAIMsg[] = msgs.slice(0, -1).map((m) => ({ role: m.role, content: m.content }));
@@ -393,14 +408,14 @@ async function fail(j: Job, why: string, userText = "ونس ما قدرش يكم
   return "failed";
 }
 async function finish(j: Job, msg: OutMsg): Promise<string> {
-  const { data: chat } = await adm.from("ai_chats").select("messages").eq("id", j.chat_id).eq("user_id", j.user_id).maybeSingle();
-  if (chat) {
-    const cur = (Array.isArray(chat.messages) ? chat.messages : []) as unknown[];
-    await adm.from("ai_chats").update({ messages: [...cur, msg].slice(-40), updated_at: nowIso() }).eq("id", j.chat_id);
-  }
-  // done أولًا بشرط إنها لسه مش done (يمنع إشعار مكرر لو اتنفذت مرتين)
+  // done أولًا وبشرط إنها لسه مش done: يمنع رسالة/إشعار مكرر لو اتنفذت مرتين
   const { data: upd } = await adm.from("ai_jobs").update({ status: "done", result: msg, error: null, updated_at: nowIso() }).eq("id", j.id).neq("status", "done").select("id");
   if (upd && upd.length) {
+    const { data: chat } = await adm.from("ai_chats").select("messages").eq("id", j.chat_id).eq("user_id", j.user_id).maybeSingle();
+    if (chat) {
+      const cur = (Array.isArray(chat.messages) ? chat.messages : []) as unknown[];
+      await adm.from("ai_chats").update({ messages: [...cur, msg].slice(-40), updated_at: nowIso() }).eq("id", j.chat_id).eq("user_id", j.user_id);
+    }
     await adm.from("notifications").insert({ recipient_id: j.user_id, actor_id: null, kind: "ai_done", title: "ونس", payload: { text: "ونس خلّص ورد عليك", chat_id: j.chat_id } }).then(() => {}, () => {});
   }
   return "done";
@@ -523,8 +538,26 @@ async function process(id: string): Promise<{ id: string; out: string }> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  // [sec] auth: (a) cron sends x-push-secret (validated in the DB vault), or (b) a signed-in user who owns the job_id.
   const body = await req.json().catch(() => ({}));
   const jobId = typeof body?.job_id === "string" && /^[0-9a-f-]{36}$/i.test(body.job_id) ? body.job_id : null;
+  const supplied = req.headers.get("x-push-secret");
+  let trusted = false;
+  if (supplied) {
+    const { data: okSecret } = await adm.rpc("validate_push_drain_secret", { p_secret: supplied });
+    trusted = okSecret === true;
+  }
+  if (!trusted) {
+    const tok = (req.headers.get("Authorization") ?? "").replace(/^Bearer /i, "");
+    const asUser = createClient(SB_URL, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${tok}` } } });
+    const { data: au } = tok ? await asUser.auth.getUser(tok) : { data: { user: null } };
+    const uid = au?.user?.id;
+    if (!uid || !jobId) return J({ error: "unauthorized" }, 401);
+    const { data: own } = await adm.from("ai_jobs").select("id").eq("id", jobId).eq("user_id", uid).maybeSingle();
+    if (!own) return J({ error: "unauthorized" }, 403);
+    const { data: okRate } = await adm.rpc("sec_rate_hit", { p_key: `aijob:${uid}`, p_max: 60, p_window_seconds: 60 });
+    if (okRate === false) return J({ error: "rate_limited" }, 429);
+  }
   let ids: string[];
   if (jobId) ids = [jobId];
   else {

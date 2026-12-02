@@ -1,9 +1,11 @@
 import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
+import { fetchCaptions, cueAt, type Cue } from "@/lib/clip-captions";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions, Image, PanResponder, Animated } from "react-native";
+import { ActivityIndicator, View, Text, StyleSheet, Modal, Image, PanResponder, Animated, Easing, useWindowDimensions } from "react-native";
+import { reelBox, releaseDuration, swipeDecision } from "@/components/clip-geometry";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
 import { Pressable } from "@/components/sound-pressable";
@@ -77,8 +79,8 @@ export function ClipPlayer({
 }) {
   const router = useRouter();
   // سحب رأسي زي ريلز: لفوق = التالي، لتحت = السابق (بيلتقط السحب بس، واللمسات العادية بتوصل للأزرار)
-  const { height: winH } = Dimensions.get("window");
-  const swipeRef = useRef({ onNext, onPrev, h: winH });
+  const screen = useWindowDimensions();
+  const swipeRef = useRef({ onNext, onPrev, h: screen.height });
   swipeRef.current = { onNext, onPrev, h: swipeRef.current.h };
   const ty = useRef(new Animated.Value(0)).current;
   const [cover, setCover] = useState<null | "next" | "prev">(null);
@@ -92,14 +94,16 @@ export function ClipPlayer({
     onPanResponderRelease: (_e, g) => {
       const r = swipeRef.current;
       const go = (dir: "next" | "prev") => {
-        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: 170, useNativeDriver: true }).start(() => {
+        // المدة بتتحسب من المسافة المتبقية وسرعة الصباع، عشان الحركة تكمّل بنفس الإحساس زي ريلز
+        Animated.timing(ty, { toValue: dir === "next" ? -r.h : r.h, duration: releaseDuration(r.h, g.dy, g.vy), easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
           setCover(dir);
           ty.setValue(0);
           if (dir === "next") r.onNext?.(); else r.onPrev?.();
         });
       };
-      if ((g.dy < -70 || g.vy < -0.8) && r.onNext) go("next");
-      else if ((g.dy > 70 || g.vy > 0.8) && r.onPrev) go("prev");
+      const d = swipeDecision(g.dy, g.vy, r.h);
+      if (d === "next" && r.onNext) go("next");
+      else if (d === "prev" && r.onPrev) go("prev");
       else Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
     },
     onPanResponderTerminate: () => { Animated.spring(ty, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start(); },
@@ -110,7 +114,8 @@ export function ClipPlayer({
   useEffect(() => { if (!cover) { setNSrc(visible && nextUri ? nextUri : ""); setPSrc(visible && prevUri ? prevUri : ""); } }, [cover, nextUri, prevUri, visible]);
   useEffect(() => {
     if (!cover) return;
-    const t = setTimeout(() => setCover(null), 1000);
+    // الغطاء بيتشال أول ما أول فريم للفيديو الجديد يتعرض (onFirstFrameRender)، وده احتياطي لو الحدث ما جاش
+    const t = setTimeout(() => setCover(null), 1500);
     return () => clearTimeout(t);
   }, [cover]);
   const warm = (p: { muted: boolean; loop: boolean; play: () => void; pause: () => void; addListener: (e: string, f: (x: { status?: string }) => void) => unknown }) => {
@@ -164,9 +169,25 @@ export function ClipPlayer({
     })();
   }, [postId]);
   const [saved, setSaved] = useState(false);
+  // كل كليب جديد يبدأ نظيف: الحفظ والتفاعل والعدّادات متورّثش من اللي قبله
+  useEffect(() => {
+    setSaved(false); setMineR(null); setRxCount(demoCounts?.rx ?? 0); setCmCount(demoCounts?.comments ?? 0); setMeta(null);
+    setPlaying(true); setPos(0); setDur(0);
+    if (!postId) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user || !alive) return;
+        const { data } = await supabase.from("saves").select("post_id").eq("user_id", auth.user.id).eq("post_id", postId).maybeSingle();
+        if (alive) setSaved(!!data);
+      } catch { /* بنكمّل */ }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postId]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [interest, setInterest] = useState<"yes" | "no" | null>(null);
-  const screen = Dimensions.get("window");
   const [portrait, setPortrait] = useState(true);
   const [purity, setPurity] = useState(false);
   const [purityHintOn, setPurityHintOn] = useState(false);
@@ -181,6 +202,30 @@ export function ClipPlayer({
   // تجربة مشغّل زي FB/IG: ضغطة تشغّل/توقف، أزرار بتختفي لوحدها، شريط تقدم بيتسحب، تقديم/تأخير ١٠ ثواني.
   const [playing, setPlaying] = useState(true);
   const [controls, setControls] = useState(true);
+  /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
+  const [immersive, setImmersive] = useState(false);
+  const [ccOn, setCcOn] = useState(false);
+  const [cues, setCues] = useState<Cue[] | null>(null);
+  const [ccBusy, setCcBusy] = useState(false);
+  useEffect(() => { setCues(null); setCcOn(false); }, [postId]);
+  useEffect(() => {
+    if (!visible || !postId || cues) return;
+    void getContentPref("clips", "captions", false).then((on) => { if (on === true) void turnCc(true); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, postId]);
+  async function turnCc(on: boolean) {
+    if (!on) { setCcOn(false); return; }
+    if (!postId) { showSnack("الترجمة للكليبات المنشورة بس"); return; }
+    setCcOn(true);
+    if (cues) return;
+    setCcBusy(true);
+    const c = await fetchCaptions(postId);
+    setCcBusy(false);
+    if (c === null) { setCcOn(false); showSnack("الترجمة مش متاحة دلوقتي، جرّب بعد شوية"); return; }
+    setCues(c);
+    if (!c.length) showSnack("مفيش كلام في الكليب ده يتترجم");
+  }
+  const [chromePeek, setChromePeek] = useState(false);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
   const [barWidth, setBarWidth] = useState(0);
@@ -247,18 +292,24 @@ export function ClipPlayer({
     return () => clearInterval(t);
   }, [visible, player]);
 
+  // الأزرار والشريط العلوي بيفضلوا ظاهرين دايمًا (قرار المستخدم ٢ ديسمبر ٢٠٢٦):
+  // مفيش إخفاء أوتوماتيك. الإخفاء بس لما هو يفعّل ملء الشاشة بنفسه.
   const wakeControls = React.useCallback(() => {
     setControls(true);
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setControls(false), 3000);
+    if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
   }, []);
 
   useEffect(() => {
     if (visible && !purity) wakeControls();
     return () => {
-      if (hideTimer.current) clearTimeout(hideTimer.current);
+      if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
     };
   }, [visible, purity, wakeControls]);
+
+  // أي خروج من الشاشة بيرجّع التحكم ظاهر
+  useEffect(() => { if (!visible) { setImmersive(false); setChromePeek(false); } }, [visible]);
+
+  const showChrome = purity ? false : !immersive || chromePeek;
 
   const togglePlay = React.useCallback(() => {
     try {
@@ -298,8 +349,7 @@ export function ClipPlayer({
     [dur, player, wakeControls],
   );
 
-  const width = portrait ? screen.width : Math.min(screen.width, (screen.height * 16) / 9);
-  const height = portrait ? Math.min(screen.height * 0.78, (width * 16) / 9) : (width * 9) / 16;
+  const { width, height } = reelBox(screen.width, screen.height, portrait);
   swipeRef.current.h = height;
 
   const changeSpeed = (next: number) => setSpeed(next);
@@ -398,6 +448,7 @@ export function ClipPlayer({
               contentFit={portrait ? "cover" : "contain"}
               nativeControls={false}
               allowsPictureInPicture={false}
+              onFirstFrameRender={() => setCover(null)}
             />
             {cover && (
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
@@ -410,7 +461,8 @@ export function ClipPlayer({
             style={StyleSheet.absoluteFill}
             onPress={() => {
               if (purity) { setPurity(false); wakeControls(); return; }
-              if (!controls) { wakeControls(); return; }
+              if (immersive && !chromePeek) { setChromePeek(true); return; }
+              if (immersive && chromePeek) { setChromePeek(false); return; }
               togglePlay();
             }}
             onLongPress={startPurity}
@@ -425,7 +477,7 @@ export function ClipPlayer({
             </View>
           )}
           {!purity && (
-            <View style={[styles.overlay, !controls && styles.overlayGhost]} pointerEvents={controls ? "box-none" : "none"}>
+            <View style={[styles.overlay, !showChrome && styles.overlayGhost]} pointerEvents={showChrome ? "box-none" : "none"}>
               <View style={styles.topRow}>
                 <Pressable onPress={onClose} hitSlop={12}>
                   <Ionicons name="close" size={28} color="#fff" />
@@ -433,6 +485,17 @@ export function ClipPlayer({
                 <View style={{ flex: 1 }} />
                 <Pressable onPress={() => setPortrait((v) => !v)} hitSlop={12} style={styles.iconBtn}>
                   <Text style={styles.iconLabel}>{portrait ? "9:16" : "16:9"}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { setImmersive((v) => !v); setChromePeek(false); }}
+                  hitSlop={12}
+                  style={styles.iconBtn}
+                  accessibilityLabel={immersive ? "اخرج من ملء الشاشة" : "ملء الشاشة"}
+                >
+                  <Ionicons name={immersive ? "contract-outline" : "expand-outline"} size={21} color="#fff" />
+                </Pressable>
+                <Pressable onPress={() => void turnCc(!ccOn)} hitSlop={12} style={[styles.iconBtn, ccOn && { backgroundColor: colors.gold }]} accessibilityLabel="الترجمة">
+                  {ccBusy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="text" size={20} color={ccOn ? colors.ink : "#fff"} />}
                 </Pressable>
                 <Pressable onPress={toggleMute} hitSlop={12} style={styles.iconBtn}>
                   <Ionicons name={muted ? "volume-mute" : "volume-high"} size={20} color="#fff" />
@@ -513,6 +576,11 @@ export function ClipPlayer({
                 
               </View>
               <View>
+                {ccOn && !!cues?.length && !!cueAt(cues, pos) && (
+                  <View style={{ alignSelf: "center", maxWidth: "92%", backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 8 }} pointerEvents="none">
+                    <Text style={{ color: "#fff", fontSize: 15, fontFamily: "Cairo_700Bold", textAlign: "center" }}>{cueAt(cues, pos)}</Text>
+                  </View>
+                )}
                 <View style={styles.progressRow}>
                   <Text style={styles.timeText}>{fmt(pos)}</Text>
                   <Pressable

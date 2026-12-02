@@ -9,6 +9,7 @@ import { requestRecordingPermissionsAsync } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { reportCrash } from "@/lib/crash-report";
+import { getCallSettings, loadCallSettings } from "@/lib/call-settings";
 import { buildVoiceCallHtml } from "@/lib/voice-call-html";
 import { buildVideoCallHtml } from "@/lib/video-call-html";
 import { setSpeaker, startCallAudio, stopCallAudio } from "@/lib/call-audio";
@@ -72,9 +73,10 @@ export function CallRoom({
         if (err || !data?.token) throw new Error((data as { error?: string } | null)?.error ?? err?.message ?? "no token");
         tried.current = [...tried.current, String(data.provider)];
         const peerName = displayName ?? "";
+        await loadCallSettings();
         const page = video
-          ? buildVideoCallHtml({ url: data.url, token: data.token, name: data.name ?? peerName ?? "ونس", peer: peerName })
-          : buildVoiceCallHtml({ url: data.url, token: data.token, name: data.name ?? peerName ?? "ونس", peer: peerName });
+          ? buildVideoCallHtml({ url: data.url, token: data.token, name: data.name ?? peerName ?? "ونس", peer: peerName, ns: getCallSettings().noiseSuppression, hq: getCallSettings().hqAudio })
+          : buildVoiceCallHtml({ url: data.url, token: data.token, name: data.name ?? peerName ?? "ونس", peer: peerName, ns: getCallSettings().noiseSuppression, hq: getCallSettings().hqAudio });
         if (!dead) setHtml(page);
       } catch (e) {
         tried.current = [];

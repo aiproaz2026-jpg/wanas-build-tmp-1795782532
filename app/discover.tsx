@@ -8,7 +8,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
+import { escapeLike } from "@/lib/dm-errors";
 import { supabase } from "@/lib/supabase";
+import { fetchSuggestedPeople } from "@/lib/ranking";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -76,7 +78,12 @@ export default function DiscoverScreen() {
       setMe(uid);
       if (uid) await loadHistory(uid);
 
-      // suggestions: newest profiles that are not me
+      // مقترحين: ترتيب شخصي (أصدقاء مشتركين، اهتمامات، نشاط) وإلا الأحدث
+      const ranked = uid ? await fetchSuggestedPeople(8) : null;
+      if (ranked && ranked.length) {
+        if (active) setSuggested(ranked as Person[]);
+        return;
+      }
       const { data } = await supabase
         .from("profiles")
         .select("id, username, display_name, is_verified, verification_tone")
@@ -100,7 +107,7 @@ export default function DiscoverScreen() {
           const { data } = await supabase
             .from("profiles")
             .select("id, username, display_name, is_verified, verification_tone")
-            .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
+            .or(`username.ilike.%${escapeLike(q)}%,display_name.ilike.%${escapeLike(q)}%`)
             .limit(25);
           setPeople((data ?? []) as Person[]);
         } else if (which === "posts" || which === "clips" || which === "voices" || which === "tags") {

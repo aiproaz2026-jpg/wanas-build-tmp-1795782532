@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { pullUserState, pushUserState } from "@/lib/user-state";
 
 export type ContentKind = "messages" | "posts" | "majlis" | "clips";
@@ -25,6 +26,30 @@ async function load(): Promise<Record<string, PrefValues>> {
   return cache;
 }
 
+/** نسخة عامة من الاختيارات عشان الأجهزة التانية تحترمها (تعليقات، مشاركة، حفظ، ريمكس، تنزيل...). */
+export async function syncPublicPrefs(all: Record<string, PrefValues>, changed?: { kind: string; key: string }) {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id;
+    if (!uid) return;
+    await supabase.from("user_public_prefs").upsert({ user_id: uid, prefs: all, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    // «مين يبعتلي» و«تصفية الطلبات» بيتحوّلوا لإعداد الرسايل في السيرفر
+    if (changed?.key === "allowRemix") {
+      try {
+        const cur = await supabase.rpc("remix_settings_get");
+        const auto = !!(cur.data as { auto_approve?: boolean } | null)?.auto_approve;
+        const allow = (all[changed.kind] ?? {}).allowRemix !== false;
+        await supabase.rpc("remix_settings_set", { p_allow: allow, p_auto: auto });
+      } catch { /* بنحاول تاني */ }
+    }
+    const m = all.messages ?? {};
+    const wcm = m.whoCanMessage as string | undefined;
+    const filt = m.filterRequests as boolean | string | undefined;
+    const who = wcm === "none" ? "nobody" : wcm === "friends" ? "friends" : filt === false || filt === "false" ? "everyone" : "friends";
+    if (changed?.kind === "messages" && (changed.key === "whoCanMessage" || changed.key === "filterRequests")) await supabase.rpc("set_message_settings", { p_who: who });
+  } catch { /* بنحاول تاني مع التغيير الجاي */ }
+}
+
 export async function getContentPref(kind: ContentKind, key: string, fallback: boolean | string) {
   return (await load())[kind]?.[key] ?? fallback;
 }
@@ -46,6 +71,7 @@ export function useContentPrefs(kind: ContentKind) {
       cache = all;
       await AsyncStorage.setItem(KEY, JSON.stringify(all)).catch(() => undefined);
       void pushUserState("content_prefs", all);
+      void syncPublicPrefs(all, { kind, key });
     })();
   };
   return { vals, set };

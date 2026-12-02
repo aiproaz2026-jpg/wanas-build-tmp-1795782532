@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { AppState, Platform } from "react-native";
 import Constants from "expo-constants";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createResilientStorage } from "@/lib/auth-storage";
+import { withRefreshGuard } from "@/lib/auth-fetch";
 
 const extra = Constants.expoConfig?.extra as { supabaseUrl?: string; supabaseAnonKey?: string } | undefined;
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || extra?.supabaseUrl || "";
@@ -31,9 +34,20 @@ const ExpoSecureStoreAdapter =
         }
       : noopStorage;
 
+/** نفس المفتاح الافتراضي اللي supabase-js كان بيستخدمه (عشان محدش يتطلّع عند التحديث). */
+export const AUTH_STORAGE_KEY = `sb-${(() => { try { return new URL(supabaseUrl).hostname.split(".")[0]; } catch { return "supabase"; } })()}-auth-token`;
+
+/** تخزين أساسي + نسخة احتياطية: عطل قراءة مؤقت مايطلّعش المستخدم. */
+export const authStorage = createResilientStorage(ExpoSecureStoreAdapter, AsyncStorage);
+
+/** true بس لما المستخدم هو اللي ضغط خروج (أو الخروج من كل الأجهزة). أي SIGNED_OUT تاني مش بنعتبره خروج مقصود. */
+let userInitiatedSignOut = false;
+export const wasUserInitiatedSignOut = () => userInitiatedSignOut;
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: withRefreshGuard((...a: Parameters<typeof fetch>) => fetch(...a)) },
   auth: {
-    storage: ExpoSecureStoreAdapter,
+    storage: authStorage,
     // لازم autoRefreshToken شغال على الموبايل كمان، وإلا الجلسة بتنتهي بصمت بعد ساعة
     // والمستخدم بيتهيّأله إن التطبيق قفل/اتصرف غلط.
     autoRefreshToken: true,
@@ -41,6 +55,21 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
 });
+
+const rawSignOut = supabase.auth.signOut.bind(supabase.auth);
+supabase.auth.signOut = (async (...args: Parameters<typeof rawSignOut>) => {
+  const scope = (args[0] as { scope?: string } | undefined)?.scope;
+  if (scope !== "others") userInitiatedSignOut = true;
+  try {
+    const res = await rawSignOut(...args);
+    // offline/5xx: supabase-js keeps the local session. User asked to leave, so force a local sign out.
+    if (res?.error && scope !== "others") return await rawSignOut({ scope: "local" });
+    return res;
+  } finally {
+    // نسيب العلم لحد ما أحداث الخروج توصل، وبعدين نصفّره عشان تسجيل دخول جديد يبدأ نضيف.
+    setTimeout(() => { userInitiatedSignOut = false; }, 2000);
+  }
+}) as typeof supabase.auth.signOut;
 
 // Supabase بيوصي بتشغيل/إيقاف تجديد التوكن مع حالة التطبيق على React Native.
 if (Platform.OS !== "web" && typeof AppState !== "undefined") {

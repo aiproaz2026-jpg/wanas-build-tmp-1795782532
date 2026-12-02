@@ -1,4 +1,5 @@
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
+import { ModNoticeBanner } from "@/components/mod-notice";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { StoryBubble, OwnAvatar } from "@/components/story-bubble";
 import { ringColorFor } from "@/lib/audience-colors";
@@ -30,6 +31,7 @@ import { useLang } from "@/lib/i18n";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { getContentPref } from "@/lib/content-prefs";
+import { fetchRankedPosts, rankLocal, rankSeed } from "@/lib/ranking";
 
 /**
  * الرئيسية — بار علوي (البحث · الأختام · الإشعارات · ☰) · القصص تحت الأزرار ·
@@ -85,6 +87,15 @@ export default function HomeScreen() {
     })();
   }, []);
   const listRef = useRef<FlatList<unknown>>(null);
+  // «إخفاء المنشورات اللي شفتها»: بنسجّل اللي ظهر ثانية ونص على الأقل
+  const seenPosts = useRef<Set<string>>(new Set());
+  const seenLoaded = useRef(false);
+  const viewCfg = useRef({ itemVisiblePercentThreshold: 60, minimumViewTime: 1500 }).current;
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: { id?: string } }[] }) => {
+    let changed = false;
+    for (const v of viewableItems) { const id = v.item?.id; if (id && !seenPosts.current.has(id)) { seenPosts.current.add(id); changed = true; } }
+    if (changed) void AsyncStorage.setItem("wanas:seen-posts", JSON.stringify([...seenPosts.current].slice(-400))).catch(() => undefined);
+  }).current;
   const [subs, setSubs] = useState<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>([]);
 
   const load = useCallback(async () => {
@@ -111,14 +122,20 @@ export default function HomeScreen() {
         setSubs(rows);
         subsRef.current = rows;
       }
+      const FEED_SELECT = "id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)";
+      const suggestedOrder = getMediaPrefs().feedOrder === "suggested";
+      // الترتيب الشخصي من السيرفر (rank_posts)؛ لو مش متاح نرجع للاستعلام القديم + ترتيب محلي
+      const serverRanked = suggestedOrder ? await fetchRankedPosts<FeedPost>(FEED_SELECT, "feed", { limit: 30, seed: rankSeed() }) : null;
       const [feed, storyRows] = await Promise.all([
-        supabase
+        serverRanked
+          ? Promise.resolve({ data: serverRanked, error: null })
+          : supabase
           .from("posts")
-          .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+          .select(FEED_SELECT)
           .is("deleted_at", null)
           .is("archived_at", null)
           .order("created_at", { ascending: false })
-          .limit(getMediaPrefs().feedOrder === "suggested" ? 60 : 30),
+          .limit(suggestedOrder ? 60 : 30),
         supabase
           .from("stories")
           .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
@@ -140,10 +157,23 @@ export default function HomeScreen() {
         const muted = await loadMutedWords();
         if (muted.length) list = list.filter((p) => !hasMutedWord(p.body, muted));
       } catch { /* اختياري */ }
-      if (getMediaPrefs().feedOrder === "suggested") {
-        const now = Date.now();
-        const score = (p: FeedPost) => ((p.likes_count ?? 0) + 2 * (p.comments_count ?? 0) + 1) / Math.pow((now - new Date(p.created_at).getTime()) / 3600000 + 2, 1.3);
-        list = [...list].sort((a, b) => score(b) - score(a)).slice(0, 30);
+      if (suggestedOrder && !serverRanked) {
+        const fl = subsRef.current.map((r) => r.id);
+        list = rankLocal(list, { me: uid, follows: new Set(fl) }, 30);
+      }
+      // «منشورات مقترحة» مقفولة: الموجز من اللي بتتابعهم ومنشوراتك بس
+      if (uid && (await getContentPref("posts", "suggested", true)) === false) {
+        const { data: fl } = await supabase.from("follows").select("followed_id").eq("follower_id", uid).limit(2000);
+        const allowed = new Set([uid, ...((fl ?? []) as { followed_id: string }[]).map((r) => r.followed_id)]);
+        list = list.filter((p) => allowed.has(p.author_id));
+      }
+      // «إخفاء المنشورات اللي شفتها»
+      if (await getContentPref("posts", "hideSeen", false)) {
+        if (!seenLoaded.current) {
+          try { for (const id of JSON.parse((await AsyncStorage.getItem("wanas:seen-posts")) ?? "[]") as string[]) seenPosts.current.add(id); } catch { /* فاضي */ }
+          seenLoaded.current = true;
+        }
+        list = list.filter((p) => p.author_id === uid ? true : !seenPosts.current.has(p.id));
       }
       fresh.current = true;
       setPosts(list);
@@ -316,6 +346,7 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
+      <ModNoticeBanner />
       {loading && posts.length === 0 && <FeedSkeleton />}
       {!!error && <Text style={styles.error}>{error}</Text>}
 
@@ -327,6 +358,8 @@ export default function HomeScreen() {
         maxToRenderPerBatch={4}
         windowSize={7}
         removeClippedSubviews
+        onViewableItemsChanged={onViewable as never}
+        viewabilityConfig={viewCfg}
         ListHeaderComponent={storiesRow}
         contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 120 }}
         refreshControl={
@@ -456,7 +489,7 @@ const styles = themedStyles(() =>
   feedTitle: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 4 },
     empty: { color: colors.muted, textAlign: "center", marginTop: 30 },
     error: { color: colors.red, textAlign: "center", padding: 10 },
-    badge: { position: "absolute", top: -2, right: -4, backgroundColor: colors.red, borderRadius: 9, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+    badge: { position: "absolute", top: -2, right: -4, backgroundColor: "#9B6DE8", borderRadius: 9, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
     badgeText: { color: "#fff", fontSize: 9.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     fabBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.35)" },
     fabMenu: { position: "absolute", left: 20, bottom: 96, gap: 8 },

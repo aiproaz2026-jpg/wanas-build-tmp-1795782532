@@ -8,6 +8,7 @@ import Constants from "expo-constants";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { compareVersions } from "@/lib/app-update";
 import { AlertSeal } from "@/components/alert-seals";
 
 import { themedStyles } from "@/lib/theme-runtime";
@@ -56,7 +57,7 @@ export default function WhatsNewScreen() {
         }
         const remote = data as Release;
         setRelease(remote);
-        setState(remote.version !== current ? "available" : "uptodate");
+        setState(compareVersions(remote.version, current) > 0 ? "available" : "uptodate");
       } catch {
         // A missing release table must not look like "up to date" without explanation
         if (active) {
@@ -70,31 +71,16 @@ export default function WhatsNewScreen() {
     };
   }, [current]);
 
-  useEffect(() => {
-    if (state !== "downloading") return;
-    const t = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) {
-          clearInterval(t);
-          setState("ready");
-          return 100;
-        }
-        return p + 8;
-      });
-    }, 220);
-    return () => clearInterval(t);
-  }, [state]);
-
   function primaryAction() {
-    if (state === "available") setState("downloading");
-    else if (state === "ready" && release?.apk_url) Linking.openURL(release.apk_url);
+    if (state === "available" && release?.apk_url) void Linking.openURL(release.apk_url);
+    else if (state === "available") setError("رابط التحديث لسه ما اتنشرش، جرّب كمان شوية.");
     else setState("checking");
   }
 
   const label =
     state === "checking" ? "بدوّر على تحديث…"
-    : state === "uptodate" ? "إنت على آخر إصدار ✓"
-    : state === "available" ? "حدّث دلوقيت"
+    : state === "uptodate" ? "إنت على آخر إصدار"
+    : state === "available" ? "نزّل التحديث"
     : state === "downloading" ? `جاري التنزيل… ${progress}%`
     : state === "ready" ? "جاهز للتثبيت"
     : "دوّر على تحديث";

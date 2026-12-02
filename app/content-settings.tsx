@@ -66,7 +66,7 @@ const CONFIG: Record<ContentKind, Cfg> = {
     owner: [
       { key: "whoCanComment", label: "مين يعلّق على كليباتك", hint: "ينطبق على الكليبات الجديدة.", choices: WHO, defChoice: "all" },
       { key: "allowRemix", label: "السماح بالريمكس", hint: "حد يعمل كليب من كليبك.", def: true },
-      { key: "allowDownload", label: "السماح بالتنزيل", hint: "حد ينزّل نسخة كليبك.", def: false },
+      { key: "allowDownload", label: "السماح بالتنزيل", hint: "حد ينزّل نسخة كليبك.", def: true },
       { key: "showViews", label: "إظهار عدد المشاهدات", hint: "لو قفلتها بتشوفها أنت بس.", def: true },
     ],
     viewer: [

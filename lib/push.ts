@@ -12,6 +12,34 @@ import { reportCrash } from "@/lib/crash-report";
 function pushLog(m: string) { void reportCrash({ message: `push: ${m}`, phase: "launch" }); }
 
 let handlerInstalled = false;
+let receivedListenerInstalled = false;
+export let lastPushReceivedAt = 0;
+
+/** لوج على الجهاز: كل إشعار وصل (في الواجهة) بيتسجل، عشان نعرف الجهاز عمل إيه بالإشعار. */
+function installReceivedListener() {
+  if (receivedListenerInstalled || Platform.OS === "web") return;
+  receivedListenerInstalled = true;
+  try {
+    Notifications.addNotificationReceivedListener((n) => {
+      lastPushReceivedAt = Date.now();
+      const kind = (n.request.content.data as { kind?: string } | null)?.kind ?? "?";
+      pushLog(`received kind=${kind}`);
+    });
+  } catch { /* best effort */ }
+}
+
+/** زرار «ابعتلي إشعار تجربة»: بيبعت إشعار حقيقي على كل أجهزتك ويرجّع حالة الصلاحيات والقناة. */
+export async function sendTestPush(): Promise<{ queued: number; permission: string; error?: string }> {
+  let permission = "unknown";
+  try { permission = (await Notifications.getPermissionsAsync()).status; } catch { /* ignore */ }
+  const before = lastPushReceivedAt;
+  const { data, error } = await supabase.rpc("send_test_push");
+  pushLog(`test requested permission=${permission} queued=${String(data)} err=${error?.message ?? "-"}`);
+  if (error) return { queued: 0, permission, error: error.message };
+  const queued = Number(data ?? 0);
+  setTimeout(() => { pushLog(`test result receivedInApp=${lastPushReceivedAt > before}`); }, 90000);
+  return { queued, permission };
+}
 let responseListenerInstalled = false;
 
 /** Where a tapped notification should go. Only ai_done (or an explicit /ai-chat route) is handled here. */
@@ -61,6 +89,7 @@ export function installNotificationHandler() {
   if (handlerInstalled || Platform.OS === "web") return;
   handlerInstalled = true;
   installResponseListener();
+  installReceivedListener();
   try {
     Notifications.setNotificationHandler({
       handleNotification: async (incoming) => {

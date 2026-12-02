@@ -4,7 +4,7 @@
  */
 import { LIVEKIT_CLIENT_FALLBACK, LIVEKIT_CLIENT_SRC } from "@/lib/voice-room-html";
 
-export type CallRoomOptions = { url: string; token: string; name: string; peer: string };
+export type CallRoomOptions = { url: string; token: string; name: string; peer: string; ns?: boolean; hq?: boolean };
 
 export function buildVideoCallHtml(o: CallRoomOptions): string {
   const cfg = JSON.stringify({ url: o.url, token: o.token, name: o.name }).replace(/</g, "\\u003c");
@@ -51,7 +51,7 @@ function show(){
 }
 function start(){
   L=window.LivekitClient;
-  room=new L.Room({adaptiveStream:false,dynacast:false,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},videoCaptureDefaults:{resolution:L.VideoPresets.h540.resolution,facingMode:'user'},publishDefaults:{dtx:true}});
+  room=new L.Room({adaptiveStream:false,dynacast:false,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:${o.ns !== false},autoGainControl:true,channelCount:1},videoCaptureDefaults:{resolution:L.VideoPresets.h540.resolution,facingMode:'user'},publishDefaults:{dtx:true,audioPreset:(L.AudioPresets?(${o.hq !== false}?L.AudioPresets.music:L.AudioPresets.speech):undefined)}});
   room.on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';el.volume=1;document.body.appendChild(el)}show()})
    .on(L.RoomEvent.TrackUnsubscribed,function(t){if(t.kind==='audio'){try{t.detach().forEach(function(e){e.remove()})}catch(e){}}show()})
    .on(L.RoomEvent.TrackMuted,show).on(L.RoomEvent.TrackUnmuted,show).on(L.RoomEvent.LocalTrackPublished,show).on(L.RoomEvent.LocalTrackUnpublished,show)

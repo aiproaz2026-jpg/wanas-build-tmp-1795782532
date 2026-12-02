@@ -1,4 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { onChannelStatus, useResync } from "@/lib/resync";
+import * as Network from "expo-network";
+import { peerPref } from "@/lib/peer-prefs";
+import { tr } from "@/lib/i18n-runtime";
+import { sendTypingTo } from "@/lib/typing-signal";
+import { markLocalRead } from "@/lib/local-read";
+import { refreshTabBadges } from "@/lib/tab-badges";
+import { peekContentPref } from "@/lib/content-prefs";
 import { linkify, URL_RE, openAnyLink } from "@/components/link-text";
 import Svg, { Defs, Pattern, Path, Rect } from "react-native-svg";
 import { IText } from "@/components/app-icon";
@@ -27,6 +35,7 @@ import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { SkeletonBox } from "@/components/skeleton";
 import { playUiSound } from "@/lib/ui-sounds";
 import { translateText, targetLangLabel } from "@/lib/translate";
 import { colors, reactions } from "@/constants/wanas";
@@ -110,6 +119,9 @@ const MEDIA_LABELS: Record<string, string> = {
   contact: "جهة اتصال",
   poll: "استفتاء",
 };
+
+const FWD_MARK = "↪ ";
+const FWD_EMPTY = "رسالة محوّلة";
 
 /** نص مختصر للرسالة (للرد المقتبس والرد من الشريط) */
 function messageSummary(m?: DM | null): string {
@@ -199,8 +211,18 @@ export default function ChatScreen() {
   const [pendingForward, setPendingForward] = useState<DM | null>(null);
   const [forwardUsers, setForwardUsers] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [forwardSearch, setForwardSearch] = useState("");
+  // «تنزيل الصور الواردة تلقائيًا (واي فاي بس)»
+  const [onWifi, setOnWifi] = useState(true);
+  const [manualImg, setManualImg] = useState<Record<string, true>>({});
+  useEffect(() => {
+    void Network.getNetworkStateAsync().then((n) => setOnWifi(n.type === Network.NetworkStateType.WIFI || n.type === Network.NetworkStateType.ETHERNET)).catch(() => undefined);
+  }, []);
+  const autoImages = peekContentPref("messages", "mediaAuto", true) !== false && onWifi;
+  const [starredIds, setStarredIds] = useState<string[]>([]);
+  const [forwardSel, setForwardSel] = useState<string[]>([]);
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reqState, setReqState] = useState<"none" | "waiting" | "incoming">("none");
   const reqStateRef = useRef<"none" | "waiting" | "incoming">("none");
   useEffect(() => { reqStateRef.current = reqState; if (reqState !== "none") setTyping(false); }, [reqState]);
@@ -267,6 +289,29 @@ export default function ChatScreen() {
   }, [messages, mediaUrls, meta.autoSaveMedia, me]);
 
   const listRef = useRef<FlatList<DM>>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [searchHit, setSearchHit] = useState<string | null>(null);
+  const searchMatches = useMemo(() => {
+    const q = searchQ.trim().toLowerCase();
+    if (!q) return [] as DM[];
+    return messages.filter((m) => String(m.body ?? "").toLowerCase().includes(q));
+  }, [messages, searchQ]);
+  const listData = searchOpen && searchQ.trim() ? searchMatches : messages;
+  useEffect(() => {
+    if (!searchQ.trim()) { setSearchHit(null); return; }
+    setSearchHit(searchMatches[0]?.id ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQ]);
+  function stepSearch(dir: 1 | -1) {
+    if (!searchMatches.length) return;
+    const cur = searchMatches.findIndex((m) => m.id === searchHit);
+    const next = ((cur < 0 ? 0 : cur) + dir + searchMatches.length) % searchMatches.length;
+    const id = searchMatches[next].id;
+    setSearchHit(id);
+    const idx = listData.findIndex((m) => m.id === id);
+    if (idx >= 0) listRef.current?.scrollToIndex({ index: idx, animated: true, viewPosition: 0.5 });
+  }
   const [trayOpen, setTrayOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -306,12 +351,14 @@ export default function ChatScreen() {
       setMessages(((data ?? []) as DM[]).filter((message) => !hidden.has(message.id)));
     }
     setLoading(false);
+    void supabase.from("starred_messages").select("message_id").eq("user_id", me).then(({ data: st }) => setStarredIds(((st ?? []) as { message_id: string }[]).map((r) => r.message_id)));
 
     // إيصالات القراءة اختيارية حسب إعداد المستخدم.
     const chatMeta = localState?.conversations[peerId ?? ""];
     const { data: heldRows } = await supabase.rpc("held_message_peers");
     const isHeld = ((heldRows ?? []) as { peer_id: string }[]).some((h) => h.peer_id === peerId);
-    const noReceipts = localState?.global.readReceipts === false || chatMeta?.readReceipts === false || chatMeta?.restricted || isHeld;
+    const noReceipts = localState?.global.readReceipts === false || chatMeta?.readReceipts === false || chatMeta?.restricted || isHeld || peekContentPref("messages", "readReceipts", true) === false;
+    if (noReceipts && me && peerId && !isHeld) void markLocalRead(me, peerId).then(() => refreshTabBadges());
     const unread = noReceipts ? [] : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
     if (unread.length) {
       const { error: readErr } = await supabase
@@ -382,11 +429,13 @@ export default function ChatScreen() {
       active = false;
     };
   }, [load]);
+  useResync(load, 30000);
 
   useEffect(() => {
     if (!me || !peerId) return;
     const roomId = [me, peerId].sort().join(":");
     const hideActivity = localState?.global.hideActivity || meta.hideActivity;
+    const reloadOnResub = onChannelStatus(() => load());
     const channel = supabase
       .channel(`dm-live-${roomId}`, { config: { presence: { key: me } } })
       .on(
@@ -396,6 +445,7 @@ export default function ChatScreen() {
           const row = (payload as { eventType?: string; new?: { sender_id?: string; recipient_id?: string } }).new;
           if (payload.eventType === "INSERT" && row?.sender_id !== me && row?.recipient_id === me) {
             playUiSound("receive");
+            setTyping(false);
           }
           load();
         }
@@ -404,9 +454,15 @@ export default function ChatScreen() {
         setOnline(Object.keys(channel.presenceState()).includes(peerId));
       })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (payload?.userId === peerId && reqStateRef.current === "none") setTyping(Boolean(payload.typing));
+        if (payload?.userId === peerId && reqStateRef.current === "none") {
+          const on = Boolean(payload.typing);
+          setTyping(on);
+          if (typingTimer.current) clearTimeout(typingTimer.current);
+          if (on) typingTimer.current = setTimeout(() => setTyping(false), 4000); // لو الإشارة وقفت (التطبيق اتقفل) نشيل «يكتب الآن» بعد ٤ ثواني
+        }
       })
       .subscribe((status) => {
+        reloadOnResub(status);
         if (status === "SUBSCRIBED" && !hideActivity) {
           void channel.track({ userId: me, online: true, at: new Date().toISOString() });
         }
@@ -424,10 +480,10 @@ export default function ChatScreen() {
     if (supabase.getChannels().some((c) => c.topic === "realtime:wanas-messages-presence")) return;
     const presence = supabase.channel("wanas-messages-presence", { config: { presence: { key: me } } });
     presence.subscribe((status) => {
-      if (status === "SUBSCRIBED") void presence.track({ userId: me, online: true, at: new Date().toISOString() });
+      if (status === "SUBSCRIBED") void presence.track({ userId: me, online: true, hideFrom: meta.hideActivity && peerId ? [peerId] : [], at: new Date().toISOString() });
     });
     return () => { void supabase.removeChannel(presence); };
-  }, [localState?.global.hideActivity, me]);
+  }, [localState?.global.hideActivity, me, meta.hideActivity, peerId]);
 
   const updateLocal = useCallback(async (update: (state: MessageLocalState) => MessageLocalState) => {
     if (!me) return;
@@ -499,6 +555,7 @@ export default function ChatScreen() {
         body: "رسالة صوتية",
         media_type: "audio",
         media_url: mediaUrl,
+        disappear_after: defaultDisappear(),
         reply_to: replyTo?.id ?? null,
       });
       if (error) throw error;
@@ -525,6 +582,7 @@ export default function ChatScreen() {
       body: "ستيكر",
       media_type: "sticker",
       media_url: path,
+      disappear_after: defaultDisappear(),
       reply_to: replyTo?.id ?? null,
     });
     setSending(false);
@@ -728,31 +786,75 @@ export default function ChatScreen() {
 
   async function openForward(message: DM) {
     if (!me) return;
+    if (message.viewed_once) { setToast("الرسالة دي تتشاف مرة واحدة ومينفعش تتحوّل"); return; }
+    if (message.sender_id !== me && (await peerPref<boolean>(message.sender_id, "messages", "allowForward", true)) === false) {
+      setToast("صاحب الرسالة مش مسمّح بتحويلها");
+      return;
+    }
     setPendingForward(message);
     setSelectedMessage(null);
-    const { data, error } = await supabase.from("profiles").select("id, username, display_name").neq("id", me).order("display_name").limit(100);
+    setForwardSel([]);
+    // الأحدث تواصلًا الأول، وبعدين باقي الناس
+    const { data: recent } = await supabase.from("direct_messages").select("sender_id, recipient_id, created_at").or(`sender_id.eq.${me},recipient_id.eq.${me}`).order("created_at", { ascending: false }).limit(300);
+    const order: string[] = [];
+    for (const r of (recent ?? []) as { sender_id: string; recipient_id: string }[]) {
+      const other: string = r.sender_id === me ? r.recipient_id : r.sender_id;
+      if (other !== me && !order.includes(other)) order.push(other);
+    }
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name").neq("id", me).order("display_name").limit(200);
     if (error) {
       setToast(`تعذّر تحميل الأشخاص للتحويل: ${error.message}`);
       return;
     }
-    setForwardUsers((data ?? []) as { id: string; username: string; display_name: string | null }[]);
+    const all = (data ?? []) as { id: string; username: string; display_name: string | null }[];
+    const rank = (id: string) => { const i = order.indexOf(id); return i === -1 ? 9999 : i; };
+    setForwardUsers([...all].sort((x, y) => rank(x.id) - rank(y.id)));
     setForwardSearch("");
     setForwardOpen(true);
   }
 
-  async function forwardMessage(m: DM, recipientId: string) {
-    if (!me) return;
-    const { error } = await supabase.from("direct_messages").insert({
-      sender_id: me,
-      recipient_id: recipientId,
-      body: m.body ? `↪ ${m.body}` : "↪ رسالة محوّلة",
-      media_type: m.media_type,
-      media_url: m.media_url,
-    });
-    if (error) setToast(`تعذّر تحويل الرسالة: ${error.message}`);
-    else setToast("اتحولت الرسالة");
+  async function forwardMessage(m: DM, recipientIds: string[]) {
+    if (!me || !recipientIds.length) return;
+    const raw = (m.body ?? "").startsWith(FWD_MARK) ? (m.body ?? "").slice(FWD_MARK.length) : (m.body ?? "");
+    let okCount = 0;
+    let lastErr = "";
+    for (const recipientId of recipientIds) {
+      const { error } = await supabase.from("direct_messages").insert({
+        sender_id: me,
+        recipient_id: recipientId,
+        body: `${FWD_MARK}${raw || FWD_EMPTY}`,
+        media_type: m.media_type,
+        media_url: m.media_url,
+      });
+      if (error) lastErr = error.message; else okCount += 1;
+    }
+    if (okCount === 0) setToast(`تعذّر تحويل الرسالة: ${lastErr}`);
+    else if (okCount < recipientIds.length) setToast(`اتحولت لـ ${okCount} من ${recipientIds.length}`);
+    else setToast(recipientIds.length > 1 ? `اتحولت لـ ${okCount} محادثات` : "اتحولت الرسالة");
     setForwardOpen(false);
     setSelectedMessage(null);
+  }
+
+  /** «رسايل بتختفي كمان 24 ساعة»: للونسات الجديدة اللي أنا بدأتها بس (أول رسالة مني ومؤقتة). */
+  function defaultDisappear(): string | null {
+    if (peekContentPref("messages", "disappear", false) !== true) return null;
+    const oldest = messages.length ? messages[messages.length - 1] : null;
+    if (!oldest) return "24:00:00";
+    return oldest.sender_id === me && !!oldest.disappear_after ? "24:00:00" : null;
+  }
+
+  async function toggleStar(m: DM) {
+    if (!me || m.id.startsWith("local-")) return;
+    const on = starredIds.includes(m.id);
+    setStarredIds((cur) => (on ? cur.filter((x) => x !== m.id) : [...cur, m.id]));
+    setSelectedMessage(null);
+    const { error } = on
+      ? await supabase.from("starred_messages").delete().eq("user_id", me).eq("message_id", m.id)
+      : await supabase.from("starred_messages").insert({ user_id: me, message_id: m.id });
+    if (error) {
+      setStarredIds((cur) => (on ? [...cur, m.id] : cur.filter((x) => x !== m.id)));
+      setToast("تعذّر تمييز الرسالة");
+    } else setToast(on ? "اتشالت من المميزة" : "اتحطت في الرسائل المميزة");
   }
 
   async function copyMessage(m: DM) {
@@ -806,6 +908,7 @@ export default function ChatScreen() {
     }
     main.push({ key: "pin", label: m.pinned ? "فك التثبيت" : "تثبيت", icon: "pin-outline", onPress: () => void togglePin(m) });
     main.push({ key: "save", label: saved ? "إلغاء الحفظ على الجهاز" : "حفظ على الجهاز", icon: "bookmark-outline", onPress: () => void saveMessageLocally(m) });
+    main.push({ key: "star", label: starredIds.includes(m.id) ? tr("شيل التمييز") : tr("رسالة مميزة"), icon: starredIds.includes(m.id) ? "star" : "star-outline", onPress: () => void toggleStar(m) });
     main.push({ key: "forward", label: "تحويل", icon: "arrow-redo-outline", onPress: () => { setSelectedMessage(null); void openForward(m); } });
     if (m.media_type?.startsWith("image") && !m.viewed_once) {
       main.push({ key: "stamp", label: "اختم الصورة", icon: "ribbon-outline", onPress: () => { setSelectedMessage(null); void stampFromMessage(m); } });
@@ -889,7 +992,7 @@ export default function ChatScreen() {
         media_url: mediaUrl,
         viewed_once: payload.onceView ?? false,
         view_seconds: payload.onceView ? payload.onceSeconds ?? 15 : null,
-        disappear_after: payload.disappearAfter ?? null,
+        disappear_after: payload.disappearAfter ?? defaultDisappear(),
         reply_to: replyTo?.id ?? null,
       });
       if (error) throw new Error(error.message);
@@ -1046,7 +1149,7 @@ export default function ChatScreen() {
       ? "#000000"
       : darkUi ? "#F5F5F7" : "#111111";
     const firstUrl = m.body && m.media_type !== "audio" && m.media_type !== "file" ? (m.body.match(new RegExp(URL_RE.source, "i"))?.[0] ?? null) : null;
-    const inlineMeta = !!m.body && !m.media_url && !m.media_type && !firstUrl && !m.reaction && !translated[m.id] && !m.disappear_after && !m.viewed_once && !m.pinned && !locked;
+    const inlineMeta = !!m.body && !m.media_url && !m.media_type && !firstUrl && !m.reaction && !translated[m.id] && !m.disappear_after && !m.viewed_once && !m.pinned && !locked && !starredIds.includes(m.id);
     const bodyLtr = !/[\u0590-\u08FF]/.test(m.body ?? "");
     const urlHost = firstUrl ? firstUrl.replace(/^(https?:\/\/|www\.)/i, "").split(/[/?#]/)[0] : "";
     const replyTargetId = m.reply_to;
@@ -1124,9 +1227,14 @@ export default function ChatScreen() {
               {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && /giphy|media\d*\.giphy/.test(mediaUrls[m.id]) && (
                 <Image source={{ uri: mediaUrls[m.id] }} style={{ width: 200, height: 150, borderRadius: 12 }} resizeMode="cover" />
               )}
-              {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && !/giphy/.test(mediaUrls[m.id]) && (
+              {!!mediaUrls[m.id] && m.media_type?.startsWith("image") && !/giphy/.test(mediaUrls[m.id]) && (m.sender_id === me || autoImages || manualImg[m.id] ? (
                 <Image source={{ uri: mediaUrls[m.id] }} style={styles.media} resizeMode="cover" />
-              )}
+              ) : (
+                <Pressable onPress={() => setManualImg((cur) => ({ ...cur, [m.id]: true }))} style={[styles.media, { alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.surface2 }]} accessibilityRole="button" accessibilityLabel={tr("اضغط لتحميل الصورة")}>
+                  <Ionicons name="image-outline" size={28} color={colors.muted} />
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{tr("اضغط لتحميل الصورة")}</Text>
+                </Pressable>
+              ))}
               {!!mediaUrls[m.id] && m.media_type?.startsWith("video") && (
                 <Pressable onPress={() => setPlaying(mediaUrls[m.id])} style={styles.videoCard}>
                   <Ionicons name="play-circle" size={34} color={colors.goldText} />
@@ -1158,8 +1266,9 @@ export default function ChatScreen() {
                   <Text style={styles.body}>افتح الموقع المرسل</Text>
                 </Pressable>
               )}
-              {!!m.body && m.body.startsWith("📞 رنّة فايتة") && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
-              {!!m.body && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat((mine ? 22 : 12) + (m.edited_at ? 9 : 0))}</Text> : null}</IText>}
+              {!!m.body && (/* i18n-ignore: مقارنة بجسم رسالة محفوظ */ m.body.startsWith("رنّة فايتة") || m.body.startsWith("📞 رنّة فايتة")) && !m.media_url && <Pressable onPress={() => router.push({ pathname: "/call/[id]", params: { id: peerId, name: name ?? "", mode: m.body?.includes("وش لوش") ? "video" : "audio" } })}><Text style={{ color: colors.goldText, fontSize: 12, textAlign: "right", marginTop: 4 }}>رنّ تاني</Text></Pressable>}
+              {!!m.body?.startsWith(FWD_MARK) && <View style={styles.fwdLabel}><Ionicons name="arrow-redo-outline" size={12} color={bodyColor} /><Text style={[styles.fwdLabelText, { color: bodyColor }]}>{tr("تم التوجيه")}</Text></View>}
+              {!!m.body && !(m.body.startsWith(FWD_MARK) && m.body.slice(FWD_MARK.length) === FWD_EMPTY) && m.media_type !== "audio" && m.media_type !== "file" && <IText style={[styles.body, { writingDirection: /[\u0590-\u08FF]/.test(m.body ?? "") ? "rtl" : "ltr", color: bodyColor }]}>{linkify(m.body.startsWith(FWD_MARK) ? m.body.slice(FWD_MARK.length) : m.body, mine ? { color: "#3A2A00" } : undefined)}{inlineMeta ? <Text style={{ color: "transparent" }}>{"\u00A0".repeat((mine ? 22 : 12) + (m.edited_at ? 9 : 0))}</Text> : null}</IText>}
               {!!firstUrl && (
                 <Pressable onPress={() => openAnyLink(firstUrl)} style={styles.linkCard} accessibilityRole="link" accessibilityLabel="فتح الرابط">
                   <View style={styles.linkPrev}>
@@ -1209,6 +1318,7 @@ export default function ChatScreen() {
           })()}
           {m.disappear_after && <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 4 }}><Ionicons name="timer-outline" size={12} color={bodyColor} /><Text style={[styles.expiryTag, { color: bodyColor, opacity: 0.7 }]}>رسالة مؤقتة</Text></View>}
           <View style={[styles.metaRow, inlineMeta && (bodyLtr ? styles.metaInlineR : styles.metaInline)]}>
+            {starredIds.includes(m.id) && <Ionicons name="star" size={11} color={bodyColor} />}
             {!!m.edited_at && <Text style={[styles.time, { color: bodyColor }]}>اتعدلت</Text>}
             <Text style={[styles.time, { color: bodyColor }]}>{fmtTime(m.created_at)}</Text>
             {renderStatus(m, bodyColor)}
@@ -1244,7 +1354,7 @@ export default function ChatScreen() {
           accessibilityRole="button" accessibilityLabel="عرض الملف الشخصي"
         >
           <Text style={styles.peerName} numberOfLines={1}>{meta.nickname || (name ?? "").replace(/^@/, "") || "الونسة"}</Text>
-          {reqState === "none" ? <Text style={[styles.presence, { color: typing || online ? colors.green : colors.muted }]}>{typing ? "بيكتب دلوقتي…" : online ? "متصل دلوقتي" : "غير متصل"}</Text> : <Text style={[styles.presence, { color: colors.muted }]}>طلب ونسة</Text>}
+          {reqState === "none" ? <Text style={[styles.presence, { color: typing || online ? colors.green : colors.muted }]}>{typing ? "يكتب الآن" : online ? "متصل دلوقتي" : "غير متصل"}</Text> : <Text style={[styles.presence, { color: colors.muted }]}>طلب ونسة</Text>}
         </Pressable>
         <Pressable
           hitSlop={10}
@@ -1258,6 +1368,9 @@ export default function ChatScreen() {
         >
           <Ionicons name="videocam" size={22} color={colors.text} />
         </Pressable>
+        <Pressable hitSlop={10} onPress={() => { setSearchOpen((v) => !v); setSearchQ(""); setSearchHit(null); }} accessibilityLabel="بحث جوه المحادثة">
+          <Ionicons name="search" size={22} color={colors.text} />
+        </Pressable>
         <Pressable
           hitSlop={10}
           onPress={() => router.push({ pathname: "/chat/info/[id]", params: { id: peerId, name: name ?? "" } })}
@@ -1265,6 +1378,25 @@ export default function ChatScreen() {
           <Ionicons name="information-circle-outline" size={22} color={colors.text} />
         </Pressable>
       </View>
+
+      {searchOpen && (
+        <View style={styles.searchBar}>
+          <Ionicons name="search" size={16} color={colors.muted} />
+          <TextInput
+            value={searchQ}
+            onChangeText={setSearchQ}
+            placeholder="ابحث في الرسايل"
+            placeholderTextColor={colors.muted}
+            style={styles.searchField}
+            autoFocus
+            returnKeyType="search"
+          />
+          <Text style={styles.searchCount}>{searchQ.trim() ? `${Math.max(1, searchMatches.findIndex((m) => m.id === searchHit) + 1)}/${searchMatches.length}` : ""}</Text>
+          <Pressable onPress={() => stepSearch(1)} hitSlop={8} accessibilityLabel="النتيجة اللي قبل"><Ionicons name="chevron-up" size={18} color={colors.text} /></Pressable>
+          <Pressable onPress={() => stepSearch(-1)} hitSlop={8} accessibilityLabel="النتيجة اللي بعد"><Ionicons name="chevron-down" size={18} color={colors.text} /></Pressable>
+          <Pressable onPress={() => { setSearchOpen(false); setSearchQ(""); setSearchHit(null); }} hitSlop={8} accessibilityLabel="اقفل البحث"><Ionicons name="close" size={18} color={colors.muted} /></Pressable>
+        </View>
+      )}
 
       {/* Pinned message strip */}
       {reqState === "waiting" && (
@@ -1303,11 +1435,17 @@ export default function ChatScreen() {
       )}
 
       {loading ? (
-        <ActivityIndicator color={colors.goldText} style={{ marginTop: 40 }} />
+        <View style={{ padding: 16, gap: 12 }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={{ alignItems: i % 2 ? "flex-start" : "flex-end" }}>
+              <SkeletonBox width={i % 3 === 0 ? "62%" : "44%"} height={38} radius={14} />
+            </View>
+          ))}
+        </View>
       ) : (
         <FlatList
           ref={listRef}
-          data={messages}
+          data={listData}
           keyExtractor={(m) => m.id}
           initialNumToRender={16}
           maxToRenderPerBatch={10}
@@ -1320,13 +1458,14 @@ export default function ChatScreen() {
             const sameAsOlder = !!older && !newDay && older.sender_id === item.sender_id && new Date(item.created_at).getTime() - new Date(older.created_at).getTime() < 5 * 60000;
             const sameAsNewer = !!newer && dayKey(newer.created_at) === dayKey(item.created_at) && newer.sender_id === item.sender_id && new Date(newer.created_at).getTime() - new Date(item.created_at).getTime() < 5 * 60000;
             return (
-              <View style={{ marginTop: sameAsOlder ? 0 : 8 }}>
+              <View style={{ marginTop: sameAsOlder ? 0 : 8, borderWidth: item.id === searchHit ? 2 : 0, borderColor: colors.purple, borderRadius: 14 }}>
                 {newDay ? <DaySeparator iso={item.created_at} /> : null}
                 {renderMessage(item, sameAsNewer)}
               </View>
             );
           }}
           inverted
+          ListEmptyComponent={searchOpen && searchQ.trim() ? <Text style={styles.searchEmpty}>مفيش رسالة فيها الكلمة دي</Text> : null}
           contentContainerStyle={{ padding: 16, gap: 3 }}
           onScrollToIndexFailed={(info) => {
             listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true });
@@ -1396,8 +1535,9 @@ export default function ChatScreen() {
           value={draft}
           onChangeText={(t) => {
             setDraft(t);
-            if (!localState?.global.hideTyping && !meta.hideTyping) {
+            if (!localState?.global.hideTyping && !meta.hideTyping && peekContentPref("messages", "typing", true) !== false) {
               if (reqStateRef.current === "none") void liveChannel.current?.send({ type: "broadcast", event: "typing", payload: { userId: me, typing: Boolean(t.trim()) } });
+              if (reqStateRef.current === "none" && me && peerId) sendTypingTo(peerId, me, Boolean(t.trim()));
             }
             const m = t.match(/@([\p{L}\p{N}_]{0,20})$/u);
             if (!m) {
@@ -1523,13 +1663,22 @@ export default function ChatScreen() {
             <Text style={styles.sheetTitle}>تحويل إلى…</Text>
             <TextInput value={forwardSearch} onChangeText={setForwardSearch} placeholder="ابحث بالاسم أو @المستخدم" placeholderTextColor={colors.muted} style={styles.forwardSearch} />
             <ScrollView keyboardShouldPersistTaps="handled">
-              {forwardUsers.filter((user) => `${user.display_name ?? ""} ${user.username}`.toLowerCase().includes(forwardSearch.toLowerCase())).map((user) => (
-                <Pressable key={user.id} style={styles.forwardUser} onPress={() => pendingForward && void forwardMessage(pendingForward, user.id)}>
-                  <Text style={styles.actionText}>{user.display_name ?? user.username}</Text>
-                  <Text style={styles.forwardHandle}>@{user.username}</Text>
-                </Pressable>
-              ))}
+              {forwardUsers.filter((user) => `${user.display_name ?? ""} ${user.username}`.toLowerCase().includes(forwardSearch.toLowerCase())).map((user) => {
+                const picked = forwardSel.includes(user.id);
+                return (
+                  <Pressable key={user.id} style={styles.forwardUser} onPress={() => setForwardSel((cur) => (cur.includes(user.id) ? cur.filter((x) => x !== user.id) : [...cur, user.id]))}>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <Text style={styles.actionText}>{user.display_name ?? user.username}</Text>
+                      <Text style={styles.forwardHandle}>@{user.username}</Text>
+                    </View>
+                    <View style={[styles.forwardCheck, picked && styles.forwardCheckOn]}>{picked ? <Ionicons name="checkmark" size={15} color={colors.ink} /> : null}</View>
+                  </Pressable>
+                );
+              })}
             </ScrollView>
+            <Pressable disabled={!forwardSel.length} onPress={() => pendingForward && void forwardMessage(pendingForward, forwardSel)} style={[styles.forwardSend, !forwardSel.length && { opacity: 0.45 }]}>
+              <Text style={styles.forwardSendText}>{forwardSel.length ? `${tr("ابعت")} (${forwardSel.length})` : tr("اختار محادثة أو أكتر")}</Text>
+            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1555,6 +1704,10 @@ function fmtDate(iso?: string | null) {
 const styles = themedStyles(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  searchBar: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  searchField: { flex: 1, color: colors.text, fontSize: 14, textAlign: "right", paddingVertical: 4 },
+  searchCount: { color: colors.muted, fontSize: 12 },
+  searchEmpty: { color: colors.muted, fontSize: 13, textAlign: "center", marginTop: 30 },
   peerName: { color: colors.text, fontFamily: "Cairo_700Bold", fontWeight: "bold", fontSize: 16, textAlign: "right" },
   presence: { color: colors.green, fontSize: 11 },
   pinnedStrip: { flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 9, borderLeftWidth: 3, borderLeftColor: colors.goldText },
@@ -1607,6 +1760,8 @@ const styles = themedStyles(() => (StyleSheet.create({
   statusText: { fontSize: 10, fontFamily: "Cairo_600SemiBold" },
   time: { fontSize: 10, opacity: 0.65 },
   bubbleHighlight: { borderWidth: 2, borderColor: colors.goldText },
+  fwdLabel: { flexDirection: "row-reverse", alignItems: "center", gap: 4, marginBottom: 3, opacity: 0.75 },
+  fwdLabelText: { fontSize: 11, fontFamily: "Cairo_600SemiBold" },
   forwardBtn: { alignSelf: "center", paddingHorizontal: 7, paddingVertical: 9 },
   fileLink: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingVertical: 5 },
   expiryTag: { color: colors.muted, fontSize: 10, textAlign: "right" },
@@ -1659,5 +1814,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   forwardSheet: { backgroundColor: colors.surface, maxHeight: "78%", borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 18 },
   forwardSearch: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 12, padding: 12, textAlign: "right", marginBottom: 10 },
   forwardUser: { flexDirection: "row-reverse", justifyContent: "space-between", paddingVertical: 13, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  forwardCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  forwardCheckOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  forwardSend: { marginTop: 10, minHeight: 50, borderRadius: 999, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  forwardSendText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontSize: 15 },
   forwardHandle: { color: colors.muted, fontSize: 12 },
 })));

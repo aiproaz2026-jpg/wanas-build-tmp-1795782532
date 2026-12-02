@@ -1,3 +1,4 @@
+import { getContentPref } from "@/lib/content-prefs";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -172,6 +173,20 @@ export function WanasVideo({
     setSpeed(next);
     try { player.playbackRate = next; } catch { /* خلص */ }
   }
+  // الترجمة تلقائيًا لو اختارها في إعدادات الكليبات والفيديو فيه مسار ترجمة مرفق
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      void getContentPref("clips", "captions", false).then((on) => {
+        if (!live || on !== true) return;
+        try {
+          const tracks = player.availableSubtitleTracks ?? [];
+          if (tracks.length) { player.subtitleTrack = tracks[0]; setCaptions(true); }
+        } catch { /* خلص */ }
+      });
+    }, 1200);
+    return () => { live = false; clearTimeout(t); };
+  }, [player]);
   function toggleCaptions() {
     try {
       const tracks = player.availableSubtitleTracks ?? [];

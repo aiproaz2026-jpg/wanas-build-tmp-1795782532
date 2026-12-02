@@ -2,6 +2,7 @@ import { usePullRefresh } from "@/lib/pull-refresh";
 import { linkify } from "@/components/link-text";
 import { softDone } from "@/lib/soft-done";
 import { areFriends } from "@/lib/social";
+import { escapeLike } from "@/lib/dm-errors";
 import { IText } from "@/components/app-icon";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -100,7 +101,7 @@ export default function PostDetailScreen() {
 
       const { data: p, error: pe } = await supabase
         .from("posts")
-        .select("id, author_id, body, media_type, media_url, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+        .select("id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, views_count, allow_comments, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
         .eq("id", id)
         .maybeSingle();
       if (pe) throw pe;
@@ -150,7 +151,7 @@ export default function PostDetailScreen() {
       const { data } = await supabase
         .from("profiles")
         .select("id, username, display_name")
-        .or(`username.ilike.${term}%,display_name.ilike.${term}%`)
+        .or(`username.ilike.${escapeLike(term)}%,display_name.ilike.${escapeLike(term)}%`)
         .limit(6);
       setMentions((data ?? []) as MentionUser[]);
     }, 250);
@@ -203,7 +204,7 @@ export default function PostDetailScreen() {
       await load();
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
     } catch (e) {
-      Alert.alert("التعليق مش اتحفظ", e instanceof Error ? e.message : "جرّب تاني");
+      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق مش اتحفظ", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : e instanceof Error ? e.message : "جرّب تاني"); }
     } finally {
       setSending(false);
     }

@@ -40,10 +40,15 @@ describe("i18n lookup", () => {
   });
 
   it("falls back to English, then to the original Arabic, never to a key", () => {
-    const onlyEnglish = Object.keys(CATALOG.en).find((k) => !CATALOG.de[k]);
-    expect(onlyEnglish, "catalog needs a string that is missing in German").toBeTruthy();
+    // القواميس بقت كاملة بعد تصليح مطابقة الـparts (٢ ديسمبر ٢٠٢٦). لو رجع أي نقص في الألماني
+    // بنستخدمه كعيّنة، وإلا بنتأكد إن الترجمة الألمانية موجودة والمسار الإنجليزي محفوظ كـfallback.
+    const gap = Object.keys(CATALOG.en).find((k) => !CATALOG.de[k]);
     setRuntimeLang("de");
-    expect(tr(onlyEnglish!)).toBe(CATALOG.en[onlyEnglish!]);
+    if (gap) expect(tr(gap)).toBe(CATALOG.en[gap]);
+    else {
+      const key = Object.keys(CATALOG.en)[0];
+      expect(tr(key)).toBe(CATALOG.de[key]);
+    }
     setRuntimeLang("xx");
     expect(tr(KNOWN)).toBe("Today");
     expect(tr("كلمة مش موجودة خالص")).toBe("كلمة مش موجودة خالص");

@@ -33,6 +33,7 @@ export type PostActionsPost = {
   music?: Record<string, unknown> | null;
   media_url?: string | null;
   media_type?: string | null;
+  media?: unknown;
 };
 
 const REMIX_LABEL: Record<RemixStatus, string> = {
@@ -496,7 +497,7 @@ export function PostActionsSheet({
       title: "إدارة المنشور",
       layout: "grid",
       items: [
-        { key: "edit", label: "تعديل", icon: "create-outline", onPress: () => setEditing(true) },
+        { key: "edit", label: "تعديل", icon: "create-outline", onPress: () => { const mt = (post?.media_type ?? "").toLowerCase(); const hasMedia = Array.isArray(post?.media) ? (post!.media as unknown[]).length > 0 : mt.startsWith("image") || mt.startsWith("video"); if (hasMedia && post) { onClose(); router.push({ pathname: "/edit-post", params: { id: post.id } } as never); } else setEditing(true); } },
         { key: "pin", label: "تثبيت", icon: "pin-outline", state: "في ملفي", onPress: () => void togglePin(), busy: busy === "pin" },
         { key: "archive", label: "أرشفة", icon: "archive-outline", state: "مش حذف", onPress: () => void archive(), busy: busy === "archive" },
       ],

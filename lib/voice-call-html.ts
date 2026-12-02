@@ -4,7 +4,7 @@
  */
 import { LIVEKIT_CLIENT_FALLBACK, LIVEKIT_CLIENT_SRC } from "@/lib/voice-room-html";
 
-export type CallRoomOptions = { url: string; token: string; name: string; peer: string };
+export type CallRoomOptions = { url: string; token: string; name: string; peer: string; ns?: boolean; hq?: boolean };
 
 export function buildVoiceCallHtml(o: CallRoomOptions): string {
   const cfg = JSON.stringify({ url: o.url, token: o.token, name: o.name }).replace(/</g, "\\u003c");
@@ -41,7 +41,7 @@ function fail(msg){var s=document.getElementById('status');if(s)s.textContent=ms
 var room=null,muted=false,left=false,hadPeer=false;
 function start(){
   var L=window.LivekitClient;
-  room=new L.Room({adaptiveStream:false,dynacast:false,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},publishDefaults:{dtx:true}});
+  room=new L.Room({adaptiveStream:false,dynacast:false,audioCaptureDefaults:{echoCancellation:true,noiseSuppression:${o.ns !== false},autoGainControl:true,channelCount:1},publishDefaults:{dtx:true,audioPreset:(L.AudioPresets?(${o.hq !== false}?L.AudioPresets.music:L.AudioPresets.speech):undefined)}});
   room.on(L.RoomEvent.TrackSubscribed,function(t){if(t.kind==='audio'){var el=t.attach();el.style.display='none';el.volume=1;document.body.appendChild(el)}})
    .on(L.RoomEvent.TrackUnsubscribed,function(t){try{t.detach().forEach(function(e){e.remove()})}catch(e){}})
    .on(L.RoomEvent.ParticipantConnected,function(){hadPeer=true;document.getElementById('status').textContent='متصل'})

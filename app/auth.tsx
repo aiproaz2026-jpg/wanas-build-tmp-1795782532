@@ -6,6 +6,8 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { authErrorMessage } from "@/lib/auth-errors";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { loginLockSeconds, recordLoginFailure, recordLoginSuccess } from "@/lib/login-guard";
 import { signInWithGoogle } from "@/lib/oauth";
 import { colors } from "@/constants/wanas";
 import { BrandMark } from "@/components/wanas-ui";
@@ -53,11 +55,24 @@ export default function AuthScreen() {
         return;
       }
 
+      const wait = await loginLockSeconds(AsyncStorage, normalizedEmail);
+      if (wait > 0) {
+        setMessage(`محاولات كتير غلط. استنى ${wait >= 60 ? Math.ceil(wait / 60) + " دقيقة" : wait + " ثانية"} وجرّب تاني.`);
+        return;
+      }
       const { data, error } = await supabase.auth.signInWithPassword({
         email: normalizedEmail,
         password,
       });
+      if (!error) await recordLoginSuccess(AsyncStorage, normalizedEmail);
       if (error) {
+        if (/invalid login credentials/i.test(error.message)) {
+          const lock = await recordLoginFailure(AsyncStorage, normalizedEmail);
+          if (lock > 0) {
+            setMessage(`محاولات كتير غلط. استنى ${lock >= 60 ? Math.ceil(lock / 60) + " دقيقة" : lock + " ثانية"} وجرّب تاني.`);
+            return;
+          }
+        }
         if (/email[_ ]not confirmed/i.test(error.message)) {
           router.push({ pathname: "/verify-email", params: { email: normalizedEmail } });
           return;

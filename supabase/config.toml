@@ -4,7 +4,31 @@ project_id = "jsahypfghttityckdkpu"
 verify_jwt = false
 
 [functions.voice-token]
-verify_jwt = true
+verify_jwt = false
 
 [functions.share]
+verify_jwt = false
+
+[functions.mod-scan]
+verify_jwt = false
+
+[functions.ai-job-worker]
+verify_jwt = false
+
+[functions.media-sign]
+verify_jwt = false
+
+[functions.ai-gateway]
+verify_jwt = false
+
+[functions.captions]
+verify_jwt = false
+
+[functions.transcribe]
+verify_jwt = false
+
+[functions.ai-chat]
+verify_jwt = false
+
+[functions.ai-video]
 verify_jwt = false
