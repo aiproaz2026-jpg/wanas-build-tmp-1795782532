@@ -12,3 +12,5 @@ PASS dark menu lists all five
 PASS dark back closes menu, still on messages 
 PASS dark msg section requests opens (chip shown) 
 FAIL dark system back returns to list from requests 
+PASS dark msg section locked opens (chip shown) 
+PASS dark system back returns to list from locked 
