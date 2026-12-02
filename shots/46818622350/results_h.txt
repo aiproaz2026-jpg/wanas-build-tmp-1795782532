@@ -1,1 +1,6 @@
 FAIL dark comment long-press sheet 
+FAIL dark post menu opens 
+FAIL dark delete card visible 
+PASS dark messages list 
+PASS dark hamburger menu button present 
+PASS dark old shortcut row gone from list 
