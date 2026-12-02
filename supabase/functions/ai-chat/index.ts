@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
 
   const gemini = GEMINI_KEYS.length > 0;
   const anthropic = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!gemini && !anthropic) return J({ error: "مفتاح الذكاء الاصطناعي مش متضبط على السيرفر" }, 503);
+  if (!gemini && !anthropic && !GROQ_KEY && !OR_KEY && !Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return J({ error: "مفتاح الذكاء الاصطناعي مش متضبط على السيرفر" }, 503);
 
   const body = await req.json().catch(() => ({}));
   const atts: Att[] = (Array.isArray(body.attachments) ? body.attachments : []).slice(0, 4).filter((a: Att) => a && typeof a.data === "string" && typeof a.mime === "string" && OK_MIME.test(a.mime));

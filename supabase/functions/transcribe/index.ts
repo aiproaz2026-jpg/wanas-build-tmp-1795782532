@@ -58,9 +58,23 @@ Deno.serve(async (req) => {
     });
     const g = await gr.json().catch(() => ({}));
     if (g?.ok) {
-      const t = g.none ? "" : String(g.text ?? "").trim();
+      let t = g.none ? "" : String(g.text ?? "").trim();
+      let used = g.model ?? null;
+      if (!t && bytes.length > 20 * 1024) {
+        // موديل قال "مفيش كلام" على فويس فيه كلام فعلاً؟ بنسأل موديل تاني قبل ما نعتبرها فاضية
+        try {
+          const gr2 = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-gateway`, {
+            method: "POST", headers: { authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "content-type": "application/json" },
+            body: JSON.stringify({ pool: "speech", audio_b64: b64(bytes), mime, budget_ms: 40000 }), signal: AbortSignal.timeout(50000),
+          });
+          const g2 = await gr2.json().catch(() => ({}));
+          if (g2?.ok && !g2.none && String(g2.text ?? "").trim()) { t = String(g2.text).trim(); used = g2.model ?? null; }
+        } catch { /* نسيبها فاضية */ }
+        // لسه فاضية؟ مش بنخزّنها في الكاش للصوت الكبير (ممكن يكون فشل مؤقت مش مفيش كلام)
+        if (!t) return J({ ok: true, text: "(بدون كلام)", provider: used });
+      }
       await admin.from("ai_cache").upsert({ key: ck, kind: "transcribe", value: t || "(بدون كلام)" });
-      return J({ ok: true, text: t || "(بدون كلام)", provider: g.model ?? null });
+      return J({ ok: true, text: t || "(بدون كلام)", provider: used });
     }
   } catch { /* كمّل على Gemini */ }
   const key = Deno.env.get("GEMINI_API_KEY");

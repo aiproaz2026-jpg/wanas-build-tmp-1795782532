@@ -14,6 +14,10 @@ function b64(buf: Uint8Array) {
   return btoa(s);
 }
 
+// حارس الهلوسة: جمل الترجمات الجاهزة ("اشترك في القناة"، "ترجمة نانسي قنقر"...) مش كلام الفيديو
+const HALLU = /اشترك(وا)? في (ال)?قناة|لا تنسوا? (الاشتراك|الاعجاب)|ترجم(ة|ه) نانسي قنقر|شكرا لمشاهدتكم|الى اللقاء في (الحلقة|الفيديو) القادم|subtitles? by|thanks? for watching|please subscribe|amara org|transcribed by|^copyright\b|^www /i;
+const dropHallu = (cs: Cue[]) => cs.filter((c) => !HALLU.test(String(c.t ?? "").replace(/[\u064B-\u065F\u0640]/g, "").replace(/\s+/g, " ").trim()));
+
 type Cue = { s: number; e: number; t: string };
 function clean(raw: unknown): Cue[] {
   if (!Array.isArray(raw)) return [];
@@ -38,6 +42,8 @@ Deno.serve(async (req) => {
   // RLS: لو مش من حقه يشوف المنشور، مش هيرجع صف
   const { data: row } = await sb.from("posts").select("media_url, media_type").eq("id", post).is("deleted_at", null).maybeSingle();
   const path = (row as { media_url?: string | null } | null)?.media_url ?? "";
+  const mt = String((row as { media_type?: string | null } | null)?.media_type ?? "");
+  if (path && mt && !/video|reel|clip/i.test(mt) && !/\.(mp4|mov|webm)$/i.test(path)) return J({ ok: true, cues: [], none: true, reason: "not_video" });
   if (!path || path.includes("..") || path.startsWith("b2/") || /^https?:/i.test(path)) return J({ ok: true, cues: [], none: true, reason: "unsupported" });
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const ck = `captions:${path}`;
@@ -58,16 +64,17 @@ Deno.serve(async (req) => {
     if (by0.length <= MAX_BYTES) {
       const ext0 = (path.split(".").pop() ?? "mp4").toLowerCase();
       const mime0 = ext0 === "webm" ? "video/webm" : ext0 === "mov" ? "video/quicktime" : "video/mp4";
-      const sp = await gw({ pool: "speech", audio_b64: b64(by0), mime: mime0 });
+      const b0 = b64(by0); // مرة واحدة (الفيديو 14 ميجا => base64 ضخم)
+      const sp = await gw({ pool: "speech", audio_b64: b0, mime: mime0 });
       if (sp?.ok && sp.none) { await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: "[]" }); return J({ ok: true, cues: [], none: true }); }
       if (sp?.ok && Array.isArray(sp.segments) && sp.segments.length) {
-        const cues = clean(sp.segments);
+        const cues = dropHallu(clean(sp.segments));
         if (cues.length) { await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) }); return J({ ok: true, cues, provider: sp.model }); }
       }
-      const vp = await gw({ pool: "video", video_b64: b64(by0), mime: mime0, prompt: "Transcribe the speech in this video into short timed caption lines (max ~8 words each), in the language spoken (Egyptian Arabic stays Egyptian Arabic in Arabic script). Return ONLY a JSON array like [{\"s\":0.0,\"e\":2.4,\"t\":\"text\"}] where s and e are seconds from the start. If there is no speech, return []." });
+      const vp = await gw({ pool: "video", video_b64: b0, mime: mime0, prompt: "Transcribe the speech in this video into short timed caption lines (max ~8 words each), in the language spoken (Egyptian Arabic stays Egyptian Arabic in Arabic script). Return ONLY a JSON array like [{\"s\":0.0,\"e\":2.4,\"t\":\"text\"}] where s and e are seconds from the start. If there is no speech, return []." });
       if (vp?.ok) {
         let cues: Cue[] = [];
-        try { cues = clean(JSON.parse(String(vp.text).replace(/^```(?:json)?\s*|\s*```$/g, ""))); } catch { /* كمّل */ }
+        try { cues = dropHallu(clean(JSON.parse(String(vp.text).replace(/^```(?:json)?\s*|\s*```$/g, "")))); } catch { /* كمّل */ }
         if (cues.length) { await admin.from("ai_cache").upsert({ key: ck, kind: "captions", value: JSON.stringify(cues) }); return J({ ok: true, cues, provider: vp.model }); }
       }
     }

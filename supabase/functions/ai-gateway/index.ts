@@ -84,7 +84,7 @@ function coolFor(id: string, status: number, retryAfterSec?: number) {
 }
 class HttpErr extends Error { constructor(public status: number, msg: string, public retry?: number) { super(msg); } }
 
-const b64dec = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64dec = (s: string) => { try { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); } catch { return new Uint8Array(); } };
 function b64enc(u: Uint8Array) { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); }
 const T = (ms: number) => AbortSignal.timeout(ms);
 async function ok(r: Response): Promise<Response> {
@@ -171,7 +171,7 @@ async function gem(model: string, parts: Record<string, unknown>[], ms: number):
       const r = await ok(await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 4000, thinkingConfig: { thinkingBudget: 0 } } }), signal: T(ms) }));
       const d = await r.json();
       return (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-    } catch (e) { last = e instanceof HttpErr ? e : new HttpErr(0, String(e)); if (last.status !== 429 && last.status < 500 && last.status !== 0) throw last; }
+    } catch (e) { last = e instanceof HttpErr ? e : new HttpErr(0, String(e)); if (last.status !== 429 && last.status !== 401 && last.status !== 403 && last.status < 500 && last.status !== 0) throw last; }
   }
   throw last ?? new HttpErr(0, "no gemini key");
 }

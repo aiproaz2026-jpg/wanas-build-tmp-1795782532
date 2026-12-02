@@ -15,7 +15,7 @@ const GEMINI_KEYS = [Deno.env.get("GEMINI_API_KEY_PRIMARY"), Deno.env.get("GEMIN
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 const MAX_IMG = 6 * 1024 * 1024;
 const MAX_VID = 14 * 1024 * 1024;
-const MAX_IMAGES_PER_CASE = 6;
+const MAX_IMAGES_PER_CASE = 10;
 
 type Item = { url: string; type: "image" | "video" };
 type Claimed = { case_id: string; kind: string; content_id: string; author_id: string; media: Item[] };
@@ -32,10 +32,19 @@ function mimeOf(path: string, type: string) {
 }
 
 // deno-lint-ignore no-explicit-any
+const SUPA_ORIGIN = (() => { try { return new URL(Deno.env.get("SUPABASE_URL") ?? "").origin; } catch { return ""; } })();
+const MAX_FETCH = 20 * 1024 * 1024;
 async function download(admin: any, ref: string): Promise<Uint8Array | null> {
   if (/^https?:\/\//i.test(ref)) {
-    const r = await fetch(ref, { signal: AbortSignal.timeout(30000) }).catch(() => null);
-    return r && r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+    // [sec] مش بنجيب غير من تخزين المشروع نفسه (منع SSRF على شبكة السيرفر)
+    let u: URL; try { u = new URL(ref); } catch { return null; }
+    if (!SUPA_ORIGIN || u.origin !== SUPA_ORIGIN) return null;
+    const r = await fetch(u.toString(), { signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (!r || !r.ok) return null;
+    const len = Number(r.headers.get("content-length") ?? 0);
+    if (len && len > MAX_FETCH) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    return buf.length > MAX_FETCH ? null : buf;
   }
   const path = ref.replace(/^chat-media\//, "");
   if (path.includes("..") || path.startsWith("b2/")) return null;
@@ -93,7 +102,8 @@ async function scanVideo(bytes: Uint8Array, mime: string): Promise<{ conf: Conf;
     if (!r.ok) { errs.push(m + ":" + r.status); continue; }
     const d = await r.json().catch(() => ({}));
     const txt = (d?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-    const rd = parseReading(txt);
+    const blocked = d?.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCKLIST|IMAGE_SAFETY/i.test(String(d?.candidates?.[0]?.finishReason ?? ""));
+    const rd = parseReading(txt) ?? (blocked ? { cat: "explicit_sexual" as Cat, score: 0.7 } : null); // Gemini refused = غالبًا محتوى صريح => medium (إخفاء)
     if (!rd) { errs.push(m + ":parse"); continue; }
     return combine([rd]); // قراءة واحدة => medium كحد أقصى
   }
@@ -120,12 +130,12 @@ Deno.serve(async (req: Request) => {
   for (const c of (claimed ?? []) as Claimed[]) {
     try {
       const results: { conf: Conf; cat: Cat }[] = [];
-      let failed = 0, skipped = 0, images = 0;
+      let failed = 0, skipped = 0, images = 0, tooBig = 0, overLimit = 0;
       for (const it of c.media ?? []) {
-        if (it.type === "image" && ++images > MAX_IMAGES_PER_CASE) continue;
+        if (it.type === "image" && ++images > MAX_IMAGES_PER_CASE) { skipped++; overLimit++; continue; }
         const bytes = await download(admin, it.url);
         if (!bytes) { failed++; continue; }
-        if (bytes.length > (it.type === "video" ? MAX_VID : MAX_IMG)) { skipped++; continue; }
+        if (bytes.length > (it.type === "video" ? MAX_VID : MAX_IMG)) { skipped++; tooBig++; continue; }
         try {
           results.push(it.type === "video" ? await scanVideo(bytes, mimeOf(it.url, "video")) : await scanImage(bytes, mimeOf(it.url, "image")));
         } catch (e) { failed++; out[c.case_id + ":err"] = String(e).slice(0, 120); }
@@ -133,7 +143,10 @@ Deno.serve(async (req: Request) => {
       const w = worst(results);
       if (!results.length && !failed) { await admin.rpc("mod_mark_skipped", { p_case: c.case_id, p_why: "too_big_or_empty" }); out[c.case_id] = "skipped"; continue; }
       if (w.conf === "low" && failed) { await admin.rpc("mod_release_case", { p_case: c.case_id, p_err: out[c.case_id + ":err"] ?? "download_failed" }); out[c.case_id] = "retry"; continue; }
-      const { data: st, error: ve } = await admin.rpc("mod_apply_verdict", { p_case: c.case_id, p_conf: w.conf, p_cat: w.cat, p_detail: skipped ? "partial:too_big" : null });
+      // ملف كبير اتخطى الفحص: مينفعش يعدّي كـ low وهو مش متفحص. بنرفعه للمراجعة (إخفاء لحد ما حد يبص) ونعلّم السبب.
+      const big = tooBig > 0 && w.conf === "low";
+      const detail = big ? "too_big_review" : skipped ? `partial:${[tooBig ? "too_big" : "", overLimit ? "over_limit" : ""].filter(Boolean).join("+")}` : null;
+      const { data: st, error: ve } = await admin.rpc("mod_apply_verdict", { p_case: c.case_id, p_conf: big ? "medium" : w.conf, p_cat: w.cat, p_detail: detail });
       if (ve) throw new Error(ve.message);
       out[c.case_id] = String(st);
     } catch (e) {

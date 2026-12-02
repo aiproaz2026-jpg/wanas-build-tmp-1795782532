@@ -8,11 +8,11 @@ const norm = (t: string) =>
 
 // جمل هلوسة معروفة (عربي/إنجليزي/أشهر لغات). بنقارن بعد التطبيع (من غير تشكيل ولا علامات).
 const HALLUC: RegExp[] = [
-  /اشترك(وا)? في (ال)?قناة/, /لا تنسوا? (الاشتراك|الاشتراك في القناة|الإعجاب)/, /ترجمة نانسي قنقر/, /ترجمه نانسي قنقر/,
+  /اشترك(وا)? في (ال)?قناة/, /لا تنسوا? (الاشتراك|الاعجاب)/, /ترجمة نانسي قنقر/, /ترجمه نانسي قنقر/,
   /ترجمة (الدكتور|المترجم|فريق)/, /شكرا لمشاهدتكم/, /الى اللقاء في (الحلقة|الفيديو) القادم/,
   /اضغط(وا)? على (زر )?(الجرس|الاشتراك)/, /مترجم(ة)? (بواسطة|من)/, /subtitles? by/, /thanks? for watching/,
-  /please subscribe/, /like and subscribe/, /see you (in the )?next (video|time)/, /amara\.org/, /transcribed by/,
-  /^(\W|_)*music(\W|_)*$/, /^(موسيقى|موسيقي|تصفيق|ضحك)$/, /copyright/, /www\./,
+  /please subscribe/, /like and subscribe/, /see you (in the )?next (video|time)/, /amara org/, /transcribed by/,
+  /^(\W|_)*music(\W|_)*$/, /^(موسيقى|موسيقي|تصفيق|ضحك)$/, /^copyright\b/, /^www /, /^(there is |there s |the audio has )?no (speech|audio|spoken)|^(silence|inaudible)$|^(لا يوجد|مفيش) (كلام|صوت)/,
 ];
 // جمل قصيرة ممكن تكون كلام حقيقي: بنحذفها بس لو ثقة whisper فيها ضعيفة.
 const WEAK: RegExp[] = [/^(شكرا|شكرا لكم|شكرا جزيلا)$/, /^(thank you|thanks)( so much)?$/, /^(you|bye|okay|ok|yeah|so)$/, /^(مرحبا|اهلا)$/];

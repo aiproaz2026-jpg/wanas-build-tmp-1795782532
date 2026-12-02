@@ -408,14 +408,14 @@ async function fail(j: Job, why: string, userText = "ونس ما قدرش يكم
   return "failed";
 }
 async function finish(j: Job, msg: OutMsg): Promise<string> {
-  const { data: chat } = await adm.from("ai_chats").select("messages").eq("id", j.chat_id).eq("user_id", j.user_id).maybeSingle();
-  if (chat) {
-    const cur = (Array.isArray(chat.messages) ? chat.messages : []) as unknown[];
-    await adm.from("ai_chats").update({ messages: [...cur, msg].slice(-40), updated_at: nowIso() }).eq("id", j.chat_id);
-  }
-  // done أولًا بشرط إنها لسه مش done (يمنع إشعار مكرر لو اتنفذت مرتين)
+  // done أولًا وبشرط إنها لسه مش done: يمنع رسالة/إشعار مكرر لو اتنفذت مرتين
   const { data: upd } = await adm.from("ai_jobs").update({ status: "done", result: msg, error: null, updated_at: nowIso() }).eq("id", j.id).neq("status", "done").select("id");
   if (upd && upd.length) {
+    const { data: chat } = await adm.from("ai_chats").select("messages").eq("id", j.chat_id).eq("user_id", j.user_id).maybeSingle();
+    if (chat) {
+      const cur = (Array.isArray(chat.messages) ? chat.messages : []) as unknown[];
+      await adm.from("ai_chats").update({ messages: [...cur, msg].slice(-40), updated_at: nowIso() }).eq("id", j.chat_id).eq("user_id", j.user_id);
+    }
     await adm.from("notifications").insert({ recipient_id: j.user_id, actor_id: null, kind: "ai_done", title: "ونس", payload: { text: "ونس خلّص ورد عليك", chat_id: j.chat_id } }).then(() => {}, () => {});
   }
   return "done";
