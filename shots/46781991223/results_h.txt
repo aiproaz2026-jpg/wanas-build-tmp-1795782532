@@ -13,3 +13,6 @@ PASS dark screen call-settings
 PASS dark screen subscription 
 PASS dark screen language 
 PASS dark screen login-code 
+PASS dark screen forgot-password 
+PASS dark screen help 
+PASS dark screen friends 
