@@ -1,6 +1,5 @@
 import { setReactionQuiet } from "@/lib/reactions";
 import { Platform } from "react-native";
-import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { router } from "expo-router";
@@ -100,10 +99,8 @@ export async function registerForPushNotifications(userId: string): Promise<stri
   if (Platform.OS === "web") return null;
   try {
     installNotificationHandler();
-    if (!Device.isDevice) {
-      if (__DEV__) console.warn("Push notifications require a physical device.");
-      return null;
-    }
+    // المحاكي كمان بيقدر يجيب توكن لو فيه خدمات جوجل، فبنحاول بدل ما نرجع فورًا.
+    // أي فشل بيتلقط في الـcatch تحت والتطبيق بيكمل عادي.
 
     const existing = await Notifications.getPermissionsAsync();
     let status = existing.status;
@@ -127,7 +124,9 @@ export async function registerForPushNotifications(userId: string): Promise<stri
     const base = {
       user_id: userId,
       platform: Platform.OS,
-      device_id: Device.modelName ?? null,
+      // device_id عمود uuid في قاعدة البيانات — اسم الموديل (زي "VKJ-NX9") كان بيرفض الإدخال
+      // فالتوكن ما كانش بيتحفظ خالص. بنسيب العمود فاضي وبنحفظ الموديل في بيانات الجهاز المحلية.
+      device_id: null,
       app_version: Constants.expoConfig?.version ?? null,
       last_seen_at: new Date().toISOString(),
     };

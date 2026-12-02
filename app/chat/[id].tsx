@@ -1020,8 +1020,9 @@ export default function ChatScreen() {
     const played = m.media_type === "audio" && !!m.played_at;
     const read = !!m.read_at;
     const delivered = !!m.delivered_at;
-    const icon: keyof typeof Ionicons.glyphMap = played ? "headset-outline" : read || delivered ? "checkmark-done" : "checkmark";
-    const label = played ? "اتسمعت" : read ? "اتفتحت" : delivered ? "اتسلمت" : "اتبعتت";
+    // علامة واحدة = اتبعتت، علامتين = اتقرأت. من غير أي كلمة جنبها.
+    const icon: keyof typeof Ionicons.glyphMap = played ? "headset-outline" : read ? "checkmark-done" : "checkmark";
+    const label = played ? "اتسمعت" : read ? "اتقرأت" : delivered ? "اتسلمت" : "اتبعتت";
     return (
       <Pressable
         onPress={() => setReceiptMessage(m)}
@@ -1031,7 +1032,6 @@ export default function ChatScreen() {
         accessibilityLabel={`حالة الرسالة: ${label}`}
       >
         <Ionicons name={icon} size={13} color={tone} />
-        {(read || played) && <Text style={[styles.statusText, { color: tone }]}>{label}</Text>}
       </Pressable>
     );
   }
