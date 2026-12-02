@@ -17,11 +17,13 @@ const SURAH: Record<number, string> = { 2: "البقرة", 3: "آل عمران",
 const QURAN_CHAPTER: AdhkarChapter = {
   id: 9001,
   title: "أدعية الأنبياء والصالحين من القرآن الكريم",
-  items: QURAN_DUAS.map((d) => ({ text: d.text, count: 1, ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
+  items: QURAN_DUAS.map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
 };
 const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
 
 const K = "wanas.adhkar.counts.v1";
+/** يشيل التشكيل والعلامات القرآنية ويوحّد الألف/الياء/التاء المربوطة عشان البحث يلاقي النص المشكّل. */
+const norm = (x: string) => x.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08FF\u200F]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
 type Counts = Record<string, number>;
 
 /** الأذكار — حصن المسلم كامل: ١٣٢ باب، لكل ذكر عدّاده ومرجعه. العدّ محفوظ على الجهاز. */
@@ -51,9 +53,9 @@ export default function AdhkarScreen() {
     });
   };
   const list = useMemo(() => {
-    const s = q.trim();
+    const s = norm(q.trim());
     if (!s) return ADHKAR;
-    return ADHKAR.filter((c) => c.title.includes(s) || c.items.some((i) => i.text.includes(s)));
+    return ADHKAR.filter((c) => norm(c.title).includes(s) || c.items.some((i) => norm(i.text).includes(s)));
   }, [q]);
 
   if (open) {
