@@ -19,3 +19,5 @@ PASS dark screen friends
 PASS dark screen discover 
 PASS dark screen medals 
 PASS dark screen sounds 
+PASS dark screen account 
+FAIL dark comment long-press sheet 
