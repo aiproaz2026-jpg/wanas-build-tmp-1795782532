@@ -11,3 +11,9 @@ verify_jwt = false
 
 [functions.mod-scan]
 verify_jwt = false
+
+[functions.ai-job-worker]
+verify_jwt = false
+
+[functions.media-sign]
+verify_jwt = false
