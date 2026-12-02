@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { hijriDate, formatClock, methodForCountry, prayerTimes, cityTzOffset, type MethodKey } from "@/lib/prayer";
 import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type RamadanCfg } from "@/lib/ramadan";
 import { RamadanTools } from "@/components/ramadan-tools";
+import { useRouter } from "expo-router";
 import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
 
 const CATS: { key: Hadith["cat"]; label: string }[] = [
@@ -40,6 +41,7 @@ function pad(n: number) { return String(n).padStart(2, "0"); }
 
 /** صفحة رمضان: عدّاد، الأيام المتبقية، السحور والإفطار، ومكتبة أحاديث صحيحة مع آيات. */
 export function RamadanHome() {
+  const router = useRouter();
   const [cfg, setCfg] = useState<RamadanCfg>(RAMADAN_DEFAULTS);
   const [now, setNow] = useState(new Date());
   const [loc, setLoc] = useState<{ lat: number; lng: number; country: string; method: MethodKey; hanafi: boolean } | null>(null);
@@ -120,6 +122,10 @@ export function RamadanHome() {
 
       <Text style={s.sec}>مسبحة وختمة</Text>
       <RamadanTools />
+      <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar" as never)} accessibilityLabel="الأذكار">
+        <Text style={s.sec}>الأذكار — حصن المسلم</Text>
+        <Text style={s.note}>١٣٣ باب</Text>
+      </Pressable>
 
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
       <Text style={s.note}>أحاديث صحيحة أو حسنة بس من صحيح البخاري ومسلم وأبي داود (بتصحيح الألباني)، متحقق منها في الدرر السنية مع الحكم.</Text>

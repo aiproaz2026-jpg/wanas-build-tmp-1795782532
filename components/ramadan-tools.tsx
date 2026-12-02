@@ -17,7 +17,7 @@ export function RamadanTools() {
   const toggle = (j: number) => save({ ...st, juz: st.juz.includes(j) ? st.juz.filter((x) => x !== j) : [...st.juz, j] });
   return (
     <View style={s.wrap}>
-      <View style={s.card}>
+      <Pressable style={s.card} onPress={() => save({ ...st, count: st.count + 1 })} accessibilityLabel="سبّح — الكارت كله بيتعدّ">
         <Text style={s.head}>المسبحة</Text>
         <View style={s.chips}>
           {DHIKR.map((d, i) => (
@@ -29,7 +29,7 @@ export function RamadanTools() {
           <Text style={s.tapSub}>{DHIKR[st.dhikr]}</Text>
         </Pressable>
         <Pressable onPress={() => save({ ...st, count: 0 })}><Text style={s.reset}>تصفير</Text></Pressable>
-      </View>
+      </Pressable>
       <View style={s.card}>
         <Text style={s.head}>ختمتي: {st.juz.length} من 30 جزء</Text>
         <View style={s.bar}><View style={[s.barFill, { width: `${(st.juz.length / 30) * 100}%` }]} /></View>
