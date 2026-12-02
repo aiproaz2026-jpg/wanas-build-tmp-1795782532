@@ -2,3 +2,4 @@ PASS dark launch frames captured
 PASS dark chat opens with messages 
 PASS dark link card visible 
 PASS dark bag sheet opens 
+FAIL dark comment long-press sheet 
