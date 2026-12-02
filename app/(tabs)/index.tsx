@@ -30,6 +30,7 @@ import { useLang } from "@/lib/i18n";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { getContentPref } from "@/lib/content-prefs";
+import { fetchRankedPosts, rankLocal, rankSeed } from "@/lib/ranking";
 
 /**
  * الرئيسية — بار علوي (البحث · الأختام · الإشعارات · ☰) · القصص تحت الأزرار ·
@@ -120,14 +121,20 @@ export default function HomeScreen() {
         setSubs(rows);
         subsRef.current = rows;
       }
+      const FEED_SELECT = "id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)";
+      const suggestedOrder = getMediaPrefs().feedOrder === "suggested";
+      // الترتيب الشخصي من السيرفر (rank_posts)؛ لو مش متاح نرجع للاستعلام القديم + ترتيب محلي
+      const serverRanked = suggestedOrder ? await fetchRankedPosts<FeedPost>(FEED_SELECT, "feed", { limit: 30, seed: rankSeed() }) : null;
       const [feed, storyRows] = await Promise.all([
-        supabase
+        serverRanked
+          ? Promise.resolve({ data: serverRanked, error: null })
+          : supabase
           .from("posts")
-          .select("id, author_id, body, media_type, media_url, media, music, created_at, likes_count, comments_count, views_count, allow_comments, archived_at, audience, profiles!posts_author_id_fkey(username, display_name, is_verified, verification_tone)")
+          .select(FEED_SELECT)
           .is("deleted_at", null)
           .is("archived_at", null)
           .order("created_at", { ascending: false })
-          .limit(getMediaPrefs().feedOrder === "suggested" ? 60 : 30),
+          .limit(suggestedOrder ? 60 : 30),
         supabase
           .from("stories")
           .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
@@ -149,10 +156,9 @@ export default function HomeScreen() {
         const muted = await loadMutedWords();
         if (muted.length) list = list.filter((p) => !hasMutedWord(p.body, muted));
       } catch { /* اختياري */ }
-      if (getMediaPrefs().feedOrder === "suggested") {
-        const now = Date.now();
-        const score = (p: FeedPost) => ((p.likes_count ?? 0) + 2 * (p.comments_count ?? 0) + 1) / Math.pow((now - new Date(p.created_at).getTime()) / 3600000 + 2, 1.3);
-        list = [...list].sort((a, b) => score(b) - score(a)).slice(0, 30);
+      if (suggestedOrder && !serverRanked) {
+        const fl = subsRef.current.map((r) => r.id);
+        list = rankLocal(list, { me: uid, follows: new Set(fl) }, 30);
       }
       // «منشورات مقترحة» مقفولة: الموجز من اللي بتتابعهم ومنشوراتك بس
       if (uid && (await getContentPref("posts", "suggested", true)) === false) {
