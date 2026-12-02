@@ -66,3 +66,80 @@
 12-02 00:52:24.755 E/ActivityManager(  529): 97% TOTAL: 51% user + 42% kernel + 0.8% iowait + 3.3% softirq
 12-02 00:52:24.755 E/ActivityManager(  529): CPU usage from 128501ms to 128501ms ago (1970-01-01 00:00:00.000 to 1970-01-01 00:00:00.000) with 0% awake:
 12-02 00:52:24.755 E/ActivityManager(  529): 0% TOTAL: 0% user + 0% kernel
+12-02 00:52:25.681 W/ReactNativeJS( 4424): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 00:52:26.112 W/ActivityManager(  529): ProcessRecord{d8f8a34 3358:com.google.android.gms.persistent/u0a127} is attached to a previous process
+12-02 00:52:26.112 W/ActivityManager(  529): Existing proc ProcessRecord{d8f8a34 3358:com.google.android.gms.persistent/u0a127} was killed 1337ms ago when adding ProcessRecord{7331cea 0:com.google.android.gms.persistent/u0a127}
+12-02 00:52:26.211 W/ReactNativeJS( 4424): Linking found multiple possible URI schemes in your Expo config.
+12-02 00:52:26.211 W/ReactNativeJS( 4424): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 00:52:26.211 W/ReactNativeJS( 4424): Provide the preferred URI scheme to the Linking API.
+12-02 00:52:26.454 W/ActivityManager(  529): ProcessRecord{d8f8a34 3358:com.google.android.gms.persistent/u0a127} is attached to a previous process 3358
+12-02 00:52:26.456 W/ActivityManager(  529): ProcessRecord{d8f8a34 3358:com.google.android.gms.persistent/u0a127} is attached to a previous process 3358
+12-02 00:52:26.631 W/ActivityManager(  529): ProcessRecord{d8f8a34 3358:com.google.android.gms.persistent/u0a127} is attached to a previous process 3358
+12-02 00:52:29.464 W/ActivityManager(  529): Exception when unbinding service com.google.android.gms/.chimera.PersistentApiService
+12-02 00:52:29.464 W/ActivityManager(  529): android.os.DeadObjectException
+12-02 00:52:29.464 W/ActivityManager(  529): 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at com.android.server.am.ActiveServices.unbindServiceLocked(ActiveServices.java:3970)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at com.android.server.am.ActivityManagerService.unbindService(ActivityManagerService.java:13426)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2907)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 00:52:29.464 W/ActivityManager(  529): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 00:52:30.880 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 74108ms for start-requested
+12-02 00:52:30.884 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.tron.CollectionService in 84103ms for start-requested
+12-02 00:52:30.895 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.rcs.binding.RcsBindingPersistentService in 36778ms for start-requested
+12-02 00:52:30.904 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.auth.GetToken in 1000ms for connection
+12-02 00:52:30.905 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 251528ms for start-requested
+12-02 00:52:30.905 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.PendingIntentCallbackService in 46763ms for start-requested
+12-02 00:52:30.910 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 198064ms for start-requested
+12-02 00:52:30.910 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 10995ms for connection
+12-02 00:52:30.910 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.reporting.service.ReportingAndroidService in 20995ms for connection
+12-02 00:52:30.910 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 56758ms for start-requested
+12-02 00:52:30.910 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 94077ms for start-requested
+12-02 00:52:30.910 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 104077ms for start-requested
+12-02 00:52:30.914 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 114073ms for connection
+12-02 00:52:30.914 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 124073ms for start-requested
+12-02 00:52:30.914 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.gcm.http.GoogleHttpService in 134073ms for connection
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 144073ms for connection
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 154073ms for connection
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 164073ms for connection
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService in 174073ms for connection
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 184072ms for connection
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.auth.proximity.firstparty.FirstPartyDeviceRegistrationService in 208058ms for start-requested
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 218058ms for start-requested
+12-02 00:52:30.915 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 228058ms for start-requested
+12-02 00:52:30.919 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.auth.proximity.phonehub.PhoneHubService in 238054ms for start-requested
+12-02 00:52:30.919 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 261513ms for start-requested
+12-02 00:52:30.920 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.gcm.PushMessagingRegistrarProxy in 271513ms for connection
+12-02 00:52:30.920 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.deviceconnection.service.DeviceConnectionWatcherService in 281513ms for start-requested
+12-02 00:52:30.920 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.lockbox.service.LockboxBrokerService in 531524ms for connection
+12-02 00:52:30.920 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 291512ms for start-requested
+12-02 00:52:30.923 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 301509ms for connection
+12-02 00:52:30.940 W/ActivityManager(  529): Slow operation: 4827ms so far, now at startProcess: asking zygote to start proc
+12-02 00:52:31.029 W/ActivityManager(  529): Slow operation: 4917ms so far, now at startProcess: returned from zygote!
+12-02 00:52:31.298 W/ActivityManager(  529): Slow operation: 5186ms so far, now at startProcess: done updating battery stats
+12-02 00:52:31.299 W/ActivityManager(  529): Slow operation: 5186ms so far, now at startProcess: building log message
+12-02 00:52:31.299 W/ActivityManager(  529): Slow operation: 5186ms so far, now at startProcess: starting to update pids map
+12-02 00:52:31.299 W/ActivityManager(  529): Slow operation: 5186ms so far, now at startProcess: done updating pids map
+12-02 00:52:31.647 I/ReactNativeJS( 4424): Running "main"
+12-02 00:52:32.379 W/ReactNativeJS( 4424): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-02 00:52:32.601 W/ReactNativeJS( 4424): Linking found multiple possible URI schemes in your Expo config.
+12-02 00:52:32.601 W/ReactNativeJS( 4424): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-02 00:52:32.601 W/ReactNativeJS( 4424): Provide the preferred URI scheme to the Linking API.
+12-02 00:52:32.815 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:52:34.962 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 1000ms for connection
+12-02 00:52:34.984 W/ActivityManager(  529): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 10977ms for connection
+12-02 00:52:35.544 W/ActivityManager(  529): setHasOverlayUi called on unknown pid: 1119
+12-02 00:52:35.575 W/ActivityManager(  529): Slow operation: 285ms so far, now at startProcess: returned from zygote!
+12-02 00:52:35.753 W/ActivityManager(  529): Slow operation: 463ms so far, now at startProcess: done updating battery stats
+12-02 00:52:35.753 W/ActivityManager(  529): Slow operation: 463ms so far, now at startProcess: building log message
+12-02 00:52:35.754 W/ActivityManager(  529): Slow operation: 463ms so far, now at startProcess: starting to update pids map
+12-02 00:52:35.754 W/ActivityManager(  529): Slow operation: 464ms so far, now at startProcess: done updating pids map
+12-02 00:52:36.771 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 00:52:36.844 W/ActivityManager(  529): Dumping Java threads failed, initiating native stack dump.
+12-02 00:52:36.855 W/ActivityManager(  529): Native stack dump failed!
+12-02 00:52:36.855 E/ActivityManager(  529): Aborted stack trace dump (current primary pid=3358); deadline exceeded.
+12-02 00:52:40.845 E/ActivityManager(  529): Cannot find package for uid: 1013
+12-02 00:52:45.788 W/ActivityManager(  529): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
