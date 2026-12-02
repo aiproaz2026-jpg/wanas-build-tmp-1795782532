@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""إثبات التحديث اللحظي على المحاكي: رسالة توصل والشات مفتوح، تعليق وتفاعل على المنشور،
+إشعار في القائمة من غير refresh، علامة القراءة بتتحول لعلامتين، وإشعار push والتطبيق مقفول.
+بيكتب النتيجة في sweep/results_rt.txt والصور في sweep/rt-*.png"""
+import os, re, json, time, subprocess, urllib.request, urllib.error, xml.etree.ElementTree as ET
+import anr_guard; anr_guard.start()
+
+PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
+SB = "https://jsahypfghttityckdkpu.supabase.co"
+ANON = os.environ.get("WANAS_ANON_KEY", "")
+QA_PW = os.environ.get("WANAS_QA_PASSWORD", "")
+QA2_PW = os.environ.get("WANAS_QA2_PASSWORD", "")
+res = []
+
+def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
+def shot(n): open(f"{OUT}/rt-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
+def nodes():
+    for _ in range(4):
+        sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+        x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+        try: return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
+        except Exception:
+            sh("shell", "pkill", "-f", "uiautomator"); time.sleep(2)
+    return []
+def label(n): return (n.get("text") or "") + " " + (n.get("content-desc") or "")
+def text(): return " ".join(label(n) for n in nodes())
+def find(t, ns=None):
+    for n in (ns or nodes()):
+        if t in label(n): return n
+def tap_node(n):
+    l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds"))); sh("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+def tap(t, wait=1.5):
+    n = find(t)
+    if not n: return False
+    tap_node(n); time.sleep(wait); return True
+def go(route, wait=7):
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG); time.sleep(wait)
+def back(): sh("shell", "input", "keyevent", "4"); time.sleep(1)
+def rec(n, ok, note=""): res.append(("PASS" if ok else "FAIL") + " " + n + " " + note)
+
+def http(method, url, body=None, tok=None, extra=None):
+    h = {"apikey": ANON, "Content-Type": "application/json"}
+    if tok: h["Authorization"] = "Bearer " + tok
+    h.update(extra or {})
+    d = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(url, data=d, headers=h, method=method)
+    try:
+        x = urllib.request.urlopen(r, timeout=40); t = x.read().decode(); return x.status, (json.loads(t) if t.strip() else {})
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()[:200]
+
+def token(email, pw):
+    s, r = http("POST", SB + "/auth/v1/token?grant_type=password", {"email": email, "password": pw})
+    return r.get("access_token") if isinstance(r, dict) else None
+
+ids = json.load(open("scripts/qa_posts.json"))
+QA, QA2 = ids["qa"], ids["qa2"]
+
+tok1 = token("wanas.qa@mailinator.com", QA_PW)
+tok2 = token("wanas.qa2@mailinator.com", QA2_PW)
+rec("rest-login", bool(tok1 and tok2), "qa token" if tok1 else "qa token FAILED")
+if not (tok1 and tok2):
+    open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
+
+# ---------- 1) رسالة توصل والشات مفتوح ----------
+go(f"chat/{QA2}", 8)
+before = text()
+shot("dm-before")
+body = "اختبار لحظي " + str(int(time.time()) % 100000)
+st, _ = http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA2, "recipient_id": QA, "body": body}, tok2)
+time.sleep(5)
+after = text()
+shot("dm-after")
+rec("dm-realtime-insert", st in (200, 201) and body in after and body not in before, f"http {st}")
+
+# ---------- 2) علامة واحدة ثم علامتين لما الطرف التاني يقرا ----------
+now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+stm, mine = http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA, "recipient_id": QA2, "body": "ticktest " + str(int(time.time()) % 1000), "delivered_at": now}, tok1, {"Prefer": "return=representation"})
+mid = mine[0]["id"] if isinstance(mine, list) and mine else None
+time.sleep(5)
+shot("tick-one")
+t1 = text()
+rec("tick-one-before-read", bool(mid) and ("اتبعتت" in t1) and ("اتقرأت" not in t1), f"http {stm}")
+if mid:
+    http("PATCH", f"{SB}/rest/v1/direct_messages?id=eq.{mid}", {"read_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), "delivered_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())}, tok2)
+time.sleep(5)
+t2 = text()
+shot("tick-two")
+rec("tick-two-after-read", bool(mid) and "اتقرأت" in t2 and "اتفتحت" not in t2, "msg " + (mid or "none")[:8])
+
+# ---------- 3) تعليق يوصل والمنشور مفتوح ----------
+pid = ids["text"]
+go(f"post/{pid}", 8)
+cbefore = text()
+shot("comment-before")
+cbody = "تعليق لحظي " + str(int(time.time()) % 100000)
+st2, _ = http("POST", SB + "/rest/v1/comments", {"post_id": pid, "author_id": QA2, "body": cbody}, tok2)
+time.sleep(5)
+cafter = text()
+shot("comment-after")
+rec("comment-realtime-insert", st2 in (200, 201) and cbody in cafter, f"http {st2}")
+
+# ---------- 4) تفاعل يوصل والمنشور مفتوح ----------
+lb = text()
+shot("react-before")
+st3, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": pid, "user_id": QA2, "type": "like"}, tok2)
+time.sleep(5)
+lafter = text()
+shot("react-after")
+rec("reaction-realtime", st3 in (200, 201) and lafter != lb, f"http {st3}")
+
+# ---------- 5) إشعار في القائمة من غير refresh ----------
+go("notifications", 8)
+nbefore = text()
+shot("notif-before")
+st4, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": ids["image"], "user_id": QA2, "type": "like"}, tok2)
+time.sleep(6)
+nafter = text()
+shot("notif-after")
+rec("notification-list-realtime", nafter != nbefore, f"http {st4}")
+
+# ---------- 6) push والتطبيق مقفول ----------
+sh("shell", "am", "force-stop", PKG); time.sleep(2)
+pbody = "push test " + str(int(time.time()) % 100000)
+http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA2, "recipient_id": QA, "body": pbody}, tok2)
+seen = False
+for i in range(14):
+    time.sleep(10)
+    d = sh("shell", "dumpsys", "notification", "--noredact").stdout.decode("utf8", "ignore")
+    if "wanas" in d.lower() and ("ونس" in d or "WANAS" in d):
+        seen = True; break
+sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(3)
+shot("push-shade")
+rec("push-closed-app", seen, "shade" if seen else "no notification in shade")
+
+open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n")
+print("\n".join(res))

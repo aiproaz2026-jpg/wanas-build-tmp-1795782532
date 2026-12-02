@@ -36,6 +36,7 @@ jobs:
         env:
           WANAS_QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}
           WANAS_QA2_PASSWORD: ${{ secrets.WANAS_QA2_PASSWORD }}
+          WANAS_ANON_KEY: ${{ secrets.WANAS_ANON_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           SWEEP_FLOWS: ${{ inputs.flows }}
         with:
@@ -44,7 +45,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && mkdir -p sweep && (adb logcat -v time ReactNativeJS:V AndroidRuntime:E ActivityManager:W *:S > sweep/rnlog.txt &) ; SWEEP_LOGIN_ONLY=1 python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_h.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
+          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && mkdir -p sweep && (adb logcat -v time ReactNativeJS:V AndroidRuntime:E ActivityManager:W *:S > sweep/rnlog.txt &) ; SWEEP_LOGIN_ONLY=1 python3 scripts/emu_sweep.py; python3 scripts/emu_realtime.py; python3 scripts/emu_sweep_h.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
