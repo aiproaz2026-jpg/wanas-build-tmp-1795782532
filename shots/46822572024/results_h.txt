@@ -1,1 +1,3 @@
 FAIL dark comment long-press sheet 
+PASS dark post menu opens 
+FAIL dark delete card visible 
