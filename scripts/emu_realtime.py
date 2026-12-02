@@ -119,19 +119,24 @@ nafter = text()
 shot("notif-after")
 rec("notification-list-realtime", st4 in (200, 201) and nafter != nbefore, f"http {st4}")
 
-# ---------- 6) push والتطبيق مقفول ----------
-sh("shell", "am", "force-stop", PKG); time.sleep(2)
+# ---------- 6) push والتطبيق في الخلفية/مقفول ----------
+# ملاحظة: force-stop بيحط التطبيق في حالة stopped وأندرويد بيقطع FCM خلاص،
+# فبنعمل زي المستخدم: خروج للهوم وبعدين قتل العملية.
+sh("shell", "input", "keyevent", "3"); time.sleep(3)
+sh("shell", "am", "kill", PKG); time.sleep(3)
 pbody = "push test " + str(int(time.time()) % 100000)
 http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA2, "recipient_id": QA, "body": pbody}, tok2)
 seen = False
-for i in range(14):
+for i in range(15):
     time.sleep(10)
-    d = sh("shell", "dumpsys", "notification", "--noredact").stdout.decode("utf8", "ignore")
-    if "wanas" in d.lower() and ("ونس" in d or "WANAS" in d):
+    sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(1.5)
+    t = text()
+    if "ونس" in t or "WANAS" in t or pbody in t:
         seen = True; break
-sh("shell", "cmd", "statusbar", "expand-notifications"); time.sleep(3)
+    sh("shell", "cmd", "statusbar", "collapse"); time.sleep(1)
 shot("push-shade")
-rec("push-closed-app", seen, "shade" if seen else "no notification in shade")
+rec("push-closed-app", seen, "shade" if seen else "no wanas notification in shade")
+sh("shell", "cmd", "statusbar", "collapse")
 
 open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n")
 print("\n".join(res))
