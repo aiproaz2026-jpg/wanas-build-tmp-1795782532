@@ -29,6 +29,14 @@ const DEFAULT_STATE: ThemeScopeState = { global: DEFAULT_CHAT_THEME, overrides: 
 let state: ThemeScopeState = DEFAULT_STATE;
 const listeners = new Set<(s: ThemeScopeState) => void>();
 
+/** اشتراك بسيط لأي طبقة برة React (زي ربط الألوان بالتطبيق) */
+export function subscribeThemeScope(fn: (s: ThemeScopeState) => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
 export function getThemeScope(): ThemeScopeState {
   return state;
 }

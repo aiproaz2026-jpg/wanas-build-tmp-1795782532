@@ -20,6 +20,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
+import { ThemeScopeBridge } from "@/lib/theme-apply";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LanguageProvider, applyDirection } from "@/lib/i18n";
 import {
@@ -251,6 +252,7 @@ export default function RootLayout() {
 
   const tree = shouldOverrideSafeArea ? (
     <ThemeProvider>
+      <ThemeScopeBridge />
       <LanguageProvider>
         <SafeAreaProvider initialMetrics={providerInitialMetrics}>
           <SafeAreaFrameContext.Provider value={frame}>
@@ -261,6 +263,7 @@ export default function RootLayout() {
     </ThemeProvider>
   ) : (
     <ThemeProvider>
+      <ThemeScopeBridge />
       <LanguageProvider>
         <SafeAreaProvider initialMetrics={providerInitialMetrics}>{content}</SafeAreaProvider>
       </LanguageProvider>
