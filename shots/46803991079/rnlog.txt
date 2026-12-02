@@ -170,3 +170,58 @@
 12-02 03:42:13.755 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: building log message
 12-02 03:42:13.756 W/ActivityManager(  528): Slow operation: 118ms so far, now at startProcess: starting to update pids map
 12-02 03:42:13.759 W/ActivityManager(  528): Slow operation: 121ms so far, now at startProcess: done updating pids map
+--------- beginning of crash
+12-02 03:42:14.958 E/AndroidRuntime( 5517): FATAL EXCEPTION: main
+12-02 03:42:14.958 E/AndroidRuntime( 5517): PID: 5517
+12-02 03:42:14.958 E/AndroidRuntime( 5517): java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@dd631f1already registered!
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3065)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.Parcel.createException(Parcel.java:3041)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.Parcel.readException(Parcel.java:3024)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.Parcel.readException(Parcel.java:2966)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.view.accessibility.IAccessibilityManager$Stub$Proxy.registerUiTestAutomationService(IAccessibilityManager.java:998)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.UiAutomationConnection.registerUiTestAutomationServiceLocked(UiAutomationConnection.java:576)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.UiAutomationConnection.connect(UiAutomationConnection.java:121)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.UiAutomation.connectWithTimeout(UiAutomation.java:381)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.UiAutomation.connect(UiAutomation.java:326)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.uiautomator.core.UiAutomationShellWrapper.connect(UiAutomationShellWrapper.java:31)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.commands.uiautomator.DumpCommand.run(DumpCommand.java:78)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.commands.uiautomator.Launcher.main(Launcher.java:83)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:359)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): Caused by: android.os.RemoteException: Remote stack trace:
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.server.accessibility.UiAutomationManager.registerUiTestAutomationServiceLocked(UiAutomationManager.java:103)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.server.accessibility.AccessibilityManagerService.registerUiTestAutomationService(AccessibilityManagerService.java:1422)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.view.accessibility.IAccessibilityManager$Stub.onTransact(IAccessibilityManager.java:501)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.Binder.execTransact(Binder.java:1275)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 
+12-02 03:42:14.958 E/AndroidRuntime( 5517): Error reporting crash
+12-02 03:42:14.958 E/AndroidRuntime( 5517): java.lang.RuntimeException: Bad file descriptor
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.BinderProxy.transactNative(Native Method)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.IServiceManager$Stub$Proxy.checkService(IServiceManager.java:443)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:63)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.ServiceManager.rawGetService(ServiceManager.java:378)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.os.ServiceManager.getService(ServiceManager.java:147)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.ActivityManager$3.create(ActivityManager.java:5214)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.ActivityManager$3.create(ActivityManager.java:5211)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.util.Singleton.get(Singleton.java:43)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at android.app.ActivityManager.getService(ActivityManager.java:5202)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:160)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1071)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1066)
+12-02 03:42:14.958 E/AndroidRuntime( 5517): 	at java.lang.Thread.dispatchUncaughtException(Thread.java:2306)
+12-02 03:42:15.629 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:42:18.132 W/ActivityManager(  528): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-02 03:42:18.344 W/ActivityManager(  528): Slow operation: 52ms so far, now at startProcess: returned from zygote!
+12-02 03:42:18.353 W/ActivityManager(  528): Slow operation: 61ms so far, now at startProcess: done updating battery stats
+12-02 03:42:18.353 W/ActivityManager(  528): Slow operation: 62ms so far, now at startProcess: building log message
+12-02 03:42:18.354 W/ActivityManager(  528): Slow operation: 62ms so far, now at startProcess: starting to update pids map
+12-02 03:42:18.354 W/ActivityManager(  528): Slow operation: 62ms so far, now at startProcess: done updating pids map
+12-02 03:42:21.569 W/ActivityManager(  528): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-02 03:42:21.903 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:42:26.266 W/ActivityManager(  528): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-02 03:42:29.354 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-02 03:42:36.488 W/ActivityManager(  528): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-02 03:42:36.561 W/ActivityManager(  528): ProcessRecord{eb30ebe 0:com.android.settings/1000} is attached to a previous process 5086
+12-02 03:42:37.170 W/ActivityManager(  528): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
