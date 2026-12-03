@@ -1,0 +1,7 @@
+PASS ui-login logged in
+PASS circle-tap-point tap y=0.46
+PASS taps-change-counter diff=0.600
+PASS survives-screen-lock diff=0.000
+FAIL survives-app-restart diff=0.600
+FAIL survives-dhikr-switch diff=0.600
+PASS reset-tap tap=(0.82, 0.6)
