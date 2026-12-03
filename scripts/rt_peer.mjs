@@ -1,6 +1,7 @@
 // Peer client for the realtime proof: signs in as the second QA account and either
-// watches the DM channel (typing broadcasts + new messages) or sends a typing signal.
-// Usage: node scripts/rt_peer.mjs watch 45 | node scripts/rt_peer.mjs type-on | type-off
+// watches the DM channel (typing broadcasts + new messages), sends a typing signal on
+// the open chat channel, or sends a typing signal to the conversation-list channel.
+// Usage: node scripts/rt_peer.mjs watch 45 | type-on | type-off | list-on | list-off
 import { createClient } from "@supabase/supabase-js";
 
 const SB = process.env.SB_URL || "https://jsahypfghttityckdkpu.supabase.co";
@@ -20,19 +21,22 @@ if (error) {
   process.exit(1);
 }
 
-const ch = c.channel(`dm-live-${room}`, { config: { presence: { key: QA2 } } });
-
 if (mode === "watch") {
   const secs = Number(process.argv[3] || 45);
+  const ch = c.channel(`dm-live-${room}`, { config: { presence: { key: QA2 } } });
   ch.on("broadcast", { event: "typing" }, ({ payload }) => console.log("TYPING " + JSON.stringify(payload)));
   ch.on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, (p) => console.log("INSERT " + (p.new?.id || "")));
   ch.subscribe((s) => console.log("STATUS " + s));
   setTimeout(() => { console.log("END"); process.exit(0); }, secs * 1000);
 } else {
+  const isList = mode.startsWith("list");
+  const on = mode.endsWith("-on");
+  const ch = isList ? c.channel(`typing-to-${QA}`) : c.channel(`dm-live-${room}`, { config: { presence: { key: QA2 } } });
+  const payload = isList ? { from: QA2, typing: on } : { userId: QA2, typing: on };
   ch.subscribe((s) => {
     if (s !== "SUBSCRIBED") return;
     setTimeout(async () => {
-      await ch.send({ type: "broadcast", event: "typing", payload: { userId: QA2, typing: mode === "type-on" } });
+      await ch.send({ type: "broadcast", event: "typing", payload });
       console.log("SENT " + mode);
       setTimeout(() => process.exit(0), 600);
     }, 400);

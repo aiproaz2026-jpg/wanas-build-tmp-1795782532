@@ -113,6 +113,18 @@ la_list = text()
 shot("rt-list-after")
 rec("conversation-list-realtime", stl in (200, 201) and body_list in la_list and body_list not in lb_list, f"http {stl}")
 
+# ---------- 0c) «بيكتب...» في صف المحادثة بدل آخر رسالة ----------
+out_lo = peer("list-on")
+time.sleep(4)
+shot("rt-list-typing-on")
+lton = text()
+rec("list-typing-shown", "يكتب الآن" in lton and body_list not in lton, "row shows typing" if "يكتب الآن" in lton else "no typing in list")
+out_lf = peer("list-off")
+time.sleep(4)
+shot("rt-list-typing-off")
+ltoff = text()
+rec("list-typing-reverts-to-last-message", "يكتب الآن" not in ltoff and body_list in ltoff, "last message back")
+
 # ---------- 1) رسالة توصل والشات مفتوح ----------
 watch = subprocess.Popen(["node", "scripts/rt_peer.mjs", "watch", "120"], stdout=open(f"{OUT}/rt_peer.log", "w"), stderr=subprocess.STDOUT, env=penv())
 go(f"chat/{QA2}", 12)
