@@ -27,6 +27,8 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { loadMessageState, updateMessageState, withConversation, type MessageGlobalPreferences, type MessageLocalState } from "@/lib/chat-preferences";
 import { listenTyping } from "@/lib/typing-signal";
+import { MessageLockGate } from "@/components/message-lock-gate";
+import { hasPin } from "@/lib/app-pin";
 import { ringColorFor } from "@/lib/audience-colors";
 import { grantChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
@@ -93,7 +95,7 @@ const SHORTCUTS: { key: string; label: string; icon: React.ComponentProps<typeof
   { key: "create", label: "إنشاء مجموعة", icon: "add-circle-outline", href: "/squad", params: { mode: "create" } },
 ];
 
-export default function MessagesScreen() {
+function MessagesScreenInner() {
   useThemeContext();
   const { theme } = useTabTheme("messages");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -429,8 +431,8 @@ export default function MessagesScreen() {
   async function saveGlobal<K extends keyof MessageGlobalPreferences>(key: K, value: MessageGlobalPreferences[K]) {
     if (!userId) return;
     if (key === "appLock" && value === true) {
-      if (!(await authenticate("تحقق لتفعيل قفل تطبيق ونس"))) {
-        setToast("ما تمش تفعيل قفل التطبيق");
+      if (!(await hasPin())) {
+        setToast("حدد رمز PIN الأول (من «رمز PIN» تحت) وبعدها فعّل القفل");
         return;
       }
     }
@@ -698,7 +700,7 @@ export default function MessagesScreen() {
               <Text style={styles.sectionTitle}>عام</Text>
               <GlobalSwitch label="الإشعارات" hint="يتحكم في عرض التنبيهات داخل التطبيق؛ تنبيهات الخلفية من إعدادات Android" value={global?.notifications ?? true} onChange={(v) => void saveGlobal("notifications", v)} />
               <GlobalSwitch label="الأصوات" hint="يكتم صوت التنبيهات أثناء استخدام التطبيق" value={global?.sounds ?? true} onChange={(v) => void saveGlobal("sounds", v)} />
-              <GlobalSwitch label="قفل التطبيق" hint="ببصمة أو رمز قفل الجهاز عند الرجوع للتطبيق" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
+              <GlobalSwitch label="قفل الونسة" hint="بالبصمة أو رمز PIN لما تخرج من التطبيق أو ترجع له" value={global?.appLock ?? false} onChange={(v) => void saveGlobal("appLock", v)} />
               <PinSettingsRow />
               <Pressable style={styles.utilityRow} onPress={() => void createBackup()}>
                 <DrawnIcon name="cloud-download-outline" size={17} color={colors.text} />
@@ -924,3 +926,12 @@ const styles = themedStyles(() => (StyleSheet.create({
   unblock: { color: colors.goldText, fontSize: 12, fontWeight: "700" },
 
 })));
+
+/** قفل الونسة بيتلفّ حول شاشة المحادثات بس (مش التطبيق كله). */
+export default function MessagesScreen() {
+  return (
+    <MessageLockGate>
+      <MessagesScreenInner />
+    </MessageLockGate>
+  );
+}

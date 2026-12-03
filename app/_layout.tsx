@@ -39,7 +39,6 @@ import { WhatsNewSheet } from "@/components/whatsnew-sheet";
 import { UpdateGate } from "@/components/update-gate";
 import { WellbeingGuard } from "@/components/wellbeing-guard";
 import { ErrorBoundary } from "@/components/error-boundary";
-import { MessageLockGate } from "@/components/message-lock-gate";
 import { ScheduledMessageWorker } from "@/components/scheduled-message-worker";
 import { applyCairoGlobally, useWanasFonts } from "@/lib/fonts";
 import * as SecureStore from "expo-secure-store";
@@ -225,7 +224,6 @@ export default function RootLayout() {
           <LaunchSplash />
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
-          <MessageLockGate>
             <UpdateGate>
             <AuthGate>
               <MfaGate>
@@ -247,7 +245,6 @@ export default function RootLayout() {
             </AuthGate>
             <UploadOverlay />
             </UpdateGate>
-          </MessageLockGate>
           <DownloadBar />
           <WhatsNewSheet />
           <DialogHost />
