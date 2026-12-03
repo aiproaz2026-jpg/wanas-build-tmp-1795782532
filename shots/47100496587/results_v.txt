@@ -10,3 +10,5 @@ FAIL | tasbeeh-40 | tasbeeh box not found | fg=? pid=alive
 FAIL | language-list | visible language names=0 | fg=? pid=alive
 PASS | discover-no-test-accounts | no test account visible | fg=? pid=alive
 FAIL | add-friend-tap | labels before=0 after=0 | fg=? pid=alive
+FAIL | follow-tap | label unchanged:                                       WANAS  Built and programmed by  ABD.ALLAH ZOHAIR OMA | fg=? pid=alive
+FAIL | follow-persists | state lost after reopen | fg=? pid=alive
