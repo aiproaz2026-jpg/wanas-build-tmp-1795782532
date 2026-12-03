@@ -1,0 +1,9 @@
+PASS ui-login 
+FAIL open-settings settings section
+FAIL pin-row-visible PIN row present
+FAIL pin-set PIN stored (hashed in SecureStore)
+FAIL lock-enabled tapped the lock switch
+FAIL lock-screen-on-return lock overlay shown
+FAIL lock-screen-themed PIN path available
+FAIL wrong-pin-rejected wrong PIN stays locked
+PASS pin-unlocks unlocked with the right PIN
