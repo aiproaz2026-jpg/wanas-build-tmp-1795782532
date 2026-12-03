@@ -1,0 +1,7 @@
+PASS | login | logged in
+FAIL | story-open | شريط التفاعل ظاهر
+FAIL | clean-view | زرار «عرض نظيف» مش موجود في شاشة الستوري
+FAIL | keyboard-lift | خانة الكتابة موجودة؛ اللقطة بتوضّح هل فوق الكيبورد
+PASS | tasbeeh-past-33 | اتضرب 40 ضغطة؛ اللقطة بتوضّح الرقم بعد 33
+FAIL | language-list | قايمة اللغات
+PASS | badges | لقطة شريط التبويبات
