@@ -3,3 +3,5 @@ PASS home renders
 FAIL home header + tabs
 PASS messages renders
 FAIL messages search row
+PASS councils renders
+PASS profile renders
