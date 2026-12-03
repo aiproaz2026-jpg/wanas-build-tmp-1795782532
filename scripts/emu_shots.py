@@ -87,6 +87,8 @@ def inject(sess):
     con = sqlite3.connect("/tmp/rk.db")
     con.execute("create table if not exists catalystLocalStorage (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     con.execute("insert or replace into catalystLocalStorage(key, value) values(?, ?)", (key, json.dumps(sess)))
+    # قواعد المجتمع بتظهر أول دخول وتغطي الشاشة — بنعلّمها مقبولة
+    con.execute("insert or replace into catalystLocalStorage(key, value) values(?, ?)", ("wanas.rules.accepted.v1", "1"))
     con.commit()
     con.close()
     sh("push", "/tmp/rk.db", db)
@@ -95,6 +97,13 @@ def inject(sess):
     sh("shell", "chmod", "660", db)
     rec("inject", f"ok owner={owner}")
     return True
+
+
+def quiet_system():
+    """نقفل حوارات ANR/الكراش عشان ماتاكلش اللمسات (Pixel Launcher isn't responding...)."""
+    sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    sh("shell", "settings", "put", "global", "anr_show_background", "0")
+    sh("shell", "settings", "put", "secure", "anr_show_background", "0")
 
 
 def start_app():
@@ -113,6 +122,7 @@ def main():
     if not (ANON and EMAIL and PASSWORD):
         rec("env", "missing WANAS_ANON_KEY / QA_EMAIL / QA_PASSWORD")
         return
+    quiet_system()
     uid, sess = grant_session()
 
     # التطبيق لازم يفتح مرة عشان ملف التخزين يتعمل، وبعدها بنحقن الجلسة ونعيد التشغيل
@@ -129,13 +139,13 @@ def main():
     # 1) الشات + الكيبورد مفتوح (المطلوب: الخانة فوق الكيبورد)
     open_url(f"wanas://chat/{uid}", 14)
     shot("02-chat")
-    tap(W * 0.5, H - 250, 4)          # خانة الكتابة
+    tap(W * 0.5, H * 0.938, 4)        # خانة الكتابة (تحت خالص فوق شريط النظام)
     shot("03-chat-keyboard")
     key(4)                            # اقفل الكيبورد
     time.sleep(2)
 
     # 2) مشغّل الفيديو: الضغط على رسالة الفيديو في نفس الشات
-    for i, fy in enumerate((0.84, 0.78, 0.90)):
+    for i, fy in enumerate((0.72, 0.66, 0.78)):
         tap(W * 0.5, H * fy, 4)
         shot(f"04-video-{i}")
     key(4)
