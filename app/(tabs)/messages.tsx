@@ -210,6 +210,14 @@ export default function MessagesScreen() {
         .limit(1000);
       if (dmError) throw dmError;
 
+      // «اتسلمت»: أي رسالة وصلت للجهاز بقت متسلمة (علامة واحدة → علامتين رمادي) لحد ما تتفتح المحادثة
+      void supabase
+        .from("direct_messages")
+        .update({ delivered_at: new Date().toISOString() })
+        .eq("recipient_id", uid)
+        .is("delivered_at", null)
+        .then(() => undefined, () => undefined);
+
       const localReads = await getLocalReads(uid);
       const byPeer = new Map<string, { body: string; type: string | null; at: string; unread: boolean; mine: boolean }>();
       const unreadCounts = new Map<string, number>();
