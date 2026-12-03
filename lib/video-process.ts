@@ -16,7 +16,7 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
   // جودة شبه غير مفقودة: crf 18، نفس الدقة والصوت
   const enc = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
   let w = 0, h = 0, hasAudio = false;
-  if (opts.endCardPng) {
+  {
     try {
       const info = await ff.FFprobeKit.getMediaInformation(plain(input));
       const mi = info.getMediaInformation();
@@ -50,7 +50,16 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
   const parts: string[] = [];
   let cur = "[0:v]";
   if (scale) { parts.push(`${cur}${scale}[sv]`); cur = "[sv]"; }
-  if (badgeIdx >= 0) { parts.push(`${cur}[${badgeIdx}:v]overlay=W-w-16:16[ov]`); cur = "[ov]"; }
+  if (badgeIdx >= 0) {
+    // العلامة بنسبة 12.5% من عرض الفيديو (اختيار عبدالله: مقاس A) والمسافة من الركن بنسبة كمان
+    const bw = w > 0 ? Math.max(40, Math.round(w * 0.125)) : 0;
+    const mx = w > 0 ? Math.round(w * 0.033) : 16;
+    const my = h > 0 ? Math.round(h * 0.028) : 16;
+    if (bw) parts.push(`[${badgeIdx}:v]scale=${bw}:-1[bs]`);
+    const badgeSrc = bw ? "[bs]" : `[${badgeIdx}:v]`;
+    parts.push(`${cur}${badgeSrc}overlay=x=W-w-${mx}:y=${my}[ov]`);
+    cur = "[ov]";
+  }
   if (useEnd) {
     const q = opts.quality === "original" ? 0 : Number(opts.quality);
     const oh = q && h > q ? q : h;

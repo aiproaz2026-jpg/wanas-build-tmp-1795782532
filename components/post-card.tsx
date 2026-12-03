@@ -529,16 +529,16 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       )}
       {badgeOn && (
         <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", alignItems: "flex-end", gap: 5 }}>
-          <Image source={require("../assets/images/android-icon-monochrome.png")} style={{ width: 30, height: 30, opacity: 0.95 }} />
-          {!!wmHandle && <Text style={{ color: "#fff", fontSize: 15, opacity: 0.9, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 }}>{wmHandle}</Text>}
+          <Image source={require("../assets/images/wanas-mark-white.png")} style={{ width: 120, height: 108, opacity: 0.95 }} />
+          {!!wmHandle && <Text style={{ color: "#fff", fontSize: 40, opacity: 0.9, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>{wmHandle}</Text>}
         </View>
       )}
       {!!wmSrc && (
         <View ref={wmRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, width: 1080, height: 1080 }}>
           <Image source={{ uri: wmSrc }} style={{ width: 1080, height: 1080 }} resizeMode="contain" onLoad={() => void onWmLoad()} onError={() => { wmDone.current?.(null); wmDone.current = null; setWmSrc(null); }} />
           <View style={{ position: "absolute", top: 32, right: 32, alignItems: "flex-end", gap: 8 }}>
-            <Image source={require("../assets/images/android-icon-monochrome.png")} style={{ width: 60, height: 60, opacity: 0.95 }} />
-            {!!wmHandle && <Text style={{ color: "#fff", fontSize: 30, opacity: 0.9, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>{wmHandle}</Text>}
+            <Image source={require("../assets/images/wanas-mark-white.png")} style={{ width: 130, height: 117, opacity: 0.95 }} />
+            {!!wmHandle && <Text style={{ color: "#fff", fontSize: 44, opacity: 0.9, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>{wmHandle}</Text>}
           </View>
         </View>
       )}
