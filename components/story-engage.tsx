@@ -119,10 +119,10 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
             </View>
           </Pressable>
         ))}
-        <Text style={styles.count}>{counts}</Text>
+        {counts > 0 && <Text style={styles.count}>{counts}</Text>}
         {canComment && (
           <Pressable onPress={() => setCOpen(true)} style={styles.ic} accessibilityLabel="التعليقات">
-            <Ionicons name="chatbubble-outline" size={20} color="#fff" /><Text style={styles.count}>{cmts.length}</Text>
+            <Ionicons name="chatbubble-outline" size={20} color="#fff" />{cmts.length > 0 && <Text style={styles.count}>{cmts.length}</Text>}
           </Pressable>
         )}
         <Pressable onPress={() => void openShare()} style={styles.ic} accessibilityLabel="مشاركة القصة">
@@ -131,7 +131,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
       </View>
       {isOwner && story.kind === "home" && (
         <Pressable onPress={() => { void loadViewers(); setVOpen(true); }} style={styles.viewersBtn} accessibilityLabel="المشاهدون">
-          <Ionicons name="eye-outline" size={18} color="#fff" /><Text style={styles.count}>{vCount}</Text>
+          <Ionicons name="eye-outline" size={18} color="#fff" />{vCount > 0 && <Text style={styles.count}>{vCount}</Text>}
         </Pressable>
       )}
       {!isOwner && (
