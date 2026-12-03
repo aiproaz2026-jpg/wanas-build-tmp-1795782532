@@ -118,6 +118,8 @@ time.sleep(32)
 up = ensure_app()
 res.append("INFO app-foreground " + (fg() or "unknown") + " ok=" + str(up))
 
+for _ in range(3):
+    if anr_guard.dialog_up(): anr_guard.dismiss(); time.sleep(1.5)
 logged = login()
 onboarding()
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
@@ -125,6 +127,8 @@ shot("00-home")
 
 # ---------- شاشة التسبيح ----------
 go("tasbeeh", 12); time.sleep(3)
+for _ in range(3):
+    if anr_guard.dialog_up(): anr_guard.dismiss(); time.sleep(1.5)
 shot("01-screen")
 f0 = frame()
 
