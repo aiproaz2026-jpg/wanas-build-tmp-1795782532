@@ -1,0 +1,14 @@
+FAIL ui-login STILL ON LOGIN
+FAIL adhkar-screen header + tasbeeh row
+FAIL adhkar-chapters-visible chapter rows rendered
+FAIL search-filters empty state on no match
+PASS search-clears list back after clear
+PASS open-chapter tapped first chapter row
+FAIL chapter-items counter chips visible
+PASS tap-dhikr tapped first dhikr
+FAIL counter-increments counter moved after tap
+FAIL counter-persisted count survived app kill
+PASS long-press-resets long press cleared the counter
+FAIL quran-duas-chapter opened the Quran duas chapter
+FAIL hadith-chapter opened a hadith chapter with its reference
+FAIL tasbeeh-counter tasbeeh screen responds to taps
