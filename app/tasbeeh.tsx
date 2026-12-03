@@ -119,13 +119,16 @@ export default function TasbeehScreen() {
               <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: theme.accent }]} />
             </View>
           </RNPressable>
+        </View>
+
+        <View style={styles.resetRow}>
           <Pressable
             onPress={reset}
             style={[styles.resetBtn, { backgroundColor: theme.surface2, borderColor: theme.accent }]}
             accessibilityRole="button"
             accessibilityLabel="تصفير عدّاد الذكر ده"
           >
-            <Ionicons name="refresh" size={15} color={theme.accent} />
+            <Ionicons name="refresh" size={19} color={theme.accent} />
             <Text style={[styles.resetTx, { color: theme.text }]}>تصفير</Text>
           </Pressable>
         </View>
@@ -149,8 +152,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   chipTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   dhikr: { fontSize: 24, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "center", marginTop: 8 },
   counterWrap: { width: 240, height: 240, alignItems: "center", justifyContent: "center" },
-  resetBtn: { position: "absolute", right: 6, bottom: 6, flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: 12, borderWidth: 1.5 },
-  resetTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  resetRow: { width: "100%", maxWidth: 320, flexDirection: "row", justifyContent: "flex-end", marginTop: 12 },
+  resetBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 18, minHeight: 46, borderRadius: 14, borderWidth: 1.5 },
+  resetTx: { fontSize: 14.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   counter: { width: 240, height: 240, borderRadius: 120, borderWidth: 3, alignItems: "center", justifyContent: "center", gap: 6 },
   count: { fontSize: 64, fontFamily: "Cairo_900Black", fontWeight: "900" },
   target: { fontSize: 13 },
