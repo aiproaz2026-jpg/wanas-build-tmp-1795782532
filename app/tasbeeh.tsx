@@ -112,11 +112,12 @@ export default function TasbeehScreen() {
             onPress={tap}
             style={[styles.counter, { borderColor: theme.accent, backgroundColor: theme.surface }]}
             accessibilityRole="button"
-            accessibilityLabel={`عدّاد ${dhikr.text}، ${value}${over ? " (زيادة عن " + dhikr.target + ")" : " من " + dhikr.target}`}
+            accessibilityLabel={`عدّاد ${dhikr.text}، ${value} من ${dhikr.target}`}
           >
             {/* العدد بيكمل عادي بعد الهدف: الـ33 سنة مرجعية بس، مش سقف. بعد الهدف الرقم بيتلوّن ذهبي */}
             <Text style={[styles.count, { color: over ? theme.accent : theme.text }]}>{value}</Text>
-            <Text style={[styles.target, { color: theme.muted }]}>{over ? `من ${dhikr.target} · كملت السنة` : `من ${dhikr.target}`}</Text>
+            <Text style={[styles.target, { color: theme.muted }]}>من {dhikr.target}</Text>
+            {over && <Text style={[styles.overTx, { color: theme.accent }]}>كملت السنة</Text>}
             <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
               <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: theme.accent }]} />
             </View>
@@ -160,6 +161,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   counter: { width: 240, height: 240, borderRadius: 120, borderWidth: 3, alignItems: "center", justifyContent: "center", gap: 6 },
   count: { fontSize: 64, fontFamily: "Cairo_900Black", fontWeight: "900" },
   target: { fontSize: 13 },
+  overTx: { fontSize: 11.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", marginTop: 2 },
   track: { width: 150, height: 6, borderRadius: 3, overflow: "hidden", marginTop: 6 },
   fill: { height: 6 },
   actions: { flexDirection: "row-reverse", gap: 10, marginTop: 4 },
