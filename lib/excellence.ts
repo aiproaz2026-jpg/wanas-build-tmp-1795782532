@@ -44,7 +44,7 @@ export async function listOpenedCapsules(userId: string) {
     .select("*, profiles:owner_id(display_name, username, avatar_url)")
     .neq("owner_id", userId)
     .lte("open_at", new Date().toISOString())
-    .in("audience", ["friends", "public"])
+    .eq("audience", "public")
     .order("open_at", { ascending: false })
     .limit(40);
   if (error) throw new Error(error.message);
@@ -260,8 +260,8 @@ export type ThankCard = {
   id: string;
   post_id: string | null;
   comment_id: string | null;
-  sender_id: string;
-  recipient_id: string;
+  sender_id?: string;
+  recipient_id?: string;
   message: string | null;
   audio_url: string | null;
   audio_seconds: number | null;
@@ -298,19 +298,21 @@ export async function sendThankCard(input: {
     .select("id")
     .single();
   if (error) throw new Error(error.message);
+  // الإشعار من غير أي بيانات عن المرسل — البطاقة مجهولة بالكامل
   await supabase.from("notifications").insert({
     recipient_id: input.recipientId,
-    actor_id: input.senderId,
+    actor_id: null,
     kind: "thank_card",
-    payload: { thank_card_id: data.id, post_id: input.postId ?? null },
+    payload: { thank_card_id: data.id, anonymous: true },
   });
   return data.id as string;
 }
 
+/** بطاقات وصلتك — مجهولة: بنقرأ الأعمدة الآمنة بس من غير أي بيانات عن المرسل. */
 export async function listThankCardsReceived(userId: string) {
   const { data, error } = await supabase
     .from("thank_cards")
-    .select("*, profiles:sender_id(display_name, username, avatar_url)")
+    .select("id, post_id, comment_id, message, audio_url, audio_seconds, stamp_id, created_at")
     .eq("recipient_id", userId)
     .order("created_at", { ascending: false })
     .limit(60);
@@ -401,6 +403,39 @@ export async function answerMorning(input: {
     { onConflict: "question_id,user_id" },
   );
   if (error) throw new Error(error.message);
+}
+
+/** رد ونسة الصباح بينزل منشور عام اسمه «صباح الونس» — منشور واحد لكل سؤال، ولو عدّل رده بيتحدّث مكانه. */
+export async function publishMorningPost(input: {
+  questionId: string;
+  question: string;
+  userId: string;
+  body?: string;
+  hasVoice?: boolean;
+}) {
+  const answer = input.body?.trim() || (input.hasVoice ? "ردّي الصوتي في ونسة الصباح" : "");
+  if (!answer) return null;
+  const text = `صباح الونس\n${input.question}\n\n${answer}`;
+  const music = { morning: input.questionId } as unknown as never;
+  const { data: existing } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("author_id", input.userId)
+    .is("deleted_at", null)
+    .filter("music->>morning", "eq", input.questionId)
+    .maybeSingle();
+  if (existing?.id) {
+    const { error } = await supabase.from("posts").update({ body: text, audience: "public", music }).eq("id", existing.id);
+    if (error) throw new Error(error.message);
+    return existing.id as string;
+  }
+  const { data, error } = await supabase
+    .from("posts")
+    .insert({ author_id: input.userId, body: text, media_url: null, media_type: null, audience: "public", music })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return (data as { id: string }).id;
 }
 
 export async function toggleCheer(answerId: string, userId: string, hasCheered: boolean) {

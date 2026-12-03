@@ -4,7 +4,7 @@ import { DrawnIcon } from "@/components/premium-ui";
 import { Switch as PollSwitch } from "react-native";
 import { formatLocal } from "@/lib/timezones";
 import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -23,7 +23,7 @@ import { MAX_POST_MEDIA, postMediaItems, type PostMediaItem } from "@/lib/post-m
 import { AccountCard, TagPeopleSheet, type TaggedPerson } from "@/components/post-tags";
 import { MentionSuggest, type MentionUser } from "@/components/mention-suggest";
 import { MusicPicker, type Track } from "@/components/music-picker";
-import { uploadWithProgress } from "@/lib/upload";
+import { uploadWithProgress, cancelUploads, isUploadCancelled, UPLOAD_CANCELLED } from "@/lib/upload";
 import { canMakeRenditions, makeRenditions } from "@/lib/video-renditions";
 import { canComposeOnDevice, composeRemix, remixCredit } from "@/lib/remix";
 import { VideoCoverPicker } from "@/components/video-cover-picker";
@@ -73,7 +73,7 @@ function mediaKind(mime: string): string {
  */
 /** قوالب كتابة جاهزة للمنشورات (زي إنستجرام/فيسبوك) — المستخدم يقدر يعدّلها قبل النشر. */
 const POST_TEMPLATES: { key: string; title: string; body: string }[] = [
-  { key: "greet", title: "سلام الصبح", body: "صباح الونس ☀️\nالنهارده يوم جديد، ابدأه بضحكة." },
+  { key: "greet", title: "سلام الصبح", body: "صباح الونس\nالنهارده يوم جديد، ابدأه بضحكة." },
   { key: "ask", title: "سؤال للناس", body: "سؤال للونسة: إيه أحلى حاجة حصلتلك النهارده؟ 👇" },
   { key: "quote", title: "اقتباس", body: "«الونس مش كلام… الونس إن حد يسمعك.»" },
   { key: "celebrate", title: "مناسبة", body: "النهارده مناسبة حلوة 🎉 — شاركوني الفرحة بالدعاء." },
@@ -132,6 +132,7 @@ export default function NewPostScreen() {
   const [expiry, setExpiry] = useState<Expiry>("none");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [stage, setStage] = useState<Stage>("idle");
+  const cancelRef = useRef(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<{ id: string; name: string } | null>(null);
@@ -398,6 +399,7 @@ export default function NewPostScreen() {
         router.back();
         return;
       }
+      if (cancelRef.current) throw new Error(UPLOAD_CANCELLED);
       const { data: inserted, error: insertError } = await supabase
         .from("posts")
         .insert(row)
@@ -451,9 +453,15 @@ export default function NewPostScreen() {
         trigger: null,
       }).catch(() => undefined);
     } catch (e) {
-      playUiSound("error");
       setStage("idle");
       setUploadStatus({ state: "idle", percent: 0 });
+      if (isUploadCancelled(e)) {
+        // «تجاهل»: الرفع اتلغى فعليًا — مفيش منشور ومفيش أثر
+        setProgress(0);
+        setError("اتلغى الرفع — مفيش حاجة اتنشرت.");
+        return;
+      }
+      playUiSound("error");
       setError(errorMessage(e, "النشر مش تم — جرّب تاني"));
     }
   };
@@ -742,6 +750,16 @@ export default function NewPostScreen() {
                   {stage === "uploading" ? `جاري تحميل منشورك… ${progress}%` : "بنسجل المنشور…"}
                 </Text>
                 <ActivityIndicator size="small" color={colors.goldText} />
+                <Pressable
+                  onPress={() => { cancelRef.current = true; cancelUploads(); setStage("idle"); setUploadStatus({ state: "idle", percent: 0 }); setProgress(0); setError("اتلغى الرفع — مفيش حاجة اتنشرت."); }}
+                  hitSlop={8}
+                  style={styles.cancelBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="تجاهل الرفع"
+                >
+                  <Ionicons name="close" size={14} color={colors.text} />
+                  <Text style={styles.cancelTx}>تجاهل</Text>
+                </Pressable>
               </View>
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${stage === "saving" ? 100 : progress}%` }]} />
@@ -933,7 +951,9 @@ const styles = themedStyles(() =>
     progressCard: { backgroundColor: colors.surface, borderRadius: 24, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.border },
     progressHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
     progressLabel: { color: colors.text, fontSize: 12.5 },
-    progressTrack: { height: 7, borderRadius: 4, backgroundColor: colors.surface3, overflow: "hidden" },
+    cancelBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface2 },
+  cancelTx: { color: colors.text, fontSize: 11.5 },
+  progressTrack: { height: 7, borderRadius: 4, backgroundColor: colors.surface3, overflow: "hidden" },
     progressFill: { height: "100%", backgroundColor: colors.gold, borderRadius: 4 },
     error: { color: colors.red, fontSize: 12.5, textAlign: "right" },
     tools: { flexDirection: "row-reverse", gap: 8, flexWrap: "wrap" },

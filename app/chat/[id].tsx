@@ -34,6 +34,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { SkeletonBox } from "@/components/skeleton";
@@ -175,6 +176,18 @@ function ChatScreenInner() {
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<Record<string, string>>({});
+  // التفريغ بيشتغل لوحده لأول مرة لكل رسالة صوتية — مفيش زرار «تفريغ لنص».
+  const autoTranscribed = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    for (const m of messages) {
+      if (m.media_type !== "audio" || !m.media_url) continue;
+      if (transcripts[m.id] || autoTranscribed.current.has(m.id)) continue;
+      autoTranscribed.current.add(m.id);
+      void transcribeMessage(m.id, m.media_url);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
   async function transcribeMessage(id: string, path: string) {
     setTranscripts((c) => ({ ...c, [id]: "..." }));
     const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
@@ -320,6 +333,14 @@ function ChatScreenInner() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
+  const kbHeight = useKeyboardHeight();
+
+  // لما الكيبورد يفتح: آخر رسالة تفضل ظاهرة (القائمة مقلوبة، فآخر رسالة عند offset صفر)
+  useEffect(() => {
+    if (kbHeight <= 0) return undefined;
+    const t = setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 90);
+    return () => clearTimeout(t);
+  }, [kbHeight]);
   const peerLabel = meta.nickname || (name ?? "").replace(/^@/, "") || "الونسة";
   const messageById = useMemo(() => {
     const map = new Map<string, DM>();
@@ -1250,11 +1271,9 @@ function ChatScreenInner() {
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
                 void supabase.from("direct_messages").update({ played_at: at }).eq("id", m.id).then(() => undefined, () => undefined);
               }} />}
-              {m.media_type === "audio" && !!m.media_url && (transcripts[m.id] ? (
-                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بفرّغ الصوت…" : transcripts[m.id]}</Text>
-              ) : (
-                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: mine && darkUi ? "#4A3600" : colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
-              ))}
+              {m.media_type === "audio" && !!m.media_url && (
+                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بيفرّغ…" : transcripts[m.id] ?? ""}</Text>
+              )}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>
                   <Ionicons name="document-text-outline" size={22} color={colors.goldText} />
@@ -1334,11 +1353,11 @@ function ChatScreenInner() {
   return (
     <KeyboardAvoidingView
       style={[styles.screen, meta.tint ? { backgroundColor: `${meta.tint}1F` } : null]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       {colorScheme !== "light" && <ChatWallpaper />}
       {chatUnlock.element}
-      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+      <SafeAreaView style={{ flex: 1 }} edges={kbHeight > 0 ? ["top"] : ["top", "bottom"]}>
       <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
@@ -1559,7 +1578,7 @@ function ChatScreenInner() {
         </View>
         </>
       ) : null}
-      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
+      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }, Platform.OS === "android" && kbHeight > 0 ? { marginBottom: kbHeight } : null]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
@@ -1594,13 +1613,10 @@ function ChatScreenInner() {
           </Pressable>
         ) : (
           <Pressable
-            onPressIn={(event) => { micStartX.current = event.nativeEvent.pageX; void startVoiceRecording(); }}
-            onPressOut={() => void finishVoiceRecording()}
-            onTouchMove={(event) => {
-              if (event.nativeEvent.pageX - micStartX.current > 75) {
-                cancelRef.current = true;
-                setCancelRecording(true);
-              }
+            onPress={() => {
+              // دوسة تبدأ التسجيل ودوسة تانية تبعته (زي واتساب) — مفيش خطوة «قفل المايك»
+              if (recordingRef.current) void finishVoiceRecording();
+              else void startVoiceRecording();
             }}
             disabled={sending}
             style={[styles.sendBtn, recording && styles.recordingBtn]}

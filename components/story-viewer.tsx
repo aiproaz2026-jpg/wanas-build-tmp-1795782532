@@ -14,6 +14,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { ActionSheet } from "@/components/action-sheet";
 import { tr } from "@/lib/i18n-runtime";
+import { showSnack } from "@/lib/dialog";
 
 export type ViewerStory = {
   id: string;
@@ -54,18 +55,22 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
   const [gone, setGone] = useState<string[]>([]);
   const items = React.useMemo(() => itemsIn.filter((x) => !gone.includes(x.id)), [itemsIn, gone]);
   const [delOpen, setDelOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [audOpen, setAudOpen] = useState(false);
+  const [audBusy, setAudBusy] = useState(false);
   const [delBusy, setDelBusy] = useState(false);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [idx, setIdx] = useState(Math.min(Math.max(startIndex, 0), Math.max(items.length - 1, 0)));
   const [dur, setDur] = useState(0);
   const [hold, setHold] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [kb, setKb] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const cur = useRef(0);
   const ty = useRef(new Animated.Value(0)).current;
   const story = items[idx];
-  const paused = hold || kb || delOpen || delBusy;
+  const paused = hold || kb || delOpen || delBusy || menuOpen || audOpen || audBusy;
 
   useEffect(() => {
     const id = progress.addListener(({ value }) => { cur.current = value; });
@@ -77,6 +82,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
   useEffect(() => {
     if (!story) return;
     progress.setValue(0); cur.current = 0;
+    setEnded(false);
     setDur(story.media_type === "image" ? 5 : story.media_type === "audio" ? 20 : 0);
     onSeen?.(story);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,7 +90,8 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
 
   const go = useCallback((d: number) => {
     const n = idx + d;
-    if (n >= items.length) { onClose(); return; }
+    // مفيش انتقال تلقائي ولا خروج بالغلط: آخر ستوري بيوقف على حالة النهاية
+    if (n >= items.length) { setEnded(true); return; }
     if (n < 0) { progress.setValue(0); cur.current = 0; return; }
     setIdx(n);
   }, [idx, items.length, onClose, progress]);
@@ -93,9 +100,26 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
     if (!dur) return;
     if (paused) { progress.stopAnimation(); return; }
     const anim = Animated.timing(progress, { toValue: 1, duration: Math.max(50, (1 - cur.current) * dur * 1000), easing: Easing.linear, useNativeDriver: false });
-    anim.start(({ finished }) => { if (finished) go(1); });
+    // خلص الوقت: بنقف ونعرض «إعادة التشغيل» — مفيش تنقّل لوحده
+    anim.start(({ finished }) => { if (finished) setEnded(true); });
     return () => anim.stop();
   }, [dur, paused, idx, progress, go]);
+
+  async function setAudience(next: string) {
+    const st = items[idx];
+    if (!st || audBusy) return;
+    setAudBusy(true);
+    try {
+      const { error } = await supabase.from("stories").update({ audience: next }).eq("id", st.id);
+      if (error) throw error;
+      showSnack("اتغيّر مين يشوف الستوري");
+      setAudOpen(false);
+    } catch {
+      showSnack("تعذّر التغيير، جرّب تاني");
+    } finally {
+      setAudBusy(false);
+    }
+  }
 
   async function deleteCurrent() {
     const st = items[idx];
@@ -166,6 +190,26 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           <RNPressable style={{ flex: 1 }} onPress={() => go(-1)} onLongPress={() => setHold(true)} onPressOut={() => setHold(false)} delayLongPress={200} />
         </View>
 
+        {ended && (
+          <View style={styles.endWrap} pointerEvents="box-none">
+            <View style={styles.endCard}>
+              <Ionicons name="checkmark-circle-outline" size={34} color="#fff" />
+              <Text style={styles.endTitle}>خلصت الستوري</Text>
+              <Text style={styles.endSub}>{name} · {items.length} ستوري</Text>
+              <RNPressable
+                style={styles.endBtn}
+                onPress={() => { setEnded(false); progress.setValue(0); cur.current = 0; setIdx(0); }}
+                accessibilityRole="button"
+                accessibilityLabel="إعادة تشغيل الستوري"
+              >
+                <Ionicons name="refresh" size={18} color="#1B1206" />
+                <Text style={styles.endBtnText}>إعادة التشغيل</Text>
+              </RNPressable>
+              <RNPressable onPress={onClose} style={styles.endClose} accessibilityLabel="إغلاق"><Text style={styles.endCloseText}>إغلاق</Text></RNPressable>
+            </View>
+          </View>
+        )}
+
         <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <View style={styles.bars}>
             {items.map((s, i) => (
@@ -177,7 +221,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           <View style={styles.head} pointerEvents="box-none">
             <RNPressable onPress={onClose} hitSlop={14} accessibilityLabel="إغلاق"><Ionicons name="close" size={28} color="#fff" /></RNPressable>
             {!!me && story.user_id === me && (
-              <RNPressable onPress={() => setDelOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={tr("حذف القصة")} testID="story-delete"><Ionicons name="trash-outline" size={24} color="#fff" /></RNPressable>
+              <RNPressable onPress={() => setMenuOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel="خيارات الستوري" testID="story-menu"><Ionicons name="ellipsis-vertical" size={24} color="#fff" /></RNPressable>
             )}
             <View style={{ flex: 1 }} />
             <View style={{ alignItems: "flex-end" }}>
@@ -195,6 +239,28 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
         </View>
       </Animated.View>
       <ActionSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="خيارات الستوري"
+        sections={[{ key: "m", items: [
+          { key: "aud", label: "مين يشوفها", icon: "people-outline", onPress: () => { setMenuOpen(false); setAudOpen(true); } },
+          { key: "del", label: "حذف الستوري", icon: "trash-outline", danger: true, onPress: () => { setMenuOpen(false); setDelOpen(true); } },
+          { key: "cancel", label: "إلغاء", icon: "close-outline", onPress: () => setMenuOpen(false) },
+        ] }]}
+      />
+      <ActionSheet
+        visible={audOpen}
+        onClose={() => { if (!audBusy) setAudOpen(false); }}
+        title="مين يشوف الستوري"
+        subtitle={`الحالي: ${story?.audience === "public" ? "العامة" : story?.audience === "private" ? "أنا بس" : "الأصدقاء"}`}
+        sections={[{ key: "a", items: [
+          { key: "friends", label: "الأصدقاء", icon: "people-outline", busy: audBusy, onPress: () => void setAudience("friends") },
+          { key: "public", label: "العامة", icon: "globe-outline", busy: audBusy, onPress: () => void setAudience("public") },
+          { key: "private", label: "أنا بس", icon: "lock-closed-outline", busy: audBusy, onPress: () => void setAudience("private") },
+          { key: "cancel", label: "إلغاء", icon: "close-outline", onPress: () => setAudOpen(false) },
+        ] }]}
+      />
+      <ActionSheet
         visible={delOpen}
         onClose={() => { if (!delBusy) setDelOpen(false); }}
         title={tr("حذف القصة")}
@@ -211,6 +277,14 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
+  endWrap: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.55)", zIndex: 20 },
+  endCard: { alignItems: "center", gap: 8, backgroundColor: "rgba(20,16,10,0.92)", borderRadius: 22, paddingVertical: 22, paddingHorizontal: 26, borderWidth: 1, borderColor: "rgba(242,200,91,0.45)" },
+  endTitle: { color: "#fff", fontSize: 17, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  endSub: { color: "rgba(255,255,255,0.72)", fontSize: 12 },
+  endBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: "#F2C85B", borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10, marginTop: 6 },
+  endBtnText: { color: "#1B1206", fontSize: 13.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  endClose: { paddingVertical: 6 },
+  endCloseText: { color: "rgba(255,255,255,0.75)", fontSize: 12.5 },
   top: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 10, gap: 10, backgroundColor: "transparent" },
   bars: { flexDirection: "row-reverse", gap: 4 },
   barBg: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.35)", overflow: "hidden" },

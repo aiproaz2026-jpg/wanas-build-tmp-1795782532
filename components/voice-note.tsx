@@ -5,12 +5,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { signedMediaUrl, publicMediaUrl } from "@/lib/media";
-import { downloadCommentMedia } from "@/components/comment-media";
 
 import { themedStyles } from "@/lib/theme-runtime";
 /** مشغّل رسالة صوتية قصيرة (بطاقة شكر · ونسة الصباح · مرفقات). */
 // مشغّل واحد بس في نفس الوقت: أي رسالة صوتية جديدة بتوقّف اللي قبلها
 let stopActive: (() => void) | null = null;
+
+/** مدة بصيغة واتساب: 0:12 */
+function fmt(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
 
 export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onGold }: { path: string; label?: string; onPlayed?: () => void; onGold?: boolean }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -18,10 +23,14 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [rate, setRate] = useState<1 | 1.5 | 2>(1);
+  const [duration, setDuration] = useState(0);
+  const [position, setPosition] = useState(0);
 
   useEffect(() => {
     let active = true;
     (async () => {
+      // ملف محلي (تسجيل لسه ما اترفعش) — بنشغّله زي ما هو
+      if (/^(file|content|ph|assets-library):/.test(path)) { if (active) setUrl(path); return; }
       const signed = (await signedMediaUrl(path).catch(() => null)) ?? publicMediaUrl(path);
       if (active) setUrl(signed);
     })();
@@ -40,6 +49,29 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
     };
   }, [player]);
 
+  // بنجهّز المشغّل بمجرد ما الرابط يجهز عشان مدة الفويس تبان في الفقاعة قبل التشغيل.
+  useEffect(() => {
+    if (!url) return;
+    let p: AudioPlayer | null = null;
+    try {
+      p = createAudioPlayer({ uri: url });
+      const read = (st: { duration?: number; currentTime?: number; playing?: boolean; didJustFinish?: boolean }) => {
+        if (typeof st.duration === "number" && st.duration > 0) setDuration(st.duration);
+        if (typeof st.currentTime === "number") setPosition(st.currentTime);
+        if (st.didJustFinish) { setPosition(0); setPlaying(false); }
+      };
+      try { p.addListener("playbackStatusUpdate", read); } catch { /* مفيش مستمع */ }
+      setPlayer(p);
+      const d = (p as unknown as { duration?: number }).duration;
+      if (typeof d === "number" && d > 0) setDuration(d);
+    } catch {
+      setFailed(true);
+    }
+    return () => {
+      try { p?.release(); } catch { /* اتقفل */ }
+    };
+  }, [url]);
+
   const toggle = async () => {
     if (!url) return;
     try {
@@ -48,27 +80,14 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
         if (stopActive) { try { stopActive(); } catch { /* اتقفل */ } }
         stopActive = () => { try { player?.pause(); } catch { /* */ } setPlaying(false); };
       }
-      if (!player) {
-        const next = createAudioPlayer({ uri: url });
-        try { next.shouldCorrectPitch = true; next.setPlaybackRate(rate); } catch { /* السرعة اختيارية */ }
-        stopActive = () => { try { next.pause(); } catch { /* */ } setPlaying(false); };
-        try {
-          next.addListener("playbackStatusUpdate", (st: { didJustFinish?: boolean }) => {
-            if (st.didJustFinish) { try { void next.seekTo(0); next.pause(); } catch { /* */ } setPlaying(false); }
-          });
-        } catch { /* مفيش مستمع */ }
-        next.play();
-        onPlayed?.();
-        setPlayer(next);
-        setPlaying(true);
-        return;
-      }
+      if (!player) return;
       if (playing) {
         player.pause();
         setPlaying(false);
       } else {
         player.play();
         setPlaying(true);
+        onPlayed?.();
       }
     } catch {
       setFailed(true);
@@ -76,7 +95,7 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
   };
 
   return (
-    <Pressable style={[styles.row, onGold && styles.rowGold]} onPress={() => void toggle()} disabled={!url || failed}>
+    <Pressable style={[styles.row, onGold && styles.rowGold]} onPress={() => void toggle()} disabled={!url || failed} accessibilityLabel={label}>
       <View style={[styles.iconWrap, onGold && styles.iconGold]}>
         {!url ? (
           <ActivityIndicator size="small" color={colors.goldText} />
@@ -89,10 +108,9 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
           <View key={i} style={[styles.bar, onGold && { backgroundColor: "#1A1400", width: 2.5 }, { height: h, opacity: playing ? 0.95 : 0.55 }]} />
         ))}
       </View>
-      {(!onGold || failed) && <Text style={styles.label}>{failed ? "الصوت مش متاح" : label}</Text>}
-      <Pressable onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }} hitSlop={8} style={[styles.speed, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel="تنزيل">
-        <Ionicons name="download-outline" size={15} color={onGold ? "#1A1400" : colors.goldText} />
-      </Pressable>
+      <Text style={[styles.label, onGold && { color: "#1A1400" }]}>
+        {failed ? "الصوت مش متاح" : playing ? `${fmt(position)} / ${fmt(duration)}` : duration > 0 ? fmt(duration) : "…"}
+      </Text>
       <Pressable
         onPress={() => {
           const next = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;

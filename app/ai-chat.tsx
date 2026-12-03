@@ -15,6 +15,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { VoiceNote } from "@/components/voice-note";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
@@ -350,13 +351,18 @@ export default function AiChat() {
         {busy && <ActivityIndicator color={colors.goldText} style={{ margin: 8 }} />}
         {atts.length > 0 && (
           <View style={s.chips}>
-            {atts.map((a, i) => (
+            {atts.map((a, i) => (a.kind === "audio" ? (
+              <View key={i} style={[s.chip, { paddingVertical: 4 }]}>
+                <VoiceNote path={a.uri} label="تسجيلك" />
+                <Pressable onPress={() => setAtts((x) => x.filter((_, j) => j !== i))} hitSlop={8} accessibilityLabel="شيل التسجيل"><Ionicons name="close" size={16} color={colors.muted} /></Pressable>
+              </View>
+            ) : (
               <View key={i} style={s.chip}>
                 <Ionicons name={kindIcon(a.kind)} size={16} color={colors.goldText} />
                 <Text numberOfLines={1} style={s.chipTx}>{a.name}</Text>
                 <Pressable onPress={() => setAtts((x) => x.filter((_, j) => j !== i))} hitSlop={8} accessibilityLabel="شيل المرفق"><Ionicons name="close" size={16} color={colors.muted} /></Pressable>
               </View>
-            ))}
+            )))}
           </View>
         )}
         {tray && (

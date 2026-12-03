@@ -31,7 +31,7 @@ export type PlayerCtl = {
   dataSaver: boolean; setDataSaver: (b: boolean) => void;
   sleepMin: number; setSleepMin: (n: number) => void;
   autoNext: boolean; setAutoNext: (b: boolean) => void; hasNext?: boolean;
-  purity: () => void;
+  purity: boolean; setPurity: (b: boolean) => void;
   onNotInterested: () => void;
   onClose: () => void;
 };
@@ -283,7 +283,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
       { key: "autonext", label: "تشغيل التالي", icon: "play-skip-forward-outline", toggle: ctl.autoNext, state: ctl.autoNext ? "شغّال" : "مقفول", onPress: () => ctl.setAutoNext(!ctl.autoNext) },
       { key: "autoplay", label: "تشغيل تلقائي", icon: "play-circle-outline", toggle: prefs.autoplay, state: prefs.autoplay ? "شغّال" : "مقفول", onPress: () => void setMediaPrefs({ autoplay: !prefs.autoplay }) },
       { key: "cellular", label: "التشغيل التلقائي على داتا الموبايل", icon: "cellular-outline", toggle: !prefs.wifiOnly, state: prefs.wifiOnly ? "مقفول" : "شغّال", onPress: () => void setMediaPrefs({ wifiOnly: !prefs.wifiOnly }) },
-      { key: "pure", label: "عرض نضيف", icon: "eye-off-outline", state: "من غير كتابة", onPress: () => { onClose(); ctl.purity(); } },
+      { key: "pure", label: "عرض نضيف", icon: "eye-off-outline", toggle: ctl.purity, state: ctl.purity ? "شغّال" : "مقفول", onPress: () => ctl.setPurity(!ctl.purity) },
       { key: "lang", label: "الترجمة والصوت", icon: "language-outline", state: "اللغة", onPress: () => router.push("/settings-media" as never) },
     ],
   };

@@ -95,6 +95,8 @@ const config: ExpoConfig = {
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
+    // الكيبورد: الشاشة تتصغّر (resize) بدل ما تتغطى، والكومبوزر يطلع فوقه.
+    softwareKeyboardLayoutMode: "resize" as const,
     predictiveBackGestureEnabled: false,
     package: env.androidPackage,
     googleServicesFile: "./google-services.json",

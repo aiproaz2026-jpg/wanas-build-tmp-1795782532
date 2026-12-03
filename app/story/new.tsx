@@ -15,6 +15,7 @@ import { supabase } from "@/lib/supabase";
 import { playUiSound } from "@/lib/ui-sounds";
 import { pickImage, pickVideo, uploadMedia, type PickedMedia } from "@/lib/media";
 import { errorMessage } from "@/lib/errors";
+import { cancelUploads, isUploadCancelled } from "@/lib/upload";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { StoryEditor, type StoryOverlay } from "@/components/story-editor";
@@ -198,6 +199,11 @@ export default function NewStoryScreen() {
       Alert.alert("القصة اتنشرت", `هتفضل ظاهرة ${duration} ساعة.`);
       router.replace("/(tabs)/stories");
     } catch (e) {
+      if (isUploadCancelled(e)) {
+        // «تجاهل»: القصة اتلغت فعليًا — مفيش نشر ومفيش أثر
+        setBusy(false);
+        return;
+      }
       playUiSound("error");
       Alert.alert("النشر مش تم", errorMessage(e));
     } finally {
@@ -215,7 +221,17 @@ export default function NewStoryScreen() {
           <Text style={styles.title}>قصة جديدة</Text>
           <Pressable onPress={publish} disabled={busy} hitSlop={10}>
             {busy ? (
-              <ActivityIndicator color={colors.goldText} />
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+                <ActivityIndicator color={colors.goldText} />
+                <Pressable
+                  onPress={() => { cancelUploads(); setBusy(false); }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="تجاهل نشر القصة"
+                >
+                  <Text style={{ color: colors.text, fontSize: 12.5 }}>تجاهل</Text>
+                </Pressable>
+              </View>
             ) : (
               <Text style={[styles.publish, !media && { opacity: 0.4 }]}>انشر</Text>
             )}

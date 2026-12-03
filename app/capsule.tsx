@@ -311,8 +311,16 @@ export default function CapsuleScreen() {
               ))}
             </View>
             <Text style={styles.openDate}>هتفتح: {openAt.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric" })}</Text>
+            <Text style={styles.audienceNote}>هيوصلك إشعار يوم الفتح، وتلاقيها في «كبسولاتي».</Text>
 
             <Text style={styles.fieldLabel}>مين يشوفها لما تفتح؟</Text>
+            <Text style={styles.audienceNote}>
+              {audience === "private"
+                ? "هتفتح لك لوحدك — محدش هيشوفها غيرك."
+                : audience === "friends"
+                  ? "هتفتح لك ولأصحابك — مش للعام."
+                  : "هتفتح للكل — أي حد في ونس هيشوفها بعد الفتح."}
+            </Text>
             <View style={styles.chipRow}>
               {[
                 { key: "private" as const, label: "أنا بس" },
@@ -321,7 +329,16 @@ export default function CapsuleScreen() {
               ].map((a) => (
                 <Pressable
                   key={a.key}
-                  onPress={() => setAudience(a.key)}
+                  onPress={() => {
+                    if (a.key === "public") {
+                      Alert.alert("تفتح للكل؟", "الكبسولة دي هتتفتح لأي حد في ونس بعد الميعاد. متأكد؟", [
+                        { text: "لأ، خليها للأصحاب", style: "cancel", onPress: () => setAudience("friends") },
+                        { text: "أيوه للكل", onPress: () => setAudience("public") },
+                      ]);
+                      return;
+                    }
+                    setAudience(a.key);
+                  }}
                   style={[styles.chip, audience === a.key && styles.chipActive]}
                 >
                   <Text style={[styles.chipText, audience === a.key && { color: colors.ink }]}>{a.label}</Text>
@@ -389,6 +406,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   chip: { backgroundColor: colors.surface2, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.gold, borderColor: colors.goldText },
   chipText: { color: colors.text, fontSize: 12 },
+  audienceNote: { color: colors.muted, fontSize: 11.5, textAlign: "right", lineHeight: 18 },
   openDate: { color: colors.goldText, fontSize: 11.5, textAlign: "right" },
   remindRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: 6 },
   remindText: { color: colors.text, fontSize: 12.5 },

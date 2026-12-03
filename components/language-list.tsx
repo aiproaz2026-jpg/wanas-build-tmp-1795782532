@@ -23,7 +23,12 @@ export function LanguageList({ items, selected, onSelect, uiLang, extraTop }: { 
       <FlatList
         data={rows}
         keyExtractor={(l) => l.code}
+        style={{ flex: 1 }}
+        nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
+        initialNumToRender={20}
+        removeClippedSubviews={false}
+        contentContainerStyle={{ paddingBottom: 24 }}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" onPress={() => onSelect(item.code)} style={s.row}>
             <View style={{ width: 24 }}>{selected === item.code ? <Ionicons name="checkmark-circle" size={22} color={colors.goldText} /> : null}</View>

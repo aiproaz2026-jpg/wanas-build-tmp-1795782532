@@ -11,6 +11,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { ADHKAR as ADHKAR_BASE, type AdhkarChapter } from "@/lib/adhkar-data";
 import { QURAN_DUAS } from "@/lib/quran-duas-data";
 import { HADITH_BOOK_CHAPTERS } from "@/lib/hadith-books";
+import { ADHKAR_EXTRA } from "@/lib/adhkar-extra";
 
 const SURAH: Record<number, string> = { 2: "البقرة", 3: "آل عمران", 5: "المائدة", 7: "الأعراف", 10: "يونس", 11: "هود", 12: "يوسف", 14: "إبراهيم", 17: "الإسراء", 18: "الكهف", 20: "طه", 21: "الأنبياء", 23: "المؤمنون", 25: "الفرقان", 26: "الشعراء", 27: "النمل", 28: "القصص", 37: "الصافات", 38: "ص", 43: "الزخرف", 46: "الأحقاف", 59: "الحشر", 60: "الممتحنة", 66: "التحريم" };
 /** أدعية الأنبياء والصالحين من القرآن — النص من المصحف كما هو، والمرجع سورة وآية. */
@@ -19,7 +20,7 @@ const QURAN_CHAPTER: AdhkarChapter = {
   title: "أدعية الأنبياء والصالحين من القرآن الكريم",
   items: QURAN_DUAS.map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, /* i18n-ignore */ ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
 };
-const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
+const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, ...ADHKAR_EXTRA, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
 
 const K = "wanas.adhkar.counts.v1";
 /** يشيل التشكيل والعلامات القرآنية ويوحّد الألف/الياء/التاء المربوطة عشان البحث يلاقي النص المشكّل. */
@@ -33,6 +34,9 @@ export default function AdhkarScreen() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<AdhkarChapter | null>(null);
   const [counts, setCounts] = useState<Counts>({});
+  const [idx, setIdx] = useState(false);
+  const [idxQ, setIdxQ] = useState("");
+  const [exp, setExp] = useState<Record<number, boolean>>({});
   useEffect(() => {
     void AsyncStorage.getItem(K).then((r) => { if (r) { try { setCounts(JSON.parse(r) as Counts); } catch { /* تجاهل */ } } });
   }, []);
@@ -58,6 +62,79 @@ export default function AdhkarScreen() {
     return ADHKAR.filter((c) => norm(c.title).includes(s) || c.items.some((i) => norm(i.text).includes(s)));
   }, [q]);
 
+  const idxList = useMemo(() => {
+    const s2 = norm(idxQ.trim());
+    if (!s2) return ADHKAR;
+    return ADHKAR.map((c) => {
+      const titleHit = norm(c.title).includes(s2);
+      const hits = c.items.map((it, i) => ({ it, i })).filter((x) => norm(x.it.text).includes(s2));
+      return { c, titleHit, hits };
+    }).filter((x) => x.titleHit || x.hits.length > 0);
+  }, [idxQ]);
+
+  if (idx) {
+    return (
+      <ScreenShell>
+        <View style={s.topBar}>
+          <Pressable onPress={() => setIdx(false)} hitSlop={12} accessibilityLabel="رجوع">
+            <Ionicons name="arrow-forward" size={24} color={colors.text} />
+          </Pressable>
+          <Text style={s.topTitle} numberOfLines={1}>الفهرس</Text>
+          <Text style={s.topMeta}>{ADHKAR.length} باب</Text>
+        </View>
+        <View style={s.searchWrap}>
+          <Ionicons name="search" size={17} color={colors.muted} />
+          <TextInput
+            value={idxQ}
+            onChangeText={setIdxQ}
+            placeholder="دوّر في الفهرس… باب أو ذكر"
+            placeholderTextColor={colors.muted}
+            style={s.search}
+            returnKeyType="search"
+          />
+          {!!idxQ && (
+            <Pressable onPress={() => setIdxQ("")} hitSlop={10} accessibilityLabel="امسح البحث">
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          )}
+        </View>
+        <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+          {idxList.length === 0 && <Text style={s.empty}>مفيش باب أو ذكر بالكلمة دي.</Text>}
+          {idxList.map((row) => {
+            const c = (row as AdhkarChapter & { c?: AdhkarChapter }).c ?? (row as AdhkarChapter);
+            const hits = (row as { hits?: { it: { text: string; ref: string }; i: number }[] }).hits ?? [];
+            const isOpen = !!exp[c.id] || (!!idxQ && hits.length > 0);
+            const items = idxQ && hits.length > 0 ? hits : c.items.map((it, i) => ({ it, i }));
+            return (
+              <View key={c.id} style={s.idxCard}>
+                <Pressable style={s.idxHead} onPress={() => setExp((e) => ({ ...e, [c.id]: !isOpen }))} accessibilityLabel={`باب ${c.title}`}>
+                  <View style={s.idxNum}><Text style={s.idxNumTx}>{ADHKAR.findIndex((x) => x.id === c.id) + 1}</Text></View>
+                  <Text style={s.idxTitle} numberOfLines={2}>{c.title}</Text>
+                  <Text style={s.rowMeta}>{c.items.length}</Text>
+                  <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
+                </Pressable>
+                {isOpen && items.map(({ it, i }) => (
+                  <Pressable
+                    key={`${c.id}:${i}`}
+                    style={s.idxItem}
+                    onPress={() => { setOpen(c); setIdx(false); }}
+                    accessibilityLabel={`${c.title} — الذكر ${i + 1}`}
+                  >
+                    <Text style={s.idxOrder}>{i + 1}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.idxItemTx} numberOfLines={2}>{it.text}</Text>
+                      {!!it.ref && <Text style={s.idxRef} numberOfLines={1}>{it.ref}</Text>}
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            );
+          })}
+        </ScrollView>
+      </ScreenShell>
+    );
+  }
+
   if (open) {
     return (
       <ScreenShell>
@@ -80,7 +157,10 @@ export default function AdhkarScreen() {
                 style={[s.item, done && s.itemDone]}
                 accessibilityLabel={`${it.text.slice(0, 40)} (${counts[key] ?? 0}/${it.count})`}
               >
-                <Text style={s.itemText}>{it.text}</Text>
+                <View style={s.itemTop}>
+                  <Text style={s.itemOrder}>{i + 1}</Text>
+                  <Text style={[s.itemText, { flex: 1 }]}>{it.text}</Text>
+                </View>
                 <View style={s.itemRow}>
                   <View style={[s.counter, done && s.counterDone]}>
                     <Text style={[s.counterTx, done && s.counterTxDone]}>
@@ -122,6 +202,11 @@ export default function AdhkarScreen() {
           </Pressable>
         )}
       </View>
+      <Pressable onPress={() => setIdx(true)} style={s.idxBtn} accessibilityRole="button" accessibilityLabel="فهرس الأذكار والأدعية">
+        <Ionicons name="list-outline" size={17} color={colors.goldText} />
+        <Text style={s.tasbeehTx}>الفهرس · كل الأبواب بالأرقام</Text>
+        <Ionicons name="chevron-back" size={16} color={colors.muted} />
+      </Pressable>
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
         {list.length === 0 && <Text style={s.empty}>مفيش ذكر بالكلمة دي.</Text>}
         {list.map((c) => {
@@ -144,6 +229,18 @@ export default function AdhkarScreen() {
 }
 
 const s = themedStyles(() => StyleSheet.create({
+  idxBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginHorizontal: 16, marginTop: 8, paddingHorizontal: 14, minHeight: 44, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  idxCard: { borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  idxHead: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 12 },
+  idxNum: { minWidth: 26, height: 26, borderRadius: 13, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  idxNumTx: { color: colors.background, fontSize: 12, fontFamily: "Cairo_700Bold" },
+  idxTitle: { flex: 1, color: colors.text, fontSize: 14.5, fontFamily: "Cairo_700Bold", textAlign: "right" },
+  idxItem: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: 0.5, borderTopColor: colors.border },
+  idxOrder: { minWidth: 22, color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "center" },
+  idxItemTx: { color: colors.text, fontSize: 13.5, lineHeight: 22, textAlign: "right" },
+  idxRef: { color: colors.muted, fontSize: 11, marginTop: 4, textAlign: "right" },
+  itemTop: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 8 },
+  itemOrder: { minWidth: 20, color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", textAlign: "center", marginTop: 4 },
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   topTitle: { flex: 1, color: colors.text, fontSize: 17, fontFamily: "Cairo_700Bold", textAlign: "right" },
   topMeta: { color: colors.muted, fontSize: 12 },
