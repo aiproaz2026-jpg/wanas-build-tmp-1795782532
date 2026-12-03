@@ -185,13 +185,19 @@ mid = mine[0]["id"] if isinstance(mine, list) and mine else None
 time.sleep(5)
 shot("tick-one")
 t1 = text()
-rec("tick-one-before-read", bool(mid) and ("اتبعتت" in t1) and ("اتقرأت" not in t1), f"http {stm}")
+rec("tick-one-before-read", bool(mid) and ("اتبعتت" in t1) and ("اتقرأت" not in t1) and ("اتسلمت" not in t1), f"http {stm}")
 if mid:
-    http("PATCH", f"{SB}/rest/v1/direct_messages?id=eq.{mid}", {"read_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), "delivered_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())}, tok2)
+    http("PATCH", f"{SB}/rest/v1/direct_messages?id=eq.{mid}", {"delivered_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())}, tok2)
+time.sleep(5)
+t1b = text()
+shot("tick-delivered")
+rec("tick-two-delivered", bool(mid) and "اتسلمت" in t1b and "اتقرأت" not in t1b, "one tick -> two grey ticks")
+if mid:
+    http("PATCH", f"{SB}/rest/v1/direct_messages?id=eq.{mid}", {"read_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())}, tok2)
 time.sleep(5)
 t2 = text()
 shot("tick-two")
-rec("tick-two-after-read", bool(mid) and "اتقرأت" in t2 and "اتفتحت" not in t2, "msg " + (mid or "none")[:8])
+rec("tick-two-after-read", bool(mid) and "اتقرأت" in t2 and "اتسلمت" not in t2, "two ticks turn coloured")
 
 # ---------- 3) تعليق يوصل والمنشور مفتوح ----------
 pid = ids["text"]
