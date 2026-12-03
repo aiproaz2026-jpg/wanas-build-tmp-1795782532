@@ -260,8 +260,8 @@ export type ThankCard = {
   id: string;
   post_id: string | null;
   comment_id: string | null;
-  sender_id: string;
-  recipient_id: string;
+  sender_id?: string;
+  recipient_id?: string;
   message: string | null;
   audio_url: string | null;
   audio_seconds: number | null;
@@ -298,19 +298,21 @@ export async function sendThankCard(input: {
     .select("id")
     .single();
   if (error) throw new Error(error.message);
+  // الإشعار من غير أي بيانات عن المرسل — البطاقة مجهولة بالكامل
   await supabase.from("notifications").insert({
     recipient_id: input.recipientId,
-    actor_id: input.senderId,
+    actor_id: null,
     kind: "thank_card",
-    payload: { thank_card_id: data.id, post_id: input.postId ?? null },
+    payload: { thank_card_id: data.id, anonymous: true },
   });
   return data.id as string;
 }
 
+/** بطاقات وصلتك — مجهولة: بنقرأ الأعمدة الآمنة بس من غير أي بيانات عن المرسل. */
 export async function listThankCardsReceived(userId: string) {
   const { data, error } = await supabase
     .from("thank_cards")
-    .select("*, profiles:sender_id(display_name, username, avatar_url)")
+    .select("id, post_id, comment_id, message, audio_url, audio_seconds, stamp_id, created_at")
     .eq("recipient_id", userId)
     .order("created_at", { ascending: false })
     .limit(60);

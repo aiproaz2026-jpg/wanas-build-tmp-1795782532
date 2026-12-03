@@ -59,6 +59,7 @@ const KIND_LABEL: Record<string, { text: string; icon: IconName }> = {
   council: { text: "مجلس جديد", icon: "mic-outline" },
   live: { text: "بدأ بث مباشر", icon: "radio-outline" },
   thank: { text: "بعتلك بطاقة شكر", icon: "gift-outline" },
+  thank_card: { text: "بعتلك بطاقة شكر", icon: "gift-outline" },
   share: { text: "شارك منشورك", icon: "share-social-outline" },
   remix_request: { text: "طلب ريميكس على فيديوك", icon: "git-compare-outline" },
   remix_auto: { text: "عمل ريميكس لفيديوك (موافقة تلقائية)", icon: "git-compare-outline" },
