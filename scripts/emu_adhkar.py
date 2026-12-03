@@ -47,26 +47,43 @@ def swipe():
     sh("shell", "input", "swipe", str(int(W * 0.5)), str(int(H * 0.75)), str(int(W * 0.5)), str(int(H * 0.25)), "300"); time.sleep(0.7)
 
 # ---------- دخول بحساب QA ----------
+def _edits(ns):
+    out = []
+    for n in ns:
+        cls = n.get("class") or ""
+        if "EditText" in cls:
+            out.append(n)
+    out.sort(key=lambda n: int(re.findall(r"\d+", n.get("bounds") or "[0,0][0,0]")[1]))
+    return out
+
+def login_ui(email, pw, tries=3):
+    """دخول بالعناصر نفسها مش بالإحداثيات — يشتغل مهما كان مقاس الشاشة أو الكيبورد."""
+    for _ in range(tries):
+        ns = nodes()
+        if not any("دخول" in label(n) for n in ns):
+            return True
+        es = _edits(ns)
+        if len(es) < 2:
+            tap_f(0.5, 0.435); time.sleep(1.5); ns = nodes(); es = _edits(ns)
+        if len(es) >= 2:
+            tap_node(es[0]); time.sleep(1)
+            sh("shell", "input", "text", email)
+            time.sleep(1)
+            tap_node(es[1]); time.sleep(1)
+            sh("shell", "input", "text", pw.replace("!", "\\!"))
+            time.sleep(1)
+            sh("shell", "input", "keyevent", "111"); time.sleep(1.2)
+            btn = next((n for n in nodes() if (n.get("text") or "").strip() == "دخول"), None)
+            if btn: tap_node(btn)
+            else: sh("shell", "input", "keyevent", "66")
+            time.sleep(14)
+    return not any("دخول" in label(n) for n in nodes())
+
 sh("shell", "pm", "clear", PKG); time.sleep(2)
 go("", 14)
-for attempt in range(3):
-    if "دخول" not in text():
-        break
-    tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
-    sh("shell", "input", "keyevent", "61"); time.sleep(0.8)
-    sh("shell", "input", "text", QA_PW.replace("!", "\\!"))
-    sh("shell", "input", "keyevent", "111"); time.sleep(1)
-    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "دخول"), None)
-    if btn: tap_node(btn)
-    else: tap_f(0.5, 0.587)
-    time.sleep(15)
-for _ in range(2):
-    for _i in range(6):
-        swipe()
-    if "قرأت وموافق" in text():
-        tap_f(0.5, 0.852); time.sleep(4)
+logged = login_ui("wanas.qa@mailinator.com", QA_PW)
 time.sleep(10)
-rec("ui-login", "دخول" not in text(), "logged in" if "دخول" not in text() else "STILL ON LOGIN")
+rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 
 # ---------- 1) شاشة الأذكار: الباب كامل ----------
 go("adhkar", 12)
