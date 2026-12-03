@@ -10,6 +10,7 @@ import { reportCrash } from "@/lib/crash-report";
 import { buildLiveRoomHtml } from "@/lib/live-room-html";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /** البث المباشر: مكوّن مستقل (مش مرتبط بغرفة المكالمات ولا المجالس). المضيف بيذيع، والباقي بيشاهد. */
 export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, flags, guest, onGuestEnd }: { id: string; host: boolean; title: string; onClose: () => void; onEnded?: () => void; onReact?: (k: string) => void; onBar?: (h: number) => void; flags?: { reactions: boolean; comments: boolean; guestMuted?: boolean }; guest?: boolean; onGuestEnd?: () => void }) {
   const insets = useSafeAreaInsets();
@@ -42,7 +43,7 @@ export function LiveRoom({ id, host, title, onClose, onEnded, onReact, onBar, fl
         if (!dead) setHtml(buildLiveRoomHtml({ url: data.url, token: data.token, name: data.name ?? "ونس", title, host: !!host && data.role === "host", guest: !host && data.role === "guest" }));
       } catch (e) {
         tried.current = []; retries.current = 0;
-        void reportCrash({ phase: "launch", message: "live-token " + (e instanceof Error ? e.message : "failed") });
+        void reportCrash({ phase: "launch", message: "live-token " + (friendlyError(e, "failed")) });
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
     })();

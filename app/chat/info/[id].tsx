@@ -18,6 +18,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { createSquad, inviteToSquad } from "@/lib/excellence";
 import { RINGTONES, loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
+import { friendlyError } from "@/lib/error-text";
 type PinnedRow = { id: string; body: string | null; media_type: string | null; created_at: string };
 
 type Peer = {
@@ -114,7 +115,7 @@ export default function ChatInfoScreen() {
           .maybeSingle();
         if (active) setMuted(!!pref);
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "تعذّر تحميل الركن");
+        if (active) setError(friendlyError(e, "تعذّر تحميل الركن"));
       }
     })();
     return () => {
@@ -173,7 +174,7 @@ export default function ChatInfoScreen() {
       await inviteToSquad(sid, me, [peerId as string]);
       router.push({ pathname: "/squad/[id]", params: { id: sid } });
     } catch (e) {
-      designedAlert("تعذّر عمل الونسة الجماعية", e instanceof Error ? e.message : "");
+      designedAlert("تعذّر عمل الونسة الجماعية", friendlyError(e, ""));
     }
   }
 
@@ -208,7 +209,7 @@ export default function ChatInfoScreen() {
       setSharedRows(rows);
     } catch (e) {
       setSharedRows([]);
-      designedAlert("تعذّر التحميل", e instanceof Error ? e.message : "حصلت مشكلة في جلب المحتوى");
+      designedAlert("تعذّر التحميل", friendlyError(e, "حصلت مشكلة في جلب المحتوى"));
     } finally {
       setSharedLoading(false);
     }

@@ -13,6 +13,7 @@ import { excludeTestAccounts } from "@/lib/ranking";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /** الأصدقاء — أصدقائي · طلبات واردة · اقتراحات. كل زرار بيعمل عملية حقيقية في `friends`/`friend_requests`. */
 type Person = { id: string; username: string | null; display_name: string | null; avatar_url: string | null };
 type Tab = "friends" | "requests" | "suggest";
@@ -70,7 +71,7 @@ export default function FriendsScreen() {
       setNotice(`اتبعت طلب صداقة لـ ${person.display_name ?? person.username ?? "المستخدم"}`);
       setSuggestions((prev) => prev.filter((p) => p.id !== person.id));
     } catch (e) {
-      Alert.alert("الطلب مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الطلب مش اتبعت", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusyId(null);
     }
@@ -84,7 +85,7 @@ export default function FriendsScreen() {
       setRequests((prev) => prev.filter((r) => r.id !== reqId));
       await load();
     } catch (e) {
-      Alert.alert("مقدرناش ننفّذ", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("مقدرناش ننفّذ", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusyId(null);
     }

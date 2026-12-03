@@ -17,6 +17,7 @@ import {
   type WellbeingSettings,
 } from "@/lib/excellence";
 
+import { friendlyError } from "@/lib/error-text";
 const LIMITS = [30, 60, 90, 120, 180, 240];
 const BREAKS = [20, 30, 45, 60, 90];
 const QUIET_PRESETS = [
@@ -49,7 +50,7 @@ export default function WellbeingScreen() {
       setSettings(s);
       setUsed(minutes);
     } catch (error) {
-      Alert.alert("مشكلة في التحميل", error instanceof Error ? error.message : "");
+      Alert.alert("مشكلة في التحميل", friendlyError(error, ""));
     } finally {
       setLoading(false);
     }
@@ -73,7 +74,7 @@ export default function WellbeingScreen() {
       await saveWellbeing(userId, next);
     } catch (error) {
       setSettings(settings);
-      Alert.alert("محصلش حفظ", error instanceof Error ? error.message : "");
+      Alert.alert("محصلش حفظ", friendlyError(error, ""));
     }
   };
 

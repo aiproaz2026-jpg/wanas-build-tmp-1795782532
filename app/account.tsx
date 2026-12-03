@@ -15,6 +15,7 @@ import { errorMessage } from "@/lib/errors";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * حسابي وبياناتي — القسم 35.
  * تصدير حقيقي لبياناتك من الجداول اللي RLS بتسمحلك بيها، ومشاركة الملف.
@@ -146,7 +147,7 @@ export default function AccountScreen() {
         Alert.alert("تم التصدير", `الملف محفوظ في: ${file.uri}`);
       }
     } catch (e) {
-      Alert.alert("التصدير مش تم", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التصدير مش تم", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(false);
     }

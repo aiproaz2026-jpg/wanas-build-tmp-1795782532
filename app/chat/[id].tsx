@@ -64,6 +64,7 @@ import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { reportCrash } from "@/lib/crash-report";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
+import { friendlyError } from "@/lib/error-text";
 type DM = {
   id: string;
   sender_id: string;
@@ -546,7 +547,7 @@ function ChatScreenInner() {
       micPressed.current = false;
       recordingRef.current = false;
       setRecording(false);
-      setToast(error instanceof Error ? error.message : "مش قادر أبدأ التسجيل دلوقتي");
+      setToast(friendlyError(error, "مش قادر أبدأ التسجيل دلوقتي"));
     }
   }
 

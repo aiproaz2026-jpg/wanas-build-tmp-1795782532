@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { setPresence, clearPresence } from "@/lib/room-presence";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * غرفة صوت حقيقية داخل التطبيق — مزوّد مجاني بدون تسجيل دخول (LiveKit) عبر WebView بشكل ونس مع صلاحية الميكروفون.
  * مفيش خروج للتطبيق ولا تحميل تطبيق خارجي. على الويب بنستخدم iframe مباشرة.
@@ -69,7 +70,7 @@ export function MajlisRoom({
         if (!dead) setHtml(page);
       } catch (e) {
         tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
-        void reportCrash({ phase: "launch", message: e instanceof Error ? e.message : "voice-token failed" });
+        void reportCrash({ phase: "launch", message: friendlyError(e, "voice-token failed") });
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
     })();

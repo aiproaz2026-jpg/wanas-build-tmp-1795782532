@@ -8,6 +8,7 @@ import { ActivityIndicator, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useThemeContext } from "@/lib/theme-provider";
+import { friendlyError } from "@/lib/error-text";
 export default function OAuthCallback() {
   useThemeContext();
   const router = useRouter();
@@ -200,7 +201,7 @@ export default function OAuthCallback() {
         console.error("[OAuth] Callback error");
         setStatus("error");
         setErrorMessage(
-          error instanceof Error ? error.message : "Failed to complete authentication",
+          friendlyError(error, "Failed to complete authentication"),
         );
       }
     };

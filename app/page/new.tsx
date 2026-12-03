@@ -9,6 +9,7 @@ import { createPage, myId } from "@/lib/social";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /** إنشاء صفحة — بيكتب فعليًا في جدول `pages` بعد التحقق، وبيرجّع لصفحة الصفحة. */
 const CATEGORIES = ["شخصية عامة", "منشئ محتوى", "مؤسسة", "علامة تجارية", "مجتمع", "تعليم"];
 
@@ -32,7 +33,7 @@ export default function NewPageScreen() {
       Alert.alert("الصفحة اتعملت", `صفحة «${page.name}» جاهزة على @${page.handle}`);
       router.replace(`/page/${page.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "مقدرناش ننشئ الصفحة");
+      setError(friendlyError(e, "مقدرناش ننشئ الصفحة"));
     } finally {
       setBusy(false);
     }

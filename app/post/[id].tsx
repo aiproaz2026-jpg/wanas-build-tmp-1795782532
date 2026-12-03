@@ -32,6 +32,7 @@ import { sendGift } from "@/lib/social";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 type Comment = {
   id: string;
   post_id: string;
@@ -127,7 +128,7 @@ export default function PostDetailScreen() {
       const { data: g } = await supabase.from("gifts").select("id, amount, note").eq("post_id", id).limit(50);
       setGifts((g ?? []) as { id: string; amount: number; note: string | null }[]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل المنشور");
+      setError(friendlyError(e, "تعذّر تحميل المنشور"));
     } finally {
       setLoading(false);
     }
@@ -204,7 +205,7 @@ export default function PostDetailScreen() {
       await load();
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
     } catch (e) {
-      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق مش اتحفظ", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : e instanceof Error ? e.message : "جرّب تاني"); }
+      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق مش اتحفظ", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : friendlyError(e, "جرّب تاني")); }
     } finally {
       setSending(false);
     }
@@ -223,7 +224,7 @@ export default function PostDetailScreen() {
         setEditing(null);
         setDraft("");
       } catch (e) {
-        Alert.alert("التعديل مش تم", e instanceof Error ? e.message : "جرّب تاني");
+        Alert.alert("التعديل مش تم", friendlyError(e, "جرّب تاني"));
       } finally {
         setSending(false);
       }
@@ -242,7 +243,7 @@ export default function PostDetailScreen() {
           video_url: isVideo ? path : null,
         });
       } catch (e) {
-        Alert.alert("المرفق مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+        Alert.alert("المرفق مش اتبعت", friendlyError(e, "جرّب تاني"));
       } finally {
         setSending(false);
       }
@@ -282,7 +283,7 @@ export default function PostDetailScreen() {
       const path = await uploadWithProgress(me, { uri, name: `comment-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" });
       await insertComment({ audio_path: path });
     } catch (e) {
-      Alert.alert("التعليق الصوتي مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التعليق الصوتي مش اتبعت", friendlyError(e, "جرّب تاني"));
     } finally {
       setSending(false);
     }
@@ -297,7 +298,7 @@ export default function PostDetailScreen() {
       Alert.alert("اتبعتت الهدية", `${amount} نقطة ونس وصلت لصاحب المنشور.`);
       await load();
     } catch (e) {
-      Alert.alert("الهدية مش اتبعتت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الهدية مش اتبعتت", friendlyError(e, "جرّب تاني"));
     } finally {
       setGiftBusy(null);
     }

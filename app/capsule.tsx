@@ -21,6 +21,7 @@ import {
   type Capsule,
 } from "@/lib/excellence";
 
+import { friendlyError } from "@/lib/error-text";
 type Tab = "mine" | "friends";
 
 const PRESETS = [
@@ -93,7 +94,7 @@ export default function CapsuleScreen() {
       setMine(m);
       setFriends(f);
     } catch (error) {
-      Alert.alert("مشكلة في التحميل", error instanceof Error ? error.message : "حاول تاني");
+      Alert.alert("مشكلة في التحميل", friendlyError(error, "حاول تاني"));
     } finally {
       setLoading(false);
     }
@@ -147,7 +148,7 @@ export default function CapsuleScreen() {
       await load();
       Alert.alert("اتقفلت الكبسولة", `هتفتح ${capsuleCountdown(openAt.toISOString())} — يوم ${openAt.toLocaleDateString("ar-EG-u-nu-latn")}`);
     } catch (error) {
-      Alert.alert("محصلش حفظ", error instanceof Error ? error.message : "حاول تاني");
+      Alert.alert("محصلش حفظ", friendlyError(error, "حاول تاني"));
     } finally {
       setSaving(false);
     }
@@ -158,7 +159,7 @@ export default function CapsuleScreen() {
       if (capsule.owner_id === userId) await openCapsule(capsule.id);
       setMine((prev) => prev.map((c) => (c.id === capsule.id ? { ...c, opened_at: c.opened_at ?? new Date().toISOString() } : c)));
     } catch (error) {
-      Alert.alert("مش قادر أفتحها", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أفتحها", friendlyError(error, ""));
     }
   };
 
@@ -173,7 +174,7 @@ export default function CapsuleScreen() {
             await deleteCapsule(capsule.id);
             setMine((prev) => prev.filter((c) => c.id !== capsule.id));
           } catch (error) {
-            Alert.alert("مش قادر أحذف", error instanceof Error ? error.message : "");
+            Alert.alert("مش قادر أحذف", friendlyError(error, ""));
           }
         },
       },

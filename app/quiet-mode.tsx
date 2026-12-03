@@ -12,6 +12,7 @@ import { setQuietMode } from "@/lib/push";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * الوضع الهادئ — بيوقف التنبيهات وبيتخزن في `push_tokens.quiet_mode` عشان الخادم
  * ما يبعتش إشعارات في الفترة. الإشعارات اللي جت أثناء الوضع بتتجمع في شاشة الإشعارات
@@ -82,7 +83,7 @@ export default function QuietModeScreen() {
       setEnabled(next);
       setMessage(next ? "الوضع الهادئ اتشغّل — التنبيهات هتتوقف لحد ما تقفله." : "الوضع الهادئ اتقفل — التنبيهات رجعت.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "مقدرناش نحفظ الإعداد");
+      setError(friendlyError(e, "مقدرناش نحفظ الإعداد"));
     } finally {
       setSaving(false);
     }

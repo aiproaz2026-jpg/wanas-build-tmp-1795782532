@@ -23,6 +23,7 @@ import { startActiveCall } from "@/lib/active-call";
 import { usePresence } from "@/lib/room-presence";
 import { SpeakingRing } from "@/components/speaking-ring";
 import { inviteToRoom, askQuestion, voteQuestion, pickQuestion, finishQuestion, markHighlight, listQuestions, type MajlisQuestion, listPolls, createPoll, votePoll, closePoll, listJoinRequests, decideJoin, type MajlisPoll, type MajlisJoinRequest } from "@/lib/councils";
+import { friendlyError } from "@/lib/error-text";
 type Room = {
   id: string;
   host_id: string;
@@ -218,7 +219,7 @@ export default function CouncilRoom() {
       const myReq = (reqs ?? []).find((q: { user_id: string }) => q.user_id === auth.user?.id) as Request | undefined;
       if (auth.user?.id && myReq?.status === "declined" && !rejectSeen.current[auth.user.id]) rejectSeen.current[auth.user.id] = Date.now();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل المجلس");
+      setError(friendlyError(e, "تعذّر تحميل المجلس"));
     } finally {
       setLoading(false);
     }

@@ -14,6 +14,7 @@ import { myId } from "@/lib/social";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * الستيكرات — بتتعمل من صورة من جهازك، بتتخزن في التخزين الخاص وسطرها في `stickers`،
  * وبتتاح في التعليقات والرسائل (مكوّن StickerPicker).
@@ -64,7 +65,7 @@ export default function StickersScreen() {
       setLabel("");
       await load();
     } catch (e) {
-      Alert.alert("الستيكر مش اتحفظ", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الستيكر مش اتحفظ", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(false);
     }

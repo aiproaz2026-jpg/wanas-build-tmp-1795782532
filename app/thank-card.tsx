@@ -17,6 +17,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { friendlyError } from "@/lib/error-text";
 type PostMeta = { id: string; author_id: string; body: string | null; author_name: string | null };
 
 /**
@@ -69,7 +70,7 @@ export default function ThankCardScreen() {
       const received = await listThankCardsReceived(uid);
       setInbox(received);
     } catch (error) {
-      Alert.alert("مشكلة في التحميل", error instanceof Error ? error.message : "");
+      Alert.alert("مشكلة في التحميل", friendlyError(error, ""));
     } finally {
       setLoading(false);
     }
@@ -155,7 +156,7 @@ export default function ThankCardScreen() {
       if (!post) { setTarget(null); setPicker(false); } else router.back();
       await load();
     } catch (error) {
-      Alert.alert("محصلش إرسال", error instanceof Error ? error.message : "");
+      Alert.alert("محصلش إرسال", friendlyError(error, ""));
     } finally {
       setSending(false);
     }

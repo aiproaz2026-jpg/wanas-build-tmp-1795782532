@@ -17,6 +17,7 @@ import { supabase } from "@/lib/supabase";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { friendlyError } from "@/lib/error-text";
 const SPEAK_POLICIES = [
   { key: "host", label: "المضيف بس" },
   { key: "request", label: "بطلب" },
@@ -120,7 +121,7 @@ export default function CouncilsScreen() {
       writeCache("councils", fr);
       setRooms(fr);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل المجالس");
+      setError(friendlyError(e, "تعذّر تحميل المجالس"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -134,7 +135,7 @@ export default function CouncilsScreen() {
         if (active) { fresh.current = true; writeCache("councils", r); setRooms(r); }
       })
       .catch((e) => {
-        if (active) setError(e instanceof Error ? e.message : "تعذّر تحميل المجالس");
+        if (active) setError(friendlyError(e, "تعذّر تحميل المجالس"));
       })
       .finally(() => {
         if (active) {
@@ -212,7 +213,7 @@ export default function CouncilsScreen() {
       setCreateVisible(false);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر إنشاء المجلس");
+      setError(friendlyError(e, "تعذّر إنشاء المجلس"));
     } finally {
       setSaving(false);
     }

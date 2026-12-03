@@ -7,6 +7,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * منتقي موسيقى حقيقي — بيجيب من مكتبتين مفتوحتين (Deezer + Audius) (بحث + تصنيفات عربية/عالمية)
  * والمقطع اللي بتختاره بيتشغّل فعليًا داخل ونس (معاينة 30 ثانية من CDN بتاع Deezer).
@@ -95,7 +96,7 @@ export function MusicPicker({
         const list = await searchTracks(query.trim() || cat);
         setTracks(list);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "مكتبة الموسيقى مش متاحة");
+        setError(friendlyError(e, "مكتبة الموسيقى مش متاحة"));
       } finally {
         setLoading(false);
       }

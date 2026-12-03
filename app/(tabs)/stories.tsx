@@ -20,6 +20,7 @@ import { PostMedia } from "@/components/post-media";
 import { publicMediaUrl } from "@/lib/media";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 
+import { friendlyError } from "@/lib/error-text";
 type Story = {
   id: string;
   user_id: string;
@@ -70,7 +71,7 @@ export default function StoriesScreen() {
         setSeen(new Set((sv ?? []).map((r: { story_id: string }) => r.story_id)));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل القصص");
+      setError(friendlyError(e, "تعذّر تحميل القصص"));
     } finally {
       setLoading(false);
       setRefreshing(false);

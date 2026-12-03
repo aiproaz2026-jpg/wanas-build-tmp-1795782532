@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
 
+import { friendlyError } from "@/lib/error-text";
 WebBrowser.maybeCompleteAuthSession();
 
 /** المخطط اللي التطبيق بيرجع بيه من المتصفح بعد تسجيل الدخول بجوجل. */
@@ -64,7 +65,7 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; cancelled?: boo
     if (exchangeError) throw exchangeError;
     return { ok: true };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تسجيل الدخول بجوجل فشل";
+    const message = friendlyError(error, "تسجيل الدخول بجوجل فشل");
     // رسالة واضحة لو المزوّد لسه متفعّلش في لوحة Supabase
     if (/provider is not enabled|Unsupported provider|validation_failed/i.test(message)) {
       return { ok: false, error: "الدخول بجوجل لسه متفعّلش في إعدادات ونس — استخدم البريد وكلمة المرور دلوقتي." };

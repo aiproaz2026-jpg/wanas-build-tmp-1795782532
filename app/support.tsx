@@ -11,6 +11,7 @@ import { myId } from "@/lib/social";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * بلّغ عن مشكلة / تواصل معنا — البلاغ بيدخل `content_reports` (نوع support/bug)
  * عشان فريق ونس يشوفه في نفس مركز البلاغات. مفيش رسالة «تم الإرسال» قبل نجاح الحفظ.
@@ -46,7 +47,7 @@ export default function SupportScreen() {
       if (err) throw err;
       setSent(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "مقدرناش نبعت الرسالة");
+      setError(friendlyError(e, "مقدرناش نبعت الرسالة"));
     } finally {
       setBusy(false);
     }

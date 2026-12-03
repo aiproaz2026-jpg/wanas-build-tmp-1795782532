@@ -29,6 +29,7 @@ import { AddStoryFrame, VideoStoryFrame } from "@/components/video-story-frame";
 import { VideoFeedCard } from "@/components/video-feed-card";
 import { SearchField } from "@/components/search-field";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * تبويب الفيديو — بيجيب منشورات الفيديو الحقيقية من `posts` (media_type = video)
  * وبيعرضها في عمود رأسي بمشغّل حقيقي. القصص مكانها في الرئيسية تحت الأزرار.
@@ -147,7 +148,7 @@ export default function VideoScreen() {
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })
       .limit(20);
-    if (storyErr) { setError(storyErr.message); return; }
+    if (storyErr) { setError(friendlyError(storyErr)); return; }
     setStories((data ?? []) as unknown as PublicStory[]);
   }, []);
 
@@ -196,7 +197,7 @@ export default function VideoScreen() {
         setSavedSet(sset);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الفيديوهات");
+      setError(friendlyError(e, "تعذّر تحميل الفيديوهات"));
     } finally {
       setLoading(false);
       setRefreshing(false);

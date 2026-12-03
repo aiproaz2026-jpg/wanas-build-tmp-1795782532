@@ -15,6 +15,7 @@ import { buildVideoCallHtml } from "@/lib/video-call-html";
 import { setSpeaker, startCallAudio, stopCallAudio } from "@/lib/call-audio";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * غرفة مكالمة ١:١ حقيقية داخل التطبيق (LiveKit عبر WebView).
  * صفحة المكالمة مستقلة تمامًا عن المجالس والبث: صوت واحد بس (عنصر التشغيل نفسه)،
@@ -81,7 +82,7 @@ export function CallRoom({
       } catch (e) {
         tried.current = [];
         autoRetries.current = 0;
-        void reportCrash({ phase: "launch", message: e instanceof Error ? e.message : "voice-token failed" });
+        void reportCrash({ phase: "launch", message: friendlyError(e, "voice-token failed") });
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
     })();

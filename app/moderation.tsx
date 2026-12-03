@@ -12,6 +12,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { ModCaseCard, type ModCase } from "@/components/mod-case-card";
 import { VerificationBadge, BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 
+import { friendlyError } from "@/lib/error-text";
 type Queue = "reports" | "councils" | "verify" | "audit" | "auto";
 type VReq = { id: string; user_id: string; reason: string | null; link_url: string | null; created_at: string };
 
@@ -214,7 +215,7 @@ export default function ModerationScreen() {
         }));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل لوحة الإشراف");
+      setError(friendlyError(e, "تعذّر تحميل لوحة الإشراف"));
     } finally {
       setLoading(false);
       setRefreshing(false);

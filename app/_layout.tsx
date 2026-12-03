@@ -46,6 +46,7 @@ import { installGlobalCrashHandler, reportCrash, reportPreviousFatal } from "@/l
 import { markBoot, reportPreviousBoot } from "@/lib/boot-trace";
 import Constants from "expo-constants";
 
+import { friendlyError } from "@/lib/error-text";
 try {
   installGlobalCrashHandler();
 } catch {
@@ -188,7 +189,7 @@ export default function RootLayout() {
     } catch (error) {
       void reportCrash({
         phase: "launch",
-        message: error instanceof Error ? error.message : "initManusRuntime failed",
+        message: friendlyError(error, "initManusRuntime failed"),
         stack: error instanceof Error ? error.stack : null,
       });
     }

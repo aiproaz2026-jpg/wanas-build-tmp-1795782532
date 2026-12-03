@@ -12,13 +12,14 @@ import { ADHKAR as ADHKAR_BASE, type AdhkarChapter } from "@/lib/adhkar-data";
 import { QURAN_DUAS } from "@/lib/quran-duas-data";
 import { HADITH_BOOK_CHAPTERS } from "@/lib/hadith-books";
 import { ADHKAR_EXTRA } from "@/lib/adhkar-extra";
+import { QURAN_DUAS_EXTRA } from "@/lib/quran-duas-extra";
 
 const SURAH: Record<number, string> = { 2: "البقرة", 3: "آل عمران", 5: "المائدة", 7: "الأعراف", 10: "يونس", 11: "هود", 12: "يوسف", 14: "إبراهيم", 17: "الإسراء", 18: "الكهف", 20: "طه", 21: "الأنبياء", 23: "المؤمنون", 25: "الفرقان", 26: "الشعراء", 27: "النمل", 28: "القصص", 37: "الصافات", 38: "ص", 43: "الزخرف", 46: "الأحقاف", 59: "الحشر", 60: "الممتحنة", 66: "التحريم" };
 /** أدعية الأنبياء والصالحين من القرآن — النص من المصحف كما هو، والمرجع سورة وآية. */
 const QURAN_CHAPTER: AdhkarChapter = {
   id: 9001,
   title: "أدعية الأنبياء والصالحين من القرآن الكريم",
-  items: QURAN_DUAS.map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, /* i18n-ignore */ ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
+  items: [...QURAN_DUAS, ...QURAN_DUAS_EXTRA].map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, /* i18n-ignore */ ref: `سورة ${SURAH[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
 };
 const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, ...ADHKAR_EXTRA, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
 
@@ -40,9 +41,9 @@ export default function AdhkarScreen() {
   useEffect(() => {
     void AsyncStorage.getItem(K).then((r) => { if (r) { try { setCounts(JSON.parse(r) as Counts); } catch { /* تجاهل */ } } });
   }, []);
-  const bump = (key: string, max: number) => {
+  const bump = (key: string) => {
     setCounts((cur) => {
-      const now = Math.min(max, (cur[key] ?? 0) + 1);
+      const now = (cur[key] ?? 0) + 1; // العدّاد بيكمل فوق الهدف — التصفير بزر التصفير بس
       const next = { ...cur, [key]: now };
       void AsyncStorage.setItem(K, JSON.stringify(next)).catch(() => undefined);
       return next;
@@ -152,7 +153,7 @@ export default function AdhkarScreen() {
             return (
               <Pressable
                 key={key}
-                onPress={() => bump(key, it.count)}
+                onPress={() => bump(key)}
                 onLongPress={() => reset(key)}
                 style={[s.item, done && s.itemDone]}
                 accessibilityLabel={`${it.text.slice(0, 40)} (${counts[key] ?? 0}/${it.count})`}

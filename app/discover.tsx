@@ -16,6 +16,7 @@ import { fetchSuggestedPeople, excludeTestAccounts } from "@/lib/ranking";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { friendlyError } from "@/lib/error-text";
 type Tab = "people" | "posts" | "clips" | "councils" | "tags" | "voices";
 const TABS: { key: Tab; label: string; emoji: string }[] = [
   { key: "people", label: "ناس", emoji: "👤" },
@@ -346,7 +347,7 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
       showSnack("اتبعت طلب الصداقة");
     } catch (e) {
       setState("idle");
-      showSnack("مش تم إرسال الطلب: " + (e instanceof Error ? e.message : "خطأ في الاتصال"));
+      showSnack("مش تم إرسال الطلب: " + (friendlyError(e, "خطأ في الاتصال")));
     }
   }
 

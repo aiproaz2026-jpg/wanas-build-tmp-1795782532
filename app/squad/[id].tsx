@@ -27,6 +27,7 @@ import {
   type SquadMember,
 } from "@/lib/excellence";
 
+import { friendlyError } from "@/lib/error-text";
 type Friend = { user_id: string; display_name: string | null; username: string | null };
 
 type AlbumItem = { id: string; sender_id: string; media_url: string | null; media_type: string | null; created_at: string };
@@ -98,7 +99,7 @@ export default function SquadScreen() {
         setAlbum([]);
       }
     } catch (error) {
-      Alert.alert("مشكلة في التحميل", error instanceof Error ? error.message : "");
+      Alert.alert("مشكلة في التحميل", friendlyError(error, ""));
     } finally {
       setLoading(false);
     }
@@ -142,7 +143,7 @@ export default function SquadScreen() {
       await inviteToSquad(squad.id, userId, [friendId]);
       softDone();
     } catch (error) {
-      Alert.alert("مش قادر أدعو", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أدعو", friendlyError(error, ""));
     } finally {
       setBusy(false);
     }
@@ -184,7 +185,7 @@ export default function SquadScreen() {
       await load();
       Alert.alert("نزل في الألبوم", "الصورة بقت عند كل الشلّة.");
     } catch (error) {
-      Alert.alert("الرفع ما كمّلش", error instanceof Error ? error.message : "جرّب تاني");
+      Alert.alert("الرفع ما كمّلش", friendlyError(error, "جرّب تاني"));
     } finally {
       setUploading(false);
     }
@@ -215,7 +216,7 @@ export default function SquadScreen() {
       await load();
       router.push({ pathname: "/council/[id]", params: { id: roomId } });
     } catch (error) {
-      Alert.alert("مش قادر أفتح المجلس", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أفتح المجلس", friendlyError(error, ""));
     } finally {
       setBusy(false);
     }
@@ -256,7 +257,7 @@ export default function SquadScreen() {
             await leaveSquad(squad.id, userId);
             router.back();
           } catch (error) {
-            Alert.alert("مش قادر أخرج", error instanceof Error ? error.message : "");
+            Alert.alert("مش قادر أخرج", friendlyError(error, ""));
           }
         },
       },

@@ -35,6 +35,7 @@ import { useChatUnlock } from "@/components/chat-unlock";
 import { SkeletonBox } from "@/components/skeleton";
 import { useTabTheme } from "@/lib/theme-scope";
 
+import { friendlyError } from "@/lib/error-text";
 type Conversation = {
   peer_id: string;
   username: string;
@@ -277,7 +278,7 @@ function MessagesScreenInner() {
       }
       writeCache("messages", { uid, conversations: convOut, held: heldOut, blocked: blockedOut });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الرسائل");
+      setError(friendlyError(e, "تعذّر تحميل الرسائل"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -468,7 +469,7 @@ function MessagesScreenInner() {
       await Sharing.shareAsync(uri, { mimeType: "application/json", dialogTitle: "حفظ نسخة رسائل WANAS" });
       setToast("اتجهز ملف النسخة وفتحنا مشاركة Android؛ اختار مكان آمن تحفظه فيه");
     } catch (e) {
-      setToast(`تعذّر إنشاء النسخة الاحتياطية: ${e instanceof Error ? e.message : "حصل خطأ"}`);
+      setToast(`تعذّر إنشاء النسخة الاحتياطية: ${friendlyError(e, "حصل خطأ")}`);
     }
   }
 

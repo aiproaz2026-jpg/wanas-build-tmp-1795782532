@@ -7,6 +7,7 @@ import Constants from "expo-constants";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * منتقي GIF حقيقي من Giphy.
  * المفتاح بيتقرأ من app.config.ts (extra.giphyApiKey) اللي بياخده من متغيرات البناء،
@@ -52,7 +53,7 @@ export async function fetchGifs(query: string, offset: number): Promise<{ gifs: 
       .filter((g) => g.url);
     return { gifs, error: null };
   } catch (e) {
-    return { gifs: [], error: e instanceof Error ? e.message : "تعذّر الاتصال بخدمة GIF" };
+    return { gifs: [], error: friendlyError(e, "تعذّر الاتصال بخدمة GIF") };
   }
 }
 

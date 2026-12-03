@@ -42,6 +42,7 @@ import { publicMediaUrl, saveToGallery } from "@/lib/media";
 import { showSnack } from "@/lib/dialog";
 import { usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
 
+import { friendlyError } from "@/lib/error-text";
 export type FeedPost = {
   audience?: string | null;
   id: string;
@@ -200,7 +201,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: "image/png" });
       else softDone();
     } catch (e) {
-      Alert.alert("التصدير مش تم", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التصدير مش تم", friendlyError(e, "جرّب تاني"));
     }
   }
 
@@ -255,7 +256,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       if (await saveToGallery(finalUri)) showSnack("اتحفظ في المعرض");
       else if (/^(image|video|audio)$/i.test(post.media_type ?? "")) showSnack("مقدرناش نحفظ في المعرض، اتأكد من إذن الصور");
     } catch (e) {
-      Alert.alert("التنزيل مش تم", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التنزيل مش تم", friendlyError(e, "جرّب تاني"));
     } finally {
       setDownloading(false);
     }
@@ -311,7 +312,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       if (typeof fresh?.likes_count === "number") setTotal(fresh.likes_count);
     } catch (e) {
       setMine(previous);
-      Alert.alert("التفاعل مش اتحفظ", e instanceof Error ? e.message : "جرّب تاني بعد شوية");
+      Alert.alert("التفاعل مش اتحفظ", friendlyError(e, "جرّب تاني بعد شوية"));
     } finally {
       setBusy(false);
     }
@@ -331,7 +332,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       await loadReactions();
     } catch (e) {
       setMine(previous);
-      Alert.alert("مقدرناش نشيل التفاعل", e instanceof Error ? e.message : "جرّب تاني بعد شوية");
+      Alert.alert("مقدرناش نشيل التفاعل", friendlyError(e, "جرّب تاني بعد شوية"));
     } finally {
       setBusy(false);
     }

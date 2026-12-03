@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 type Report = {
   id: string;
   reason: string;
@@ -120,7 +121,7 @@ export default function SafetyScreen() {
         })),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل مركز الأمان");
+      setError(friendlyError(e, "تعذّر تحميل مركز الأمان"));
     } finally {
       setLoading(false);
       setRefreshing(false);

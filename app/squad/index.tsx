@@ -21,6 +21,7 @@ import {
   type Squad,
 } from "@/lib/excellence";
 
+import { friendlyError } from "@/lib/error-text";
 const EMOJIS = ["👥", "🌙", "☕", "🎧", "🏠", "✨", "🫂", "🎓", "⚽", "🍵"];
 
 type MySquad = Squad & { my_role: string };
@@ -59,7 +60,7 @@ export default function SquadsScreen() {
       setSquads(mine);
       setInvites(pending);
     } catch (error) {
-      Alert.alert("مشكلة في التحميل", error instanceof Error ? error.message : "حاول تاني");
+      Alert.alert("مشكلة في التحميل", friendlyError(error, "حاول تاني"));
     } finally {
       setLoading(false);
     }
@@ -89,7 +90,7 @@ export default function SquadsScreen() {
       await load();
       router.push({ pathname: "/squad/[id]", params: { id } });
     } catch (error) {
-      Alert.alert("محصلتش الشلّة", error instanceof Error ? error.message : "");
+      Alert.alert("محصلتش الشلّة", friendlyError(error, ""));
     } finally {
       setBusy(false);
     }
@@ -105,7 +106,7 @@ export default function SquadsScreen() {
       await load();
       router.push({ pathname: "/squad/[id]", params: { id } });
     } catch (error) {
-      Alert.alert("مش قادر أنضم", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أنضم", friendlyError(error, ""));
     } finally {
       setBusy(false);
     }
@@ -116,7 +117,7 @@ export default function SquadsScreen() {
       await respondSquadInvite(inviteId, squadId, accept);
       await load();
     } catch (error) {
-      Alert.alert("مش قادر أرد على الدعوة", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أرد على الدعوة", friendlyError(error, ""));
     }
   };
 

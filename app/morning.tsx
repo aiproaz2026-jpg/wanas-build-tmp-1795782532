@@ -20,6 +20,7 @@ import {
   type MorningQuestion,
 } from "@/lib/excellence";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * ونسة الصباح ☀ — القسم 34: سؤال يومي خفيف ترد عليه بصوتك وتشوف ردود أصحابك.
  * السؤال بيتغير كل يوم، والرد مرة واحدة في اليوم مع إمكانية التشجيع على ردود الآخرين.
@@ -44,7 +45,7 @@ export default function MorningScreen() {
       setQuestion(q);
       if (q) setAnswers(await listAnswers(q.id));
     } catch (error) {
-      Alert.alert("مش قادر أحمّل سؤال النهارده", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أحمّل سؤال النهارده", friendlyError(error, ""));
     } finally {
       setLoading(false);
     }
@@ -85,14 +86,14 @@ export default function MorningScreen() {
       try {
         await publishMorningPost({ questionId: question.id, question: question.question, userId, body, hasVoice: !!audio });
       } catch (postError) {
-        Alert.alert("ردّك اتحفظ", "بس منشور صباح الونس مانزلش: " + (postError instanceof Error ? postError.message : ""));
+        Alert.alert("ردّك اتحفظ", "بس منشور صباح الونس مانزلش: " + (friendlyError(postError, "")));
       }
       setEditing(false);
       setBody("");
       setAudio(null);
       await load();
     } catch (error) {
-      Alert.alert("محصلش إرسال", error instanceof Error ? error.message : "");
+      Alert.alert("محصلش إرسال", friendlyError(error, ""));
     } finally {
       setSending(false);
     }
@@ -116,7 +117,7 @@ export default function MorningScreen() {
         ),
       );
     } catch (error) {
-      Alert.alert("مش قادر أشجّع", error instanceof Error ? error.message : "");
+      Alert.alert("مش قادر أشجّع", friendlyError(error, ""));
     }
   };
 

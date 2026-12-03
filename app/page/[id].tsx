@@ -12,6 +12,7 @@ import { myId, type PageRow } from "@/lib/social";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /** صفحة ونس — بيانات حقيقية من `pages`، وصاحبها يقدر يعدّل النبذة أو يحذفها. */
 export default function PageScreen() {
   useThemeContext();
@@ -38,7 +39,7 @@ export default function PageScreen() {
       setPage(data as PageRow);
       setMine(!!uid && data.owner_id === uid);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الصفحة");
+      setError(friendlyError(e, "تعذّر تحميل الصفحة"));
     } finally {
       setLoading(false);
     }

@@ -8,6 +8,7 @@ import { colors } from "@/constants/wanas";
 import { useThemeContext } from "@/lib/theme-provider";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * رجوع تسجيل الدخول بجوجل (Supabase OAuth):
  * على الهاتف بيجي بكود في الرابط، وبنحوّله لجلسة؛ وعلى الويب Supabase بيعمل
@@ -38,7 +39,7 @@ export default function AuthCallbackScreen() {
         if (!active) return;
         router.replace("/(tabs)");
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "تسجيل الدخول بجوجل فشل");
+        if (active) setError(friendlyError(e, "تسجيل الدخول بجوجل فشل"));
       }
     })();
     return () => {

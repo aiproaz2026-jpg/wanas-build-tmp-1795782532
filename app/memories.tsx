@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /** ذكريات ونس — منشوراتك من نفس اليوم في سنين فاتت (دالة `wanas_memories`). */
 type Memory = { id: string; body: string | null; media_type: string | null; created_at: string; years_ago: number };
 
@@ -22,7 +23,7 @@ export default function MemoriesScreen() {
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc("wanas_memories", { p_limit: 50 });
-    if (err) setError(err.message);
+    if (err) setError(friendlyError(err));
     else setRows((data ?? []) as Memory[]);
     setLoading(false);
   }, []);

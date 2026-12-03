@@ -11,6 +11,7 @@ import { pickImage, pickVideo, pickFile, validateMedia, type PickedMedia, type B
 import { targetLangLabel, translateText } from "@/lib/translate";
 
 import { themedStyles } from "@/lib/theme-runtime";
+import { friendlyError } from "@/lib/error-text";
 export type BagPayload = {
   kind: BagKind;
   body: string;
@@ -163,7 +164,7 @@ export function AttachmentBag({
         setContactList(list);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "حصلت مشكلة");
+      setError(friendlyError(e, "حصلت مشكلة"));
       setKind(null);
     } finally {
       setBusy(false);
@@ -343,7 +344,7 @@ export function AttachmentBag({
                         if (!result) throw new Error("الترجمة مش متاحة دلوقتي");
                         setTranslation(result);
                       } catch (e) {
-                        setError(e instanceof Error ? e.message : "الترجمة مش متاحة دلوقتي");
+                        setError(friendlyError(e, "الترجمة مش متاحة دلوقتي"));
                       } finally {
                         setTranslating(false);
                       }

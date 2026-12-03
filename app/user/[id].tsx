@@ -22,6 +22,7 @@ import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 type Profile = {
   id: string;
   username: string;
@@ -129,7 +130,7 @@ export default function UserProfileScreen() {
         setMuted(!!mu.data);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الملف");
+      setError(friendlyError(e, "تعذّر تحميل الملف"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -185,7 +186,7 @@ export default function UserProfileScreen() {
       if (!insErr) { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); void load(); showSnack("بقيت بتتابعه"); return; }
       showSnack("مش تم المتابعة: " + (insErr.message || err.message));
     } catch (e) {
-      showSnack(e instanceof Error ? e.message : "مش تم، جرّب تاني");
+      showSnack(friendlyError(e, "مش تم، جرّب تاني"));
     } finally {
       setFollowBusy(false);
     }

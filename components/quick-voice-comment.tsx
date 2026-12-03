@@ -10,6 +10,7 @@ import { uploadWithProgress } from "@/lib/upload";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /** تعليق صوتي سريع من أيقونة التعليق (ضغطة طويلة) من غير ما تفتح المنشور. أقصى مدة 60 ثانية. */
 export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visible: boolean; postId: string; onClose: () => void; onSent?: () => void }) {
   const insets = useSafeAreaInsets();
@@ -47,7 +48,7 @@ export function QuickVoiceComment({ visible, postId, onClose, onSent }: { visibl
       onSent?.();
       onClose();
     } catch (e) {
-      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق الصوتي مش اتبعت", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : e instanceof Error ? e.message : "جرّب تاني"); }
+      { const pe = e as { message?: string; hint?: string }; Alert.alert("التعليق الصوتي مش اتبعت", pe?.message?.startsWith("comments_") && pe.hint ? pe.hint : friendlyError(e, "جرّب تاني")); }
     } finally { setSending(false); }
   }
 

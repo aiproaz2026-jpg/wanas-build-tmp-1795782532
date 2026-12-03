@@ -16,6 +16,7 @@ import { DIALECT_CODES, DIALECT_NAMES, LANG_OPTIONS, setAutoSuggest, getAutoSugg
 import { UI_LANGS, useLang } from "@/lib/i18n";
 import { LanguageList, type LangItem } from "@/components/language-list";
 
+import { friendlyError } from "@/lib/error-text";
 type DialectKey = string;
 const DIALECT_ITEMS: LangItem[] = DIALECT_CODES.map((c) => ({ code: c, label: "عربي", native: DIALECT_NAMES[c] }));
 const AUTO_ITEM: LangItem = { code: "auto", label: "اكتشاف تلقائي", native: "Auto" };
@@ -84,7 +85,7 @@ export default function DialectScreen() {
       if (r.ok) setOutput(r.text);
       else Alert.alert("مش قادر أحوّل", "الترجمة مش متاحة دلوقتي. اتأكد من الإنترنت وجرّب تاني بعد شوية.");
     } catch (error) {
-      Alert.alert("مش قادر أحوّل", error instanceof Error ? error.message : "حاول تاني");
+      Alert.alert("مش قادر أحوّل", friendlyError(error, "حاول تاني"));
     } finally {
       setBusy(false);
     }
@@ -99,7 +100,7 @@ export default function DialectScreen() {
     try {
       await saveDialectPrefs(userId, dialect as never, autoTranslate);
     } catch (error) {
-      Alert.alert("محصلش حفظ التفضيل", error instanceof Error ? error.message : "");
+      Alert.alert("محصلش حفظ التفضيل", friendlyError(error, ""));
     }
   };
 

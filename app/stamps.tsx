@@ -17,6 +17,7 @@ import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, c
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { friendlyError } from "@/lib/error-text";
 type Stamp = {
   id: string;
   owner_id: string;
@@ -100,7 +101,7 @@ export default function StampsScreen() {
       if (err) throw err;
       setStamps((data ?? []) as Stamp[]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر تحميل الأختام");
+      setError(friendlyError(e, "تعذّر تحميل الأختام"));
     } finally {
       setLoading(false);
     }
@@ -209,7 +210,7 @@ export default function StampsScreen() {
       setFrame("full"); setOverlay(""); setWhiteBorder(false); setSoundUri(null); setPackName("");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذّر إنشاء الختم");
+      setError(friendlyError(e, "تعذّر إنشاء الختم"));
     } finally {
       setCreating(false);
     }

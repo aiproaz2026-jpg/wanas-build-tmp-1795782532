@@ -19,6 +19,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * قائمة المنشور (⋯) — زي فيسبوك/إنستجرام + خيارات ونس:
  * نسخ الرابط · مشاركة داخل ونس وخارجها · حفظ · تنزيل · تحويل لكارت ·
@@ -137,7 +138,7 @@ export function PostActionsSheet({
       if (error) throw error;
       onClose();
     } catch (e) {
-      Alert.alert("الحفظ فشل", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الحفظ فشل", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -161,7 +162,7 @@ export function PostActionsSheet({
       if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح");
       softDone();
     } catch (e) {
-      Alert.alert("التحميل فشل", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التحميل فشل", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -192,7 +193,7 @@ export function PostActionsSheet({
         Alert.alert("الريميكس مش متاح", REMIX_LABEL[r.status] ?? "جرّب تاني");
       }
     } catch (e) {
-      Alert.alert("الطلب مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الطلب مش اتبعت", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -210,7 +211,7 @@ export function PostActionsSheet({
       onChanged?.();
       onClose();
     } catch (e) {
-      Alert.alert("مقدرناش نخبّيه", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("مقدرناش نخبّيه", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -233,7 +234,7 @@ export function PostActionsSheet({
       Alert.alert("وصلنا بلاغك", "شكرًا — فريق المراجعة هيشوفه.");
       onClose();
     } catch (e) {
-      Alert.alert("البلاغ مش اتبعت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("البلاغ مش اتبعت", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -251,7 +252,7 @@ export function PostActionsSheet({
       onChanged?.();
       onClose();
     } catch (e) {
-      Alert.alert("الحظر فشل", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الحظر فشل", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -281,7 +282,7 @@ export function PostActionsSheet({
       Alert.alert(hidden ? "رجع على ملفك" : "اتخفى من ملفك", hidden ? "المنشور ظاهر تاني في ملفك." : "المنشور لسه موجود وتقدر تظهره تاني من نفس القائمة.");
       onChanged?.();
     } catch (e) {
-      Alert.alert("معرفناش", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("معرفناش", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -295,7 +296,7 @@ export function PostActionsSheet({
       if (error) throw error;
     } catch (e) {
       setWmOn(!next);
-      Alert.alert("مش تم", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("مش تم", friendlyError(e, "جرّب تاني"));
     }
   }
 
@@ -321,7 +322,7 @@ export function PostActionsSheet({
       onChanged?.();
       onClose();
     } catch (e) {
-      Alert.alert("التثبيت فشل", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التثبيت فشل", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -387,7 +388,7 @@ export function PostActionsSheet({
       onChanged?.();
     } catch (e) {
       setAllowComments(!next);
-      Alert.alert("مقدرناش نغيّر التعليقات", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("مقدرناش نغيّر التعليقات", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -404,7 +405,7 @@ export function PostActionsSheet({
       onChanged?.();
       onClose();
     } catch (e) {
-      Alert.alert("التعديل فشل", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("التعديل فشل", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }
@@ -420,7 +421,7 @@ export function PostActionsSheet({
       onChanged?.();
       onClose();
     } catch (e) {
-      Alert.alert("الأرشفة فشلت", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("الأرشفة فشلت", friendlyError(e, "جرّب تاني"));
     } finally {
       setBusy(null);
     }

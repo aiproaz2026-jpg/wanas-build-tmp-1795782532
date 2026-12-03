@@ -29,6 +29,7 @@ const GROUPS: [string, VerificationTone[]][] = [
 import { useThemeContext } from "@/lib/theme-provider";
 import { themedStyles } from "@/lib/theme-runtime";
 
+import { friendlyError } from "@/lib/error-text";
 type RequestRow = { id: string; status: string; created_at: string; reason: string | null };
 
 /**
@@ -98,7 +99,7 @@ export default function VerificationScreen() {
   async function pickTone(t: string) {
     if (!profile?.is_verified && founding && !founding.claimed_at && !PRIMARY.includes(t)) {
       const { error: e2 } = await supabase.rpc("claim_founding_badge", { p_tone: t });
-      if (e2) { setError(e2.message); return; }
+      if (e2) { setError(friendlyError(e2)); return; }
       setFounding({ ...founding, claimed_at: new Date().toISOString() });
       if (profile) setProfile({ ...profile, is_verified: true, verification_tone: t });
       return;
@@ -106,7 +107,7 @@ export default function VerificationScreen() {
     if (!profile?.is_verified) return;
     if (PRIMARY.includes(t) && !isOwner) { setError("الألوان الأساسية الستة لصاحب التطبيق والفئة المدفوعة بس. اختار لون من الباقي."); return; }
     const { error: err } = await supabase.rpc("set_my_badge_tone", { p_tone: t });
-    if (err) { setError(err.message); return; }
+    if (err) { setError(friendlyError(err)); return; }
     setProfile({ ...profile, verification_tone: t });
   }
 
@@ -130,7 +131,7 @@ export default function VerificationScreen() {
       setLink("");
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "مقدرناش نبعت الطلب");
+      setError(friendlyError(e, "مقدرناش نبعت الطلب"));
     } finally {
       setBusy(false);
     }

@@ -28,6 +28,7 @@ import { ImageCropper } from "@/components/image-cropper";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
+import { friendlyError } from "@/lib/error-text";
 /**
  * الملف الشخصي (ركن) — القسم 29/30 من الدليل:
  * الغلاف والصورة والاسم والنبذة والرابط والمدينة والعمل والتعليم، شارة التوثيق،
@@ -167,7 +168,7 @@ export default function ProfileTab() {
       setPending(null);
       await load();
     } catch (e) {
-      Alert.alert("مقدرناش نرفع الصورة", e instanceof Error ? e.message : "جرّب تاني");
+      Alert.alert("مقدرناش نرفع الصورة", friendlyError(e, "جرّب تاني"));
     } finally {
       setSavingImg(false);
     }
@@ -570,7 +571,7 @@ function EditSheet({
       });
       onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "الحفظ فشل");
+      setError(friendlyError(e, "الحفظ فشل"));
     } finally {
       setBusy(false);
     }
@@ -663,7 +664,7 @@ function VerifySheet({ visible, uid, onClose, onSent }: { visible: boolean; uid:
       if (err) throw err;
       onSent();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "مقدرناش نبعت الطلب");
+      setError(friendlyError(e, "مقدرناش نبعت الطلب"));
     } finally {
       setBusy(false);
     }
