@@ -56,8 +56,11 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage("This code has already been used")).toContain(expected);
   });
 
-  it("passes unknown errors through and uses the fallback when empty", () => {
-    expect(authErrorMessage(new Error("network down"))).toBe("network down");
+  it("never leaks an English error to the user", () => {
+    expect(authErrorMessage(new Error("network down"))).toBe("حصلت مشكلة، جرّب تاني.");
+    expect(authErrorMessage("For security purposes, you can only request this after 35 seconds.")).toContain("35");
+    expect(authErrorMessage("User already registered")).toContain("متسجل");
+    expect(authErrorMessage("Unable to validate email address: invalid format")).toContain("الإيميل");
     expect(authErrorMessage("")).toBe("حصلت مشكلة، جرّب تاني.");
     expect(authErrorMessage(undefined, "خطأ مخصص")).toBe("خطأ مخصص");
     expect(authErrorMessage({ message: "ignored object" })).toBe("حصلت مشكلة، جرّب تاني.");
