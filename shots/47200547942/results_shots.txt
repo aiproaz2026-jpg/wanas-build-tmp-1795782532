@@ -1,0 +1,15 @@
+session | 8c678e6b-ac7e-4c2d-9bb1-51a975d14f5c
+shot | 00-before-inject
+inject | ok owner=10192
+shot | 01-after-inject
+screen | 1080x2400
+shot | 02-chat
+shot | 03-chat-keyboard
+shot | 04-video-0
+shot | 04-video-1
+shot | 04-video-2
+shot | 05-badges-top
+shot | 06-badges-colors
+shot | 07-badges-colors2
+pid | 5073
+errors | 0
