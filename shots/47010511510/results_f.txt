@@ -9,3 +9,6 @@ PASS chat opens no-conversation-row
 FAIL theme picker opens
 FAIL theme gold label not found
 FAIL theme paper label not found
+FAIL theme aurora label not found
+FAIL theme bold label not found
+FAIL theme emerald label not found
