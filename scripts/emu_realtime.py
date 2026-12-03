@@ -224,6 +224,21 @@ nafter = text()
 shot("notif-after")
 rec("notification-list-realtime", st4 in (200, 201) and nafter != nbefore, f"http {st4}")
 
+# ---------- 7) ونسة الصباح: سؤال النهارده جاي من السيرفر ----------
+import datetime
+try:
+    from zoneinfo import ZoneInfo
+    today = datetime.datetime.now(ZoneInfo("Africa/Cairo")).strftime("%Y-%m-%d")
+except Exception:
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 2 * 3600))
+stq, qrows = http("GET", SB + f"/rest/v1/morning_questions?active_on=eq.{today}&select=question", tok=tok1)
+qtext = qrows[0].get("question", "") if isinstance(qrows, list) and qrows else ""
+go("morning", 10)
+time.sleep(3)
+mtext = text()
+shot("rt-morning")
+rec("morning-today-question", bool(qtext) and qtext[:22] in mtext, (qtext[:44] or "no question for today"))
+
 # ---------- 6) push والتطبيق في الخلفية/مقفول ----------
 # ملاحظة: force-stop بيحط التطبيق في حالة stopped وأندرويد بيقطع FCM خلاص،
 # فبنعمل زي المستخدم: خروج للهوم وبعدين قتل العملية.

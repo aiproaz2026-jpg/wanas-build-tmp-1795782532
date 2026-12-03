@@ -345,8 +345,17 @@ export type MorningAnswer = {
   cheers?: Array<{ user_id: string }>;
 };
 
+/** تاريخ النهارده بتوقيت القاهرة — اليوم بيتغير ١٢ بالليل عند الناس مش ٢ UTC. */
+export function cairoToday(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch {
+    return new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
+  }
+}
+
 export async function getTodayQuestion(): Promise<MorningQuestion | null> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = cairoToday();
   const { data, error } = await supabase.from("morning_questions").select("*").eq("active_on", today).maybeSingle();
   if (error) throw new Error(error.message);
   if (data) return data as MorningQuestion;
