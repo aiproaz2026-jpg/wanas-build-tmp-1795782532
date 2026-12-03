@@ -1,0 +1,6 @@
+PASS | login | logged in
+FAIL | story-open |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contac
+FAIL | clean-view | زرار عرض نظيف مش موجود
+FAIL | chat-opened | المحادثة اتفتحت وفيها خانة كتابة
+FAIL | keyboard | خانة الكتابة ظاهرة والتطبيق في المقدمة
+FAIL | tasbeeh | مفيش مربع تسبيح
