@@ -90,25 +90,28 @@ export default function VerificationScreen() {
   async function applyTone() {
     if (!selTone || applying) return;
     setApplying(true); setError(null);
-    await pickTone(selTone);
+    const ok = await pickTone(selTone);
     setApplying(false);
-    setSelTone(null);
-    setConfirmed(true);
+    if (ok) setSelTone(null);
+    setConfirmed(ok);
   }
   const [confirmed, setConfirmed] = useState(false);
-  async function pickTone(t: string) {
-    if (!profile?.is_verified && founding && !founding.claimed_at && !PRIMARY.includes(t)) {
-      const { error: e2 } = await supabase.rpc("claim_founding_badge", { p_tone: t });
-      if (e2) { setError(friendlyError(e2)); return; }
-      setFounding({ ...founding, claimed_at: new Date().toISOString() });
-      if (profile) setProfile({ ...profile, is_verified: true, verification_tone: t });
-      return;
-    }
-    if (!profile?.is_verified) return;
-    if (PRIMARY.includes(t) && !isOwner) { setError("الألوان الأساسية الستة لصاحب التطبيق والفئة المدفوعة بس. اختار لون من الباقي."); return; }
+
+  /** الشارات المتاحة للعرض: المالك كل حاجة، أول 100 التسعة بتاعتهم، الباقي بعد التوثيق. */
+  function toneAllowed(t: string) {
+    if (isOwner) return true;
+    if (PRIMARY.includes(t)) return false;
+    if (founding) return true;
+    return !!profile?.is_verified;
+  }
+
+  /** الحكم النهائي على السيرفر (set_my_badge_tone) — الواجهة بتعرض وتنفّذ بس. */
+  async function pickTone(t: string): Promise<boolean> {
     const { error: err } = await supabase.rpc("set_my_badge_tone", { p_tone: t });
-    if (err) { setError(friendlyError(err)); return; }
-    setProfile({ ...profile, verification_tone: t });
+    if (err) { setError(friendlyError(err)); return false; }
+    setProfile((p) => (p ? { ...p, is_verified: true, verification_tone: t as VerificationTone } : p));
+    if (founding && !founding.claimed_at) setFounding({ ...founding, claimed_at: new Date().toISOString() });
+    return true;
   }
 
   const pending = requests.some((r) => r.status === "pending");
@@ -179,7 +182,7 @@ export default function VerificationScreen() {
           {founding && !founding.claimed_at && !profile?.is_verified && (
             <View style={styles.card}>
               <Text style={styles.groupTitle}>إنت من أول 100 مستخدم · رقمك #{founding.seq}</Text>
-              <Text style={styles.label}>اختار لون من الألوان تحت (غير الأساسية الستة) وشارتك تتفعّل فورًا.</Text>
+              <Text style={styles.label}>اختار لون من الألوان المتاحة ليك تحت وشارتك تتفعّل فورًا، وتقدر تغيّرها بعد كده في أي وقت.</Text>
             </View>
           )}
           {!isOwner && <Pressable onPress={() => router.push("/subscription" as never)} style={styles.card}>
@@ -188,7 +191,13 @@ export default function VerificationScreen() {
           </Pressable>}
           <SectionTitle icon="star" title="ألوان الشارات" />
           <Text style={styles.label}>
-            {profile?.is_verified ? "اضغط على لون عشان تغيّر لون شارتك." : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
+            {isOwner
+              ? "إنت مالك ونس: تقدر تغيّر لأي شارة من الستة في أي وقت، من غير موافقة."
+              : founding
+                ? "إنت من أول 100: تقدر تتنقّل بين الألوان المتاحة ليك في أي وقت."
+                : profile?.is_verified
+                  ? "اضغط على لون عشان تغيّر لون شارتك."
+                  : "الشكل النهائي: الختم المتعرج المجسّم بعلامة صح بيضاء وحدود داكنة"}
           </Text>
           {GROUPS.map(([title, tones]) => (
             <View key={title} style={styles.card}>
@@ -197,9 +206,9 @@ export default function VerificationScreen() {
                 {tones.map((t) => (
                   <Pressable
                     key={t}
-                    disabled={(!profile?.is_verified && !(founding && !founding.claimed_at)) || (PRIMARY.includes(t) && !isOwner)}
+                    disabled={!toneAllowed(t)}
                     onPress={() => { setError(null); setConfirmed(false); setSelTone(t); }}
-                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: PRIMARY.includes(t) && !isOwner ? 0.35 : profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
+                    style={{ width: "33.33%", alignItems: "center", gap: 4, opacity: !toneAllowed(t) ? 0.35 : profile?.is_verified && profile.verification_tone !== t ? 0.7 : 1 }}
                   >
                     <View style={selTone === t ? { borderWidth: 2, borderColor: colors.gold, borderRadius: 22, padding: 4 } : { padding: 6 }}><VerificationBadge tone={t} size={36} /></View>
                     <Text style={[styles.toneText, (selTone ?? profile?.verification_tone) === t && { color: colors.goldText }]}>{BADGE_LABELS[t as keyof typeof BADGE_LABELS]}</Text>
