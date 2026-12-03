@@ -20,7 +20,8 @@ W, H = int(m.group(1)), int(m.group(2))
 def frame():
     raw = sh("exec-out", "screencap").stdout
     w = int.from_bytes(raw[0:4], "little"); h = int.from_bytes(raw[4:8], "little")
-    return w, h, raw[12:]
+    hdr = len(raw) - w * h * 4  # 12 أو 16 حسب إصدار أندرويد
+    return w, h, raw[hdr if 8 <= hdr <= 64 else 12:]
 
 def pix(fx, fy):
     w, h, d = frame()

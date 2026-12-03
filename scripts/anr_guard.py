@@ -16,7 +16,8 @@ def dialog_up():
     if len(raw) < 64:
         return False
     w = int.from_bytes(raw[0:4], "little"); h = int.from_bytes(raw[4:8], "little")
-    d = raw[12:]
+    hdr = len(raw) - w * h * 4
+    d = raw[hdr if 8 <= hdr <= 64 else 12:]
     r, g, b = _px(d, w, h, 0.15, 0.5)
     if not (r > 235 and g > 235 and b > 235):
         return False
