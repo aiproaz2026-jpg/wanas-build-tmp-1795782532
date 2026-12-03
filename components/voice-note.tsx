@@ -29,6 +29,8 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
   useEffect(() => {
     let active = true;
     (async () => {
+      // ملف محلي (تسجيل لسه ما اترفعش) — بنشغّله زي ما هو
+      if (/^(file|content|ph|assets-library):/.test(path)) { if (active) setUrl(path); return; }
       const signed = (await signedMediaUrl(path).catch(() => null)) ?? publicMediaUrl(path);
       if (active) setUrl(signed);
     })();
