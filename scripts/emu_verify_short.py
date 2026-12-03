@@ -80,15 +80,16 @@ sh("shell", "input", "keyevent", "4"); time.sleep(1)
 
 # 2) الكيبورد فوق خانة الكتابة
 open_route("messages", 8)
-items = [n for n in nodes() if n.get("clickable") == "true" and n.get("bounds")]
-if items:
-    x, y = center(items[0]); sh("shell", "input", "tap", str(x), str(y)); time.sleep(6)
+conv = find("QA 2") or find("wanasqa2") or find("push test")
+if conv:
+    x, y = center(conv); sh("shell", "input", "tap", str(x), str(y)); time.sleep(6)
 shot("w5-chat")
+rec("chat-opened", bool([n for n in nodes() if (n.get("class") or "").endswith("EditText")]), "المحادثة اتفتحت وفيها خانة كتابة")
 ed = [n for n in nodes() if (n.get("class") or "").endswith("EditText")]
 if ed:
     x, y = center(ed[-1]); sh("shell", "input", "tap", str(x), str(y)); time.sleep(3)
 shot("w6-keyboard")
-rec("keyboard", bool(ed), "خانة الكتابة ظاهرة")
+rec("keyboard", bool(ed) and alive(), "خانة الكتابة ظاهرة والتطبيق في المقدمة")
 
 # 3) التسبيح بعد 33
 open_route("tasbeeh", 8); shot("w7-tasbeeh")
@@ -97,7 +98,9 @@ if box:
     x, y = center(box)
     for _ in range(40): sh("shell", "input", "tap", str(x), str(y))
     time.sleep(2); shot("w8-tasbeeh-40")
-    rec("tasbeeh", True, "40 ضغطة")
+    t2 = texts()
+    ok = ("تصفير" in t2) and alive()
+    rec("tasbeeh", ok, "التطبيق لسه في المقدمة بعد 40 ضغطة" if ok else "التطبيق خرج من المقدمة")
 else:
     rec("tasbeeh", False, "مفيش مربع تسبيح")
 open(f"{OUT}/results_v.txt", "w").write("\n".join(res) + "\n")
