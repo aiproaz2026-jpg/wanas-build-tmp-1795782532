@@ -50,7 +50,7 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
   const parts: string[] = [];
   let cur = "[0:v]";
   if (scale) { parts.push(`${cur}${scale}[sv]`); cur = "[sv]"; }
-  if (badgeIdx >= 0) { parts.push(`${cur}[${badgeIdx}:v]overlay=W-w-20:H-h-20[ov]`); cur = "[ov]"; }
+  if (badgeIdx >= 0) { parts.push(`${cur}[${badgeIdx}:v]overlay=W-w-24:24[ov]`); cur = "[ov]"; }
   if (useEnd) {
     const q = opts.quality === "original" ? 0 : Number(opts.quality);
     const oh = q && h > q ? q : h;
