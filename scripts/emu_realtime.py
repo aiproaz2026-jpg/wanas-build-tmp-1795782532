@@ -61,6 +61,49 @@ rec("rest-login", bool(tok1 and tok2), "qa token" if tok1 else "qa token FAILED"
 if not (tok1 and tok2):
     open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
 
+# ---------- 0) دخول على المحاكي بحساب QA (حالة نضيفة) ----------
+sz = sh("shell", "wm", "size").stdout.decode("utf8", "ignore")
+m = re.findall(r"(\d+)x(\d+)", sz); W, H = int(m[-1][0]), int(m[-1][1])
+def tap_f(fx, fy):
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+
+sh("shell", "pm", "clear", PKG); time.sleep(2)
+go("", 14)
+for attempt in range(3):
+    if "دخول" not in text():
+        break
+    tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
+    sh("shell", "input", "keyevent", "61"); time.sleep(0.8)
+    sh("shell", "input", "text", QA_PW.replace("!", "\\!"))
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "دخول"), None)
+    if btn:
+        tap_node(btn)
+    else:
+        tap_f(0.5, 0.587)
+    time.sleep(15)
+shot("rt-00-after-login")
+for _ in range(2):
+    for _i in range(6):
+        sh("shell", "input", "swipe", str(int(W * 0.5)), str(int(H * 0.8)), str(int(W * 0.5)), str(int(H * 0.2)), "250"); time.sleep(0.5)
+    if "قرأت وموافق" in text():
+        tap_f(0.5, 0.852); time.sleep(4)
+time.sleep(12)
+shot("rt-00b-home")
+rec("ui-login", "دخول" not in text(), "logged in on device" if "دخول" not in text() else "STILL ON LOGIN")
+
+# ---------- 0b) قائمة المحادثات بتتحدث لوحدها (قبل فتح الشات) ----------
+go("messages", 12)
+time.sleep(4)
+lb_list = text()
+shot("rt-list-before")
+body_list = "قائمة لحظي " + str(int(time.time()) % 100000)
+stl, _ = http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA2, "recipient_id": QA, "body": body_list}, tok2)
+time.sleep(7)
+la_list = text()
+shot("rt-list-after")
+rec("conversation-list-realtime", stl in (200, 201) and body_list in la_list and body_list not in lb_list, f"http {stl}")
+
 # ---------- 1) رسالة توصل والشات مفتوح ----------
 go(f"chat/{QA2}", 12)
 time.sleep(4)
