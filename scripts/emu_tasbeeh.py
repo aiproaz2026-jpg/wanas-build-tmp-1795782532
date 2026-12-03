@@ -103,6 +103,10 @@ def go(route, wait=10):
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG); time.sleep(wait)
 
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+sh("shell", "settings", "put", "global", "anr_show_background", "0")
+sh("shell", "settings", "put", "global", "window_animation_scale", "0")
+sh("shell", "settings", "put", "global", "transition_animation_scale", "0")
+sh("shell", "settings", "put", "global", "animator_duration_scale", "0")
 sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 # كيبورد إنجليزي: لو الإيميل بيتكتب بحروف لاتينية والكيبورد عربي، input text بيرمي الحروف
