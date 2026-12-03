@@ -1,1 +1,5 @@
 PASS | login | logged in
+PASS | cache-before | files=0
+FAIL | download-start | tapped download=False picked quality=False
+FAIL | downloaded-file | no new mp4 in cache; listing=
+FAIL | gallery | 
