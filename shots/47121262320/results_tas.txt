@@ -1,0 +1,9 @@
+PASS ui-login logged in
+FAIL tasbeeh-screen counter visible
+FAIL taps-increment None -> None
+PASS survives-screen-lock None -> None
+PASS survives-app-restart None -> None
+FAIL survives-dhikr-switch switch=False back=False None -> None
+FAIL reset-inside-card-right reset button not found
+FAIL reset-button-zeroes None -> None
+FAIL counts-after-reset 0 -> None
