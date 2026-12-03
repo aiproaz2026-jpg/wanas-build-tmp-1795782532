@@ -175,7 +175,7 @@ export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = 
       </View>
       {pickerOpen && <ReactionPicker visible onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={myR as ReactionType | null} />}
       {remixOpen && <SoftBoundary name="FeedRemix"><RemixSheet visible postId={post.id} authorName={name} title={post.body} onClose={() => setRemixOpen(false)} /></SoftBoundary>}
-      {optsOpen && <SoftBoundary name="FeedOpts"><VideoOptions visible postId={post.id} onClose={() => setOptsOpen(false)} ctl={{ speed: optSpeed, setSpeed: setOptSpeed, loop: optLoop, setLoop: setOptLoop, dataSaver: optSaver, setDataSaver: setOptSaver, sleepMin: optSleep, setSleepMin: setOptSleep, autoNext: prefs.autoNext, setAutoNext: (v: boolean) => void setMediaPrefs({ autoNext: v }), purity: () => undefined, onNotInterested: () => setOptsOpen(false), onClose: () => setOptsOpen(false) }} /></SoftBoundary>}
+      {optsOpen && <SoftBoundary name="FeedOpts"><VideoOptions visible postId={post.id} onClose={() => setOptsOpen(false)} ctl={{ speed: optSpeed, setSpeed: setOptSpeed, loop: optLoop, setLoop: setOptLoop, dataSaver: optSaver, setDataSaver: setOptSaver, sleepMin: optSleep, setSleepMin: setOptSleep, autoNext: prefs.autoNext, setAutoNext: (v: boolean) => void setMediaPrefs({ autoNext: v }), purity: false, setPurity: () => undefined, onNotInterested: () => setOptsOpen(false), onClose: () => setOptsOpen(false) }} /></SoftBoundary>}
       {shareOpen && <SoftBoundary name="FeedShare"><ShareSheet visible target={{ kind: "post", id: post.id, authorName: name, body: post.body, mediaUrl: post.media_url, mediaType: "video" }} onClose={() => setShareOpen(false)} /></SoftBoundary>}
     </View>
   );

@@ -44,7 +44,7 @@ export async function listOpenedCapsules(userId: string) {
     .select("*, profiles:owner_id(display_name, username, avatar_url)")
     .neq("owner_id", userId)
     .lte("open_at", new Date().toISOString())
-    .in("audience", ["friends", "public"])
+    .eq("audience", "public")
     .order("open_at", { ascending: false })
     .limit(40);
   if (error) throw new Error(error.message);

@@ -38,11 +38,15 @@ import { themedStyles } from "@/lib/theme-runtime";
  * - سرعة التشغيل: 0.5× / 1× / 1.5× / 2×.
  */
 /** 00:00 — تنسيق وقت الفيديو */
+/** مدة بالساعات:الدقايق:الثواني (1:04:20) — ومن غير فيمتو ثانية. */
 function fmt(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds || 0));
-  const m = Math.floor(total / 60);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
   const sec = total % 60;
-  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(sec).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 export function ClipPlayer({
@@ -210,6 +214,7 @@ export function ClipPlayer({
   const [controls, setControls] = useState(true);
   /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
   const [immersive, setImmersive] = useState(false);
+  useEffect(() => { void AsyncStorage.getItem("wanas:clip-fullscreen").then((v) => { if (v === "1") setImmersive(true); }).catch(() => undefined); }, []);
   const [ccOn, setCcOn] = useState(false);
   const [cues, setCues] = useState<Cue[] | null>(null);
   const [ccBusy, setCcBusy] = useState(false);
@@ -317,7 +322,14 @@ export function ClipPlayer({
   // أي خروج من الشاشة بيرجّع التحكم ظاهر
   useEffect(() => { if (!visible) { setImmersive(false); setChromePeek(false); } }, [visible]);
 
-  const showChrome = purity ? false : !immersive || chromePeek;
+  const showChrome = purity ? false : !immersive;
+
+  const [flash, setFlash] = useState<{ kind: "play" | "pause" | "fwd" | "back"; id: number } | null>(null);
+  const tapRef = useRef({ t: 0 });
+  const showFlash = React.useCallback((kind: "play" | "pause" | "fwd" | "back") => {
+    setFlash({ kind, id: Date.now() });
+    setTimeout(() => setFlash((f) => (f && Date.now() - f.id >= 600 ? null : f)), 700);
+  }, []);
 
   const togglePlay = React.useCallback(() => {
     try {
@@ -485,10 +497,19 @@ export function ClipPlayer({
           {/* طبقة اللمس خلف الأزرار (مش أب ليها) عشان أزرار الجنب تستجيب */}
           <Pressable
             style={StyleSheet.absoluteFill}
-            onPress={() => {
+            onPress={(e) => {
+              // ملء الشاشة: الدوسة بتشغّل/توقف بس — الواجهة مش بترجع
               if (purity) { setPurity(false); wakeControls(); return; }
-              if (immersive && !chromePeek) { setChromePeek(true); return; }
-              if (immersive && chromePeek) { setChromePeek(false); return; }
+              const now = Date.now();
+              const x = e.nativeEvent.locationX;
+              if (now - tapRef.current.t < 300) {
+                tapRef.current.t = 0;
+                // دوسة مزدوجة: يمين = قدّم ١٠ · شمال = رجّع ١٠
+                if (x > width / 2) { skip(10); showFlash("fwd"); } else { skip(-10); showFlash("back"); }
+                return;
+              }
+              tapRef.current.t = now;
+              showFlash(playing ? "pause" : "play");
               togglePlay();
             }}
             onLongPress={startPurity}
@@ -496,6 +517,31 @@ export function ClipPlayer({
             delayLongPress={300}
             accessibilityLabel="الفيديو"
           />
+
+          {!!flash && (
+            <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 25 }}>
+              <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" }}>
+                <Ionicons
+                  name={flash.kind === "play" ? "play" : flash.kind === "pause" ? "pause" : flash.kind === "fwd" ? "play-forward" : "play-back"}
+                  size={34}
+                  color="#fff"
+                />
+              </View>
+            </View>
+          )}
+
+          {immersive && !purity && (
+            <Pressable
+              onPress={() => { setImmersive(false); void AsyncStorage.setItem("wanas.clip.fullscreen", "0").catch(() => undefined); wakeControls(); }}
+              hitSlop={14}
+              style={{ position: "absolute", top: 16, right: 16, width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", zIndex: 30 }}
+              accessibilityRole="button"
+              accessibilityLabel="خروج من العرض الكامل"
+              testID="clip-exit-fullscreen"
+            >
+              <Ionicons name="close" size={22} color="#fff" />
+            </Pressable>
+          )}
 
           {purity && purityHintOn && (
             <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center" }}>
@@ -513,7 +559,7 @@ export function ClipPlayer({
                   <Text style={styles.iconLabel}>{portrait ? "9:16" : "16:9"}</Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => { setImmersive((v) => !v); setChromePeek(false); }}
+                  onPress={() => { setImmersive((v) => { const n = !v; void AsyncStorage.setItem("wanas:clip-fullscreen", n ? "1" : "0").catch(() => undefined); return n; }); setChromePeek(false); }}
                   hitSlop={12}
                   style={styles.iconBtn}
                   accessibilityLabel={immersive ? "اخرج من ملء الشاشة" : "ملء الشاشة"}
@@ -605,7 +651,7 @@ export function ClipPlayer({
         </View>
       </View>
       {/* الشريط الغامق برّه إطار الفيديو: تفاعل (ضغطة مطولة تفتح الباقي) · مشاهدين · تعليق · مشاركة · منشن */}
-      <View style={[styles.bottomBar, { top: videoH + 8, width: width - 24 }]}>
+      {!immersive && !purity && (<View style={[styles.bottomBar, { top: videoH + 8, width: width - 24 }]}>
         <Pressable style={styles.barItem} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="تفاعل (اضغط مطوّلاً لباقي التفاعلات)">
           <View ref={heartRef} collapsable={false}>
             {mineR && mineR !== "أحببته" ? <ReactionIcon type={mineR} size={26} pop /> : <Ionicons name={liked ? "heart" : "heart-outline"} size={26} color={liked ? colors.gold : "#fff"} />}
@@ -628,10 +674,10 @@ export function ClipPlayer({
           <Ionicons name="at-outline" size={25} color="#fff" />
           <Text style={styles.barLabel}>منشن</Text>
         </Pressable>
-      </View>
-      <Pressable style={[styles.composerBar, { top: videoH + BAR_H + 20, width: width - 24 }]} onPress={openComments} accessibilityLabel="اكتب تعليقك">
+      </View>)}
+      {!immersive && !purity && (<Pressable style={[styles.composerBar, { top: videoH + BAR_H + 20, width: width - 24 }]} onPress={openComments} accessibilityLabel="اكتب تعليقك">
         <Text style={styles.composerPh}>اكتب تعليقك…</Text>
-      </Pressable>
+      </Pressable>)}
       <Modal visible={mentionOpen} transparent animationType="slide" onRequestClose={() => setMentionOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={() => setMentionOpen(false)}>
           <Pressable style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "62%", backgroundColor: "#14141A", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16 }} onPress={(e) => e.stopPropagation()}>
@@ -650,7 +696,7 @@ export function ClipPlayer({
       {!!postId && <RemixSheet visible={remixOpen} postId={postId} authorName={label} title={label} onClose={() => setRemixOpen(false)} />}
       {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
-      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: () => setPurity(true), autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
+      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity: immersive, setPurity: (b: boolean) => { setImmersive(b); void AsyncStorage.setItem("wanas:clip-fullscreen", b ? "1" : "0").catch(() => undefined); }, autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
       <SoftBoundary name="ShareSheet"><ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} /></SoftBoundary>
     </Modal>
   );
