@@ -57,8 +57,8 @@ export function SectionHeader({
           <Pressable onPress={onBell} style={styles.icon} accessibilityRole="button" accessibilityLabel={bellLabel} hitSlop={6}>
             <Ionicons name="notifications-outline" size={22} color={text} />
             {bellCount > 0 ? (
-              <View style={[styles.badge, { backgroundColor: accent }]}>
-                <Text style={[styles.badgeTx, { color: accentText }]}>{bellCount > 9 ? "9+" : bellCount}</Text>
+              <View style={styles.badge}>
+                <Text style={styles.badgeTx}>{bellCount > 9 ? "9+" : bellCount}</Text>
               </View>
             ) : null}
           </Pressable>
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   side: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   sideEnd: { justifyContent: "flex-start" },
   icon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
-  badge: { position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  badge: { position: "absolute", top: 2, right: 2, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#9B6DE8", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   badgeTx: { color: "#fff", fontSize: 9.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   title: { flex: 1, fontSize: 20, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "center", flexShrink: 1 },
   brandRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
