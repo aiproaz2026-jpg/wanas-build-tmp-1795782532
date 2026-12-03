@@ -449,7 +449,7 @@ const styles = themedStyles(() =>
     catchLine: { flex: 1, height: 1, backgroundColor: colors.border },
     catchTx: { color: colors.muted, fontSize: 11.5 },
     screen: { flex: 1, backgroundColor: colors.background },
-    header: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+    header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
     headerAction: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
     hello: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
     quickRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
