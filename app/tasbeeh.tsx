@@ -11,6 +11,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useChatTheme } from "@/lib/chat-themes";
 import { playSfx } from "@/lib/sfx";
+import { parseStored, resetKey, serialize, tapOnce } from "@/lib/tasbeeh-state";
 
 /**
  * عدّاد التسبيح — عدّاد لمس، محفوظ على الجهاز، بصوت ونس واهتزاز خفيف،
@@ -40,11 +41,11 @@ export default function TasbeehScreen() {
       try {
         const raw = await AsyncStorage.getItem(K);
         if (raw) {
-          const parsed = JSON.parse(raw) as { counts?: Record<string, number>; total?: number };
           // لو المستخدم بدأ يعدّ قبل ما القراءة تخلص، منكتبش فوق عدّه
           if (touched.current) return;
-          setCounts(parsed.counts ?? {});
-          setTotal(parsed.total ?? 0);
+          const parsed = parseStored(raw);
+          setCounts(parsed.counts);
+          setTotal(parsed.total);
         }
       } catch {
         /* يبدأ من صفر */
@@ -54,7 +55,7 @@ export default function TasbeehScreen() {
 
   const persist = useCallback(async (next: Record<string, number>, nextTotal: number) => {
     try {
-      await AsyncStorage.setItem(K, JSON.stringify({ counts: next, total: nextTotal }));
+      await AsyncStorage.setItem(K, serialize({ counts: next, total: nextTotal }));
     } catch {
       /* العدّ شغال في الجلسة */
     }
@@ -67,21 +68,19 @@ export default function TasbeehScreen() {
     touched.current = true;
     playSfx("tab");
     if (process.env.EXPO_OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    const nextValue = value + 1;
-    const next = { ...counts, [dhikr.key]: nextValue };
-    const nextTotal = total + 1;
-    setCounts(next);
-    setTotal(nextTotal);
-    if (nextValue === dhikr.target) playSfx("done");
-    void persist(next, nextTotal);
+    const st = tapOnce({ counts, total }, dhikr.key);
+    setCounts(st.counts);
+    setTotal(st.total);
+    if (st.counts[dhikr.key] === dhikr.target) playSfx("done");
+    void persist(st.counts, st.total);
   }
 
   function reset() {
     touched.current = true;
     playSfx("tab");
-    const next = { ...counts, [dhikr.key]: 0 };
-    setCounts(next);
-    void persist(next, total);
+    const st = resetKey({ counts, total }, dhikr.key);
+    setCounts(st.counts);
+    void persist(st.counts, st.total);
   }
 
   const pct = Math.min(1, value / dhikr.target);
