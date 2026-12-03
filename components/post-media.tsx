@@ -27,6 +27,8 @@ export type PostMediaProps = {
   autoPlay?: boolean;
   /** لما المستخدم يدوس على الصورة: بنفتحها كاملة. لو مفيش، بيفتح صفحة التعليقات. */
   onPress?: () => void;
+  /** الفيديو بقى في العرض النظيف (لمسة واحدة) — الكارت بيخفي بيه الكابشن وأزرار التفاعل. */
+  onCleanChange?: (clean: boolean) => void;
   /** غلاف الفيديو (posts.music.vc) — بيظهر قبل التشغيل. */
   cover?: string | null;
 };
@@ -70,7 +72,7 @@ let vidSeq = 0;
  * - تشغيل تلقائي (لو مفعّل + واي فاي فقط لو مختار + مش توفير بيانات): الفيديو الأكثر ظهورًا بس بيشتغل كتم، والباقي غلاف.
  * - الضغط على الغلاف/الفيديو = تشغيل بالصوت (ولو كان تلقائي بيفتح الصوت)، وكبّر للشاشة الكاملة من زر ملء الشاشة.
  */
-function VideoAttachment({ url, cover }: { url: string; cover?: string | null }) {
+function VideoAttachment({ url, cover, onCleanChange }: { url: string; cover?: string | null; onCleanChange?: (clean: boolean) => void }) {
   const idRef = React.useRef(`v${++vidSeq}`);
   const [boxW, setBoxW] = React.useState(Dimensions.get("window").width);
   const vAspect = useVideoAspect(url);
@@ -134,7 +136,7 @@ function VideoAttachment({ url, cover }: { url: string; cover?: string | null })
   }
   return (
     <View ref={boxRef} collapsable={false} style={boxStyle}>
-      <WanasVideo url={url} autoPlay autoMuted={!manual} onEnd={() => videoEnded(id)} />
+      <WanasVideo url={url} autoPlay autoMuted={!manual} onEnd={() => videoEnded(id)} onCleanChange={onCleanChange} />
     </View>
   );
 }
@@ -233,14 +235,14 @@ function FileAttachment({ url, label }: { url: string; label: string }) {
  * مرفق المنشور الحقيقي: صورة / فيديو / صوت / ملف — بيظهر في آخر الأخبار
  * وفي الملف الشخصي وفي تبويب الفيديو، وكل نوع ليه عارض مناسب.
  */
-export function PostMedia({ path, type, autoPlay, onPress, cover, aspect }: PostMediaProps) {
+export function PostMedia({ path, type, autoPlay, onPress, cover, aspect, onCleanChange }: PostMediaProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const url = publicMediaUrl(path);
   if (!url) return null;
   const kind = (type ?? "").toLowerCase();
 
   if (kind === "video") {
-    return autoPlay ? <VideoAttachment url={url} cover={cover} /> : <VideoAttachment url={url} cover={cover} />;
+    return <VideoAttachment url={url} cover={cover} onCleanChange={onCleanChange} />;
   }
   if (kind === "audio" || kind === "voice" || kind === "sound") {
     return <AudioAttachment url={url} />;

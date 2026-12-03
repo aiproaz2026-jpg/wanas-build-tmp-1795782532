@@ -51,16 +51,37 @@ export function fetchExplorePosts<T extends { id: string }>(select: string, limi
 
 export type RankedPerson = { id: string; username: string | null; display_name: string | null; is_verified: boolean | null; verification_tone: string | null };
 
+/**
+ * حسابات الفحص (QA/OTP/دعوات) بتتشال جوه استعلام الداتابيز نفسه، مش بعد ما القايمة ترجع.
+ * البادئات دي بتغطي كل حسابات الفحص المتعملة لحد دلوقتي وأي حساب جديد بنفس الاسم.
+ */
+export const TEST_USERNAME_PREFIXES = ["wanasqa", "wanasinv", "wanasotp", "wanasinval"] as const;
+
+type NotFilterable = { not: (column: string, operator: string, value: string) => unknown };
+
+/** بيضيف شرط استثناء حسابات الفحص على أي استعلام profiles (الفلاتر بتتنفّذ على السيرفر). */
+export function excludeTestAccounts<T>(query: T): T {
+  let out: unknown = query;
+  for (const prefix of TEST_USERNAME_PREFIXES) {
+    out = (out as NotFilterable).not("username", "ilike", `${prefix}%`);
+  }
+  return out as T;
+}
+
 /** ناس مقترحين (rank_people). null = استخدم الاستعلام القديم. */
 export async function fetchSuggestedPeople(limit = 8): Promise<RankedPerson[] | null> {
   try {
-    const { data, error } = await supabase.rpc("rank_people", { p_limit: limit, p_seed: rankSeed() });
+    // بنطلب مجموعة أكبر من السيرفر عشان بعد استثناء حسابات الفحص يفضل عندنا ناس حقيقية نعرضها
+    const pool = Math.max(limit * 6, 40);
+    const { data, error } = await supabase.rpc("rank_people", { p_limit: pool, p_seed: rankSeed() });
     if (error || !Array.isArray(data)) return null;
     const ids = (data as { person_id: string }[]).map((r) => r.person_id);
     if (!ids.length) return [];
-    const { data: rows, error: e2 } = await supabase.from("profiles").select("id, username, display_name, is_verified, verification_tone").in("id", ids);
+    const { data: rows, error: e2 } = await excludeTestAccounts(
+      supabase.from("profiles").select("id, username, display_name, is_verified, verification_tone").in("id", ids),
+    );
     if (e2 || !rows) return null;
-    return orderByIds(rows as RankedPerson[], ids);
+    return orderByIds(rows as RankedPerson[], ids).slice(0, limit);
   } catch {
     return null;
   }

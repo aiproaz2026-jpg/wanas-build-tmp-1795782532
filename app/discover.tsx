@@ -9,8 +9,10 @@ import { useRouter } from "expo-router";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { escapeLike } from "@/lib/dm-errors";
+import { showSnack } from "@/lib/dialog";
+import { withTimeout } from "@/lib/with-timeout";
 import { supabase } from "@/lib/supabase";
-import { fetchSuggestedPeople } from "@/lib/ranking";
+import { fetchSuggestedPeople, excludeTestAccounts } from "@/lib/ranking";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -84,12 +86,14 @@ export default function DiscoverScreen() {
         if (active) setSuggested(ranked as Person[]);
         return;
       }
-      const { data } = await supabase
-        .from("profiles")
-        .select("id, username, display_name, is_verified, verification_tone")
-        .neq("id", uid ?? "00000000-0000-0000-0000-000000000000")
-        .order("created_at", { ascending: false })
-        .limit(24);
+      const { data } = await excludeTestAccounts(
+        supabase
+          .from("profiles")
+          .select("id, username, display_name, is_verified, verification_tone")
+          .neq("id", uid ?? "00000000-0000-0000-0000-000000000000")
+          .order("created_at", { ascending: false })
+          .limit(24),
+      );
       if (active) setSuggested(((data ?? []) as Person[]).filter((p) => !isTestAccount(p.username)).slice(0, 8));
     })();
     return () => {
@@ -104,11 +108,13 @@ export default function DiscoverScreen() {
       setLoading(true);
       try {
         if (which === "people") {
-          const { data } = await supabase
-            .from("profiles")
-            .select("id, username, display_name, is_verified, verification_tone")
-            .or(`username.ilike.%${escapeLike(q)}%,display_name.ilike.%${escapeLike(q)}%`)
-            .limit(40);
+          const { data } = await excludeTestAccounts(
+            supabase
+              .from("profiles")
+              .select("id, username, display_name, is_verified, verification_tone")
+              .or(`username.ilike.%${escapeLike(q)}%,display_name.ilike.%${escapeLike(q)}%`)
+              .limit(40),
+          );
           setPeople(((data ?? []) as Person[]).filter((p) => !isTestAccount(p.username)).slice(0, 25));
         } else if (which === "posts" || which === "clips" || which === "voices" || which === "tags") {
           const { data } = await supabase
@@ -305,27 +311,43 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
   async function addFriend() {
     if (state !== "idle") return;
     setState("busy");
-    const { data: auth } = await supabase.auth.getUser();
-    const uid = auth.user?.id;
-    if (!uid) return setState("idle");
-    // لو فيه طلب قديم (status = null) أو معلّق، منعملش طلب تاني — بنعرض «اتبعتها» على طول
-    const { data: existing } = await supabase
-      .from("friend_requests")
-      .select("id")
-      .eq("from_user", uid)
-      .eq("to_user", person.id)
-      .or("status.eq.pending,status.is.null")
-      .maybeSingle();
-    if (existing) { setState("sent"); return; }
-    // الإرسال عبر الـRPC: بيكتب status = pending + بيبعت إشعار للمستلم (الإدراج المباشر كان بيسيب status فاضي)
-    const { error } = await supabase.rpc("send_friend_request", { p_to_user: person.id });
-    if (error) {
-      if (/أصدقاء بالفعل|already/i.test(error.message)) { setState("friend"); return; }
+    try {
+      const { data: auth, error: authErr } = await supabase.auth.getUser();
+      const uid = auth?.user?.id;
+      if (authErr || !uid) {
+        setState("idle");
+        showSnack("مش مسجّل دخول، سجّل دخول وجرّب تاني");
+        return;
+      }
+      // لو فيه طلب قديم (status = null) أو معلّق، منعملش طلب تاني — بنعرض «اتبعتها» على طول
+      const { data: existing } = await supabase
+        .from("friend_requests")
+        .select("id")
+        .eq("from_user", uid)
+        .eq("to_user", person.id)
+        .or("status.eq.pending,status.is.null")
+        .maybeSingle();
+      if (existing) { setState("sent"); return; }
+      // الإرسال عبر الـRPC: بيكتب status = pending + بيبعت إشعار للمستلم
+      const { error } = await withTimeout(supabase.rpc("send_friend_request", { p_to_user: person.id }));
+      if (error) {
+        if (/أصدقاء بالفعل|already/i.test(error.message)) { setState("friend"); return; }
+        // احتياطي: إدراج مباشر لو الدالة مش متاحة على السيرفر
+        const { error: insErr } = await supabase
+          .from("friend_requests")
+          .insert({ from_user: uid, to_user: person.id, status: "pending" });
+        if (insErr) {
+          setState("idle");
+          showSnack("مش تم إرسال الطلب: " + (insErr.message || error.message));
+          return;
+        }
+      }
+      setState("sent");
+      showSnack("اتبعت طلب الصداقة");
+    } catch (e) {
       setState("idle");
-      Alert.alert("مش تم", error.message);
-      return;
+      showSnack("مش تم إرسال الطلب: " + (e instanceof Error ? e.message : "خطأ في الاتصال"));
     }
-    setState("sent");
   }
 
   return (

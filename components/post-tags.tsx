@@ -5,6 +5,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { excludeTestAccounts } from "@/lib/ranking";
 
 export type TaggedPerson = { id: string; username: string; name?: string | null; avatar?: string | null };
 
@@ -165,7 +166,7 @@ export function TagPeopleSheet({
     setLoading(true);
     const t = setTimeout(async () => {
       const term = q.trim();
-      let query = supabase.from("profiles").select("id, username, display_name, avatar_url").limit(30);
+      let query = excludeTestAccounts(supabase.from("profiles").select("id, username, display_name, avatar_url")).limit(30);
       const esc = term.replace(/[%_,()\\"]/g, "");
       if (esc) query = query.or(`username.ilike.%${esc}%,display_name.ilike.%${esc}%`);
       const { data } = await query;

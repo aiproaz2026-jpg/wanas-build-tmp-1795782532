@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScreenShell, Header, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { excludeTestAccounts } from "@/lib/ranking";
 import { pickFile, type PickedMedia } from "@/lib/media";
 import { VoiceNote } from "@/components/voice-note";
 import { listThankCardsReceived, sendThankCard, type ThankCard } from "@/lib/excellence";
@@ -104,7 +105,7 @@ export default function ThankCardScreen() {
   const searchPeople = useCallback(async (term: string) => {
     const t = term.trim();
     if (t.length < 2) { await loadPeople(); return; }
-    const { data } = await supabase.from("profiles").select("id, username, display_name").or(`username.ilike.%${t}%,display_name.ilike.%${t}%`).limit(20);
+    const { data } = await excludeTestAccounts(supabase.from("profiles").select("id, username, display_name").or(`username.ilike.%${t}%,display_name.ilike.%${t}%`)).limit(20);
     setPeople(((data ?? []) as { id: string; username: string | null; display_name: string | null }[]).map((r) => ({ id: r.id, name: r.display_name ?? r.username ?? "صاحبك", username: r.username })));
   }, [loadPeople]);
 

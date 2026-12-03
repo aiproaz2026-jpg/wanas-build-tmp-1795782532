@@ -13,6 +13,8 @@ import { colors } from "@/constants/wanas";
 import { publicMediaUrl } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 import { themedStyles } from "@/lib/theme-runtime";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 
 const SPEEDS = [0.5, 1, 1.5, 2];
 const MUTE_KEY = "wanas_video_muted_v1";
@@ -34,6 +36,7 @@ export function WanasVideo({
   autoPlay = false,
   autoMuted = false,
   onEnd,
+  onCleanChange,
 }: {
   url: string;
   postId?: string;
@@ -44,6 +47,8 @@ export function WanasVideo({
   autoMuted?: boolean;
   /** لما الفيديو يخلص (للتشغيل التالي التلقائي). */
   onEnd?: () => void;
+  /** لما العرض النظيف يتفتح/يتقفل — الكارت بيخفي بيه الكابشن وأزرار التفاعل. */
+  onCleanChange?: (clean: boolean) => void;
 }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
@@ -102,20 +107,40 @@ export function WanasVideo({
   useEffect(() => { onEndRef.current = onEnd; }, [onEnd]);
   const [wide, setWide] = useState(false);
   const [boxW, setBoxW] = useState(1);
-  const tapRef = useRef<{ t: number; timer: ReturnType<typeof setTimeout> | null }>({ t: 0, timer: null });
-  function onTap(x: number) {
-    const now = Date.now();
-    const edge = x < boxW / 3 ? -10 : x > (2 * boxW) / 3 ? 10 : 0;
-    if (edge && now - tapRef.current.t < 300) {
-      if (tapRef.current.timer) clearTimeout(tapRef.current.timer);
-      tapRef.current.t = 0;
-      try { player.currentTime = Math.max(0, Math.min(dur || 1e9, (player.currentTime ?? 0) + edge)); } catch { /* خلص */ }
-      return;
-    }
-    tapRef.current.t = now;
-    if (tapRef.current.timer) clearTimeout(tapRef.current.timer);
-    tapRef.current.timer = setTimeout(() => { tapRef.current.t = 0; toggle(); }, edge ? 260 : 0);
+  // اللمس على الفيديو نفسه: لمسة = تشغيل/إيقاف، دبل تيب = ±10 ثواني.
+  // الـgesture handler بيميّز الاتنين بنفسه، فالضغطة الواحدة مش بتتحسب مرتين.
+  const [seekFlash, setSeekFlash] = useState<number | null>(null);
+  const flashRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function seekBy(seconds: number) {
+    try {
+      const now = player.currentTime ?? 0;
+      player.currentTime = Math.max(0, Math.min(dur || 1e9, now + seconds));
+    } catch { /* خلص */ }
+    setSeekFlash(seconds);
+    if (flashRef.current) clearTimeout(flashRef.current);
+    flashRef.current = setTimeout(() => setSeekFlash(null), 700);
   }
+  function onDoubleTap(x: number) {
+    seekBy(x < boxW / 3 ? -10 : 10);
+  }
+  const [clean, setClean] = useState(false);
+  function onSingleTap() {
+    setClean((prev) => {
+      const next = !prev;
+      onCleanChange?.(next);
+      return next;
+    });
+  }
+  const doubleTapGesture = Gesture.Tap()
+    .numberOfTaps(2)
+    .maxDelay(320)
+    .maxDistance(40)
+    .onEnd((e) => { runOnJS(onDoubleTap)(e.x); });
+  const singleTapGesture = Gesture.Tap()
+    .numberOfTaps(1)
+    .maxDuration(260)
+    .onEnd(() => { runOnJS(onSingleTap)(); });
+  const tapGestures = Gesture.Exclusive(doubleTapGesture, singleTapGesture);
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
@@ -216,14 +241,24 @@ export function WanasVideo({
   return (
     <View ref={guardBox} collapsable={false} style={[styles.box, vRatio ? { aspectRatio: vRatio, maxHeight: 560 } : null, wide && { aspectRatio: 16 / 9 }]} onLayout={(e) => setBoxW(e.nativeEvent.layout.width || 1)}>
       <VideoView ref={viewRef} player={player} style={styles.video} contentFit="contain" nativeControls={false} allowsPictureInPicture onPictureInPictureStop={() => { try { setPlaying(player.playing); } catch { /* خلص */ } }} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onTap(e.nativeEvent.locationX)} accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
-        {!playing && (
-          <View style={styles.center}>
-            <Ionicons name={ended ? "refresh" : "play"} size={28} color="#fff" />
-          </View>
-        )}
-      </Pressable>
-      <View style={styles.topRow}>
+      <GestureDetector gesture={tapGestures}>
+        <View style={StyleSheet.absoluteFill} accessible accessibilityRole="button" accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
+          {!playing && (
+            <View style={styles.center}>
+              <Ionicons name={ended ? "refresh" : "play"} size={28} color="#fff" />
+            </View>
+          )}
+          {seekFlash !== null && (
+            <View style={styles.seekFlash} pointerEvents="none">
+              <Text style={styles.seekFlashText}>{seekFlash > 0 ? `+${seekFlash} ث` : `${seekFlash} ث`}</Text>
+            </View>
+          )}
+        </View>
+      </GestureDetector>
+      {!clean && <View style={styles.topRow}>
+        <Pressable onPress={toggle} hitSlop={8} style={styles.round} accessibilityLabel={playing ? "إيقاف الفيديو" : "تشغيل الفيديو"}>
+          <Ionicons name={playing ? "pause" : "play"} size={16} color="#fff" />
+        </Pressable>
         {!!onMore && (
           <Pressable onPress={onMore} hitSlop={8} style={styles.round} accessibilityLabel="خيارات الفيديو">
             <Ionicons name="ellipsis-horizontal" size={17} color="#fff" />
@@ -250,8 +285,8 @@ export function WanasVideo({
         <Pressable onPress={() => { try { player.pause(); } catch { /* خلص */ } setFull(true); }} hitSlop={8} style={styles.round} accessibilityLabel="ملء الشاشة">
           <Ionicons name="expand" size={16} color="#fff" />
         </Pressable>
-      </View>
-      <View style={styles.bottom}>
+      </View>}
+      {!clean && <View style={styles.bottom}>
         <Text style={styles.time}>{fmt(dur > 0 ? Math.min(pos, dur) : pos)} / {fmt(dur)}</Text>
         <Pressable
           ref={barRef}
@@ -263,7 +298,7 @@ export function WanasVideo({
         >
           <View style={[styles.fill, { width: `${pct}%` }]} />
         </Pressable>
-      </View>
+      </View>}
       {full && <ClipPlayer uri={cur?.uri ?? url} visible postId={cur?.id ?? postId} label={cur ? cur.label : label} onClose={() => { setFull(false); setCurId(postId ?? null); }} nextUri={pl.length > 1 && curIdx >= 0 ? pl[(curIdx + 1) % pl.length].uri : undefined} prevUri={pl.length > 1 && curIdx >= 0 ? pl[(curIdx - 1 + pl.length) % pl.length].uri : undefined} onNext={pl.length > 1 ? () => step(1) : undefined} onPrev={pl.length > 1 ? () => step(-1) : undefined} />}
     </View>
   );
@@ -273,6 +308,8 @@ const styles = themedStyles(() => StyleSheet.create({
   box: { width: "100%", aspectRatio: 9 / 12, maxHeight: 460, borderRadius: 20, overflow: "hidden", backgroundColor: "#000" },
   video: { width: "100%", height: "100%" },
   center: { position: "absolute", alignSelf: "center", top: "42%", width: 58, height: 58, borderRadius: 29, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  seekFlash: { position: "absolute", alignSelf: "center", top: "42%", backgroundColor: "rgba(0,0,0,0.6)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  seekFlashText: { color: "#fff", fontSize: 13, fontWeight: "700" },
   topRow: { position: "absolute", top: 10, left: 10, right: 10, flexDirection: "row-reverse", gap: 8, justifyContent: "flex-start" },
   round: { minWidth: 32, height: 32, paddingHorizontal: 6, borderRadius: 16, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
   speed: { color: "#fff", fontSize: 11, fontWeight: "700" },

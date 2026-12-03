@@ -301,6 +301,71 @@ except Exception:
     rec("language-list", False, "exception")
 save()
 
+
+# ---------- 8) اكتشف: مفيش حسابات فحص + زرار «ضيف صديق» بيعمل حاجة ----------
+try:
+    open_route("discover", 8)
+    shot("v10-discover")
+    t = texts()
+    leaked = [k for k in ("wanasqa", "wanasinv", "wanasotp", "wanasinval") if k in t]
+    rec("discover-no-test-accounts", in_app() and not leaked, ("leaked=" + ",".join(leaked)) if leaked else "no test account visible")
+    before = t.count("ضيف صديق")
+    tapped = tap("ضيف صديق")
+    time.sleep(4)
+    shot("v11-addfriend-after")
+    t2 = texts()
+    after = t2.count("ضيف صديق")
+    changed = ("اتبعتها" in t2) or ("صديق" in t2 and after < before) or after < before
+    rec("add-friend-tap", tapped and in_app() and changed, f"labels before={before} after={after}")
+except Exception:
+    rec("discover-no-test-accounts", False, "exception: " + traceback.format_exc(limit=2).replace("\n", " ")[:150])
+save()
+
+# ---------- 9) متابعة من صفحة حساب: الحالة تتغير وتفضل بعد إعادة الفتح ----------
+try:
+    open_route("user/7857be01-c268-4f37-b27f-536147fa2177", 9)
+    shot("v12-profile-before")
+    ok_tap = tap("متابعة")
+    time.sleep(5)
+    shot("v12-profile-after")
+    t3 = texts()
+    became = ("بتتابعه" in t3) or ("تم إرسال الطلب" in t3)
+    rec("follow-tap", ok_tap and in_app() and became, "state changed" if became else "label unchanged: " + t3[:90])
+    open_route("user/7857be01-c268-4f37-b27f-536147fa2177", 9)
+    shot("v12-profile-reopen")
+    t4 = texts()
+    kept = ("بتتابعه" in t4) or ("تم إرسال الطلب" in t4)
+    rec("follow-persists", in_app() and kept, "state kept after reopen" if kept else "state lost after reopen")
+except Exception:
+    rec("follow-tap", False, "exception: " + traceback.format_exc(limit=2).replace("\n", " ")[:150])
+save()
+
+# ---------- 10) فيديو المنشور: لمسة = عرض نظيف، دبل تيب = ±10 ----------
+try:
+    open_route("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 10)
+    shot("v13-video-normal")
+    controls_before = any(k in texts() for k in ("سرعة التشغيل", "شريط التقدّم", "الترجمة"))
+    cx, cy = int(W * 0.5), int(H * 0.42)
+    sh("shell", "input", "tap", str(cx), str(cy)); time.sleep(2)
+    shot("v14-video-clean")
+    controls_after = any(k in texts() for k in ("سرعة التشغيل", "شريط التقدّم", "الترجمة"))
+    rec("video-clean-view", in_app() and controls_before and not controls_after,
+        f"controls before={controls_before} after={controls_after}")
+    sh("shell", "input", "tap", str(cx), str(cy)); time.sleep(2)
+    shot("v15-video-controls-back")
+    controls_back = any(k in texts() for k in ("سرعة التشغيل", "شريط التقدّم", "الترجمة"))
+    rec("video-clean-exit", in_app() and controls_back, "controls returned" if controls_back else "controls still hidden")
+    # دبل تيب على تلت الشاشة اليمين = +10 ث
+    rx = int(W * 0.8)
+    sh("shell", "input", "tap", str(rx), str(cy))
+    sh("shell", "input", "tap", str(rx), str(cy))
+    time.sleep(0.6)
+    shot("v16-video-double-tap")
+    rec("video-double-tap-seek", in_app() and ("+10" in texts() or "10 ث" in texts()), "seek flash shown" if ("+10" in texts() or "10 ث" in texts()) else "no +10 indicator")
+except Exception:
+    rec("video-clean-view", False, "exception: " + traceback.format_exc(limit=2).replace("\n", " ")[:150])
+save()
+
 # ---------- 7) لا انهيارات من التطبيق ----------
 try:
     log = sh("logcat", "-d").stdout.decode("utf8", "ignore")

@@ -31,7 +31,8 @@ export const Pressable = forwardRef<View, PressableProps>(function SoundPressabl
       onPress={
         onPress
           ? (event) => {
-              playUiSound("tap");
+              // صوت الزرار مايقفش الضغطة لو حصلت مشكلة في الصوت
+              try { playUiSound("tap"); } catch {}
               onPress(event);
             }
           : undefined
@@ -39,7 +40,7 @@ export const Pressable = forwardRef<View, PressableProps>(function SoundPressabl
       onLongPress={
         onLongPress
           ? (event) => {
-              playUiSound("menu");
+              try { playUiSound("menu"); } catch {}
               onLongPress(event);
             }
           : undefined

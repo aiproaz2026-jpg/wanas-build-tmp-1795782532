@@ -1,4 +1,5 @@
 import { showSnack } from "@/lib/dialog";
+import { withTimeout } from "@/lib/with-timeout";
 import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -56,6 +57,7 @@ export default function UserProfileScreen() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [following, setFollowing] = useState(false);
   const [requested, setRequested] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
   const voiceUrl = publicMediaUrl(profile?.voice_path ?? null);
   const voicePlayer = useAudioPlayer(voiceUrl ? { uri: voiceUrl } : null);
   function canSee(k: string): boolean {
@@ -151,31 +153,41 @@ export default function UserProfileScreen() {
   }, [load]);
 
   async function toggleFollow() {
-    if (!me || !id) return;
-    if (requested && !following) {
-      // طلب متابعة معلّق: الضغطة التانية بتلغيه
-      setRequested(false);
-      const { error: cErr } = await supabase.rpc("cancel_follow_request", { p_target: id });
-      if (cErr) { setRequested(true); Alert.alert("مش تم", cErr.message); }
-      return;
-    }
-    const was = following;
-    if (was) {
-      setFollowing(false);
-      setFollowers((c) => (c == null ? c : Math.max(0, c - 1)));
-      const { error: dErr } = await supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id);
-      if (dErr) { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); Alert.alert("مش تم", dErr.message); }
-      return;
-    }
-    // متابعة: لو الحساب مقفول السيرفر بيعمل طلب متابعة معلّق بدل متابعة فعلية
-    const { data: res, error: err } = await supabase.rpc("follow_user", { p_target: id });
-    if (!err) {
-      if (res === "requested") setRequested(true);
-      else { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); void load(); }
-      return;
-    }
-    if (err) {
-      Alert.alert("مش تم", err.message);
+    if (followBusy) return;
+    if (!id) { showSnack("مش عارفين مين الحساب، جرّب تفتح الصفحة تاني"); return; }
+    if (!me) { showSnack("مش مسجّل دخول، سجّل دخول وجرّب تاني"); return; }
+    setFollowBusy(true);
+    try {
+      if (requested && !following) {
+        // طلب متابعة معلّق: الضغطة التانية بتلغيه
+        setRequested(false);
+        const { error: cErr } = await withTimeout(supabase.rpc("cancel_follow_request", { p_target: id }));
+        if (cErr) { setRequested(true); showSnack("مش تم إلغاء الطلب: " + cErr.message); }
+        return;
+      }
+      const was = following;
+      if (was) {
+        setFollowing(false);
+        setFollowers((c) => (c == null ? c : Math.max(0, c - 1)));
+        const { error: dErr } = await withTimeout(supabase.from("follows").delete().eq("follower_id", me).eq("followed_id", id));
+        if (dErr) { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); showSnack("مش تم إلغاء المتابعة: " + dErr.message); }
+        return;
+      }
+      // متابعة: لو الحساب مقفول السيرفر بيعمل طلب متابعة معلّق بدل متابعة فعلية
+      const { data: res, error: err } = await withTimeout(supabase.rpc("follow_user", { p_target: id }));
+      if (!err) {
+        if (res === "requested") { setRequested(true); showSnack("اتبعت طلب متابعة، مستني الموافقة"); }
+        else { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); void load(); showSnack("بقيت بتتابعه"); }
+        return;
+      }
+      // احتياطي: إدراج مباشر لو الدالة مش متاحة على السيرفر
+      const { error: insErr } = await supabase.from("follows").insert({ follower_id: me, followed_id: id });
+      if (!insErr) { setFollowing(true); setFollowers((c) => (c == null ? c : c + 1)); void load(); showSnack("بقيت بتتابعه"); return; }
+      showSnack("مش تم المتابعة: " + (insErr.message || err.message));
+    } catch (e) {
+      showSnack(e instanceof Error ? e.message : "مش تم، جرّب تاني");
+    } finally {
+      setFollowBusy(false);
     }
   }
 

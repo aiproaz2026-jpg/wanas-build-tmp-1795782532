@@ -85,6 +85,8 @@ function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
 function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?: () => void }) {
   const router = useRouter();
   const [viewerOpen, setViewerOpen] = useState(false);
+  // العرض النظيف: لمسة واحدة على الفيديو بتخفي الكابشن وأزرار التفاعل (زي الفيديو المرجعي)
+  const [videoClean, setVideoClean] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const author = post.profiles;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -402,7 +404,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         </Pressable>
       </Pressable>
 
-      {!!post.body && (
+      {!videoClean && !!post.body && (
         <Pressable onPress={() => router.push({ pathname: "/post/[id]", params: { id: post.id } })} onLongPress={() => { if (!isHiddenBody(post.body)) void copyText(post.body).then((ok) => { if (ok) Alert.alert("اتنسخ", "نص المنشور اتنسخ."); }); }}>
           {isHiddenBody(post.body) ? <HiddenNotice /> : post.music?.card && !post.media_url ? <View ref={cardRef} collapsable={false}><TextCard text={post.body} styleKey={post.music.card} compact /></View> : <SeeMoreText text={post.body} style={styles.body} />}
         </Pressable>
@@ -445,6 +447,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           path={(post.media_type ?? "").toLowerCase() === "video" && playback.url ? playback.url : post.media_url}
           type={post.media_type}
           cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
+          onCleanChange={setVideoClean}
           onPress={() => {
             if ((post.media_type ?? "").toLowerCase() === "image") setViewerOpen(true);
             else router.push({ pathname: "/post/[id]", params: { id: post.id } });
@@ -523,7 +526,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
       )}
       <WhoReactedSheet visible={whoOpen !== false} postId={post.id} initial={whoOpen || null} onClose={() => setWhoOpen(false)} />
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, videoClean && { display: "none" }]}>
         <Pressable
           ref={reactBtn}
           onPress={() => (mine ? void unreact() : void react("أحببته"))}

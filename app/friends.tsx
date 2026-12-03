@@ -9,6 +9,7 @@ import { ScreenShell, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { myId } from "@/lib/social";
+import { excludeTestAccounts } from "@/lib/ranking";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -35,7 +36,7 @@ export default function FriendsScreen() {
       const [fr, rq, profs] = await Promise.all([
         supabase.from("friends").select("user_a, user_b").or(`user_a.eq.${uid},user_b.eq.${uid}`).limit(500),
         supabase.from("friend_requests").select("id, from_user").eq("to_user", uid).eq("status", "pending").limit(100),
-        supabase.from("profiles").select("id, username, display_name, avatar_url").neq("id", uid).limit(80),
+        excludeTestAccounts(supabase.from("profiles").select("id, username, display_name, avatar_url").neq("id", uid)).limit(80),
       ]);
       const friendIds = (fr.data ?? []).map((r: { user_a: string; user_b: string }) => (r.user_a === uid ? r.user_b : r.user_a));
       const byId = new Map<string, Person>(((profs.data ?? []) as Person[]).map((p) => [p.id, p]));
