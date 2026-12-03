@@ -13,6 +13,22 @@ on:
         description: "تخطّي اختبار المحاكي (للنسخ اللي بتتغير معماريتها بس)"
         required: false
         default: "false"
+      skip_build:
+        description: "شغّل اختبار المحاكي بس على نسخة موجودة (بدون بناء جديد)"
+        required: false
+        default: "false"
+      apk_tag:
+        description: "اسم الـrelease اللي المحاكي ينزّل منه الـAPK (فاضي = الأحدث)"
+        required: false
+        default: ""
+      qa_email:
+        description: "إيميل حساب الاختبار"
+        required: false
+        default: ""
+      qa_password:
+        description: "باسورد حساب الاختبار"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -32,6 +48,7 @@ jobs:
 
   apk:
     needs: check
+    if: github.event.inputs.skip_build != 'true' 
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -86,7 +103,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p apk
-          TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName')
+          TAG="${{ github.event.inputs.apk_tag }}"
+          if [ -z "$TAG" ]; then TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName'); fi
+          echo "using release $TAG"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
           ls -l apk
       - name: Enable KVM
@@ -99,6 +118,8 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           WANAS_QA_PASSWORD: ${{ secrets.WANAS_QA_PASSWORD }}
+          QA_EMAIL: ${{ github.event.inputs.qa_email }}
+          QA_PASSWORD: ${{ github.event.inputs.qa_password }}
           GITHUB_TOKEN: ${{ github.token }}
         with:
           api-level: 34
@@ -106,7 +127,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
+          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; python3 scripts/emu_sweep_f.py; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
       - name: Publish emulator screenshots to the release
         if: always()
         env:
