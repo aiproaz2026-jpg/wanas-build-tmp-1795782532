@@ -14,3 +14,6 @@ FAIL theme bold label not found
 FAIL theme emerald label not found
 FAIL per-tab override row not reachable
 FAIL override reset to global
+PASS offline launch shows content
+FAIL no fatal in log 12-03 01:35:49.228 12062 12062 E AndroidRuntime: FATAL EXCEPTION: main
+PASS app alive at end
