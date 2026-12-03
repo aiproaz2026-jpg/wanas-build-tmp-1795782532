@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable as RNPressable } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
@@ -34,12 +34,15 @@ export default function TasbeehScreen() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [total, setTotal] = useState(0);
 
+  const touched = useRef(false);
   useEffect(() => {
     void (async () => {
       try {
         const raw = await AsyncStorage.getItem(K);
         if (raw) {
           const parsed = JSON.parse(raw) as { counts?: Record<string, number>; total?: number };
+          // لو المستخدم بدأ يعدّ قبل ما القراءة تخلص، منكتبش فوق عدّه
+          if (touched.current) return;
           setCounts(parsed.counts ?? {});
           setTotal(parsed.total ?? 0);
         }
@@ -61,6 +64,7 @@ export default function TasbeehScreen() {
   const value = counts[dhikr.key] ?? 0;
 
   function tap() {
+    touched.current = true;
     playSfx("tab");
     if (process.env.EXPO_OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     const nextValue = value + 1;
@@ -73,6 +77,7 @@ export default function TasbeehScreen() {
   }
 
   function reset() {
+    touched.current = true;
     playSfx("tab");
     const next = { ...counts, [dhikr.key]: 0 };
     setCounts(next);
@@ -101,24 +106,31 @@ export default function TasbeehScreen() {
 
         <Text style={[styles.dhikr, { color: theme.text }]}>{dhikr.text}</Text>
 
-        <RNPressable
-          onPress={tap}
-          style={[styles.counter, { borderColor: theme.accent, backgroundColor: theme.surface }]}
-          accessibilityRole="button"
-          accessibilityLabel={`عدّاد ${dhikr.text}، ${value} من ${dhikr.target}`}
-        >
-          <Text style={[styles.count, { color: theme.text }]}>{value}</Text>
-          <Text style={[styles.target, { color: theme.muted }]}>من {dhikr.target}</Text>
-          <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
-            <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: theme.accent }]} />
-          </View>
-        </RNPressable>
+        <View style={styles.counterWrap}>
+          <RNPressable
+            onPress={tap}
+            style={[styles.counter, { borderColor: theme.accent, backgroundColor: theme.surface }]}
+            accessibilityRole="button"
+            accessibilityLabel={`عدّاد ${dhikr.text}، ${value} من ${dhikr.target}`}
+          >
+            <Text style={[styles.count, { color: theme.text }]}>{value}</Text>
+            <Text style={[styles.target, { color: theme.muted }]}>من {dhikr.target}</Text>
+            <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
+              <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: theme.accent }]} />
+            </View>
+          </RNPressable>
+          <Pressable
+            onPress={reset}
+            style={[styles.resetBtn, { backgroundColor: theme.surface2, borderColor: theme.accent }]}
+            accessibilityRole="button"
+            accessibilityLabel="تصفير عدّاد الذكر ده"
+          >
+            <Ionicons name="refresh" size={15} color={theme.accent} />
+            <Text style={[styles.resetTx, { color: theme.text }]}>تصفير</Text>
+          </Pressable>
+        </View>
 
         <View style={styles.actions}>
-          <Pressable onPress={reset} style={[styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]} accessibilityRole="button" accessibilityLabel="تصفير العدّاد">
-            <Ionicons name="refresh" size={18} color={theme.text} />
-            <Text style={[styles.actionTx, { color: theme.text }]}>تصفير</Text>
-          </Pressable>
           <View style={[styles.action, { backgroundColor: theme.surface2, borderColor: theme.border }]}>
             <DrawnIcon name="stats-chart-outline" size={18} color={theme.accent} />
             <Text style={[styles.actionTx, { color: theme.text }]}>إجمالي اليوم {total}</Text>
@@ -136,6 +148,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   chip: { paddingHorizontal: 12, minHeight: 36, borderRadius: 18, borderWidth: 1, alignItems: "center", justifyContent: "center", maxWidth: "48%" },
   chipTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   dhikr: { fontSize: 24, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "center", marginTop: 8 },
+  counterWrap: { width: 240, height: 240, alignItems: "center", justifyContent: "center" },
+  resetBtn: { position: "absolute", right: 6, bottom: 6, flexDirection: "row-reverse", alignItems: "center", gap: 6, paddingHorizontal: 12, minHeight: 38, borderRadius: 12, borderWidth: 1.5 },
+  resetTx: { fontSize: 12.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   counter: { width: 240, height: 240, borderRadius: 120, borderWidth: 3, alignItems: "center", justifyContent: "center", gap: 6 },
   count: { fontSize: 64, fontFamily: "Cairo_900Black", fontWeight: "900" },
   target: { fontSize: 13 },
