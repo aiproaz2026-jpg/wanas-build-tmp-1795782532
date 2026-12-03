@@ -1,0 +1,51 @@
+PASS launch 
+PASS login logged in
+PASS home-no-error 
+PASS route / 
+PASS route /video 
+PASS route /stories 
+PASS route /councils 
+PASS route /messages 
+PASS route /profile 
+PASS route /settings 
+PASS route /guide 
+PASS route /capsule 
+PASS route /squad 
+PASS route /thank-card 
+PASS route /wellbeing 
+PASS route /morning 
+PASS route /help 
+PASS route /prayer 
+PASS route /notifications 
+PASS route /verification 
+PASS route /moderation 
+PASS route /post/new 
+PASS route /story/new 
+PASS route /friends 
+PASS route /saved 
+PASS route /medals 
+PASS route /visitors 
+PASS route /ideas 
+PASS route /discover 
+PASS route /sounds 
+PASS route /quiet-mode 
+PASS route /whatsnew 
+PASS route /glossary 
+PASS route /creator 
+PASS route /earnings 
+PASS route /safety 
+FAIL route /account 
+PASS route /chat-theme 
+PASS route /tasbeeh 
+PASS route /stamps 
+PASS route /stickers 
+PASS route /memories 
+PASS route /my-card 
+PASS route /support 
+PASS route /dialect 
+PASS route /legal 
+PASS route /call-settings 
+PASS route /two-factor 
+PASS route /this-route-does-not-exist 
+PASS theme-paper-alive 
+FAIL no-fatal-in-log 
