@@ -88,7 +88,7 @@ const config: ExpoConfig = {
       }
   },
   android: {
-    versionCode: 23,
+    versionCode: 24,
     adaptiveIcon: {
       backgroundColor: "#000000",
       foregroundImage: "./assets/images/android-icon-foreground.png",
