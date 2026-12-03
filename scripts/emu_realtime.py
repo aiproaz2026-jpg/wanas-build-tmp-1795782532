@@ -38,6 +38,15 @@ def go(route, wait=7):
 def back(): sh("shell", "input", "keyevent", "4"); time.sleep(1)
 def rec(n, ok, note=""): res.append(("PASS" if ok else "FAIL") + " " + n + " " + note)
 
+def penv():
+    return dict(os.environ, SB_URL=SB, WANAS_ANON_KEY=ANON, WANAS_QA2_PASSWORD=QA2_PW, RT_QA=QA, RT_QA2=QA2)
+
+def peer(mode):
+    try:
+        return subprocess.run(["node", "scripts/rt_peer.mjs", mode], capture_output=True, text=True, env=penv(), timeout=60).stdout
+    except Exception as e:
+        return "ERR " + str(e)
+
 def http(method, url, body=None, tok=None, extra=None):
     h = {"apikey": ANON, "Content-Type": "application/json"}
     if tok: h["Authorization"] = "Bearer " + tok
@@ -105,6 +114,7 @@ shot("rt-list-after")
 rec("conversation-list-realtime", stl in (200, 201) and body_list in la_list and body_list not in lb_list, f"http {stl}")
 
 # ---------- 1) رسالة توصل والشات مفتوح ----------
+watch = subprocess.Popen(["node", "scripts/rt_peer.mjs", "watch", "120"], stdout=open(f"{OUT}/rt_peer.log", "w"), stderr=subprocess.STDOUT, env=penv())
 go(f"chat/{QA2}", 12)
 time.sleep(4)
 before = text()
@@ -115,6 +125,46 @@ time.sleep(5)
 after = text()
 shot("dm-after")
 rec("dm-realtime-insert", st in (200, 201) and body in after and body not in before, f"http {st}")
+
+# ---------- 1b) «بيكتب...» من التطبيق للطرف التاني ----------
+time.sleep(3)
+ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+if ed:
+    tap_node(ed)
+    time.sleep(1)
+sh("shell", "input", "text", "typing%stest")
+time.sleep(5)
+log = open(f"{OUT}/rt_peer.log").read() if os.path.exists(f"{OUT}/rt_peer.log") else ""
+rec("typing-signal-sent-by-app", QA in log and '"typing":true' in log.replace(" ", ""), "peer log has typing:true from app" if QA in log else "no typing event in peer log")
+for _ in range(16):
+    sh("shell", "input", "keyevent", "67")
+time.sleep(2)
+
+# ---------- 1c) «بيكتب...» من الطرف التاني على الشاشة ----------
+out_on = peer("type-on")
+time.sleep(3)
+shot("rt-typing-on")
+ton = text()
+rec("typing-indicator-shown", "يكتب الآن" in ton, out_on.strip()[:60])
+out_off = peer("type-off")
+time.sleep(3)
+shot("rt-typing-off")
+toff = text()
+rec("typing-indicator-hidden", "يكتب الآن" not in toff, out_off.strip()[:60])
+
+# ---------- 1d) السكرول ينزل على الرسالة الجديدة لو انت في الآخر ----------
+sbefore = text()
+shot("rt-scroll-before")
+sbody = "سكرول لحظي " + str(int(time.time()) % 100000)
+sts, _ = http("POST", SB + "/rest/v1/direct_messages", {"sender_id": QA2, "recipient_id": QA, "body": sbody}, tok2)
+time.sleep(6)
+safter = text()
+shot("rt-scroll-after")
+rec("dm-new-message-visible-no-scroll", sts in (200, 201) and sbody in safter and sbody not in sbefore, f"http {sts} no manual scroll")
+try:
+    watch.terminate()
+except Exception:
+    pass
 
 # ---------- 2) علامة واحدة ثم علامتين لما الطرف التاني يقرا ----------
 now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())

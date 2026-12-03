@@ -116,6 +116,9 @@ jobs:
           echo "using release $TAG"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
           ls -l apk
+      - name: Node deps for the realtime peer client
+        if: github.event.inputs.sweep_set == 'realtime'
+        run: npm install @supabase/supabase-js@2 --no-save --no-audit --no-fund
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
