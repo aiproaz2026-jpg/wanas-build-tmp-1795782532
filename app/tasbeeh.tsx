@@ -85,6 +85,7 @@ export default function TasbeehScreen() {
   }
 
   const pct = Math.min(1, value / dhikr.target);
+  const over = value > dhikr.target;
   return (
     <ScreenShell>
       <Header title="عدّاد التسبيح" />
@@ -111,10 +112,11 @@ export default function TasbeehScreen() {
             onPress={tap}
             style={[styles.counter, { borderColor: theme.accent, backgroundColor: theme.surface }]}
             accessibilityRole="button"
-            accessibilityLabel={`عدّاد ${dhikr.text}، ${value} من ${dhikr.target}`}
+            accessibilityLabel={`عدّاد ${dhikr.text}، ${value}${over ? " (زيادة عن " + dhikr.target + ")" : " من " + dhikr.target}`}
           >
-            <Text style={[styles.count, { color: theme.text }]}>{value}</Text>
-            <Text style={[styles.target, { color: theme.muted }]}>من {dhikr.target}</Text>
+            {/* العدد بيكمل عادي بعد الهدف: الـ33 سنة مرجعية بس، مش سقف. بعد الهدف الرقم بيتلوّن ذهبي */}
+            <Text style={[styles.count, { color: over ? theme.accent : theme.text }]}>{value}</Text>
+            <Text style={[styles.target, { color: theme.muted }]}>{over ? `من ${dhikr.target} · كملت السنة` : `من ${dhikr.target}`}</Text>
             <View style={[styles.track, { backgroundColor: theme.surface2 }]}>
               <View style={[styles.fill, { width: `${pct * 100}%`, backgroundColor: theme.accent }]} />
             </View>

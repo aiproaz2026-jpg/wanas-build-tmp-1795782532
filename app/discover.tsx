@@ -89,8 +89,8 @@ export default function DiscoverScreen() {
         .select("id, username, display_name, is_verified, verification_tone")
         .neq("id", uid ?? "00000000-0000-0000-0000-000000000000")
         .order("created_at", { ascending: false })
-        .limit(8);
-      if (active) setSuggested((data ?? []) as Person[]);
+        .limit(24);
+      if (active) setSuggested(((data ?? []) as Person[]).filter((p) => !isTestAccount(p.username)).slice(0, 8));
     })();
     return () => {
       active = false;
@@ -108,8 +108,8 @@ export default function DiscoverScreen() {
             .from("profiles")
             .select("id, username, display_name, is_verified, verification_tone")
             .or(`username.ilike.%${escapeLike(q)}%,display_name.ilike.%${escapeLike(q)}%`)
-            .limit(25);
-          setPeople((data ?? []) as Person[]);
+            .limit(40);
+          setPeople(((data ?? []) as Person[]).filter((p) => !isTestAccount(p.username)).slice(0, 25));
         } else if (which === "posts" || which === "clips" || which === "voices" || which === "tags") {
           const { data } = await supabase
             .from("posts")
@@ -267,6 +267,11 @@ export default function DiscoverScreen() {
   );
 }
 
+
+/** حسابات الفحص (QA/OTP/Invite) متظهرش في الاكتشاف ولا في البحث. */
+const TEST_ACCOUNT_RE = /^(wanasqa\d*|wanasinv\d*|wanasotp\d*|wanasinval\d*)$/i;
+const isTestAccount = (username?: string | null) => !!username && TEST_ACCOUNT_RE.test(username);
+
 function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
   const [state, setState] = useState<"idle" | "sent" | "friend" | "busy">("idle");
 
@@ -282,12 +287,13 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
         .or(`and(user_a.eq.${uid},user_b.eq.${person.id}),and(user_a.eq.${person.id},user_b.eq.${uid})`)
         .maybeSingle();
       if (fr) return setState("friend");
+      // الطلبات القديمة اتكتبت من غير status (null) — بنعتبر الـnull طلب معلّق برضه
       const { data: req } = await supabase
         .from("friend_requests")
-        .select("id")
+        .select("id, status")
         .eq("from_user", uid)
         .eq("to_user", person.id)
-        .eq("status", "pending")
+        .or("status.eq.pending,status.is.null")
         .maybeSingle();
       if (req) setState("sent");
     })();
@@ -302,8 +308,19 @@ function PersonRow({ person, onOpen }: { person: Person; onOpen: () => void }) {
     const { data: auth } = await supabase.auth.getUser();
     const uid = auth.user?.id;
     if (!uid) return setState("idle");
-    const { error } = await supabase.from("friend_requests").insert({ from_user: uid, to_user: person.id });
+    // لو فيه طلب قديم (status = null) أو معلّق، منعملش طلب تاني — بنعرض «اتبعتها» على طول
+    const { data: existing } = await supabase
+      .from("friend_requests")
+      .select("id")
+      .eq("from_user", uid)
+      .eq("to_user", person.id)
+      .or("status.eq.pending,status.is.null")
+      .maybeSingle();
+    if (existing) { setState("sent"); return; }
+    // الإرسال عبر الـRPC: بيكتب status = pending + بيبعت إشعار للمستلم (الإدراج المباشر كان بيسيب status فاضي)
+    const { error } = await supabase.rpc("send_friend_request", { p_to_user: person.id });
     if (error) {
+      if (/أصدقاء بالفعل|already/i.test(error.message)) { setState("friend"); return; }
       setState("idle");
       Alert.alert("مش تم", error.message);
       return;
