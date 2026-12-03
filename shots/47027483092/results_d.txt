@@ -1,0 +1,53 @@
+PASS prayer next-prayer name shown 
+PASS council room list opens 
+PASS stories screen opens 
+FAIL public stories (video tab) opens expected one of ['الفيديو', 'لقطات', 'كبسولة']
+PASS post '...' menu opens 
+PASS share sheet opens (menu) 
+FAIL share sheet: send step expected one of ['ابعت لحد', 'أصدقاء', 'شلل']
+PASS reaction picker opens on long-press 
+PASS video options sheet 
+PASS video tab scroll stays alive 
+FAIL settings opens expected one of ['الإعدادات', 'اللغة', 'المظهر', 'الثيم']
+FAIL theme option reachable expected one of ['داكن', 'فاتح', 'حسب الجهاز', 'المظهر', 'الثيم']
+PASS language switch reachable 
+PASS settings-media screen 
+FAIL subscription screen expected one of ['اشتراك ونس', 'طلب الاشتراك']
+PASS verification screen (owner/user) 
+PASS notifications opens 
+PASS profile + cover area 
+PASS screen remix 
+PASS screen language 
+PASS screen stamps 
+FAIL screen dialect expected one of ['ترجم', 'ترجمة', 'لهجة']
+PASS screen sounds 
+FAIL screen settings expected one of ['الإعدادات']
+PASS screen call-settings 
+FAIL screen saved expected one of ['محفوظ']
+PASS messages tab + chat + info (screenshots) 
+PASS message requests entry 
+PASS theme follows device dark/light 
+PASS profile/cover change dialog 
+FAIL new post screen (voice/music/audio entries) expected one of ['موسيقى للمنشور', 'تسجيل', 'صوت']
+PASS music picker opens 
+PASS voice recorder entry reacts 
+PASS sound library screen 
+PASS story composer opens 
+PASS story effects picker 
+FAIL story stickers sheet expected one of ['ملصق', 'GIF', 'جيف', 'مشاعر', 'أفاتار']
+PASS story viewer (stories tab) 
+PASS public story composer 
+PASS dark home-stories-row 
+PASS dark publish-post 
+PASS dark publish-story 
+PASS dark publish-video 
+PASS dark settings-sections 
+PASS light home-stories-row 
+PASS light publish-post 
+FAIL light publish-story expected one of ['قصة', 'نص', 'ستوري']
+PASS light publish-video 
+PASS light settings-sections 
+PASS share link page renders (200) status 200
+PASS assetlinks.json served status 200
+PASS https link opens app or browser (no crash) 
+FAIL no-fatal/OOM in log (d) 12-03 03:45:01.997 12858 12858 E AndroidRuntime: FATAL EXCEPTION: main; 12-03 03:45:30.284 13041 13041 E AndroidRuntime: FATAL EXCEPTION: main
