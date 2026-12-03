@@ -7,3 +7,4 @@ PASS councils renders
 PASS profile renders
 PASS chat opens no-conversation-row
 PASS theme picker opens
+PASS theme gold applies ونس الذهبي
