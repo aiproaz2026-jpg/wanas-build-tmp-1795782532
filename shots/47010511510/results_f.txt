@@ -1,1 +1,5 @@
 PASS login logged in
+PASS home renders
+FAIL home header + tabs
+PASS messages renders
+FAIL messages search row
