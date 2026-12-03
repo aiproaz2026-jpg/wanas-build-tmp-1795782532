@@ -86,6 +86,7 @@ export default function TabLayout() {
     headerShown: false,
     tabBarButton: HapticTab,
     tabBarShowLabel: false,
+    tabBarItemStyle: { flex: 1, alignItems: "center", justifyContent: "center" },
     tabBarStyle: {
       paddingTop: 8,
       paddingBottom: bottomPadding,
@@ -108,7 +109,7 @@ export default function TabLayout() {
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
-  pill: { alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, minWidth: 56 },
+  pill: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: 0, paddingVertical: 5, borderRadius: 16 },
   badge: { position: "absolute", top: -4, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: "#9B6DE8", borderWidth: 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   badgeText: { color: "#FFFFFF", fontSize: 10, fontFamily: "Cairo_700Bold", fontWeight: "bold", lineHeight: 13 },
   pillActive: { backgroundColor: colors.goldSoft },
