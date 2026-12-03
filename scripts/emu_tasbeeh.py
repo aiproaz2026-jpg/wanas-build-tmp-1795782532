@@ -91,6 +91,14 @@ def go(route, wait=10):
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+# كيبورد إنجليزي: لو الإيميل بيتكتب بحروف لاتينية والكيبورد عربي، input text بيرمي الحروف
+imes = sh("shell", "ime", "list", "-s").stdout.decode("utf8", "ignore").split()
+en = next((i for i in imes if "latin" in i.lower() or "aosp" in i.lower()), None)
+if en:
+    sh("shell", "ime", "enable", en); time.sleep(1)
+    sh("shell", "ime", "set", en); time.sleep(2)
+res.append("INFO ime " + (en or "none") + " | all=" + ",".join(imes[:3]))
+sh("shell", "settings", "put", "system", "system_locales", "en-US"); time.sleep(1)
 sh("shell", "pm", "clear", PKG); time.sleep(3)
 sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(32)
