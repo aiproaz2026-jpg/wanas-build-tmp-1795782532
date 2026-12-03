@@ -48,46 +48,59 @@ def swipe():
     sh("shell", "input", "swipe", str(int(W * 0.5)), str(int(H * 0.75)), str(int(W * 0.5)), str(int(H * 0.25)), "300"); time.sleep(0.7)
 
 
-def _edits(ns):
-    out = []
-    for n in ns:
-        cls = n.get("class") or ""
-        if "EditText" in cls:
-            out.append(n)
-    out.sort(key=lambda n: int(re.findall(r"\d+", n.get("bounds") or "[0,0][0,0]")[1]))
-    return out
+def pix(fx, fy):
+    raw = sh("exec-out", "screencap").stdout
+    w, h = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    off = 12 + ((int(fy * h) * w) + int(fx * w)) * 4
+    return raw[off], raw[off + 1], raw[off + 2]
+
+def on_login():
+    """زر «دخول» الذهبي في نص الشاشة — نفس اللي بيشتغل في سكربت العلامة المائية."""
+    try:
+        r, g, b = pix(0.5, 0.587)
+        if r > 220 and 170 < g < 225 and b < 130:
+            return True
+    except Exception:
+        pass
+    return any("دخول" in label(n) for n in nodes())
 
 def login_ui(email, pw, tries=3):
-    """دخول بالعناصر نفسها مش بالإحداثيات — يشتغل مهما كان مقاس الشاشة أو الكيبورد."""
-    for _ in range(tries):
-        ns = nodes()
-        if not any("دخول" in label(n) for n in ns):
+    for attempt in range(tries):
+        if not on_login():
             return True
-        es = _edits(ns)
-        if len(es) < 2:
-            tap_f(0.5, 0.435); time.sleep(1.5); ns = nodes(); es = _edits(ns)
-        if len(es) >= 2:
-            tap_node(es[0]); time.sleep(1)
-            sh("shell", "input", "text", email)
-            time.sleep(1)
-            tap_node(es[1]); time.sleep(1)
-            sh("shell", "input", "text", pw.replace("!", "\\!"))
-            time.sleep(1)
-            sh("shell", "input", "keyevent", "111"); time.sleep(1.2)
-            btn = next((n for n in nodes() if (n.get("text") or "").strip() == "دخول"), None)
-            if btn: tap_node(btn)
-            else: sh("shell", "input", "keyevent", "66")
-            time.sleep(14)
-    return not any("دخول" in label(n) for n in nodes())
+        tap_f(0.5, 0.435)
+        sh("shell", "input", "text", email)
+        time.sleep(1)
+        sh("shell", "input", "keyevent", "61"); time.sleep(0.8)
+        sh("shell", "input", "text", pw.replace("!", "\\!"))
+        time.sleep(1)
+        sh("shell", "input", "keyevent", "111"); time.sleep(1.2)
+        btn = next((n for n in nodes() if (n.get("text") or "").strip() == "دخول"), None)
+        if btn: tap_node(btn)
+        else: tap_f(0.5, 0.587)
+        time.sleep(15)
+    return not on_login()
 
 # ---------- دخول بحساب QA ----------
-sh("shell", "pm", "clear", PKG); time.sleep(2)
-go("", 14)
+sh("shell", "pm", "clear", PKG); time.sleep(3)
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+sh("shell", "cmd", "uimode", "night", "yes")
+sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(32)
+# شيل أي شاشة ترحيب قبل الدخول
+for _ in range(3):
+    if "قرأت وموافق" in text():
+        tap_f(0.5, 0.852); time.sleep(4)
+    else:
+        for _i in range(5): swipe()
+        if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
+        break
 logged = login_ui("wanas.qa@mailinator.com", QA_PW)
 for _ in range(2):
     for _i in range(6): swipe()
     if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
-time.sleep(8)
+time.sleep(10)
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 
 # ---------- أدوات الشاشة ----------
