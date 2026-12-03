@@ -91,6 +91,20 @@ def ensure_app(tries=4):
         time.sleep(20)
     return False
 
+
+def wait_ui(timeout=100):
+    """يستنى لحد ما شاشة الدخول تبان (أو الشاشة تثبت) قبل أي كتابة."""
+    last = None
+    for _ in range(timeout // 4):
+        if on_login():
+            return "login"
+        f = frame()
+        if last is not None and diff(last, f, (0.1, 0.9, 0.1, 0.9)) < 0.005:
+            return "stable"
+        last = f
+        time.sleep(4)
+    return "timeout"
+
 def onboarding():
     for _ in range(2):
         for _i in range(6):
@@ -121,6 +135,8 @@ sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(32)
 up = ensure_app()
 res.append("INFO app-foreground " + (fg() or "unknown") + " ok=" + str(up))
+st = wait_ui()
+res.append("INFO ui-state " + st)
 
 for _ in range(3):
     if anr_guard.dialog_up(): anr_guard.dismiss(); time.sleep(1.5)
