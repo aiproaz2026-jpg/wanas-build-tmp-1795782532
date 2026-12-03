@@ -2,3 +2,5 @@ PASS | login | logged in | fg=? pid=alive
 PASS | home-loaded | home screen | fg=? pid=alive
 FAIL | theme-aurora | aurora option not found | fg=? pid=alive
 FAIL | theme-back-gold | gold option not found | fg=? pid=alive
+FAIL | story-open | no engage bar text:                                       WANAS  Built and programmed by  ABD.ALLAH ZOHAIR OMA | fg=? pid=alive
+FAIL | clean-view | clean button not found | fg=? pid=alive
