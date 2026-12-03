@@ -138,6 +138,11 @@ up = ensure_app()
 res.append("INFO app-foreground " + (fg() or "unknown") + " ok=" + str(up))
 st = wait_ui()
 res.append("INFO ui-state " + st)
+for _ in range(10):
+    if on_login():
+        break
+    time.sleep(6)
+res.append("INFO pixels login=(" + ",".join(str(c) for c in pix(0.5, 0.587)) + ") mid=(" + ",".join(str(c) for c in pix(0.5, 0.3)) + ")")
 
 for _ in range(3):
     if anr_guard.dialog_up(): anr_guard.dismiss(); time.sleep(1.5)
