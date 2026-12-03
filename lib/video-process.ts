@@ -37,22 +37,21 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
       }
     } catch { /* نكمّل من غير بطاقة النهاية */ }
   }
-  const args: string[] = ["-y", "-i", plain(input)];
+  const inputs: string[] = ["-y", "-i", plain(input)];
   let idx = 1;
   const badgeIdx = opts.badgePng ? idx++ : -1;
-  if (opts.badgePng) args.push("-i", plain(opts.badgePng));
+  if (opts.badgePng) inputs.push("-i", plain(opts.badgePng));
   const useEnd = !!opts.endCardPng && w > 0 && h > 0;
   const endIdx = useEnd ? idx++ : -1;
-  if (useEnd) args.push("-loop", "1", "-t", "4", "-i", plain(opts.endCardPng as string));
+  if (useEnd) inputs.push("-loop", "1", "-t", "4", "-i", plain(opts.endCardPng as string));
   const silIdx = useEnd && hasAudio ? idx++ : -1;
-  if (silIdx >= 0) args.push("-f", "lavfi", "-t", "4", "-i", "anullsrc=r=44100:cl=stereo");
+  if (silIdx >= 0) inputs.push("-f", "lavfi", "-t", "4", "-i", "anullsrc=r=44100:cl=stereo");
 
   const parts: string[] = [];
   let cur = "[0:v]";
   if (scale) { parts.push(`${cur}${scale}[sv]`); cur = "[sv]"; }
   if (badgeIdx >= 0) { parts.push(`${cur}[${badgeIdx}:v]overlay=W-w-20:H-h-20[ov]`); cur = "[ov]"; }
   if (useEnd) {
-    // مقاس الخرج بعد التصغير (لو فيه) عشان بطاقة النهاية تطابقه
     const q = opts.quality === "original" ? 0 : Number(opts.quality);
     const oh = q && h > q ? q : h;
     const ow = Math.round((w * oh) / h / 2) * 2;
@@ -62,16 +61,32 @@ export async function processVideo(input: string, opts: { quality: Quality; badg
       parts.push(`[0:a]aresample=44100,aformat=channel_layouts=stereo[a0]`);
       parts.push(`[mv][a0][ev][${silIdx}:a]concat=n=2:v=1:a=1[vo][ao]`);
     } else parts.push(`[mv][ev]concat=n=2:v=1:a=0[vo]`);
-    args.push("-filter_complex", parts.join(";"), "-map", "[vo]");
-    if (silIdx >= 0) args.push("-map", "[ao]", "-c:a", "aac", "-b:a", "256k");
-    args.push(...enc, plain(out));
-  } else {
-    if (parts.length) {
-      args.push("-filter_complex", parts.join(";"), "-map", cur, "-map", "0:a?");
-    }
-    args.push(...enc, "-c:a", "copy", plain(out));
   }
-  const session = await ff.FFmpegKit.executeWithArguments(args);
-  const rc = await session.getReturnCode();
-  return ff.ReturnCode.isSuccess(rc) ? out : null;
+
+  /**
+   * ترميز الفيديو على أجهزة مختلفة: libx264 مش مضمون في كل بناء ffmpeg-kit،
+   * فبنجرّب أكتر من مُرمِّز بالترتيب لحد ما واحد ينجح (مهم لفيديوهات HEVC).
+   */
+  const encoders: string[][] = [
+    enc,
+    ["-c:v", "h264_mediacodec", "-b:v", "6M", "-pix_fmt", "yuv420p", "-movflags", "+faststart"],
+    ["-c:v", "mpeg4", "-q:v", "4", "-pix_fmt", "yuv420p", "-movflags", "+faststart"],
+  ];
+  for (const encArgs of encoders) {
+    const args: string[] = [...inputs];
+    if (useEnd) {
+      args.push("-filter_complex", parts.join(";"), "-map", "[vo]");
+      if (silIdx >= 0) args.push("-map", "[ao]", "-c:a", "aac", "-b:a", "256k");
+    } else {
+      if (parts.length) args.push("-filter_complex", parts.join(";"), "-map", cur, "-map", "0:a?");
+      args.push("-c:a", "aac");
+    }
+    args.push(...encArgs, plain(out));
+    try {
+      const session = await ff.FFmpegKit.executeWithArguments(args);
+      const rc = await session.getReturnCode();
+      if (ff.ReturnCode.isSuccess(rc)) return out;
+    } catch { /* جرّب المُرمِّز اللي بعده */ }
+  }
+  return null;
 }

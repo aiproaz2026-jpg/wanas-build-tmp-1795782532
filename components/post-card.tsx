@@ -143,6 +143,11 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   const cardRef = useRef<View>(null);
   const hasCard = !!post.music?.card && !post.media_url;
   const [meId, setMeId] = useState<string | null>(null);
+  // العلامة المائية: لوجو البرنامج واسمه، واسم الحساب اللي بينزّل كسطر صغير تحته
+  const [meUsername, setMeUsername] = useState<string | null>(null);
+  // العلامة المائية: لوجو ونس + «WANAS · ونس» + اسم الحساب اللي الفيديو اتحمل منه.
+  // (مصدر الاسم لسه بيتأكد من عبدالله — بيتغير من السطر ده لوحده)
+  const wmHandle = post.profiles?.username ? `@${post.profiles.username}` : meUsername ? `@${meUsername}` : null;
   // اختيارات صاحب المنشور (من الإعدادات): المشاركة والحفظ وإظهار الأعداد والتنزيل
   const theirKind = post.media_type === "video" ? "clips" : "posts";
   const notMine = !!meId && meId !== post.author_id;
@@ -159,6 +164,15 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMeId(data.user?.id ?? null));
   }, []);
+  useEffect(() => {
+    if (!meId) return;
+    void supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", meId)
+      .maybeSingle()
+      .then(({ data }) => setMeUsername((data as { username?: string | null } | null)?.username ?? null), () => undefined);
+  }, [meId]);
   // تسجيل مشاهدة المنشور (السيرفر بيتجاهل صاحب المنشور ومشاهدات أقل من ٣٠ دقيقة)
   useEffect(() => {
     if (!post.id) return;
@@ -510,18 +524,28 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         <View ref={endRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, width: 1080, height: 1080, backgroundColor: "#0B0B10", alignItems: "center", justifyContent: "center", gap: 18 }}>
           <Image source={require("../assets/images/icon.png")} style={{ width: 220, height: 220, borderRadius: 48 }} />
           <Text style={{ color: "#F2C14E", fontSize: 88, fontFamily: "Cairo_700Bold" }}>WANAS · ونس</Text>
-          <Text style={{ color: "#fff", fontSize: 54, fontFamily: "Cairo_600SemiBold" }}>@{author?.username ?? "wanas"}</Text>
+          {!!wmHandle && <Text style={{ color: "#fff", fontSize: 40, fontFamily: "Cairo_600SemiBold", opacity: 0.85 }}>{wmHandle}</Text>}
         </View>
       )}
       {badgeOn && (
-        <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
-          <Text style={{ color: "#fff", fontSize: 30, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 6 }}>@{author?.username ?? "wanas"} · WANAS</Text>
+        <View ref={badgeRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, backgroundColor: "transparent", paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Image source={require("../assets/images/icon.png")} style={{ width: 44, height: 44, borderRadius: 11 }} />
+          <View>
+            <Text style={{ color: "#fff", fontSize: 30, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 6 }}>WANAS · ونس</Text>
+            {!!wmHandle && <Text style={{ color: "#fff", fontSize: 18, opacity: 0.85, textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 4 }}>{wmHandle}</Text>}
+          </View>
         </View>
       )}
       {!!wmSrc && (
         <View ref={wmRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, width: 1080, height: 1080 }}>
           <Image source={{ uri: wmSrc }} style={{ width: 1080, height: 1080 }} resizeMode="contain" onLoad={() => void onWmLoad()} onError={() => { wmDone.current?.(null); wmDone.current = null; setWmSrc(null); }} />
-          <Text style={{ position: "absolute", bottom: 24, right: 28, color: "#fff", fontSize: 34, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>@{author?.username ?? "wanas"} · WANAS</Text>
+          <View style={{ position: "absolute", bottom: 24, right: 28, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Image source={require("../assets/images/icon.png")} style={{ width: 40, height: 40, borderRadius: 10, opacity: 0.92 }} />
+            <View>
+              <Text style={{ color: "#fff", fontSize: 34, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>WANAS · ونس</Text>
+              {!!wmHandle && <Text style={{ color: "#fff", fontSize: 20, opacity: 0.85, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 }}>{wmHandle}</Text>}
+            </View>
+          </View>
         </View>
       )}
       <WhoReactedSheet visible={whoOpen !== false} postId={post.id} initial={whoOpen || null} onClose={() => setWhoOpen(false)} />
