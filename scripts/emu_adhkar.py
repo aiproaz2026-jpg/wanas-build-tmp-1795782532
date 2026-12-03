@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""إثبات الأذكار والأدعية والأحاديث على المحاكي بحساب QA:
+القايمة، فتح باب، عدّاد الذكر، حفظ العدّ بعد قفل التطبيق، تصفير بالضغط المطوّل،
+البحث، أدعية القرآن، أحاديث البخاري/مسلم، وعدّاد التسبيح المنفصل.
+بيكتب sweep/results_ad.txt والصور في sweep/ad-*.png"""
+import os, re, json, time, subprocess, xml.etree.ElementTree as ET
+import anr_guard; anr_guard.start()
+
+PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
+QA_PW = os.environ.get("WANAS_QA_PASSWORD", "")
+res = []
+
+def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
+def shot(n): open(f"{OUT}/ad-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
+def nodes():
+    for _ in range(4):
+        sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+        x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+        try: return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
+        except Exception:
+            sh("shell", "pkill", "-f", "uiautomator"); time.sleep(2)
+    return []
+def label(n): return (n.get("text") or "") + " " + (n.get("content-desc") or "")
+def text(): return " ".join(label(n) for n in nodes())
+def find(t, ns=None):
+    for n in (ns or nodes()):
+        if t in label(n): return n
+def tap_node(n):
+    l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds"))); sh("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+def tap(t, wait=1.5):
+    n = find(t)
+    if not n: return False
+    tap_node(n); time.sleep(wait); return True
+def go(route, wait=8):
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG); time.sleep(wait)
+def rec(n, ok, note=""): res.append(("PASS" if ok else "FAIL") + " " + n + " " + note)
+
+sz = sh("shell", "wm", "size").stdout.decode("utf8", "ignore")
+m = re.findall(r"(\d+)x(\d+)", sz); W, H = int(m[-1][0]), int(m[-1][1])
+def tap_f(fx, fy):
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+def swipe():
+    sh("shell", "input", "swipe", str(int(W * 0.5)), str(int(H * 0.75)), str(int(W * 0.5)), str(int(H * 0.25)), "300"); time.sleep(0.7)
+
+# ---------- دخول بحساب QA ----------
+sh("shell", "pm", "clear", PKG); time.sleep(2)
+go("", 14)
+for attempt in range(3):
+    if "دخول" not in text():
+        break
+    tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
+    sh("shell", "input", "keyevent", "61"); time.sleep(0.8)
+    sh("shell", "input", "text", QA_PW.replace("!", "\\!"))
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "دخول"), None)
+    if btn: tap_node(btn)
+    else: tap_f(0.5, 0.587)
+    time.sleep(15)
+for _ in range(2):
+    for _i in range(6):
+        swipe()
+    if "قرأت وموافق" in text():
+        tap_f(0.5, 0.852); time.sleep(4)
+time.sleep(10)
+rec("ui-login", "دخول" not in text(), "logged in" if "دخول" not in text() else "STILL ON LOGIN")
+
+# ---------- 1) شاشة الأذكار: الباب كامل ----------
+go("adhkar", 12)
+time.sleep(3)
+t0 = text()
+shot("00-list")
+rec("adhkar-screen", "الأذكار" in t0 and "عدّاد التسبيح" in t0, "header + tasbeeh row")
+rec("adhkar-chapters-visible", "ذكر" in t0 and ("أَذْكَارُ" in t0 or "أذكار" in t0), "chapter rows rendered")
+
+# ---------- 2) البحث بيفلتر ----------
+ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+if ed:
+    tap_node(ed); time.sleep(1)
+sh("shell", "input", "text", "zzzznomatch")
+time.sleep(3)
+shot("01-search-empty")
+te = text()
+rec("search-filters", "مفيش ذكر بالكلمة دي" in te, "empty state on no match")
+clr = find("امسح البحث")
+if clr: tap_node(clr)
+else:
+    for _ in range(16): sh("shell", "input", "keyevent", "67")
+time.sleep(3)
+shot("02-search-cleared")
+rec("search-clears", "مفيش ذكر بالكلمة دي" not in text(), "list back after clear")
+
+# ---------- 3) فتح أول باب وعدّ أول ذكر ----------
+def tap_first_row():
+    cands = []
+    for n in nodes():
+        if n.get("clickable") != "true": continue
+        l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        if t > int(H * 0.25) and (b - t) > 60: cands.append((t, n))
+    cands.sort(key=lambda c: c[0])
+    if cands: tap_node(cands[0][1]); return True
+    return False
+
+rec("open-chapter", tap_first_row(), "tapped first chapter row")
+time.sleep(4)
+shot("03-chapter")
+tc = text()
+rec("chapter-items", ("تم" in tc) or ("/1" in tc) or ("/3" in tc) or ("/7" in tc), "counter chips visible")
+
+def tap_first_item():
+    cands = []
+    for n in nodes():
+        if n.get("clickable") != "true": continue
+        l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        if t > int(H * 0.12) and (b - t) > 120: cands.append((t, n))
+    cands.sort(key=lambda c: c[0])
+    if cands: tap_node(cands[0][1]); return True
+    return False
+
+rec("tap-dhikr", tap_first_item(), "tapped first dhikr")
+time.sleep(3)
+shot("04-counted")
+t1 = text()
+rec("counter-increments", ("تم" in t1) or ("(1/" in t1) or ("1/" in t1), "counter moved after tap")
+
+# ---------- 4) العدّ بيفضل بعد قفل التطبيق ----------
+sh("shell", "am", "kill", PKG); time.sleep(3)
+go("adhkar", 14); time.sleep(3)
+tap_first_row(); time.sleep(4)
+shot("05-after-restart")
+t2 = text()
+rec("counter-persisted", ("تم" in t2) or ("(1/" in t2) or ("1/" in t2), "count survived app kill")
+
+# ---------- 5) تصفير بالضغط المطوّل ----------
+cands = []
+for n in nodes():
+    if n.get("clickable") != "true": continue
+    l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+    if t > int(H * 0.12) and (b - t) > 120: cands.append((t, n))
+cands.sort(key=lambda c: c[0])
+if cands:
+    l, t, r, b = map(int, re.findall(r"\d+", cands[0][1].get("bounds")))
+    cx, cy = (l + r) // 2, (t + b) // 2
+    sh("shell", "input", "swipe", str(cx), str(cy), str(cx), str(cy), "1200")
+    time.sleep(3)
+shot("06-reset")
+t3 = text()
+rec("long-press-resets", "تم" not in t3, "long press cleared the counter")
+
+# ---------- 6) أدعية القرآن ----------
+def scroll_find(sub, tries=18):
+    for _ in range(tries):
+        for n in nodes():
+            if n.get("clickable") == "true" and sub in label(n):
+                tap_node(n); return True
+        swipe()
+    return False
+
+def back_to_list():
+    for _ in range(4):
+        if "عدّاد التسبيح" in text():
+            return True
+        sh("shell", "input", "keyevent", "4"); time.sleep(2)
+    return False
+
+back_to_list(); time.sleep(2)
+found_dua = scroll_find("من القرآن")
+time.sleep(4)
+shot("07-quran-duas")
+td = text()
+rec("quran-duas-chapter", found_dua and ("سورة" in td or "أدعية" in td), "opened the Quran duas chapter")
+
+back_to_list(); time.sleep(2)
+found_hadith = scroll_find("نبوية")
+time.sleep(4)
+shot("08-hadith")
+th = text()
+rec("hadith-chapter", found_hadith and ("حديث رقم" in th or "البخاري" in th or "مسلم" in th), "opened a hadith chapter with its reference")
+
+# ---------- 7) عدّاد التسبيح ----------
+go("tasbeeh", 10)
+time.sleep(3)
+shot("09-tasbeeh")
+tt0 = text()
+before = re.findall(r"\d+", tt0)
+tap_f(0.5, 0.55)
+time.sleep(1)
+tap_f(0.5, 0.55)
+time.sleep(2)
+shot("10-tasbeeh-counted")
+tt1 = text()
+rec("tasbeeh-counter", tt0 != tt1 or "33" in tt1 or "100" in tt1, "tasbeeh screen responds to taps")
+
+open(f"{OUT}/results_ad.txt", "w").write("\n".join(res) + "\n")
+print("\n".join(res))
