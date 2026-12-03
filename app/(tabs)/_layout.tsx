@@ -9,7 +9,7 @@ import { HapticTab } from "@/components/haptic-tab";
 import { colors } from "@/constants/wanas";
 import { useThemeContext } from "@/lib/theme-provider";
 import { useLang } from "@/lib/i18n";
-import { themedStyles } from "@/lib/theme-runtime";
+import { themedStyles, getActiveBrandPalette } from "@/lib/theme-runtime";
 import { useSaveLastRoute } from "@/lib/last-route";
 import { markTabSeen, useBadgeValue, useTabBadges, type TabBadges } from "@/lib/tab-badges";
 
@@ -21,7 +21,7 @@ import { markTabSeen, useBadgeValue, useTabBadges, type TabBadges } from "@/lib/
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 function TabIcon({ focused, name, activeName, label, badge }: { focused: boolean; name: IconName; activeName: IconName; label: string; badge?: keyof TabBadges }) {
-  const { colorScheme } = useThemeContext();
+  const { colorScheme, themeKey } = useThemeContext();
   const count = useBadgeValue(badge ?? "messages");
   const n = badge ? count : 0;
   return (
@@ -72,7 +72,7 @@ const tabRouteOptions = (t: (k: string) => string) => ({
 const TAB_ORDER = ["index", "video", "councils", "messages", "profile"] as const;
 
 export default function TabLayout() {
-  const { colorScheme } = useThemeContext();
+  const { colorScheme, themeKey } = useThemeContext();
   const { t, isRTL } = useLang();
   useTabBadges();
   useSaveLastRoute();
@@ -82,6 +82,10 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const bottomPadding = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
   const tabBarHeight = 68 + bottomPadding;
+  // شريط التبويبات بيتبع ثيم التطبيق (خلفية + حد) مش لون ثابت
+  const palette = getActiveBrandPalette();
+  const barBg = palette?.background ?? colors.background;
+  const barBorder = palette?.border ?? colors.border;
   const screenOptions = useMemo(() => ({
     headerShown: false,
     tabBarButton: HapticTab,
@@ -91,11 +95,11 @@ export default function TabLayout() {
       paddingTop: 8,
       paddingBottom: bottomPadding,
       height: tabBarHeight,
-      backgroundColor: colors.background,
-      borderTopColor: colors.border,
+      backgroundColor: barBg,
+      borderTopColor: barBorder,
       borderTopWidth: 0.5,
     },
-  }), [bottomPadding, colorScheme, tabBarHeight]);
+  }), [bottomPadding, colorScheme, themeKey, tabBarHeight, barBg, barBorder]);
 
   return (
     <Tabs screenOptions={screenOptions} initialRouteName="index">
