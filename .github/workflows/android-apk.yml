@@ -26,7 +26,7 @@ on:
         required: false
         default: ""
       sweep_set:
-        description: "full | google — جولة كاملة ولا تجربة دخول جوجل بس"
+        description: "full | google | realtime — جولة كاملة، دخول جوجل، أو إثبات التحديث اللحظي"
         required: false
         default: "full"
       qa_email:
@@ -129,6 +129,8 @@ jobs:
           QA_EMAIL: ${{ github.event.inputs.qa_email }}
           QA_PASSWORD: ${{ github.event.inputs.qa_password }}
           SWEEP_SET: ${{ github.event.inputs.sweep_set }}
+          WANAS_QA2_PASSWORD: ${{ secrets.WANAS_QA2_PASSWORD }}
+          WANAS_ANON_KEY: ${{ secrets.WANAS_ANON_KEY }}
           GOOGLE_EMAIL: ${{ github.event.inputs.google_email }}
           GOOGLE_PASSWORD: ${{ secrets.GOOGLE_TEST_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -138,7 +140,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && if [ \"$SWEEP_SET\" = google ]; then python3 scripts/emu_google.py; else python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; python3 scripts/emu_sweep_f.py; fi; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
+          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && if [ \"$SWEEP_SET\" = google ]; then python3 scripts/emu_google.py; elif [ \"$SWEEP_SET\" = realtime ]; then python3 scripts/emu_realtime.py; else python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; python3 scripts/emu_sweep_f.py; fi; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
       - name: Publish emulator screenshots to the release
         if: always()
         env:
