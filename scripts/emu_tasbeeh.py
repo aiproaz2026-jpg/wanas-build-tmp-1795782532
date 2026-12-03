@@ -4,6 +4,7 @@
 وكمان مكان زر «تصفير» (جوّه الكادر تحت على اليمين). الصور sweep/tas-*.png والنتايج sweep/results_tas.txt"""
 import os, re, time, subprocess, xml.etree.ElementTree as ET
 import anr_guard; anr_guard.start()
+import qa_login
 
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 QA_PW = os.environ.get("WANAS_QA_PASSWORD", "")
@@ -88,19 +89,10 @@ sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(32)
-# شيل أي شاشة ترحيب قبل الدخول
-for _ in range(3):
-    if "قرأت وموافق" in text():
-        tap_f(0.5, 0.852); time.sleep(4)
-    else:
-        for _i in range(5): swipe()
-        if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
-        break
-logged = login_ui("wanas.qa@mailinator.com", QA_PW)
-for _ in range(2):
-    for _i in range(6): swipe()
-    if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
-time.sleep(10)
+qa_login.dismiss_onboarding()
+logged = qa_login.login("wanas.qa@mailinator.com", QA_PW)
+qa_login.dismiss_onboarding()
+time.sleep(6)
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 
 # ---------- أدوات الشاشة ----------
@@ -122,6 +114,10 @@ def tap_circle(k=1):
     time.sleep(1.5); return True
 
 go("tasbeeh", 12); time.sleep(3)
+if circle() is None:
+    go("adhkar", 10); time.sleep(2)
+    tap("عدّاد التسبيح", 4)
+    time.sleep(2)
 shot("01-open")
 rec("tasbeeh-screen", circle() is not None, "counter visible")
 

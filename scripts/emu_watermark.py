@@ -6,6 +6,7 @@
 """
 import subprocess, time, os, re, glob, traceback, xml.etree.ElementTree as ET
 import anr_guard; anr_guard.start()
+import qa_login
 
 PKG = "space.manus.wanas.t236350328582319"
 OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
@@ -101,26 +102,11 @@ sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(35)
 
 try:
-    for attempt in range(3):
-        if not login_screen():
-            break
-        sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.435)))
-        sh("shell", "input", "text", EMAIL)
-        sh("shell", "input", "keyevent", "61"); time.sleep(0.8)
-        sh("shell", "input", "text", PW.replace("!", "\\!"))
-        sh("shell", "input", "keyevent", "111"); time.sleep(1)
-        if not tap("دخول"):
-            sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.587)))
-        time.sleep(15)
-        shot(f"w0-after-login-{attempt}")
-    for _ in range(2):
-        for _i in range(6):
-            sh("shell", "input", "swipe", str(int(W * 0.5)), str(int(H * 0.8)), str(int(W * 0.5)), str(int(H * 0.2)), "250")
-            time.sleep(0.4)
-        sh("shell", "input", "tap", str(int(W * 0.5)), str(int(H * 0.852)))
-        time.sleep(4)
-    time.sleep(15)
-    rec("login", not login_screen(), "logged in" if not login_screen() else "STILL ON LOGIN")
+    qa_login.dismiss_onboarding()
+    ok = qa_login.login(EMAIL, PW)
+    qa_login.dismiss_onboarding()
+    time.sleep(10)
+    rec("login", ok, "logged in" if ok else "STILL ON LOGIN")
 except Exception:
     rec("login", False, traceback.format_exc(limit=2).replace("\n", " ")[:150])
 save()

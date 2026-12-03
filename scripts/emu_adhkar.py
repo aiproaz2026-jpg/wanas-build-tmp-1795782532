@@ -5,6 +5,7 @@
 بيكتب sweep/results_ad.txt والصور في sweep/ad-*.png"""
 import os, re, json, time, subprocess, xml.etree.ElementTree as ET
 import anr_guard; anr_guard.start()
+import qa_login
 
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 QA_PW = os.environ.get("WANAS_QA_PASSWORD", "")
@@ -86,18 +87,10 @@ sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(32)
-for _ in range(3):
-    if "قرأت وموافق" in text():
-        tap_f(0.5, 0.852); time.sleep(4)
-    else:
-        for _i in range(5): swipe()
-        if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
-        break
-logged = login_ui("wanas.qa@mailinator.com", QA_PW)
-for _ in range(2):
-    for _i in range(6): swipe()
-    if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
-time.sleep(10)
+qa_login.dismiss_onboarding()
+logged = qa_login.login("wanas.qa@mailinator.com", QA_PW)
+qa_login.dismiss_onboarding()
+time.sleep(6)
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 
 # ---------- 1) شاشة الأذكار: الباب كامل ----------
