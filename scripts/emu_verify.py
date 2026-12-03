@@ -33,6 +33,33 @@ res = []
 def rec(name, ok, note=""): res.append(f"{'PASS' if ok else 'FAIL'} | {name} | {note}")
 W, H = size()
 
+# --- دخول بحساب QA (نفس منطق emu_sweep) ---
+def pix(fx, fy):
+    raw = sh("exec-out", "screencap").stdout
+    w, h = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    off = 12 + ((int(fy * h) * w) + int(fx * w)) * 4
+    return raw[off], raw[off + 1], raw[off + 2]
+def login_screen():
+    r, g, b = pix(0.5, 0.587)
+    return r > 220 and 170 < g < 225 and b < 130
+def tap_f(fx, fy):
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+for attempt in range(3):
+    if not login_screen(): break
+    tap_f(0.5, 0.435); sh("shell", "input", "text", EMAIL)
+    sh("shell", "input", "keyevent", "61"); time.sleep(0.8); sh("shell", "input", "text", PW.replace("!", "\\!"))
+    sh("shell", "input", "keyevent", "111"); time.sleep(1); shot(f"v0-login-{attempt}")
+    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "دخول"), None)
+    if btn: x, y = center(btn); sh("shell", "input", "tap", str(x), str(y))
+    else: tap_f(0.5, 0.587)
+    time.sleep(15); shot(f"v0-after-login-{attempt}")
+for _ in range(2):
+    for _i in range(6):
+        sh("shell", "input", "swipe", str(int(W*0.5)), str(int(H*0.8)), str(int(W*0.5)), str(int(H*0.2)), "250"); time.sleep(0.5)
+    tap_f(0.5, 0.852); time.sleep(4)
+rec("login", not login_screen(), "logged in" if not login_screen() else "STILL ON LOGIN")
+time.sleep(15)
+
 # 1+2+3) عارض الستوري: شريط غامق للتفاعل + العرض النظيف
 open_route("stories", 7)
 shot("v1-stories-tab")
