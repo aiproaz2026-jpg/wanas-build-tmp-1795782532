@@ -273,5 +273,16 @@
 "هتفتح لك ولأصحابك — مش للعام.": "It will open for you and your friends — not public.",
 "هتفتح للكل — أي حد في ونس هيشوفها بعد الفتح.": "It will open to everyone — anyone on Wanas will see it after it opens.",
 "هيوصلك إشعار يوم الفتح، وتلاقيها في «كبسولاتي».": "You will get a notification on the opening day, and find it in «My capsules».",
-"وصلت لـ{0} — هيشوفها في «بطاقات وصلتك» ومعاها إشعار.": "Delivered to {0} — they will see it in «Cards you received» with a notification."
+"وصلت لـ{0} — هيشوفها في «بطاقات وصلتك» ومعاها إشعار.": "Delivered to {0} — they will see it in «Cards you received» with a notification.",
+"كملت السنة": "Target reached",
+"فرّغ": "Transcribe",
+"فرّغ الرسالة الصوتية": "Transcribe this voice message",
+"اخفي التفريغ": "Hide transcript",
+"ورّي التفريغ": "Show transcript",
+"قلب": "Heart",
+"ضحك": "Laugh",
+"انبهار": "Wow",
+"حزن": "Sad",
+"تصفيق": "Applause",
+"دعاء": "Prayer"
 }
