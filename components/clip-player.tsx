@@ -294,6 +294,14 @@ export function ClipPlayer({
 
   useEffect(() => {
     if (!visible) return;
+    const sub = (player as unknown as { addListener: (e: string, f: () => void) => { remove: () => void } }).addListener("playToEnd", () => setAtEnd(true));
+    return () => { try { sub.remove(); } catch { /* اتقفل */ } };
+  }, [visible, player, uri]);
+
+  useEffect(() => { if (!visible) setAtEnd(false); }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
     const t = setInterval(() => {
       try {
         setPos(player.currentTime ?? 0);
@@ -325,6 +333,7 @@ export function ClipPlayer({
   const showChrome = purity ? false : !immersive;
 
   const [flash, setFlash] = useState<{ kind: "play" | "pause" | "fwd" | "back"; id: number } | null>(null);
+  const [atEnd, setAtEnd] = useState(false);
   const tapRef = useRef({ t: 0 });
   const showFlash = React.useCallback((kind: "play" | "pause" | "fwd" | "back") => {
     setFlash({ kind, id: Date.now() });
@@ -517,6 +526,24 @@ export function ClipPlayer({
             delayLongPress={300}
             accessibilityLabel="الفيديو"
           />
+
+          {atEnd && (
+            <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 120, alignItems: "center", zIndex: 26 }}>
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10, backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 }}>
+                <Pressable onPress={() => skip(-10)} hitSlop={8} accessibilityLabel="رجّع ١٠ ثواني"><Ionicons name="play-back" size={20} color="#fff" /></Pressable>
+                <Pressable
+                  onPress={() => { try { player.currentTime = 0; player.play(); setPlaying(true); } catch { /* اتقفل */ } setAtEnd(false); }}
+                  style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="إعادة التشغيل"
+                >
+                  <Ionicons name="refresh" size={17} color={colors.ink} />
+                  <Text style={{ color: colors.ink, fontSize: 12.5, fontFamily: "Cairo_700Bold" }}>إعادة التشغيل</Text>
+                </Pressable>
+                <Pressable onPress={() => skip(10)} hitSlop={8} accessibilityLabel="قدّم ١٠ ثواني"><Ionicons name="play-forward" size={20} color="#fff" /></Pressable>
+              </View>
+            </View>
+          )}
 
           {!!flash && (
             <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", zIndex: 25 }}>
