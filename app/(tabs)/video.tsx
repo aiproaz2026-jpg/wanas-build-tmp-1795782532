@@ -136,7 +136,7 @@ export default function VideoScreen() {
     });
     return () => sub.remove();
   }, []);
-  const [clip, setClip] = useState<{ uri: string; id: string; label: string; author?: { name: string; avatar?: string | null } } | null>(null);
+  const [clip, setClip] = useState<{ uri: string; id: string; label: string; views?: number; author?: { name: string; avatar?: string | null } } | null>(null);
 
   // بند 21: قصص تبويب الفيديو للعامة فقط (allow_in_video_tab = true ولسه ماخلصتش)
   const loadStories = useCallback(async () => {
@@ -218,7 +218,7 @@ export default function VideoScreen() {
   const open = useCallback((p: VideoPost) => {
     const u = publicMediaUrl(p.media_url);
     if (!u) return;
-    setClip({ uri: u, id: p.id, label: p.body, author: { name: p.profiles?.display_name ?? p.profiles?.username ?? "ونس", avatar: publicMediaUrl(p.profiles?.avatar_url ?? null) } });
+    setClip({ uri: u, id: p.id, label: p.body, views: p.views_count ?? 0, author: { name: p.profiles?.display_name ?? p.profiles?.username ?? "ونس", avatar: publicMediaUrl(p.profiles?.avatar_url ?? null) } });
   }, []);
   return (
     <ScreenShell>
@@ -270,7 +270,7 @@ export default function VideoScreen() {
       <Pressable onPress={() => router.push("/post/new")} style={styles.fab} accessibilityLabel="ارفع فيديو">
         <Ionicons name="videocam" size={22} color={colors.ink} />
       </Pressable>
-      {clip && <SoftBoundary name="ClipPlayer"><ClipPlayer uri={clip.uri} visible postId={clip.id} nextUri={(() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i < 0 || !posts.length ? null : posts[(i + 1) % posts.length]; return n?.media_url ? publicMediaUrl(n.media_url) ?? undefined : undefined; })()} prevUri={(() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i < 0 || !posts.length ? null : posts[(i - 1 + posts.length) % posts.length]; return n?.media_url ? publicMediaUrl(n.media_url) ?? undefined : undefined; })()} label={clip.label} author={clip.author} onClose={() => setClip(null)}
+      {clip && <SoftBoundary name="ClipPlayer"><ClipPlayer uri={clip.uri} visible postId={clip.id} nextUri={(() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i < 0 || !posts.length ? null : posts[(i + 1) % posts.length]; return n?.media_url ? publicMediaUrl(n.media_url) ?? undefined : undefined; })()} prevUri={(() => { const i = posts.findIndex((x) => x.id === clip.id); const n = i < 0 || !posts.length ? null : posts[(i - 1 + posts.length) % posts.length]; return n?.media_url ? publicMediaUrl(n.media_url) ?? undefined : undefined; })()} label={clip.label} author={clip.author} views={clip.views} onClose={() => setClip(null)}
         onNext={() => { const i = posts.findIndex((x) => x.id === clip.id); if (i < 0 || !posts.length) { setClip(null); return; } const n = posts[(i + 1) % posts.length]; if (n && n.media_url) open(n); else setClip(null); }}
         onPrev={() => { const i = posts.findIndex((x) => x.id === clip.id); if (i < 0 || !posts.length) return; const n = posts[(i - 1 + posts.length) % posts.length]; if (n && n.media_url) open(n); }} /></SoftBoundary>}
     </ScreenShell>

@@ -4,7 +4,7 @@ import { getContentPref } from "@/lib/content-prefs";
 import { fetchCaptions, cueAt, type Cue } from "@/lib/clip-captions";
 import { IText } from "@/components/app-icon";
 import React, { useRef, useState, useEffect } from "react";
-import { ActivityIndicator, View, Text, StyleSheet, Modal, Image, PanResponder, Animated, Easing, useWindowDimensions } from "react-native";
+import { ActivityIndicator, View, Text, StyleSheet, Modal, Image, PanResponder, Animated, Easing, useWindowDimensions, ScrollView } from "react-native";
 import { reelBox, releaseDuration, swipeDecision } from "@/components/clip-geometry";
 import { showSnack } from "@/lib/dialog";
 import { shareWanas } from "@/lib/share";
@@ -58,8 +58,11 @@ export function ClipPlayer({
   renditions,
   demoCounts,
   author: authorProp,
+  views,
 }: {
   author?: { name: string; avatar?: string | null };
+  /** عدد المشاهدات لو معروف */
+  views?: number;
   demoCounts?: { rx: number; comments: number };
   uri: string;
   visible: boolean;
@@ -80,6 +83,9 @@ export function ClipPlayer({
   const router = useRouter();
   // سحب رأسي زي ريلز: لفوق = التالي، لتحت = السابق (بيلتقط السحب بس، واللمسات العادية بتوصل للأزرار)
   const screen = useWindowDimensions();
+  // الشريط الغامق وخانة التعليق تحت الإطار (مش فوق الفيديو) — مقاسات ثابتة
+  const BAR_H = 104, COMPOSER_H = 84;
+  const videoH = Math.max(240, screen.height - BAR_H - COMPOSER_H - 40);
   const swipeRef = useRef({ onNext, onPrev, h: screen.height });
   swipeRef.current = { onNext, onPrev, h: swipeRef.current.h };
   const ty = useRef(new Animated.Value(0)).current;
@@ -245,6 +251,8 @@ export function ClipPlayer({
   const setAutoNext = (b: boolean) => { setAutoNextState(b); void AsyncStorage.setItem("wanas:clip-autonext", b ? "1" : "0").catch(() => undefined); if (b) setLoopOn(false); };
   const [sleepMin, setSleepMin] = useState(0);
   const [optsOpen, setOptsOpen] = useState(false);
+  const [mentionOpen, setMentionOpen] = useState(false);
+  const [mentionList, setMentionList] = useState<{ id: string; username: string; display_name: string | null }[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -411,6 +419,24 @@ export function ClipPlayer({
     onClose();
     router.push({ pathname: "/post/[id]", params: { id: postId } });
   }
+  const viewsLabel = typeof views === "number" ? (views >= 1000 ? (views / 1000).toFixed(1) + "K" : String(views)) : "مشاهدات";
+
+  // منشن: بنختار شخص ونكتب منشن على الريل/الستوري كتعليق حقيقي
+  async function openMention() {
+    setMentionOpen(true);
+    const { data } = await supabase.from("profiles").select("id, username, display_name").order("created_at", { ascending: false }).limit(40);
+    setMentionList((data ?? []) as { id: string; username: string; display_name: string | null }[]);
+  }
+  async function sendMention(u: { username: string }) {
+    setMentionOpen(false);
+    if (!postId) return;
+    const { data: auth } = await supabase.auth.getUser();
+    const uid = auth.user?.id;
+    if (!uid) return;
+    const { error } = await supabase.from("comments").insert({ post_id: postId, author_id: uid, body: `@${u.username}` });
+    showSnack(error ? "تعذّر المنشن، جرّب تاني" : `تم منشن @${u.username}`);
+  }
+
   function sharePost() {
     if (postId) setShareOpen(true);
   }
@@ -430,21 +456,21 @@ export function ClipPlayer({
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} transparent>
       <View style={styles.backdrop}>
-        <View style={[styles.videoWrap, { width, height }]} {...swipe.panHandlers}>
-          <Animated.View style={{ width, height, transform: [{ translateY: ty }] }}>
+        <View style={[styles.videoWrap, { width, height: videoH }]} {...swipe.panHandlers}>
+          <Animated.View style={{ width, height: videoH, transform: [{ translateY: ty }] }}>
             {!!pSrc && (
-              <View pointerEvents="none" style={{ position: "absolute", left: 0, top: -height, width, height, backgroundColor: "#000" }}>
-                <VideoView player={prevP} style={{ width, height }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
+              <View pointerEvents="none" style={{ position: "absolute", left: 0, top: -videoH, width, height: videoH, backgroundColor: "#000" }}>
+                <VideoView player={prevP} style={{ width, height: videoH }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
               </View>
             )}
             {!!nSrc && (
-              <View pointerEvents="none" style={{ position: "absolute", left: 0, top: height, width, height, backgroundColor: "#000" }}>
-                <VideoView player={nextP} style={{ width, height }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
+              <View pointerEvents="none" style={{ position: "absolute", left: 0, top: videoH, width, height: videoH, backgroundColor: "#000" }}>
+                <VideoView player={nextP} style={{ width, height: videoH }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
               </View>
             )}
             <VideoView
               player={player}
-              style={{ width, height }}
+              style={{ width, height: videoH }}
               contentFit={portrait ? "cover" : "contain"}
               nativeControls={false}
               allowsPictureInPicture={false}
@@ -452,7 +478,7 @@ export function ClipPlayer({
             />
             {cover && (
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
-                <VideoView player={cover === "next" ? nextP : prevP} style={{ width, height }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
+                <VideoView player={cover === "next" ? nextP : prevP} style={{ width, height: videoH }} contentFit={portrait ? "cover" : "contain"} nativeControls={false} allowsPictureInPicture={false} />
               </View>
             )}
           </Animated.View>
@@ -530,38 +556,6 @@ export function ClipPlayer({
                 </Pressable>
               )}
 
-              <View style={styles.rightActions}>
-                <Pressable style={styles.action} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="إعجاب (اضغط مطوّلاً لباقي التفاعلات)">
-                  <View ref={heartRef} collapsable={false}>
-                    {mineR && mineR !== "أحببته" ? (
-                      <ReactionIcon type={mineR} size={28} pop />
-                    ) : (
-                      <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? colors.red : "#fff"} />
-                    )}
-                  </View>
-                </Pressable>
-                {rxCount > 0 && (
-                  <Pressable onPress={() => setWhoOpen(true)} hitSlop={8} accessibilityLabel="مين تفاعل" style={{ marginTop: -8 }}>
-                    <Text style={styles.rxCount}>{rxCount >= 1000 ? (rxCount / 1000).toFixed(1) + "K" : rxCount}</Text>
-                  </Pressable>
-                )}
-                <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
-                  <Ionicons name="chatbubble-outline" size={24} color="#fff" />
-                </Pressable>
-                {cmCount > 0 && <Text style={[styles.rxCount, { marginTop: -8 }]}>{cmCount}</Text>}
-                <Pressable style={styles.action} onPress={() => setRemixOpen(true)} disabled={!postId} accessibilityLabel="ريميكس">
-                  <Ionicons name="swap-horizontal" size={24} color="#fff" />
-                </Pressable>
-                <Text style={[styles.rxCount, { marginTop: -8 }]}>ريمكس</Text>
-                <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
-                  <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
-                </Pressable>
-                <Text style={[styles.rxCount, { marginTop: -8 }]}>حفظ</Text>
-                <Pressable style={styles.action} onPress={() => setOptsOpen(true)} accessibilityLabel="خيارات الفيديو">
-                  <Ionicons name="ellipsis-horizontal" size={24} color="#fff" />
-                </Pressable>
-              </View>
-
               <View style={styles.bottomBox}>
               <View pointerEvents="none">
                 {!!author && (
@@ -610,6 +604,49 @@ export function ClipPlayer({
           )}
         </View>
       </View>
+      {/* الشريط الغامق برّه إطار الفيديو: تفاعل (ضغطة مطولة تفتح الباقي) · مشاهدين · تعليق · مشاركة · منشن */}
+      <View style={[styles.bottomBar, { top: videoH + 8, width: width - 24 }]}>
+        <Pressable style={styles.barItem} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="تفاعل (اضغط مطوّلاً لباقي التفاعلات)">
+          <View ref={heartRef} collapsable={false}>
+            {mineR && mineR !== "أحببته" ? <ReactionIcon type={mineR} size={26} pop /> : <Ionicons name={liked ? "heart" : "heart-outline"} size={26} color={liked ? colors.gold : "#fff"} />}
+          </View>
+          <Text style={[styles.barLabel, liked && { color: colors.gold }]}>{rxCount >= 1000 ? (rxCount / 1000).toFixed(1) + "K" : rxCount}</Text>
+        </Pressable>
+        <Pressable style={styles.barItem} onPress={() => setWhoOpen(true)} accessibilityLabel="المشاهدين">
+          <Ionicons name="eye-outline" size={25} color="#fff" />
+          <Text style={styles.barLabel}>{viewsLabel}</Text>
+        </Pressable>
+        <Pressable style={styles.barItem} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
+          <Ionicons name="chatbubble-outline" size={24} color="#fff" />
+          <Text style={styles.barLabel}>{cmCount >= 1000 ? (cmCount / 1000).toFixed(1) + "K" : cmCount}</Text>
+        </Pressable>
+        <Pressable style={styles.barItem} onPress={sharePost} disabled={!postId} accessibilityLabel="مشاركة">
+          <Ionicons name="arrow-redo-outline" size={25} color="#fff" />
+          <Text style={styles.barLabel}>مشاركة</Text>
+        </Pressable>
+        <Pressable style={styles.barItem} onPress={() => void openMention()} disabled={!postId} accessibilityLabel="منشن شخص">
+          <Ionicons name="at-outline" size={25} color="#fff" />
+          <Text style={styles.barLabel}>منشن</Text>
+        </Pressable>
+      </View>
+      <Pressable style={[styles.composerBar, { top: videoH + BAR_H + 20, width: width - 24 }]} onPress={openComments} accessibilityLabel="اكتب تعليقك">
+        <Text style={styles.composerPh}>اكتب تعليقك…</Text>
+      </Pressable>
+      <Modal visible={mentionOpen} transparent animationType="slide" onRequestClose={() => setMentionOpen(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.55)" }} onPress={() => setMentionOpen(false)}>
+          <Pressable style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "62%", backgroundColor: "#14141A", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16 }} onPress={(e) => e.stopPropagation()}>
+            <Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 16, textAlign: "right", marginBottom: 10 }}>منشن شخص</Text>
+            <ScrollView>
+              {mentionList.length === 0 && <Text style={{ color: "rgba(255,255,255,0.5)", textAlign: "right", paddingVertical: 12 }}>بيحمّل…</Text>}
+              {mentionList.map((u) => (
+                <Pressable key={u.id} onPress={() => void sendMention(u)} style={{ minHeight: 48, justifyContent: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(255,255,255,0.08)" }}>
+                  <Text style={{ color: "#fff", textAlign: "right", fontFamily: "Cairo_600SemiBold" }}>{u.display_name ?? u.username}<Text style={{ color: "rgba(255,255,255,0.45)" }}>  @{u.username}</Text></Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
       {!!postId && <RemixSheet visible={remixOpen} postId={postId} authorName={label} title={label} onClose={() => setRemixOpen(false)} />}
       {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
@@ -620,7 +657,7 @@ export function ClipPlayer({
 }
 
 const styles = themedStyles(() => (StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
+  backdrop: { flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "flex-start", paddingTop: 6 },
   videoWrap: { overflow: "hidden", borderRadius: 8, backgroundColor: "#000" },
   overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, padding: 14, justifyContent: "space-between" },
   topRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
@@ -646,5 +683,10 @@ const styles = themedStyles(() => (StyleSheet.create({
   moreText: { color: "#fff", fontSize: 13, textAlign: "right" },
   caption: { color: "#fff", fontSize: 14, textAlign: "right", marginBottom: 4 },
   rxCount: { color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 },
+  bottomBar: { position: "absolute", alignSelf: "center", height: 96, borderRadius: 22, backgroundColor: "#14141A", borderWidth: 1, borderColor: "rgba(255,255,255,0.07)", flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 10 },
+  barItem: { alignItems: "center", justifyContent: "center", gap: 6, minWidth: 58, minHeight: 68 },
+  barLabel: { color: "rgba(255,255,255,0.72)", fontSize: 12, fontFamily: "Cairo_600SemiBold" },
+  composerBar: { position: "absolute", alignSelf: "center", height: 62, borderRadius: 31, backgroundColor: "#17171E", borderWidth: 1, borderColor: "rgba(255,255,255,0.09)", alignItems: "center", justifyContent: "center", paddingHorizontal: 22 },
+  composerPh: { color: "rgba(255,255,255,0.45)", fontSize: 15, fontFamily: "Cairo_600SemiBold", alignSelf: "flex-end" },
   purityHint: { color: "rgba(255,255,255,0.55)", fontSize: 11, textAlign: "center", marginBottom: 6 },
 })));
