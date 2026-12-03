@@ -29,8 +29,14 @@ export type ViewerStory = {
   profiles?: { username?: string | null; display_name: string | null; avatar_url: string | null } | null;
 };
 
-function VideoStory({ url, paused, onDur }: { url: string; paused: boolean; onDur: (s: number) => void }) {
+function VideoStory({ url, paused, onDur, ctl }: { url: string; paused: boolean; onDur: (s: number) => void; ctl?: React.MutableRefObject<{ seek: (d: number) => void } | null> }) {
   const p = useVideoPlayer(url, (pl) => { pl.loop = false; pl.play(); });
+  // التحكّم من العرض النظيف: دبل تيب يمين/شمال = ±١٠ ثواني
+  useEffect(() => {
+    if (!ctl) return;
+    ctl.current = { seek: (d: number) => { try { p.currentTime = Math.max(0, (p.currentTime ?? 0) + d); } catch { /* اتقفل */ } } };
+    return () => { if (ctl) ctl.current = null; };
+  }, [p, ctl]);
   useEffect(() => { try { if (paused) p.pause(); else p.play(); } catch { /* اتقفل */ } }, [paused, p]);
   useEffect(() => {
     let done = false;
@@ -41,6 +47,31 @@ function VideoStory({ url, paused, onDur }: { url: string; paused: boolean; onDu
     return () => { clearInterval(t); clearTimeout(fb); };
   }, [p, onDur]);
   return <VideoView player={p} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} allowsPictureInPicture={false} />;
+}
+
+/** نصف شاشة بيعدّ اللمسات: لمسة = تشغيل/إيقاف، لمستين = ±١٠ ثواني (زي التيك توك). */
+function TapHalf({ side, onSingle, onDouble }: { side: "left" | "right"; onSingle: () => void; onDouble: () => void }) {
+  const last = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hit = () => {
+    const now = Date.now();
+    if (now - last.current < 280) {
+      if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+      last.current = 0;
+      onDouble();
+      return;
+    }
+    last.current = now;
+    timer.current = setTimeout(() => { timer.current = null; last.current = 0; onSingle(); }, 280);
+  };
+  return (
+    <RNPressable
+      style={[StyleSheet.absoluteFill, side === "right" ? { left: "50%" } : { right: "50%" }]}
+      onPress={hit}
+      accessibilityRole="button"
+      accessibilityLabel={side === "right" ? "لمسة مزدوجة تقدّم ١٠ ثواني" : "لمسة مزدوجة ترجّع ١٠ ثواني"}
+    />
+  );
 }
 
 function whenText(iso: string) {
@@ -65,12 +96,26 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
   const [dur, setDur] = useState(0);
   const [hold, setHold] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [clean, setClean] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [flash, setFlash] = useState<"play" | "pause" | null>(null);
+  const seekRef = useRef<{ seek: (d: number) => void } | null>(null);
   const [kb, setKb] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const cur = useRef(0);
   const ty = useRef(new Animated.Value(0)).current;
   const story = items[idx];
-  const paused = hold || kb || delOpen || delBusy || menuOpen || audOpen || audBusy;
+  const paused = hold || kb || delOpen || delBusy || menuOpen || audOpen || audBusy || manual;
+
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 650);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  const togglePlay = useCallback(() => {
+    setManual((m) => { const next = !m; setFlash(next ? "pause" : "play"); return next; });
+  }, []);
 
   useEffect(() => {
     const id = progress.addListener(({ value }) => { cur.current = value; });
@@ -95,6 +140,12 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
     if (n < 0) { progress.setValue(0); cur.current = 0; return; }
     setIdx(n);
   }, [idx, items.length, onClose, progress]);
+
+  // العرض النظيف: دبل تيب يمين/شمال = ±١٠ ثواني (فيديو) أو ستوري قبل/بعد (صورة)
+  const seekBy = useCallback((dir: 1 | -1) => {
+    if (story?.media_type === "video") { seekRef.current?.seek(dir === 1 ? 10 : -10); return; }
+    go(dir);
+  }, [story?.media_type, go]);
 
   useEffect(() => {
     if (!dur) return;
@@ -168,7 +219,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           {story.media_type === "image" ? (
             <Image source={{ uri: url }} style={StyleSheet.absoluteFill} resizeMode="contain" />
           ) : story.media_type === "video" ? (
-            <VideoStory key={story.id} url={url} paused={paused} onDur={setDur} />
+            <VideoStory key={story.id} url={url} paused={paused} onDur={setDur} ctl={seekRef} />
           ) : (
             <View style={styles.center}>
               <AppIcon name="mic" size={44} />
@@ -184,11 +235,27 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           {story.audience === "close_friends" && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: "#C19A6B" }]} />}
         </View>
 
-        {/* مناطق اللمس: يسار = التالي، يمين = السابق (RTL). الضغط المطوّل بيوقّف */}
-        <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>
-          <RNPressable style={{ flex: 2 }} onPress={() => go(1)} onLongPress={() => setHold(true)} onPressOut={() => setHold(false)} delayLongPress={200} />
-          <RNPressable style={{ flex: 1 }} onPress={() => go(-1)} onLongPress={() => setHold(true)} onPressOut={() => setHold(false)} delayLongPress={200} />
-        </View>
+        {/* مناطق اللمس: يسار = التالي، يمين = السابق (RTL). الضغط المطوّل بيوقّف.
+            في العرض النظيف: لمسة = تشغيل/إيقاف، لمستين يمين = +١٠ث، شمال = −١٠ث */}
+        {!clean ? (
+          <View style={[StyleSheet.absoluteFill, { flexDirection: "row" }]}>
+            <RNPressable style={{ flex: 2 }} onPress={() => go(1)} onLongPress={() => setHold(true)} onPressOut={() => setHold(false)} delayLongPress={200} />
+            <RNPressable style={{ flex: 1 }} onPress={() => go(-1)} onLongPress={() => setHold(true)} onPressOut={() => setHold(false)} delayLongPress={200} />
+          </View>
+        ) : (
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <TapHalf side="right" onSingle={togglePlay} onDouble={() => seekBy(1)} />
+            <TapHalf side="left" onSingle={togglePlay} onDouble={() => seekBy(-1)} />
+          </View>
+        )}
+
+        {!!flash && (
+          <View pointerEvents="none" style={styles.flash}>
+            <View style={styles.flashCircle}>
+              <Ionicons name={flash === "play" ? "play" : "pause"} size={44} color="rgba(255,255,255,0.95)" />
+            </View>
+          </View>
+        )}
 
         {ended && (
           <View style={styles.endWrap} pointerEvents="box-none">
@@ -210,7 +277,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           </View>
         )}
 
-        <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
+        <View pointerEvents={clean ? "none" : "box-none"} style={[styles.top, { paddingTop: insets.top + 8 }, clean && { opacity: 0 }]}>
           <View style={styles.bars}>
             {items.map((s, i) => (
               <View key={s.id} style={styles.barBg}>
@@ -220,6 +287,15 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           </View>
           <View style={styles.head} pointerEvents="box-none">
             <RNPressable onPress={onClose} hitSlop={14} accessibilityLabel="إغلاق"><Ionicons name="close" size={28} color="#fff" /></RNPressable>
+            <RNPressable
+              onPress={() => { setClean((c) => { const next = !c; if (!next) setManual(false); return next; }); }}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={clean ? "إظهار التفاعلات" : "عرض نظيف"}
+              testID="story-clean"
+            >
+              <Ionicons name={clean ? "contract-outline" : "expand-outline"} size={22} color="#fff" />
+            </RNPressable>
             {!!me && story.user_id === me && (
               <RNPressable onPress={() => setMenuOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel="خيارات الستوري" testID="story-menu"><Ionicons name="ellipsis-vertical" size={24} color="#fff" /></RNPressable>
             )}
@@ -232,11 +308,27 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           </View>
         </View>
 
-        <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: insets.bottom + 10, maxHeight: height * 0.5, width }]}>
-          {!!story.music?.preview && <View style={{ alignItems: "flex-end", paddingHorizontal: 12 }}><MusicChip music={story.music} compact /></View>}
+        {/* الشريط الغامق تحت إطار الستوري: التفاعلات والرد والتعليق والمشاركة والمشاهدين */}
+        <View pointerEvents={clean ? "none" : "box-none"} style={[styles.bottom, { paddingBottom: insets.bottom + 10, maxHeight: height * 0.5, width }, clean && { opacity: 0 }]}>
           {!!story.caption && <Text style={styles.caption}>{story.caption}</Text>}
-          <StoryEngage me={me} story={{ kind: "home", id: story.id, ownerId: story.user_id, mediaUrl: story.media_url, mediaType: story.media_type, caption: story.caption ?? "" }} />
+          <View style={styles.rail}>
+            {!!story.music?.preview && <View style={{ alignItems: "flex-end", paddingHorizontal: 12 }}><MusicChip music={story.music} compact /></View>}
+            <StoryEngage me={me} story={{ kind: "home", id: story.id, ownerId: story.user_id, mediaUrl: story.media_url, mediaType: story.media_type, caption: story.caption ?? "" }} />
+          </View>
         </View>
+
+        {clean && (
+          <RNPressable
+            onPress={() => { setClean(false); setManual(false); }}
+            style={[styles.cleanExit, { bottom: insets.bottom + 14 }]}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="خروج من العرض النظيف"
+            testID="story-clean-exit"
+          >
+            <Ionicons name="contract-outline" size={18} color="rgba(255,255,255,0.9)" />
+          </RNPressable>
+        )}
       </Animated.View>
       <ActionSheet
         visible={menuOpen}
@@ -295,4 +387,8 @@ const styles = StyleSheet.create({
   time: { color: "rgba(255,255,255,0.75)", fontSize: 11 },
   bottom: { position: "absolute", bottom: 0, left: 0, gap: 8 },
   caption: { color: "#fff", fontSize: 15, textAlign: "center", paddingHorizontal: 16, textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 4 },
+  rail: { backgroundColor: "rgba(16,12,7,0.74)", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 10, paddingBottom: 4, gap: 6 },
+  flash: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
+  flashCircle: { width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
+  cleanExit: { position: "absolute", left: 14, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", opacity: 0.6 },
 });
