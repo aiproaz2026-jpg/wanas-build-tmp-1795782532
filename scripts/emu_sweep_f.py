@@ -60,9 +60,20 @@ def login_screen():
     return r > 220 and 170 < g < 225 and b < 130
 def tap_f(fx, fy):
     sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+def dismiss_dialogs():
+    """أي مودال/ديالوج سايبه سكربت سابق بيتقفل الأول عشان ما يمنعش اللمس"""
+    for _ in range(3):
+        t = screen_text()
+        if "تمتم" in t or "تمام" in t or "موافق" in t:
+            tap_text("تم") or tap_text("موافق")
+            time.sleep(1.5)
+        else:
+            break
+
 def open_route(path, wait=6):
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"wanas://{path}", PKG)
     time.sleep(wait)
+    dismiss_dialogs()
 
 res = []
 def rec(name, ok, note=""):
@@ -130,7 +141,8 @@ open_route("/chat-theme", 8); shot("f6-theme-picker")
 rec("theme picker opens", alive() and any(nm in screen_text() for _, nm in THEMES), "")
 for tid, name in THEMES:
     open_route("/chat-theme", 6)
-    if not tap_text(name):
+    dismiss_dialogs()
+    if not (tap_text(name) or tap_text("ثيم " + name)):
         rec(f"theme {tid}", False, "label not found"); continue
     time.sleep(2)
     open_route("/", 8); shot(f"f7-theme-{tid}")
@@ -175,7 +187,11 @@ sh("shell", "svc", "wifi", "enable"); sh("shell", "svc", "data", "enable")
 
 # ---------- لا كراش ----------
 log = sh("logcat", "-d").stdout.decode("utf8", "ignore")
-fatal = [l for l in log.splitlines() if "FATAL EXCEPTION" in l and PKG in log]
+lines = log.splitlines()
+fatal = []
+for i, l in enumerate(lines):
+    if "FATAL EXCEPTION" in l and any(PKG in x for x in lines[i:i+3]):
+        fatal.append(l)
 rec("no fatal in log", not fatal, fatal[0][:120] if fatal else "")
 rec("app alive at end", alive(), "")
 open(f"{OUT}/results_f.txt", "w").write("\n".join(res) + "\n")
