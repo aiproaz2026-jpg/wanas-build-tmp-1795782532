@@ -78,8 +78,10 @@ def main():
         )
         rows = sql(parts)
         for r in rows:
-            if r[1]:
-                print("LEFTOVER", uid, r[0], r[1])
+            n = r.get("n") if isinstance(r, dict) else r[1]
+            w = r.get("w") if isinstance(r, dict) else r[0]
+            if n:
+                print("LEFTOVER", uid, w, n)
         print("checked", uid, len(rows), "places")
     rows = sql("select count(*) from auth.users")
     print("auth.users total:", rows[0][0])
