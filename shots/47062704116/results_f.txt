@@ -6,3 +6,4 @@ PASS messages search row
 PASS councils renders
 PASS profile renders
 PASS chat opens no-conversation-row
+PASS theme picker opens
