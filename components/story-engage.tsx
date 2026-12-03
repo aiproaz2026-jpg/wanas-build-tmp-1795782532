@@ -28,7 +28,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
   const [cmts, setCmts] = useState<Cmt[]>([]);
   const [text, setText] = useState("");
   const [vOpen, setVOpen] = useState(false);
-  const [viewers, setViewers] = useState<{ id: string; name: string }[]>([]);
+  const [viewers, setViewers] = useState<{ id: string; name: string; follows?: boolean }[]>([]);
   const [vCount, setVCount] = useState(0);
   const [friends, setFriends] = useState<{ id: string; name: string }[]>([]);
   const isOwner = me === story.ownerId;
@@ -51,7 +51,10 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
     if (!ids.length) { setViewers([]); return; }
     const { data: ps } = await supabase.from("profiles").select("id, username, display_name").in("id", ids);
     const by = new Map(((ps ?? []) as { id: string; username: string | null; display_name: string | null }[]).map((p) => [p.id, p.display_name || p.username || "ونس"]));
-    setViewers(ids.map((id) => ({ id, name: by.get(id) ?? "ونس" })));
+    // مين فيهم مش متابع لصاحب القصة — وسم «مش متابع» في قائمة المشاهدين
+    const { data: fr } = await supabase.from("friends").select("user_a, user_b").or(`user_a.eq.${story.ownerId},user_b.eq.${story.ownerId}`).limit(1000);
+    const followed = new Set(((fr ?? []) as { user_a: string; user_b: string }[]).map((r) => (r.user_a === story.ownerId ? r.user_b : r.user_a)));
+    setViewers(ids.map((id) => ({ id, name: by.get(id) ?? "ونس", follows: followed.has(id) })));
   }, [isOwner, story.kind, story.id]);
   useEffect(() => { const t = setTimeout(() => { void loadReactions(); void loadComments(); void loadViewers(); }, 0); return () => clearTimeout(t); }, [loadReactions, loadComments, loadViewers]);
 
@@ -134,6 +137,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
             renderItem={({ item }) => (
               <View style={styles.cmt}>
                 <Text style={styles.cmtText}>{item.name}</Text>
+                {item.follows === false && <Text style={styles.notFollow}>مش متابع</Text>}
               </View>
             )} />
         </View></View>
@@ -182,6 +186,7 @@ const styles = themedStyles(() => StyleSheet.create({
   sheetHead: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
   sheetTitle: { color: colors.text, fontWeight: "800", textAlign: "right" },
   cmt: { flexDirection: "row-reverse", justifyContent: "space-between", paddingVertical: 6, gap: 8 },
+  notFollow: { color: "rgba(255,255,255,0.55)", fontSize: 10.5, marginTop: 2 },
   cmtText: { color: colors.text, textAlign: "right", flexShrink: 1 }, del: { color: colors.red, fontSize: 11 },
   empty: { color: colors.muted, textAlign: "center", padding: 12 },
   shareRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingVertical: 10 },
