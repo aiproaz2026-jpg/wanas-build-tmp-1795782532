@@ -176,6 +176,18 @@ function ChatScreenInner() {
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [playing, setPlaying] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<Record<string, string>>({});
+  // التفريغ بيشتغل لوحده لأول مرة لكل رسالة صوتية — مفيش زرار «تفريغ لنص».
+  const autoTranscribed = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    for (const m of messages) {
+      if (m.media_type !== "audio" || !m.media_url) continue;
+      if (transcripts[m.id] || autoTranscribed.current.has(m.id)) continue;
+      autoTranscribed.current.add(m.id);
+      void transcribeMessage(m.id, m.media_url);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
   async function transcribeMessage(id: string, path: string) {
     setTranscripts((c) => ({ ...c, [id]: "..." }));
     const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
@@ -1259,11 +1271,9 @@ function ChatScreenInner() {
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
                 void supabase.from("direct_messages").update({ played_at: at }).eq("id", m.id).then(() => undefined, () => undefined);
               }} />}
-              {m.media_type === "audio" && !!m.media_url && (transcripts[m.id] ? (
-                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بفرّغ الصوت…" : transcripts[m.id]}</Text>
-              ) : (
-                <Pressable onPress={() => void transcribeMessage(m.id, m.media_url as string)}><Text style={{ color: mine && darkUi ? "#4A3600" : colors.goldText, fontSize: 12, textAlign: "right" }}>تفريغ لنص</Text></Pressable>
-              ))}
+              {m.media_type === "audio" && !!m.media_url && (
+                <Text selectable style={[styles.body, { writingDirection: "rtl", fontSize: 13, opacity: 0.9 }]}>{transcripts[m.id] === "..." ? "بيفرّغ…" : transcripts[m.id] ?? ""}</Text>
+              )}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>
                   <Ionicons name="document-text-outline" size={22} color={colors.goldText} />
