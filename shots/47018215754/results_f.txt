@@ -8,3 +8,4 @@ PASS profile renders
 PASS chat opens no-conversation-row
 PASS theme picker opens
 PASS theme gold applies ونس الذهبي
+PASS theme paper applies ورقي فاتح
