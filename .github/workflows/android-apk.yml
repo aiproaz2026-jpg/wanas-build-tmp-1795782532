@@ -26,7 +26,7 @@ on:
         required: false
         default: ""
       sweep_set:
-        description: "full | google | realtime | adhkar — جولة كاملة، دخول جوجل، أو إثبات التحديث اللحظي"
+        description: "full | google | realtime | adhkar | lock — جولة كاملة، دخول جوجل، أو إثبات التحديث اللحظي"
         required: false
         default: "full"
       qa_email:
@@ -143,7 +143,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && if [ \"$SWEEP_SET\" = google ]; then python3 scripts/emu_google.py; elif [ \"$SWEEP_SET\" = realtime ]; then python3 scripts/emu_realtime.py; elif [ \"$SWEEP_SET\" = adhkar ]; then python3 scripts/emu_adhkar.py; else python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; python3 scripts/emu_sweep_f.py; fi; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
+          script: bash -c "(while true; do python3 scripts/push_shots.py; sleep 20; done) & adb install -r apk/app-release.apk && adb logcat -c && if [ \"$SWEEP_SET\" = google ]; then python3 scripts/emu_google.py; elif [ \"$SWEEP_SET\" = realtime ]; then python3 scripts/emu_realtime.py; elif [ \"$SWEEP_SET\" = adhkar ]; then python3 scripts/emu_adhkar.py; elif [ \"$SWEEP_SET\" = lock ]; then python3 scripts/emu_lock.py; else python3 scripts/emu_sweep.py; python3 scripts/emu_sweep_c.py; python3 scripts/emu_sweep_d.py; python3 scripts/emu_sweep_e.py; python3 scripts/emu_sweep_f.py; fi; adb exec-out screencap -p > screen.png; adb logcat -d > logcat.txt; (adb shell pidof space.manus.wanas.t236350328582319 > pid.txt || true); python3 scripts/push_shots.py; echo done"
       - name: Publish emulator screenshots to the release
         if: always()
         env:

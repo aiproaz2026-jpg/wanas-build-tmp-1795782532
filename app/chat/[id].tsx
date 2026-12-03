@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MessageLockGate } from "@/components/message-lock-gate";
 import { onChannelStatus, useResync } from "@/lib/resync";
 import * as Network from "expo-network";
 import { peerPref } from "@/lib/peer-prefs";
@@ -159,7 +160,7 @@ function ReceiptRow({ icon, label, value, done }: { icon: keyof typeof Ionicons.
 
 let mentionSeq = 0;
 
-export default function ChatScreen() {
+function ChatScreenInner() {
   const chatUnlock = useChatUnlock();
   const { colorScheme } = useThemeContext();  const { theme: chatTheme } = useTabTheme("chat");
   const { id: peerId, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -1855,3 +1856,12 @@ const styles = themedStyles(() => (StyleSheet.create({
   forwardSendText: { color: colors.ink, fontFamily: "Cairo_700Bold", fontSize: 15 },
   forwardHandle: { color: colors.muted, fontSize: 12 },
 })));
+
+/** المحادثة نفسها مقفولة بنفس قفل الونسة. */
+export default function ChatScreen() {
+  return (
+    <MessageLockGate>
+      <ChatScreenInner />
+    </MessageLockGate>
+  );
+}
