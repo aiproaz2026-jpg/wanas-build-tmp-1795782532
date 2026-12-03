@@ -5,11 +5,12 @@ import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { themedStyles } from "@/lib/theme-runtime";
 import { nameIn, sortBySpeakers } from "@/lib/i18n-order";
+import { tr } from "@/lib/i18n-runtime";
 
 export type LangItem = { code: string; label: string; native: string };
 
 /** قائمة لغات رأسية: بحث فوق، الاسم الأصلي + اسم صغير مترجم، وعلامة ✓ على المختارة. */
-export function LanguageList({ items, selected, onSelect, uiLang, extraTop }: { items: LangItem[]; selected: string; onSelect: (code: string) => void; uiLang: string; extraTop?: LangItem[] }) {
+export function LanguageList({ items, selected, onSelect, uiLang, extraTop, partial }: { items: LangItem[]; selected: string; onSelect: (code: string) => void; uiLang: string; extraTop?: LangItem[]; partial?: (code: string) => boolean }) {
   const [q, setQ] = useState("");
   const rows = useMemo(() => {
     const all = [...(extraTop ?? []), ...sortBySpeakers(items)];
@@ -34,7 +35,7 @@ export function LanguageList({ items, selected, onSelect, uiLang, extraTop }: { 
             <View style={{ width: 24 }}>{selected === item.code ? <Ionicons name="checkmark-circle" size={22} color={colors.goldText} /> : null}</View>
             <View style={{ flex: 1, alignItems: "flex-end" }}>
               <Text style={s.native}>{item.native}</Text>
-              <Text style={s.small}>{nameIn(item.code, uiLang, item.label)}</Text>
+              <Text style={s.small}>{nameIn(item.code, uiLang, item.label)}{partial?.(item.code) ? " · " + tr("· ترجمة جزئية") : ""}</Text>
             </View>
           </Pressable>
         )}

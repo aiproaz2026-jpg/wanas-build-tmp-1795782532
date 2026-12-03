@@ -43,6 +43,9 @@ const ALL_UI_LANGS: { code: UiLang; label: string; native: string }[] = [
   ...WORLD_LANGS.map((l) => ({ code: l.code, label: l.label, native: l.native })),
 ];
 export const UI_LANGS = ALL_UI_LANGS.filter((l) => isComplete(l.code));
+/** كل اللغات (الكاملة والجزئية) — القايمة بتعرضهم كلهم والمستخدم يختار اللي عايزه. */
+export const UI_LANGS_ALL = ALL_UI_LANGS;
+export const isCompleteLang = (code: string) => isComplete(code);
 
 type Dict = Record<string, string>;
 
@@ -324,7 +327,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const t = setTimeout(async () => {
       const stored = (await AsyncStorage.getItem(STORAGE_KEY).catch(() => null)) as UiLang | null;
       if (stored) applyDirection(stored);
-      if (stored && UI_LANGS.some((x) => x.code === stored)) setLangState(stored);
+      if (stored && UI_LANGS_ALL.some((x) => x.code === stored)) setLangState(stored);
     }, 0);
     return () => clearTimeout(t);
   }, []);
