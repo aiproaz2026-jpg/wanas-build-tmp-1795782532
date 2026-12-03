@@ -93,7 +93,7 @@ jobs:
 
   emulator-test:
     needs: apk
-    if: github.event.inputs.skip_emulator != 'true'
+    if: always() && github.event.inputs.skip_emulator != 'true' && (github.event.inputs.skip_build == 'true' || needs.apk.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
