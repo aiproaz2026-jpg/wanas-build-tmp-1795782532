@@ -29,7 +29,8 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
   // التفريغ بأمر المستخدم: بيتحفظ على الجهاز، ومش بيتعمل تلقائي
   const [tr, setTr] = useState<string | null>(null);
   const [trBusy, setTrBusy] = useState(false);
-  const [trHidden, setTrHidden] = useState(false);
+  // التفريغ مخفي افتراضيًا — يظهر بس لما المستخدم يضغط «عرض التفريغ»
+  const [trHidden, setTrHidden] = useState(true);
   const [duration, setDuration] = useState(0);
   const [position, setPosition] = useState(0);
 
@@ -165,14 +166,14 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
     {!!tr && !trHidden && <Text style={[styles.trText, onGold && { color: "#1A1400" }]}>{tr}</Text>}
     <View style={styles.trRow}>
       {!tr ? (
-        <Pressable onPress={() => void transcribe()} disabled={trBusy || !url} style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel="فرّغ الرسالة الصوتية">
+        <Pressable onPress={() => void transcribe()} disabled={trBusy || !url} style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel="تفريغ الرسالة الصوتية">
           <Ionicons name="document-text-outline" size={13} color={onGold ? "#1A1400" : colors.goldText} />
-          <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trBusy ? "بيفرّغ…" : "فرّغ"}</Text>
+          <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trBusy ? "بيفرّغ…" : "تفريغ"}</Text>
         </Pressable>
       ) : (
-        <Pressable onPress={() => setTrHidden((h) => !h)} style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel={trHidden ? "ورّي التفريغ" : "اخفي التفريغ"}>
+        <Pressable onPress={() => setTrHidden((h) => !h)} style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel={trHidden ? "عرض التفريغ" : "إخفاء التفريغ"}>
           <Ionicons name={trHidden ? "eye-outline" : "eye-off-outline"} size={13} color={onGold ? "#1A1400" : colors.goldText} />
-          <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trHidden ? "ورّي التفريغ" : "اخفي التفريغ"}</Text>
+          <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trHidden ? "عرض التفريغ" : "إخفاء التفريغ"}</Text>
         </Pressable>
       )}
     </View>
