@@ -207,6 +207,8 @@ export function ClipPlayer({
   const [controls, setControls] = useState(true);
   /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
   const [immersive, setImmersive] = useState(false);
+  /** بداية عمود الأزرار الجانبي: بيتقاس بعد شريط الأدوات العلوي + مسافة آمنة، مش مثبّت من تحت. */
+  const [railTop, setRailTop] = useState(84);
   const [ccOn, setCcOn] = useState(false);
   const [cues, setCues] = useState<Cue[] | null>(null);
   const [ccBusy, setCcBusy] = useState(false);
@@ -481,7 +483,13 @@ export function ClipPlayer({
           )}
           {!purity && (
             <View style={[styles.overlay, !showChrome && styles.overlayGhost]} pointerEvents={showChrome ? "box-none" : "none"}>
-              <View style={styles.topRow}>
+              <View
+                style={styles.topRow}
+                onLayout={(e) => {
+                  const { y, height } = e.nativeEvent.layout;
+                  setRailTop(Math.round(y + height + 30));
+                }}
+              >
                 <Pressable onPress={onClose} hitSlop={12}>
                   <Ionicons name="close" size={28} color="#fff" />
                 </Pressable>
@@ -533,13 +541,13 @@ export function ClipPlayer({
                 </Pressable>
               )}
 
-              <View style={styles.rightActions}>
+              <View style={[styles.rightActions, { top: railTop }]}>
                 <Pressable style={styles.action} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="إعجاب (اضغط مطوّلاً لباقي التفاعلات)">
                   <View ref={heartRef} collapsable={false}>
                     {mineR && mineR !== "أحببته" ? (
-                      <ReactionIcon type={mineR} size={28} pop />
+                      <ReactionIcon type={mineR} size={20} pop />
                     ) : (
-                      <Ionicons name={liked ? "heart" : "heart-outline"} size={24} color={liked ? colors.red : "#fff"} />
+                      <Ionicons name={liked ? "heart" : "heart-outline"} size={20} color={liked ? colors.red : "#fff"} />
                     )}
                   </View>
                 </Pressable>
@@ -549,19 +557,19 @@ export function ClipPlayer({
                   </Pressable>
                 )}
                 <Pressable style={styles.action} onPress={openComments} disabled={!postId} accessibilityLabel="التعليقات">
-                  <Ionicons name="chatbubble-outline" size={24} color="#fff" />
+                  <Ionicons name="chatbubble-outline" size={20} color="#fff" />
                 </Pressable>
                 {cmCount > 0 && <Text style={[styles.rxCount, { marginTop: -8 }]}>{cmCount}</Text>}
                 <Pressable style={styles.action} onPress={() => setRemixOpen(true)} disabled={!postId} accessibilityLabel="ريميكس">
-                  <Ionicons name="swap-horizontal" size={24} color="#fff" />
+                  <Ionicons name="swap-horizontal" size={20} color="#fff" />
                 </Pressable>
                 <Text style={[styles.rxCount, { marginTop: -8 }]}>ريمكس</Text>
                 <Pressable style={styles.action} onPress={() => void toggleSave()} disabled={!postId} accessibilityLabel="حفظ">
-                  <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={24} color={saved ? colors.gold : "#fff"} />
+                  <Ionicons name={saved ? "bookmark" : "bookmark-outline"} size={20} color={saved ? colors.gold : "#fff"} />
                 </Pressable>
                 <Text style={[styles.rxCount, { marginTop: -8 }]}>حفظ</Text>
                 <Pressable style={styles.action} onPress={() => setOptsOpen(true)} accessibilityLabel="خيارات الفيديو">
-                  <Ionicons name="ellipsis-horizontal" size={24} color="#fff" />
+                  <Ionicons name="ellipsis-horizontal" size={20} color="#fff" />
                 </Pressable>
               </View>
 
@@ -642,12 +650,12 @@ const styles = themedStyles(() => (StyleSheet.create({
   qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
   qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
   bottomBox: { position: "absolute", left: 14, right: 14, bottom: 18 },
-  rightActions: { position: "absolute", left: 12, bottom: 176, alignItems: "center", gap: 12 },
-  action: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(24,22,32,0.82)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
+  rightActions: { position: "absolute", left: 12, top: 84, alignItems: "center", gap: 8 },
+  action: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(24,22,32,0.82)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
   moreText: { color: "#fff", fontSize: 13, textAlign: "right" },
   caption: { color: "#fff", fontSize: 14, textAlign: "right", marginBottom: 4 },
-  rxCount: { color: "#fff", fontSize: 12, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 },
+  rxCount: { color: "#fff", fontSize: 11, fontFamily: "Cairo_700Bold", textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 4 },
   purityHint: { color: "rgba(255,255,255,0.55)", fontSize: 11, textAlign: "center", marginBottom: 6 },
 })));
