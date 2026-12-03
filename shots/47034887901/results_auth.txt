@@ -1,0 +1,7 @@
+PASS login-screen 
+PASS signup-mode signup form shown
+PASS signup-fields 3 fields
+PASS signup-submitted verify screen
+FAIL wrong-code-arabic-error Arabic error, no English
+PASS no-english-error no raw English error on screen
+FAIL email-arrived code in 205s
