@@ -1,4 +1,4 @@
-import { IText } from "@/components/app-icon";
+import { AppIcon } from "@/components/app-icon";
 import { wanasWebLink } from "@/lib/links";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, Modal, StyleSheet, Text, TextInput, View } from "react-native";
@@ -14,7 +14,15 @@ import { themedStyles } from "@/lib/theme-runtime";
 
 export type StoryRef = { kind: "home" | "public"; id: string; ownerId: string; mediaUrl: string; mediaType: string; caption?: string | null; allowComments?: boolean };
 
-const EMOJIS = ["❤️", "😂", "😮", "😢", "👏", "🤲"];
+/** تفاعلات القصة: القيمة المخزّنة زي ما هي في الداتابيز، والرسم أيقونة مرسومة بستايل ونس (مفيش إيموجي في الواجهة). */
+const REACTIONS: { value: string; icon: string; label: string }[] = [
+  { value: "❤️", icon: "heart", label: "قلب" },
+  { value: "😂", icon: "laugh", label: "ضحك" },
+  { value: "😮", icon: "shock", label: "انبهار" },
+  { value: "😢", icon: "cry", label: "حزن" },
+  { value: "👏", icon: "clap", label: "تصفيق" },
+  { value: "🤲", icon: "hands", label: "دعاء" },
+];
 type Cmt = { id: string; user_id: string; body: string; profiles?: { username: string | null; display_name: string | null } | null };
 
 /** شريط تفاعل القصة (رد، تفاعل، تعليقات، مشاركة) — واحد لقصص الرئيسية وحكايات العامة. */
@@ -104,9 +112,11 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
   return (
     <View style={styles.wrap}>
       <View style={styles.emojis}>
-        {EMOJIS.map((e) => (
-          <Pressable key={e} onPress={() => void react(e)} style={[styles.emo, mine === e && styles.emoOn]} accessibilityLabel={`تفاعل ${e}`}>
-            <IText style={{ fontSize: 20 }}>{e}</IText>
+        {REACTIONS.map((r) => (
+          <Pressable key={r.value} onPress={() => void react(r.value)} style={[styles.emo, mine === r.value && styles.emoOn]} accessibilityLabel={`تفاعل ${r.label}`}>
+            <View style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
+              <AppIcon name={r.icon} size={22} />
+            </View>
           </Pressable>
         ))}
         <Text style={styles.count}>{counts}</Text>

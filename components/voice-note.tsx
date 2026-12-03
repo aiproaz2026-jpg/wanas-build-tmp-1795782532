@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "@/lib/supabase";
+import { downloadCommentMedia } from "@/components/comment-media";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
@@ -23,6 +26,10 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [rate, setRate] = useState<1 | 1.5 | 2>(1);
+  // التفريغ بأمر المستخدم: بيتحفظ على الجهاز، ومش بيتعمل تلقائي
+  const [tr, setTr] = useState<string | null>(null);
+  const [trBusy, setTrBusy] = useState(false);
+  const [trHidden, setTrHidden] = useState(false);
   const [duration, setDuration] = useState(0);
   const [position, setPosition] = useState(0);
 
@@ -94,7 +101,30 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
     }
   };
 
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(`vn:tr:${path}`).then((v) => { if (active && v) setTr(v); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [path]);
+
+  async function transcribe() {
+    if (tr || trBusy || !url) return;
+    setTrBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
+      const text = String((data as { text?: string } | null)?.text ?? "").trim();
+      if (error || !text) return;
+      setTr(text);
+      void AsyncStorage.setItem(`vn:tr:${path}`, text).catch(() => undefined);
+    } catch {
+      /* التفريغ اختياري */
+    } finally {
+      setTrBusy(false);
+    }
+  }
+
   return (
+    <View style={styles.wrapCol}>
     <Pressable style={[styles.row, onGold && styles.rowGold]} onPress={() => void toggle()} disabled={!url || failed} accessibilityLabel={label}>
       <View style={[styles.iconWrap, onGold && styles.iconGold]}>
         {!url ? (
@@ -123,7 +153,30 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
       >
         <Text style={[styles.speedText, onGold && { color: "#1A1400" }]}>×{rate}</Text>
       </Pressable>
+      <Pressable
+        onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }}
+        hitSlop={8}
+        style={[styles.speed, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]}
+        accessibilityLabel="تنزيل"
+      >
+        <Ionicons name="download-outline" size={15} color={onGold ? "#1A1400" : colors.goldText} />
+      </Pressable>
     </Pressable>
+    {!!tr && !trHidden && <Text style={[styles.trText, onGold && { color: "#1A1400" }]}>{tr}</Text>}
+    <View style={styles.trRow}>
+      {!tr ? (
+        <Pressable onPress={() => void transcribe()} disabled={trBusy || !url} style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel="فرّغ الرسالة الصوتية">
+          <Ionicons name="document-text-outline" size={13} color={onGold ? "#1A1400" : colors.goldText} />
+          <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trBusy ? "بيفرّغ…" : "فرّغ"}</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => setTrHidden((h) => !h)} style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]} accessibilityLabel={trHidden ? "ورّي التفريغ" : "اخفي التفريغ"}>
+          <Ionicons name={trHidden ? "eye-outline" : "eye-off-outline"} size={13} color={onGold ? "#1A1400" : colors.goldText} />
+          <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trHidden ? "ورّي التفريغ" : "اخفي التفريغ"}</Text>
+        </Pressable>
+      )}
+    </View>
+    </View>
   );
 }
 
@@ -137,4 +190,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   label: { color: colors.text, fontSize: 11.5 },
   speed: { minWidth: 32, height: 26, borderRadius: 13, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   speedText: { color: colors.goldText, fontSize: 11, fontWeight: "bold" },
+  wrapCol: { flexDirection: "column", gap: 6 },
+  trText: { color: colors.text, fontSize: 12, lineHeight: 19, textAlign: "right" },
+  trRow: { flexDirection: "row-reverse" },
+  trBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: colors.surface3, borderRadius: 11, paddingHorizontal: 9, minHeight: 24 },
+  trBtnText: { color: colors.goldText, fontSize: 11, fontWeight: "bold" },
 })));
