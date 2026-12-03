@@ -14,6 +14,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { ActionSheet } from "@/components/action-sheet";
 import { tr } from "@/lib/i18n-runtime";
+import { showSnack } from "@/lib/dialog";
 
 export type ViewerStory = {
   id: string;
@@ -54,6 +55,9 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
   const [gone, setGone] = useState<string[]>([]);
   const items = React.useMemo(() => itemsIn.filter((x) => !gone.includes(x.id)), [itemsIn, gone]);
   const [delOpen, setDelOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [audOpen, setAudOpen] = useState(false);
+  const [audBusy, setAudBusy] = useState(false);
   const [delBusy, setDelBusy] = useState(false);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -65,7 +69,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
   const cur = useRef(0);
   const ty = useRef(new Animated.Value(0)).current;
   const story = items[idx];
-  const paused = hold || kb || delOpen || delBusy;
+  const paused = hold || kb || delOpen || delBusy || menuOpen || audOpen || audBusy;
 
   useEffect(() => {
     const id = progress.addListener(({ value }) => { cur.current = value; });
@@ -96,6 +100,22 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
     anim.start(({ finished }) => { if (finished) go(1); });
     return () => anim.stop();
   }, [dur, paused, idx, progress, go]);
+
+  async function setAudience(next: string) {
+    const st = items[idx];
+    if (!st || audBusy) return;
+    setAudBusy(true);
+    try {
+      const { error } = await supabase.from("stories").update({ audience: next }).eq("id", st.id);
+      if (error) throw error;
+      showSnack("اتغيّر مين يشوف الستوري");
+      setAudOpen(false);
+    } catch {
+      showSnack("تعذّر التغيير، جرّب تاني");
+    } finally {
+      setAudBusy(false);
+    }
+  }
 
   async function deleteCurrent() {
     const st = items[idx];
@@ -177,7 +197,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           <View style={styles.head} pointerEvents="box-none">
             <RNPressable onPress={onClose} hitSlop={14} accessibilityLabel="إغلاق"><Ionicons name="close" size={28} color="#fff" /></RNPressable>
             {!!me && story.user_id === me && (
-              <RNPressable onPress={() => setDelOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel={tr("حذف القصة")} testID="story-delete"><Ionicons name="trash-outline" size={24} color="#fff" /></RNPressable>
+              <RNPressable onPress={() => setMenuOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel="خيارات الستوري" testID="story-menu"><Ionicons name="ellipsis-vertical" size={24} color="#fff" /></RNPressable>
             )}
             <View style={{ flex: 1 }} />
             <View style={{ alignItems: "flex-end" }}>
@@ -194,6 +214,28 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           <StoryEngage me={me} story={{ kind: "home", id: story.id, ownerId: story.user_id, mediaUrl: story.media_url, mediaType: story.media_type, caption: story.caption ?? "" }} />
         </View>
       </Animated.View>
+      <ActionSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="خيارات الستوري"
+        sections={[{ key: "m", items: [
+          { key: "aud", label: "مين يشوفها", icon: "people-outline", onPress: () => { setMenuOpen(false); setAudOpen(true); } },
+          { key: "del", label: "حذف الستوري", icon: "trash-outline", danger: true, onPress: () => { setMenuOpen(false); setDelOpen(true); } },
+          { key: "cancel", label: "إلغاء", icon: "close-outline", onPress: () => setMenuOpen(false) },
+        ] }]}
+      />
+      <ActionSheet
+        visible={audOpen}
+        onClose={() => { if (!audBusy) setAudOpen(false); }}
+        title="مين يشوف الستوري"
+        subtitle={`الحالي: ${story?.audience === "public" ? "العامة" : story?.audience === "private" ? "أنا بس" : "الأصدقاء"}`}
+        sections={[{ key: "a", items: [
+          { key: "friends", label: "الأصدقاء", icon: "people-outline", busy: audBusy, onPress: () => void setAudience("friends") },
+          { key: "public", label: "العامة", icon: "globe-outline", busy: audBusy, onPress: () => void setAudience("public") },
+          { key: "private", label: "أنا بس", icon: "lock-closed-outline", busy: audBusy, onPress: () => void setAudience("private") },
+          { key: "cancel", label: "إلغاء", icon: "close-outline", onPress: () => setAudOpen(false) },
+        ] }]}
+      />
       <ActionSheet
         visible={delOpen}
         onClose={() => { if (!delBusy) setDelOpen(false); }}
