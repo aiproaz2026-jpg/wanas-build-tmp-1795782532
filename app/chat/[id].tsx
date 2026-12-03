@@ -34,6 +34,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { SkeletonBox } from "@/components/skeleton";
@@ -320,6 +321,14 @@ function ChatScreenInner() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
+  const kbHeight = useKeyboardHeight();
+
+  // لما الكيبورد يفتح: آخر رسالة تفضل ظاهرة (القائمة مقلوبة، فآخر رسالة عند offset صفر)
+  useEffect(() => {
+    if (kbHeight <= 0) return undefined;
+    const t = setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 90);
+    return () => clearTimeout(t);
+  }, [kbHeight]);
   const peerLabel = meta.nickname || (name ?? "").replace(/^@/, "") || "الونسة";
   const messageById = useMemo(() => {
     const map = new Map<string, DM>();
@@ -1334,11 +1343,11 @@ function ChatScreenInner() {
   return (
     <KeyboardAvoidingView
       style={[styles.screen, meta.tint ? { backgroundColor: `${meta.tint}1F` } : null]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       {colorScheme !== "light" && <ChatWallpaper />}
       {chatUnlock.element}
-      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+      <SafeAreaView style={{ flex: 1 }} edges={kbHeight > 0 ? ["top"] : ["top", "bottom"]}>
       <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
@@ -1559,7 +1568,7 @@ function ChatScreenInner() {
         </View>
         </>
       ) : null}
-      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
+      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }, Platform.OS === "android" && kbHeight > 0 ? { marginBottom: kbHeight } : null]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
