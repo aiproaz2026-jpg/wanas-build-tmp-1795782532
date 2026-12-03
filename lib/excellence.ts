@@ -403,6 +403,39 @@ export async function answerMorning(input: {
   if (error) throw new Error(error.message);
 }
 
+/** رد ونسة الصباح بينزل منشور عام اسمه «صباح الونس» — منشور واحد لكل سؤال، ولو عدّل رده بيتحدّث مكانه. */
+export async function publishMorningPost(input: {
+  questionId: string;
+  question: string;
+  userId: string;
+  body?: string;
+  hasVoice?: boolean;
+}) {
+  const answer = input.body?.trim() || (input.hasVoice ? "ردّي الصوتي في ونسة الصباح" : "");
+  if (!answer) return null;
+  const text = `صباح الونس\n${input.question}\n\n${answer}`;
+  const music = { morning: input.questionId } as unknown as never;
+  const { data: existing } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("author_id", input.userId)
+    .is("deleted_at", null)
+    .filter("music->>morning", "eq", input.questionId)
+    .maybeSingle();
+  if (existing?.id) {
+    const { error } = await supabase.from("posts").update({ body: text, audience: "public", music }).eq("id", existing.id);
+    if (error) throw new Error(error.message);
+    return existing.id as string;
+  }
+  const { data, error } = await supabase
+    .from("posts")
+    .insert({ author_id: input.userId, body: text, media_url: null, media_type: null, audience: "public", music })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return (data as { id: string }).id;
+}
+
 export async function toggleCheer(answerId: string, userId: string, hasCheered: boolean) {
   if (hasCheered) {
     const { error } = await supabase.from("morning_cheers").delete().eq("answer_id", answerId).eq("user_id", userId);

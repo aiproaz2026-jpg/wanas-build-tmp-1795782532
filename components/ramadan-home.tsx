@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { AppIcon } from "@/components/app-icon";
 import { colors } from "@/constants/wanas";
@@ -19,6 +19,18 @@ const CATS: { key: Hadith["cat"]; label: string }[] = [
   { key: "dua", label: "الدعاء والذكر" },
   { key: "adab", label: "الأخلاق" },
 ];
+
+/** تطبيع عربي للبحث: يشيل التشكيل ويوحّد الهمزات والتاء المربوطة والياء */
+function normAr(t: string): string {
+  return t
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u0640/g, "")
+    .toLowerCase()
+    .trim();
+}
 
 /** عدد الأيام لحد أول رمضان الجاي (حساب هجري أوفلاين + تعديل اليوم). */
 function daysToRamadan(from: Date, off: -1 | 0 | 1): number {
@@ -46,6 +58,7 @@ export function RamadanHome() {
   const [now, setNow] = useState(new Date());
   const [loc, setLoc] = useState<{ lat: number; lng: number; country: string; method: MethodKey; hanafi: boolean } | null>(null);
   const [cat, setCat] = useState<Hadith["cat"]>("ramadan");
+  const [search, setSearch] = useState("");
   useEffect(() => { void loadRamadanCfg().then(setCfg); const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
     (async () => {
@@ -79,7 +92,11 @@ export function RamadanHome() {
     const t = ramadanTimes(d, loc.lat, loc.lng, loc.country, loc.method, loc.hanafi, cfg);
     return { n: i + 1, date: d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" }), suhoor: formatClock(t.suhoor), iftar: formatClock(t.iftar), cur: info.active && info.day === i + 1 };
   }) : [];
-  const list = HADITH.filter((h) => h.cat === cat);
+  const qn = normAr(search);
+  // بحث فعلي أوفلاين: لو في كلمة بحث، بندوّر في كل الأحاديث مش في التبويب بس
+  const list = qn
+    ? HADITH.filter((h) => normAr(h.text).includes(qn) || normAr((h as { source?: string }).source ?? "").includes(qn) || normAr((h as { narrator?: string }).narrator ?? "").includes(qn))
+    : HADITH.filter((h) => h.cat === cat);
 
   return (
     <View style={s.wrap}>
@@ -129,6 +146,22 @@ export function RamadanHome() {
 
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
       <Text style={s.note}>أحاديث صحيحة أو حسنة بس من صحيح البخاري ومسلم وأبي داود (بتصحيح الألباني)، متحقق منها في الدرر السنية مع الحكم.</Text>
+      <View style={s.searchWrap}>
+        <AppIcon name="search" size={18} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="دوّر في الأحاديث بكلمة…"
+          placeholderTextColor={colors.muted}
+          style={s.searchInput}
+          accessibilityLabel="بحث في الأحاديث"
+        />
+        {!!search && (
+          <Pressable onPress={() => setSearch("")} hitSlop={8} accessibilityLabel="مسح البحث">
+            <AppIcon name="close" size={16} />
+          </Pressable>
+        )}
+      </View>
       <View style={s.tabs}>
         {CATS.map((c) => (
           <Pressable key={c.key} onPress={() => setCat(c.key)} style={[s.tab, cat === c.key && s.tabOn]}>
@@ -136,6 +169,12 @@ export function RamadanHome() {
           </Pressable>
         ))}
       </View>
+      {list.length === 0 && (
+        <View style={s.emptyBox}>
+          <AppIcon name="search" size={34} />
+          <Text style={s.emptyTx}>مفيش نتائج لـ «{search.trim()}». جرّب كلمة تانية أو اقصر.</Text>
+        </View>
+      )}
       {list.map((h) => (
         <View key={h.src + h.num} style={s.card}>
           <Text style={s.hText}>«{h.text}»</Text>
@@ -177,6 +216,10 @@ const s = themedStyles(() => StyleSheet.create({
   timeVal: { color: colors.goldText, fontSize: 20, fontFamily: "Cairo_800ExtraBold" },
   sec: { color: colors.text, fontFamily: "Cairo_800ExtraBold", fontSize: 17, textAlign: "right", marginTop: 8 },
   note: { color: colors.muted, fontSize: 12, textAlign: "right", lineHeight: 20 },
+  searchWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginTop: 10, paddingHorizontal: 12, minHeight: 46, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  searchInput: { flex: 1, color: colors.text, fontSize: 14, textAlign: "right", paddingVertical: 8 },
+  emptyBox: { alignItems: "center", gap: 8, paddingVertical: 26 },
+  emptyTx: { color: colors.muted, fontSize: 13, textAlign: "center", paddingHorizontal: 20, lineHeight: 20 },
   tabs: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   tab: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: colors.surface2 },
   tabOn: { backgroundColor: colors.gold },

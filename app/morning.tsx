@@ -12,6 +12,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import {
   answerMorning,
+  publishMorningPost,
   getTodayQuestion,
   listAnswers,
   toggleCheer,
@@ -80,6 +81,12 @@ export default function MorningScreen() {
     setSending(true);
     try {
       await answerMorning({ questionId: question.id, userId, body, audio, seconds: audio ? 30 : undefined });
+      // الرد بينزل منشور عام «صباح الونس» بنفس نص السؤال والرد — ولو النشر فشل الرد نفسه محفوظ
+      try {
+        await publishMorningPost({ questionId: question.id, question: question.question, userId, body, hasVoice: !!audio });
+      } catch (postError) {
+        Alert.alert("ردّك اتحفظ", "بس منشور صباح الونس مانزلش: " + (postError instanceof Error ? postError.message : ""));
+      }
       setEditing(false);
       setBody("");
       setAudio(null);
