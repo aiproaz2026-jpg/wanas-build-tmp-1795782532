@@ -6,3 +6,6 @@ FAIL messages search row
 PASS councils renders
 PASS profile renders
 PASS chat opens no-conversation-row
+FAIL theme picker opens
+FAIL theme gold label not found
+FAIL theme paper label not found
