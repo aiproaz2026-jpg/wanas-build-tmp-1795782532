@@ -1,0 +1,5 @@
+PASS login screen Window{514f2e9 u0 space.manus.wanas.t236350328582319/space.manus.wanas.t23635032
+PASS google button tapped
+PASS after tap focus Window{686da65 u0 com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity}
+PASS google page marker Add account
+PASS screenshots g1..g8
