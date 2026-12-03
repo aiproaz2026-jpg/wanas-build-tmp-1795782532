@@ -612,7 +612,7 @@ export function ClipPlayer({
                     <View><Text style={{ color: "#fff", fontFamily: "Cairo_700Bold", fontSize: 15 }}>{author.name}</Text>{!!dateText && <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11.5 }}>{dateText}</Text>}</View>
                   </View>
                 )}
-                {!!label && <Text style={styles.caption} numberOfLines={2}>{label}</Text>}
+                {!!label && <Text style={styles.caption} numberOfLines={4}>{label}</Text>}
                 
               </View>
               <View>
