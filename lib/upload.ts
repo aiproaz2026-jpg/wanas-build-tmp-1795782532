@@ -51,6 +51,16 @@ async function uploadOnWeb(url: string, blob: Blob, mime: string, token: string,
   });
 }
 
+/** إلغاء الرفع: «تجاهل» بيزوّد الرقم، وأي رفع قديم بيلغي نفسه عند أول تحديث تقدم. */
+let cancelToken = 0;
+export const UPLOAD_CANCELLED = "__upload_cancelled__";
+export function cancelUploads(): void {
+  cancelToken += 1;
+}
+export function isUploadCancelled(e: unknown): boolean {
+  return e instanceof Error ? e.message === UPLOAD_CANCELLED : e === UPLOAD_CANCELLED;
+}
+
 /** نقطة الدخول: ملفات chat-media الكبيرة بتروح للسيرفر الكبير أوتوماتيك، وأي فشل في Supabase بيتحوّل ليه لو متاح. */
 export async function uploadWithProgress(
   userId: string,
@@ -59,8 +69,13 @@ export async function uploadWithProgress(
   bucket: string = BUCKET,
 ): Promise<string> {
   const gid = beginUpload();
+  const token = cancelToken;
   try {
-    return await uploadWithProgressInner(userId, rawMedia, (p) => { progressUpload(gid, p); onProgress?.(p); }, bucket);
+    return await uploadWithProgressInner(userId, rawMedia, (p) => {
+      if (token !== cancelToken) throw new Error(UPLOAD_CANCELLED);
+      progressUpload(gid, p);
+      onProgress?.(p);
+    }, bucket);
   } finally {
     endUpload(gid);
   }
