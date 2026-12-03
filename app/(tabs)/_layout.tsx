@@ -86,7 +86,7 @@ export default function TabLayout() {
     headerShown: false,
     tabBarButton: HapticTab,
     tabBarShowLabel: false,
-    tabBarItemStyle: { flex: 1, alignItems: "center", justifyContent: "center" },
+    tabBarItemStyle: { flex: 1, alignItems: "center", justifyContent: "center" } as const,
     tabBarStyle: {
       paddingTop: 8,
       paddingBottom: bottomPadding,
