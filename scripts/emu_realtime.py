@@ -15,12 +15,16 @@ res = []
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def shot(n): open(f"{OUT}/rt-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
 def nodes():
-    for _ in range(4):
-        sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
-        x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
-        try: return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
+    for _ in range(6):
+        try:
+            with anr_guard.LOCK:
+                sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+                x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+            return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
         except Exception:
-            sh("shell", "pkill", "-f", "uiautomator"); time.sleep(2)
+            with anr_guard.LOCK:
+                sh("shell", "pkill", "-f", "uiautomator")
+            time.sleep(2)
     return []
 def label(n): return (n.get("text") or "") + " " + (n.get("content-desc") or "")
 def text(): return " ".join(label(n) for n in nodes())

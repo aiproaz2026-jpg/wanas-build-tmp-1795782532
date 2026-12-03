@@ -25,12 +25,17 @@ def shot(name):
 
 
 def dump():
-    sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
-    x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
-    try:
-        return ET.fromstring(x[x.index("<?xml"):] if "<?xml" in x else x)
-    except Exception:
-        return None
+    for _ in range(6):
+        try:
+            with anr_guard.LOCK:
+                sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+                x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+            return ET.fromstring(x[x.index("<?xml"):] if "<?xml" in x else x)
+        except Exception:
+            with anr_guard.LOCK:
+                sh("shell", "pkill", "-f", "uiautomator")
+            time.sleep(2)
+    return None
 
 
 def nodes():

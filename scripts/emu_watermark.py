@@ -23,12 +23,17 @@ def shot(n):
 
 
 def nodes():
-    sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
-    x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
-    try:
-        return list(ET.fromstring(x[x.index("<?xml"):] if "<?xml" in x else x).iter("node"))
-    except Exception:
-        return []
+    for _ in range(6):
+        try:
+            with anr_guard.LOCK:
+                sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+                x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+            return list(ET.fromstring(x[x.index("<?xml"):] if "<?xml" in x else x).iter("node"))
+        except Exception:
+            with anr_guard.LOCK:
+                sh("shell", "pkill", "-f", "uiautomator")
+            time.sleep(2)
+    return []
 
 
 def center(n):
