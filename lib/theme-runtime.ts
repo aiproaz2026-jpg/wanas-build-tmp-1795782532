@@ -109,3 +109,22 @@ export function badgeColorFor(accent: string | undefined | null): string {
   // أزرق/سماوي/بنفسجي-أزرق → أصفر
   return h >= 180 && h <= 265 ? "#E8C96A" : "#9B6DE8";
 }
+
+/** لون/ستايل عدّاد الإشعارات حسب الثيم: أورورا زجاجي = تدرّج بنفسجي وردي، ثيم أزرق = أصفر، غير كده = بنفسجي. */
+export type BadgeStyle = { gradient?: string[]; solid?: string; text: string; border?: string; opacity?: number; shadow?: boolean };
+export function badgeStyleFor(bg: string | undefined | null, accent: string | undefined | null): BadgeStyle {
+  const b = (bg ?? "").toUpperCase();
+  if (b === "#2A1A4F") return { solid: "rgba(0,0,0,0.47)", text: "#FFFFFF", border: "rgba(255,255,255,0.30)", shadow: true };
+  const hex = (accent ?? "").replace("#", "");
+  let h = 0;
+  if (hex.length >= 6) {
+    const r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, bl = parseInt(hex.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, bl), min = Math.min(r, g, bl), d = max - min;
+    if (d !== 0) {
+      if (max === r) h = ((g - bl) / d) % 6; else if (max === g) h = (bl - r) / d + 2; else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+  }
+  if (h >= 180 && h <= 265) return { solid: "#E8C96A", text: "#2A2105" };
+  return { solid: "#9B6DE8", text: "#FFFFFF" };
+}

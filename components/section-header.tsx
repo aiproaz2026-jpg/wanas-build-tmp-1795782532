@@ -2,7 +2,8 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { DrawnIcon } from "@/components/premium-ui";
-import { badgeColorFor } from "@/lib/theme-runtime";
+import { badgeStyleFor } from "@/lib/theme-runtime";
+import { GradientFill } from "@/components/gradient-box";
 import { Ionicons } from "@expo/vector-icons";
 
 /**
@@ -40,7 +41,7 @@ export function SectionHeader({
   accentText: string;
   border: string;
 }) {
-  const badgeBg = badgeColorFor(accent);
+  const bs = badgeStyleFor(bg, accent);
   return (
     <View style={[styles.bar, { backgroundColor: bg }]}>
       {/* اليمين: علامة ونس */}
@@ -59,8 +60,9 @@ export function SectionHeader({
           <Pressable onPress={onBell} style={styles.icon} accessibilityRole="button" accessibilityLabel={bellLabel} hitSlop={6}>
             <Ionicons name="notifications-outline" size={22} color={text} />
             {bellCount > 0 ? (
-              <View style={[styles.badge, { backgroundColor: badgeBg }]}>
-                <Text style={styles.badgeTx}>{bellCount > 9 ? "9+" : bellCount}</Text>
+              <View style={[styles.badge, bs.solid ? { backgroundColor: bs.solid } : null, bs.border ? { borderWidth: 1, borderColor: bs.border } : null, bs.shadow ? { shadowColor: "#000", shadowOpacity: 0.45, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 6 } : null]}>
+              {bs.gradient ? <View style={[StyleSheet.absoluteFill, { borderRadius: 8, overflow: "hidden", opacity: bs.opacity ?? 0.66 }]}><GradientFill colors={bs.gradient} /></View> : null}
+                <Text style={[styles.badgeTx, { color: bs.text }]}>{bellCount > 9 ? "9+" : bellCount}</Text>
               </View>
             ) : null}
           </Pressable>
