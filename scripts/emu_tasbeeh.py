@@ -53,17 +53,26 @@ def on_login():
         return False
 
 def login():
-    for attempt in range(4):
+    for attempt in range(3):
         if not on_login():
             return True
-        tapf(0.5, 0.435, 1.0)
-        sh("shell", "input", "text", QA_EMAIL); time.sleep(1)
-        sh("shell", "input", "keyevent", "61"); time.sleep(0.8)
-        sh("shell", "input", "text", QA_PW.replace("!", "\\!")); time.sleep(1)
-        sh("shell", "input", "keyevent", "111"); time.sleep(1.2)
+        # إيميل
+        tapf(0.5, 0.435, 0.9)
+        shot(f"type-email-{attempt}-before")
+        sh("shell", "input", "text", QA_EMAIL)
+        time.sleep(0.6)
+        shot(f"type-email-{attempt}-after")
+        # باسورد: الخانة بتطلع فوق لما الكيبورد يفتح
+        tapf(0.5, 0.395, 0.9)
+        sh("shell", "input", "text", QA_PW)
+        time.sleep(0.6)
+        shot(f"type-pass-{attempt}-after")
+        sh("shell", "input", "keyevent", "111")
+        time.sleep(1.0)
+        shot(f"after-esc-{attempt}")
         tapf(0.5, 0.587, 1.0)
         time.sleep(15)
-        shot(f"login-{attempt}")
+        shot(f"after-submit-{attempt}")
         if not on_login():
             return True
     return False
