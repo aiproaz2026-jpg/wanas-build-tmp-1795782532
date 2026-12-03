@@ -77,6 +77,20 @@ def login():
             return True
     return False
 
+
+def fg():
+    out = sh("shell", "dumpsys", "window", "windows").stdout.decode("utf8", "ignore")
+    m = re.findall(r"mCurrentFocus=.*?([A-Za-z0-9_\.]+)/", out)
+    return m[-1] if m else ""
+
+def ensure_app(tries=4):
+    for i in range(tries):
+        if fg().startswith(PKG) or sh("shell", "pidof", PKG).stdout.strip():
+            return True
+        sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        time.sleep(20)
+    return False
+
 def onboarding():
     for _ in range(2):
         for _i in range(6):
@@ -98,10 +112,11 @@ if en:
     sh("shell", "ime", "enable", en); time.sleep(1)
     sh("shell", "ime", "set", en); time.sleep(2)
 res.append("INFO ime " + (en or "none") + " | all=" + ",".join(imes[:3]))
-sh("shell", "settings", "put", "system", "system_locales", "en-US"); time.sleep(1)
 sh("shell", "pm", "clear", PKG); time.sleep(3)
 sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(32)
+up = ensure_app()
+res.append("INFO app-foreground " + (fg() or "unknown") + " ok=" + str(up))
 
 logged = login()
 onboarding()
