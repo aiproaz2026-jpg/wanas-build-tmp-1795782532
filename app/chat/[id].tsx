@@ -1613,13 +1613,10 @@ function ChatScreenInner() {
           </Pressable>
         ) : (
           <Pressable
-            onPressIn={(event) => { micStartX.current = event.nativeEvent.pageX; void startVoiceRecording(); }}
-            onPressOut={() => void finishVoiceRecording()}
-            onTouchMove={(event) => {
-              if (event.nativeEvent.pageX - micStartX.current > 75) {
-                cancelRef.current = true;
-                setCancelRecording(true);
-              }
+            onPress={() => {
+              // دوسة تبدأ التسجيل ودوسة تانية تبعته (زي واتساب) — مفيش خطوة «قفل المايك»
+              if (recordingRef.current) void finishVoiceRecording();
+              else void startVoiceRecording();
             }}
             disabled={sending}
             style={[styles.sendBtn, recording && styles.recordingBtn]}
