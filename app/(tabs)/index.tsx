@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandMark, Avatar } from "@/components/wanas-ui";
+import { badgeColorFor } from "@/lib/theme-runtime";
 import { publicMediaUrl } from "@/lib/media";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { colors } from "@/constants/wanas";
@@ -334,7 +335,7 @@ export default function HomeScreen() {
         <Pressable onPress={() => router.push("/notifications")} hitSlop={6} style={styles.headerAction}>
           <Ionicons name="notifications-outline" size={26} color={colors.text} />
           {unread > 0 && (
-            <View style={styles.badge}>
+            <View style={[styles.badge, { backgroundColor: badgeColorFor(null) }]}>
               <Text style={styles.badgeText}>{unread > 9 ? "9+" : unread}</Text>
             </View>
           )}
@@ -490,7 +491,7 @@ const styles = themedStyles(() =>
   feedTitle: { color: colors.muted, fontSize: 12, textAlign: "right", marginTop: 4 },
     empty: { color: colors.muted, textAlign: "center", marginTop: 30 },
     error: { color: colors.red, textAlign: "center", padding: 10 },
-    badge: { position: "absolute", top: -2, right: -4, backgroundColor: "#E5484D", borderRadius: 9, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+    badge: { position: "absolute", top: -2, right: -4, borderRadius: 9, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
     badgeText: { color: "#fff", fontSize: 9.5, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
     fabBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.35)" },
     fabMenu: { position: "absolute", left: 20, bottom: 96, gap: 8 },

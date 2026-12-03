@@ -92,3 +92,8 @@ export function themedStyles<T extends Record<PropertyKey, unknown>>(factory: ()
     },
   });
 }
+
+/** عدّاد الإشعارات: ثيم «أورورا زجاجي» = أحمر، وكل الثيمات التانية = بنفسجي (بنفسجي أورورا المرجعي #6D5CE0). مفيش أصفر. */
+export function badgeColorFor(bg: string | undefined | null): string {
+  return (bg ?? "").toUpperCase() === "#2A1A4F" ? "#E5484D" : "#6D5CE0";
+}
