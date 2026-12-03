@@ -12,3 +12,5 @@ FAIL theme paper label not found
 FAIL theme aurora label not found
 FAIL theme bold label not found
 FAIL theme emerald label not found
+FAIL per-tab override row not reachable
+FAIL override reset to global
