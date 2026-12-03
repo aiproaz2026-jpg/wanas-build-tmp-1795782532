@@ -29,7 +29,7 @@ export function CallHost() {
   // مؤشر «بيتم التسجيل»: إعلان حقيقي في غرفة المكالمة — الطرفين بيشوفوه، ومفيش تسجيل خفي.
   useEffect(() => {
     if (!call?.room) return;
-    const ch = supabase.channel(`wanas-call-room-${call.room}`);
+    const ch = supabase.channel(`wanas-call-room-${call.room}-${Date.now()}`);
     channelRef.current = ch;
     ch.on("broadcast", { event: "recording" }, ({ payload }) => {
       setPeerRecording(!!(payload as { on?: boolean })?.on);

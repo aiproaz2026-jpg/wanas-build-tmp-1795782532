@@ -28,7 +28,7 @@ export function NotificationSoundListener() {
   useEffect(() => {
     if (!uid) return;
     const channel = supabase
-      .channel(`wanas-notify-sound-${uid}`)
+      .channel(`wanas-notify-sound-${uid}-${Date.now()}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_id=eq.${uid}` },

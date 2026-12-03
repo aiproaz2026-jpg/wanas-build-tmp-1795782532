@@ -240,7 +240,7 @@ export default function CouncilRoom() {
     if (!roomId) return;
     let t: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => { if (t) clearTimeout(t); t = setTimeout(() => { void load(); }, 250); };
-    const ch = supabase.channel(`wanas-room-db-${roomId}`)
+    const ch = supabase.channel(`wanas-room-db-${roomId}-${Date.now()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "majlis_members", filter: `room_id=eq.${roomId}` }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "majlis_requests", filter: `room_id=eq.${roomId}` }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "majlis_rooms", filter: `id=eq.${roomId}` }, refresh)
@@ -451,7 +451,7 @@ export default function CouncilRoom() {
   const reactChan = useRef<ReturnType<typeof supabase.channel> | null>(null);
   useEffect(() => {
     if (!roomId) return;
-    const ch = supabase.channel(`wanas-room-react-${roomId}`, { config: { broadcast: { self: true } } });
+    const ch = supabase.channel(`wanas-room-react-${roomId}-${Date.now()}`, { config: { broadcast: { self: true } } });
     ch.on("broadcast", { event: "react" }, ({ payload }) => {
       const id = Date.now() + Math.random();
       setFloaters((f) => [...f.slice(-14), { id, emoji: String(payload?.emoji ?? "❤️"), x: Math.random() * 70 }]);

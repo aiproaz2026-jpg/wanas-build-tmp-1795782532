@@ -453,7 +453,7 @@ function ChatScreenInner() {
     const hideActivity = localState?.global.hideActivity || meta.hideActivity;
     const reloadOnResub = onChannelStatus(() => load());
     const channel = supabase
-      .channel(`dm-live-${roomId}`, { config: { presence: { key: me } } })
+      .channel(`dm-live-${roomId}-${Date.now()}`, { config: { presence: { key: me } } })
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "direct_messages" },

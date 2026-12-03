@@ -427,27 +427,34 @@ export default function PostDetailScreen() {
 
   /** تحديث حي: تعليق جديد أو تفاعل بيوصل على الشاشة من غير refresh. */
   const liveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // بننده الدوال من الـref عشان الـeffect مايتنفذش تاني كل render وبيعمل subscribe جديد
+  const loadRef = useRef(load);
+  const likesRef = useRef(loadLikes);
+  useEffect(() => { loadRef.current = load; }, [load]);
+  useEffect(() => { likesRef.current = loadLikes; }, [loadLikes]);
   useEffect(() => {
     if (!id) return;
+    // اسم قناة فريد لكل mount: إعادة استخدام نفس الاسم بعد subscribe هي اللي كانت بتعمل الخطأ
+    const tag = `${id}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const bump = () => {
       if (liveTimer.current) clearTimeout(liveTimer.current);
-      liveTimer.current = setTimeout(() => { void load(); }, 350);
+      liveTimer.current = setTimeout(() => { void loadRef.current(); }, 350);
     };
     const ch = supabase
-      .channel(`post-live-${id}`)
+      .channel(`post-live-${tag}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `post_id=eq.${id}` }, bump)
       .on("postgres_changes", { event: "*", schema: "public", table: "post_reactions", filter: `post_id=eq.${id}` }, bump)
       .subscribe();
     const ch2 = supabase
-      .channel(`post-live-reacts-${id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "comment_reactions" }, () => { void loadLikes(); })
+      .channel(`post-live-reacts-${tag}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comment_reactions" }, () => { void likesRef.current(); })
       .subscribe();
     return () => {
       if (liveTimer.current) clearTimeout(liveTimer.current);
       void supabase.removeChannel(ch);
       void supabase.removeChannel(ch2);
     };
-  }, [id, load, loadLikes]);
+  }, [id]);
   async function toggleLike(c: Comment) {
     if (!me) return;
     const cur = likes[c.id] ?? { n: 0, mine: false };

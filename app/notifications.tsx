@@ -348,7 +348,7 @@ export default function NotificationsScreen() {
   useEffect(() => {
     if (!uid) return;
     const ch = supabase
-      .channel(`notif-live-${uid}`)
+      .channel(`notif-live-${uid}-${Date.now()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `recipient_id=eq.${uid}` }, () => {
         if (liveTimer.current) clearTimeout(liveTimer.current);
         liveTimer.current = setTimeout(() => { void load(); }, 350);
