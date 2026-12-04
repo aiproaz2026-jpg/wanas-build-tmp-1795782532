@@ -81,6 +81,7 @@ const VID_RE = new RegExp(`${VERB}[^\\n]{0,60}${NOUN_VID}|^\\s*${NOUN_VID}\\s`, 
 const EXTRA_VERB = dec("(?:\\u062a\\u062e\\u064a\\u0644|\\u0627\\u0646\\u0634\\u0626|\\u0623\\u0646\\u0634\\u0626|\\u0627\\u0646\\u0634\\u0649\\u0621|\\u0627\\u0631\\u0633\\u0645|\\u0627\\u0631\\u0633\\u0645\\u0644\\u064a|\\u0627\\u0631\\u0633\\u0645\\u0644\\u0649|\\u0627\\u0639\\u0645\\u0644\\u0644\\u064a|\\u0627\\u0639\\u0645\\u0644\\u064a|\\u0648\\u0644\\u0651\\u062f\\u0644\\u064a|\\u0648\\u0644\\u062f\\u0644\\u064a|\\u0635\\u0645\\u0645\\u0644\\u064a|\\u0646\\u0641\\u0630|\\u0646\\u0641\\u0651\\u0630|\\u0639\\u0627\\u0645\\u0644|imagine|render|produce)");
 const IMG_RE2 = new RegExp(`${EXTRA_VERB}[^\\n]{0,60}${NOUN_IMG}`, "i");
 const VID_RE2 = new RegExp(`${EXTRA_VERB}[^\\n]{0,60}${NOUN_VID}`, "i");
+const DRAW_RE = new RegExp(dec("^\\s*(?:\\u0627\\u0631\\u0633\\u0645(?:\\u0644\\u064a|\\u0644\\u0649)?|\\u0627\\u0631\\u064a\\u062f\\s+\\u0631\\u0633\\u0645|\\u0639\\u0627\\u064a\\u0632\\s+\\u0631\\u0633\\u0645|\\u0639\\u0627\\u0648\\u0632\\s+\\u0631\\u0633\\u0645)(?:\\s|$)"), "i");
 const NOUN_ANY = new RegExp(`${NOUN_IMG}|${NOUN_VID}`, "i");
 /** شكوى «فين الصورة؟»: مش طلب جديد، فنعيد آخر طلب ميديا اتبعت. */
 const COMPLAINT_RE = /(فين|وين|مش\s*(?:ظاهر|شايف|بتظهر|طالع)|لسه|مظهرتش|ما\s*ظهرت|اتاخر|وصلت\s*لفين|where)/i;
@@ -92,7 +93,7 @@ export function detectMedia(raw: string): MediaIntent {
   const t = normalize(raw);
   if (COMPLAINT_RE.test(t) && NOUN_ANY.test(t) && t.length < 40 && !new RegExp(VERB, "i").test(t)) return null;
   if (VID_RE.test(t) || VID_RE2.test(t)) return "video";
-  if (IMG_RE.test(t) || IMG_RE2.test(t)) return "image";
+  if (IMG_RE.test(t) || IMG_RE2.test(t) || DRAW_RE.test(t)) return "image";
   return null;
 }
 /** شكوى على صورة/فيديو ما ظهرش (بنعيد آخر طلب). */
