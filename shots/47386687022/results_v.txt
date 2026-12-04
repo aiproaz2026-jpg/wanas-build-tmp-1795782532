@@ -1,2 +1,4 @@
 PASS | login | logged in | fg=? pid=alive
 PASS | home-loaded | home screen | fg=? pid=alive
+PASS | theme-aurora | aurora picked | fg=? pid=alive
+PASS | theme-back-gold | back to default | fg=? pid=alive
