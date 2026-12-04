@@ -308,5 +308,7 @@
  "القراءة الصوتية مش متاحة دلوقتي. جرّب بعد شوية.": "La lecture à voix haute n'est pas disponible pour le moment. Réessaie plus tard.",
  "نزّل نسخة من بياناتي": "Télécharger une copie de mes données",
  "بنجمّع رسايلك كلها (القديمة والجديدة) في ملف JSON وتشاركه.": "On rassemble tous tes messages (anciens et nouveaux) dans un fichier JSON à partager.",
- "اتفضل الصورة": "Voici l'image"
+ "اتفضل الصورة": "Voici l'image",
+ "اتشالت المحادثة من القايمة (محفوظة في الأرشيف)": "La conversation a été retirée de la liste (conservée dans l'archive)",
+ "السيرفر مشغول لحظة. الرسالة ما اتبعتتش، جرّب تاني": "Le serveur est occupé un instant. Le message n'a pas été envoyé, réessaie"
 }
