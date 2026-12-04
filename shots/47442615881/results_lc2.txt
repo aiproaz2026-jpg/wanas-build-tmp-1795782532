@@ -5,3 +5,6 @@ b60: focus=mCurrentFocus=Window{20b8838 u0 space.manus.wanas.t236350328582319/sp
 airplane on
 c_air: nodes=6 texts=[]
 c_air: focus=mCurrentFocus=Window{20b8838 u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+d_warm: nodes=75 texts=['WANAS', 'Built and programmed by', 'ABD.ALLAH ZOHAIR OMARA', 'مساحة الونس', 'أهلاً بيك تاني', 'سجّل دخولك وكمّل الونس مع أصحابك', 'البريد الإلكتروني', 'كلمة المرور', 'دخول', 'أو', 'دخول بحساب جوجل', '\uf3f5']
+d_warm: focus=mCurrentFocus=Window{d55c8ec u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+done
