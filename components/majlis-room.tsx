@@ -6,6 +6,7 @@ import { WebView } from "react-native-webview";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { fetchRtcFallback } from "@/lib/rtc-fallback";
 import { reportCrash } from "@/lib/crash-report";
 import { buildVoiceRoomHtml } from "@/lib/voice-room-html";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -35,6 +36,7 @@ export function MajlisRoom({
 }) {
   const insets = useSafeAreaInsets();
   const [html, setHtml] = useState<string | null>(null);
+  const [fbUrl, setFbUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -46,6 +48,7 @@ export function MajlisRoom({
     let dead = false;
     setError(null);
     setHtml(null);
+    setFbUrl(null);
     setLoaded(false);
     void (async () => {
       try {
@@ -71,6 +74,8 @@ export function MajlisRoom({
       } catch (e) {
         tried.current = []; autoRetries.current = 0; // الرجوع للمزوّد الأساسي عند «جرّب تاني»
         void reportCrash({ phase: "launch", message: friendlyError(e, "voice-token failed") });
+        const fb = await fetchRtcFallback(kind, id).catch(() => null);
+        if (fb && !dead) { setFbUrl(fb.url); void reportCrash({ phase: "launch", message: `rtc fallback ${fb.provider}` }); return; }
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
     })();
@@ -135,9 +140,10 @@ export function MajlisRoom({
           </Pressable>
         </View>
       )}
-      {html && !error && (
+      {(html || fbUrl) && !error && (
         <WebView
-          source={{ html, baseUrl: "https://wanas.app/" }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="never"
+          source={fbUrl ? { uri: fbUrl } : { html: html as string, baseUrl: "https://wanas.app/" }}
+          onLoadEnd={() => { if (fbUrl) setLoaded(true); }} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} overScrollMode="never"
           style={{ flex: 1, backgroundColor: "#0d0d0f" }}
           onMessage={onMessage}
           onError={() => setError("مقدرناش نفتح الغرفة — اتأكد من النت وجرّب تاني.")}

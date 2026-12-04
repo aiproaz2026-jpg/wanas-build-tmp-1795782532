@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { fetchRtcFallback } from "@/lib/rtc-fallback";
 import { reportCrash } from "@/lib/crash-report";
 import { getCallSettings, loadCallSettings } from "@/lib/call-settings";
 import { buildVoiceCallHtml } from "@/lib/voice-call-html";
@@ -37,6 +38,7 @@ export function CallRoom({
   const insets = useSafeAreaInsets();
   const [warn, setWarn] = useState<string | null>(null);
   const [html, setHtml] = useState<string | null>(null);
+  const [fbUrl, setFbUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -55,6 +57,7 @@ export function CallRoom({
     let dead = false;
     setError(null);
     setHtml(null);
+    setFbUrl(null);
     setLoaded(false);
     void (async () => {
       try {
@@ -83,6 +86,8 @@ export function CallRoom({
         tried.current = [];
         autoRetries.current = 0;
         void reportCrash({ phase: "launch", message: friendlyError(e, "voice-token failed") });
+        const fb = await fetchRtcFallback(kind, id).catch(() => null);
+        if (fb && !dead) { setFbUrl(fb.url); void reportCrash({ phase: "launch", message: `rtc fallback ${fb.provider}` }); return; }
         if (!dead) setError("مقدرناش نجهّز الغرفة دلوقتي — جرّب تاني بعد شوية.");
       }
     })();
@@ -153,9 +158,10 @@ export function CallRoom({
           </Pressable>
         </View>
       )}
-      {html && !error && (
+      {(html || fbUrl) && !error && (
         <WebView
-          source={{ html, baseUrl: "https://wanas.app/" }}
+          source={fbUrl ? { uri: fbUrl } : { html: html as string, baseUrl: "https://wanas.app/" }}
+          onLoadEnd={() => { if (fbUrl) setLoaded(true); }}
           style={{ flex: 1, backgroundColor: "#0d0d0f" }}
           onMessage={onMessage}
           onError={() => setError("مقدرناش نفتح الغرفة — اتأكد من النت وجرّب تاني.")}

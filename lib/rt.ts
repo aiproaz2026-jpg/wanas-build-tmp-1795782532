@@ -82,7 +82,7 @@ const connSb2: Conn = (p, _t, h) => {
 const connPusher: Conn = (p, t, h) => {
   let ws: WebSocket | null = null; let alive = true; let lastRx = Date.now(); let watch: ReturnType<typeof setInterval> | null = null;
   try {
-    ws = new WebSocket(`wss://ws-${String(p.cluster)}.pusher.com/app/${String(p.key)}?protocol=7&client=wanas&version=1.0`);
+    ws = new WebSocket(`wss://ws-${String(p.cluster)}.pusher.com/app/${String(p.key)}?protocol=7&client=js&version=8.0.0`);
     ws.onmessage = async (m) => {
       lastRx = Date.now();
       let msg: { event?: string; data?: unknown; channel?: string } = {};
