@@ -37,24 +37,30 @@ function getSnapshot() {
  * لازم يكون جوه شجرة reanimated (مش شرط يكون جوه أي Provider تاني).
  */
 export function KeyboardHeightListener() {
+  // المصدر الأساسي: الـIME insets من نافذة التطبيق نفسها (WindowInsets.Type.ime).
+  // على أندرويد ٣٠+ دي القيمة الرسمية، وعلى ٢٤–٢٩ androidx بيشتقّها من systemWindowInsets.
   const anim = useAnimatedKeyboard({ isStatusBarTranslucentAndroid: true, isNavigationBarTranslucentAndroid: true });
+  const [nativeH, setNativeH] = useState(0);
   useAnimatedReaction(
     () => Math.round(anim.height.value ?? 0),
     (h, prev) => {
-      if (h !== prev) runOnJS(publish)(h);
+      if (h !== prev) runOnJS(setNativeH)(h);
     },
     [],
   );
 
+  // مصدر احتياطي (مشيلش الأساسي): أحداث Keyboard بتاعة react-native + قراءة Keyboard.metrics.
+  // موجود عشان الأجهزة القديمة اللي مابتبعتش insets، ولما الويندو بتتصغّر بنفسها (adjustResize).
+  const [rnH, setRnH] = useState(0);
   useEffect(() => {
     if (Platform.OS === "web") return;
     const show = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hide = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-    const onShow = Keyboard.addListener(show, (e) => publish(e.endCoordinates?.height ?? 0));
-    const onHide = Keyboard.addListener(hide, () => publish(0));
+    const onShow = Keyboard.addListener(show, (e) => setRnH(Math.round(e.endCoordinates?.height ?? 0)));
+    const onHide = Keyboard.addListener(hide, () => setRnH(0));
     let change: { remove: () => void } | null = null;
     try {
-      change = Keyboard.addListener("keyboardWillChangeFrame" as "keyboardWillShow", (e) => publish(e.endCoordinates?.height ?? 0));
+      change = Keyboard.addListener("keyboardWillChangeFrame" as "keyboardWillShow", (e) => setRnH(Math.round(e.endCoordinates?.height ?? 0)));
     } catch {
       change = null;
     }
@@ -62,8 +68,7 @@ export function KeyboardHeightListener() {
       const metrics = (Keyboard as unknown as { metrics?: () => { height?: number } | undefined }).metrics;
       if (typeof metrics !== "function") return;
       const h = Math.round(metrics()?.height ?? 0);
-      // القراءة الاحتياطية بتزوّد بس، عشان ما تصفّرش قياس الـinsets لما الحدث مايجيش
-      if (h > 0 && h > kbHeight) publish(h);
+      setRnH((prev) => (prev === h ? prev : h));
     }, 400);
     return () => {
       onShow.remove();
@@ -72,6 +77,12 @@ export function KeyboardHeightListener() {
       clearInterval(poll);
     };
   }, []);
+
+  // القيمة المنشورة = الأكبر بين المصدرين، فمفيش مصدر يقدر يصفّر قياس التاني،
+  // ومفيش أي شرط على إصدار أندرويد في الكود.
+  useEffect(() => {
+    publish(Math.max(nativeH, rnH));
+  }, [nativeH, rnH]);
 
   return null;
 }
