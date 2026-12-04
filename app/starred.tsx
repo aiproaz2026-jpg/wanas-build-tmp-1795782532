@@ -10,6 +10,7 @@ import { tr } from "@/lib/i18n-runtime";
 import { useResync } from "@/lib/resync";
 import { themedStyles } from "@/lib/theme-runtime";
 import { showSnack } from "@/lib/dialog";
+import { getDms } from "@/lib/dm-gw";
 
 type Row = { id: string; peer: string; peerName: string; mine: boolean; body: string; mediaType: string | null; at: string };
 const FWD = "↪ ";
@@ -30,7 +31,9 @@ export default function StarredScreen() {
       const ids = ((st ?? []) as { message_id: string }[]).map((r) => r.message_id);
       if (!ids.length) { setRows([]); setFailed(false); return; }
       const { data: dms } = await supabase.from("direct_messages").select("id, sender_id, recipient_id, body, media_type, created_at").in("id", ids).is("deleted_at", null);
-      const list = (dms ?? []) as { id: string; sender_id: string; recipient_id: string; body: string | null; media_type: string | null; created_at: string }[];
+      const gwDms = await getDms(ids);
+      const have = new Set((dms ?? []).map((d) => d.id));
+      const list = [...(dms ?? []), ...(gwDms.data?.messages ?? []).filter((d) => !have.has(d.id) && !d.deleted_at)] as { id: string; sender_id: string; recipient_id: string; body: string | null; media_type: string | null; created_at: string }[];
       const peers = Array.from(new Set(list.map((d) => (d.sender_id === me ? d.recipient_id : d.sender_id))));
       const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", peers);
       const names = new Map(((profs ?? []) as { id: string; username: string; display_name: string | null }[]).map((p) => [p.id, p.display_name || p.username]));

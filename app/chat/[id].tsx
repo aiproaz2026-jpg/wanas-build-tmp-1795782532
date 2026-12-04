@@ -60,6 +60,7 @@ import { loadMessageState, updateMessageState, type MessageLocalState, type Sche
 import { consumeChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
+import { sendDm, listDms, dmUpdate, dmDelete, dmClaimViewed, receiptsDm, convsDm, mergeDms } from "@/lib/dm-gw";
 import { reportCrash } from "@/lib/crash-report";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
@@ -355,17 +356,23 @@ function ChatScreenInner() {
 
   const load = useCallback(async () => {
     if (!me || !peerId || !accessChecked) return;
-    const { data, error } = await supabase
-      .from("direct_messages")
-      .select("*")
-      .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
-      .order("created_at", { ascending: false })
-      .limit(200);
+    const [oldRes, gw] = await Promise.all([
+      supabase
+        .from("direct_messages")
+        .select("*")
+        .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      listDms(peerId, { limit: 200 }),
+    ]);
+    const gwIds = new Set((gw.data?.messages ?? []).map((x) => x.id));
+    const data = mergeDms((oldRes.data ?? []) as DM[], (gw.data?.messages ?? []) as unknown as DM[]).slice(0, 200);
+    const error = oldRes.error && gw.error ? oldRes.error : null;
     if (error) {
       setToast(`تعذّر تحميل المحادثة: ${error.message}`);
     } else {
       const hidden = new Set(localState?.hiddenMessageIds ?? []);
-      setMessages(((data ?? []) as DM[]).filter((message) => !hidden.has(message.id)));
+      setMessages((data as DM[]).filter((message) => !hidden.has(message.id)));
     }
     setLoading(false);
     void supabase.from("starred_messages").select("message_id").eq("user_id", me).then(({ data: st }) => setStarredIds(((st ?? []) as { message_id: string }[]).map((r) => r.message_id)));
@@ -378,11 +385,21 @@ function ChatScreenInner() {
     if (noReceipts && me && peerId && !isHeld) void markLocalRead(me, peerId).then(() => refreshTabBadges());
     const unread = noReceipts ? [] : (data ?? []).filter((m) => m.recipient_id === me && !m.read_at);
     if (unread.length) {
-      const { error: readErr } = await supabase
-        .from("direct_messages")
-        .update({ read_at: new Date().toISOString(), delivered_at: new Date().toISOString() })
-        .in("id", unread.map((m) => m.id));
-      if (readErr) void reportCrash({ phase: "launch", message: `read receipt: ${readErr.message}` });
+      const nowIso = new Date().toISOString();
+      const newUnread = unread.filter((m) => gwIds.has(m.id));
+      const oldUnread = unread.filter((m) => !gwIds.has(m.id));
+      if (newUnread.length) {
+        const upto = newUnread.reduce((a, m) => (m.created_at > a ? m.created_at : a), newUnread[0].created_at);
+        const r = await receiptsDm(peerId, { read_upto: upto, delivered_upto: upto });
+        if (r.error) void reportCrash({ phase: "launch", message: `read receipt gw: ${r.error.message}` });
+      }
+      if (oldUnread.length) {
+        const { error: readErr } = await supabase
+          .from("direct_messages")
+          .update({ read_at: nowIso, delivered_at: nowIso })
+          .in("id", oldUnread.map((m) => m.id));
+        if (readErr) void reportCrash({ phase: "launch", message: `read receipt: ${readErr.message}` });
+      }
     }
   }, [accessChecked, localState, me, peerId]);
 
@@ -566,7 +583,7 @@ function ChatScreenInner() {
       if (!me) return;
       setSending(true);
       const mediaUrl = await uploadDmMedia(me, { uri, name: `voice-${wallClockMs()}.m4a`, mime: "audio/mp4", kind: "audio" });
-      const { error } = await supabase.from("direct_messages").insert({
+      const { error } = await sendDm({
         sender_id: me,
         recipient_id: peerId,
         body: "رسالة صوتية",
@@ -593,7 +610,7 @@ function ChatScreenInner() {
   async function sendSticker(path: string) {
     if (!me || sending) return;
     setSending(true);
-    const { error } = await supabase.from("direct_messages").insert({
+    const { error } = await sendDm({
       sender_id: me,
       recipient_id: peerId,
       body: "ستيكر",
@@ -623,7 +640,7 @@ function ChatScreenInner() {
     if (body === (target.body ?? "").trim()) { setEditing(null); setDraft(""); return; }
     setSending(true);
     const at = new Date().toISOString();
-    const { error } = await supabase.from("direct_messages").update({ body, edited_at: at }).eq("id", target.id).eq("sender_id", me);
+    const { error } = await dmUpdate(target.id, peerId as string, { body, edited_at: at }, me);
     setSending(false);
     if (error) { setToast("تعذّر تعديل الرسالة، جرّب تاني"); return; }
     setMessages((current) => current.map((x) => (x.id === target.id ? { ...x, body, edited_at: at } : x)));
@@ -669,7 +686,7 @@ function ChatScreenInner() {
       pending: true,
     };
     setMessages((current) => [optimistic, ...current]);
-    const { error } = await supabase.from("direct_messages").insert(payload);
+    const { error } = await sendDm(payload);
     setSending(false);
     if (error) {
       setMessages((current) => current.filter((item) => item.id !== tempId));
@@ -685,7 +702,7 @@ function ChatScreenInner() {
   async function sendGif(url: string) {
     if (!me || sending) return;
     setSending(true);
-    const { error } = await supabase.from("direct_messages").insert({
+    const { error } = await sendDm({
       sender_id: me,
       recipient_id: peerId,
       body: "",
@@ -742,10 +759,7 @@ function ChatScreenInner() {
   useEffect(() => { void loadReqState(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peerId, me, messages.length]);
   async function togglePin(m: DM) {
-    const { error } = await supabase
-      .from("direct_messages")
-      .update({ pinned: !m.pinned, pinned_at: !m.pinned ? new Date().toISOString() : null })
-      .eq("id", m.id);
+    const { error } = await dmUpdate(m.id, peerId as string, { pinned: !m.pinned, pinned_at: !m.pinned ? new Date().toISOString() : null });
     if (error) setToast(`تعذّر تثبيت الرسالة: ${error.message}`);
     else {
       setSelectedMessage(null);
@@ -755,7 +769,7 @@ function ChatScreenInner() {
 
   async function react(m: DM, reaction: string) {
     if (m.pending) { setToast("الرسالة لسه بتتبعت، جرّب بعد لحظة"); return; }
-    const { error } = await supabase.from("direct_messages").update({ reaction: reaction || null }).eq("id", m.id);
+    const { error } = await dmUpdate(m.id, peerId as string, { reaction: reaction || null });
     if (error) setToast(`التفاعل ما اتحفظش: ${error.message}`);
     else void load();
     setSelectedMessage(null);
@@ -785,8 +799,8 @@ function ChatScreenInner() {
       setToast("تقدر تحذف للجميع الرسالة اللي أنت باعتها بس");
       return;
     }
-    const { data, error } = await supabase.from("direct_messages").delete().eq("id", m.id).eq("sender_id", me).select("id");
-    if (error || !data?.length) {
+    const { error } = await dmDelete(m.id, peerId as string, me);
+    if (error) {
       setToast(`ماقدرناش نحذفها للجميع: ${error?.message ?? "مفيش صلاحية كفاية"}`);
       return;
     }
@@ -814,6 +828,8 @@ function ChatScreenInner() {
     // الأحدث تواصلًا الأول، وبعدين باقي الناس
     const { data: recent } = await supabase.from("direct_messages").select("sender_id, recipient_id, created_at").or(`sender_id.eq.${me},recipient_id.eq.${me}`).order("created_at", { ascending: false }).limit(300);
     const order: string[] = [];
+    const gwc = await convsDm();
+    for (const c of [...(gwc.data?.convs ?? [])].sort((a, b) => (a.last_at < b.last_at ? 1 : -1))) if (c.peer !== me && !order.includes(c.peer)) order.push(c.peer);
     for (const r of (recent ?? []) as { sender_id: string; recipient_id: string }[]) {
       const other: string = r.sender_id === me ? r.recipient_id : r.sender_id;
       if (other !== me && !order.includes(other)) order.push(other);
@@ -836,7 +852,7 @@ function ChatScreenInner() {
     let okCount = 0;
     let lastErr = "";
     for (const recipientId of recipientIds) {
-      const { error } = await supabase.from("direct_messages").insert({
+      const { error } = await sendDm({
         sender_id: me,
         recipient_id: recipientId,
         body: `${FWD_MARK}${raw || FWD_EMPTY}`,
@@ -1001,7 +1017,7 @@ function ChatScreenInner() {
         mediaType = "poll";
       }
 
-      const { error } = await supabase.from("direct_messages").insert({
+      const { error } = await sendDm({
         sender_id: me,
         recipient_id: peerId,
         body,
@@ -1054,7 +1070,8 @@ function ChatScreenInner() {
   async function viewOnce(m: DM) {
     if (!m.viewed_once || m.viewed_at || m.sender_id === me) return;
     const viewedAt = new Date().toISOString();
-    const { data, error } = await supabase.from("direct_messages").update({ viewed_at: viewedAt }).eq("id", m.id).is("viewed_at", null).select("id");
+    const { claimed, error } = await dmClaimViewed(m.id, peerId as string, viewedAt);
+    const data = claimed ? [{ id: m.id }] : [];
     if (error) {
       setToast(`تعذّر فتح الرسالة: ${error.message}`);
       return;
@@ -1261,7 +1278,7 @@ function ChatScreenInner() {
                 if (m.recipient_id !== me || m.played_at) return;
                 const at = new Date().toISOString();
                 setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, played_at: at } : x)));
-                void supabase.from("direct_messages").update({ played_at: at }).eq("id", m.id).then(() => undefined, () => undefined);
+                void dmUpdate(m.id, peerId as string, { played_at: at }).then(() => undefined, () => undefined);
               }} />}
               {m.media_type === "file" && !!mediaUrls[m.id] && (
                 <Pressable style={styles.fileLink} onPress={() => void Linking.openURL(mediaUrls[m.id])}>

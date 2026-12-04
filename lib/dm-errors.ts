@@ -4,6 +4,7 @@ export function friendlyDmError(message: string, fallback = "الرسالة ما
   if (/blocked/i.test(message)) return "مينفعش تبعت رسالة هنا: فيه حظر بينكم";
   if (/recipient_not_accepting/i.test(message)) return "الشخص ده مش بيستقبل رسائل جديدة منك دلوقتي";
   if (/account_banned/i.test(message)) return "حسابك موقوف من الإشراف";
+  if (/storage_unavailable/i.test(message)) return "السيرفر مشغول لحظة. الرسالة ما اتبعتتش، جرّب تاني";
   return `${fallback}: ${message}`;
 }
 

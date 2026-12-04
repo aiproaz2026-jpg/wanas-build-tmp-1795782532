@@ -12,6 +12,7 @@ import { errorMessage } from "@/lib/errors";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { Avatar } from "@/components/wanas-ui";
 import { themedStyles } from "@/lib/theme-runtime";
+import { sendDm } from "@/lib/dm-gw";
 
 export type StoryRef = { kind: "home" | "public"; id: string; ownerId: string; mediaUrl: string; mediaType: string; caption?: string | null; allowComments?: boolean };
 
@@ -77,7 +78,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
   async function sendReply() {
     const body = reply.trim();
     if (!me || !body) return;
-    const { error } = await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: story.ownerId, body: `ردًا على قصتك: ${body}` });
+    const { error } = await sendDm({ sender_id: me, recipient_id: story.ownerId, body: `ردًا على قصتك: ${body}` });
     if (error) Alert.alert("الرد فشل", errorMessage(error)); else { setReply(""); Alert.alert("اتبعت", "ردّك وصل لصاحب القصة في الونسة."); }
   }
   async function addComment() {
@@ -101,7 +102,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
   }
   async function sendTo(id: string) {
     if (!me) return;
-    const { error } = await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: id, body: `شوف القصة دي على ونس: ${link}` });
+    const { error } = await sendDm({ sender_id: me, recipient_id: id, body: `شوف القصة دي على ونس: ${link}` });
     Alert.alert(error ? "الإرسال فشل" : "اتبعتت", error ? errorMessage(error) : "القصة وصلت في الونسة.");
   }
   async function asPost() {

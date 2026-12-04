@@ -24,6 +24,7 @@ import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { SectionHeader } from "@/components/section-header";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { convsDm, receiptsDm, exportDms } from "@/lib/dm-gw";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { loadMessageState, updateMessageState, withConversation, type MessageGlobalPreferences, type MessageLocalState } from "@/lib/chat-preferences";
@@ -238,6 +239,19 @@ function MessagesScreenInner() {
             unread: message.recipient_id === uid && isUnreadHere(message, localReads[peer]),
             mine: message.sender_id === uid,
           });
+        }
+      }
+      // رسايل الشاردز الجديدة: نجمع الأحدث والعدّاد مع القديم
+      const gwc = await convsDm();
+      for (const c of gwc.data?.convs ?? []) {
+        if (c.unread > 0) void receiptsDm(c.peer, { delivered_upto: c.last_at }).then(() => undefined, () => undefined);
+        const unreadNew = c.unread > 0 && (!localReads[c.peer] || c.last_at > localReads[c.peer]);
+        if (unreadNew) unreadCounts.set(c.peer, (unreadCounts.get(c.peer) ?? 0) + c.unread);
+        const cur = byPeer.get(c.peer);
+        if (!cur || c.last_at > cur.at) {
+          byPeer.set(c.peer, { body: c.last_preview ?? "", type: null, at: c.last_at, unread: unreadNew, mine: c.last_sender === uid });
+        } else if (unreadNew && cur) {
+          cur.unread = true;
         }
       }
       const peers = [...byPeer.keys()];
@@ -464,7 +478,8 @@ function MessagesScreenInner() {
         .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
         .order("created_at", { ascending: false }).limit(5000);
       if (backupError) throw backupError;
-      const bundle = JSON.stringify({ exportedAt: new Date().toISOString(), messages: data ?? [], localPreferences: localState }, null, 2);
+      const newer = await exportDms();
+      const bundle = JSON.stringify({ exportedAt: new Date().toISOString(), messages: [...(data ?? []), ...newer], localPreferences: localState }, null, 2);
       const uri = `${FileSystem.cacheDirectory}wanas-messages-backup-${Date.now()}.json`;
       await FileSystem.writeAsStringAsync(uri, bundle, { encoding: FileSystem.EncodingType.UTF8 });
       const available = await Sharing.isAvailableAsync();

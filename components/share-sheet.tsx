@@ -17,6 +17,7 @@ import { shareWanas } from "@/lib/share";
 import { wanasAppLink, wanasShareText, wanasWebLink } from "@/lib/links";
 import { errorMessage } from "@/lib/errors";
 import { themedStyles } from "@/lib/theme-runtime";
+import { sendDmMany } from "@/lib/dm-gw";
 
 export type ShareTarget = {
   kind: "post" | "story" | "public_story";
@@ -182,7 +183,7 @@ export function ShareSheet({ visible, target, onClose, onDone }: { visible: bool
       const failed: string[] = [];
       if (userIds.length) {
         const rows = userIds.map((id) => ({ sender_id: uid, recipient_id: id, body: text }));
-        const { error } = await supabase.from("direct_messages").insert(rows);
+        const { error } = await sendDmMany(rows);
         if (error) failed.push(error.message);
         else sent += userIds.length;
       }

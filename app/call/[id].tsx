@@ -14,6 +14,7 @@ import { endActiveCall, startActiveCall } from "@/lib/active-call";
 
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
+import { sendDm } from "@/lib/dm-gw";
 /**
  * رنّة / وش لوش — القسم 21 من دليل الهوية.
  * واجهة المكالمة كاملة: حلقات نبض، مؤقّت، كتم، سماعة، تحويل، إنهاء.
@@ -129,7 +130,7 @@ export default function CallScreen() {
   const logMissed = React.useCallback(() => {
     if (!me || !id || missedLogged.current) return;
     missedLogged.current = true;
-    void supabase.from("direct_messages").insert({ sender_id: me, recipient_id: id, body: `رنّة فايتة ${isVideo ? "(وش لوش)" : "(صوتية)"}` } /* i18n-ignore: جسم رسالة في الداتابيز */).then(() => undefined, () => undefined);
+    void sendDm({ sender_id: me, recipient_id: id, body: `رنّة فايتة ${isVideo ? "(وش لوش)" : "(صوتية)"}` } /* i18n-ignore: جسم رسالة في الداتابيز */).then(() => undefined, () => undefined);
   }, [me, id, isVideo]);
   useEffect(() => {
     if (state !== "ringing" || opened) return;

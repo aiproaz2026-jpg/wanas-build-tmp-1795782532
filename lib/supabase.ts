@@ -6,6 +6,8 @@ import Constants from "expo-constants";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createResilientStorage } from "@/lib/auth-storage";
 import { withRefreshGuard } from "@/lib/auth-fetch";
+import { withEdgeReads } from "@/lib/edge-reads";
+import { withFnRouter } from "@/lib/edge";
 
 const extra = Constants.expoConfig?.extra as { supabaseUrl?: string; supabaseAnonKey?: string } | undefined;
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || extra?.supabaseUrl || "";
@@ -45,7 +47,7 @@ let userInitiatedSignOut = false;
 export const wasUserInitiatedSignOut = () => userInitiatedSignOut;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  global: { fetch: withRefreshGuard((...a: Parameters<typeof fetch>) => fetch(...a)) },
+  global: { fetch: withFnRouter(withEdgeReads(withRefreshGuard((...a: Parameters<typeof fetch>) => fetch(...a)), supabaseUrl), supabaseUrl, supabaseAnonKey) },
   auth: {
     storage: authStorage,
     // لازم autoRefreshToken شغال على الموبايل كمان، وإلا الجلسة بتنتهي بصمت بعد ساعة

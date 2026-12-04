@@ -12,6 +12,7 @@ import { getActiveCall } from "@/lib/active-call";
 import { getCallSettings, isFriend, loadCallSettings } from "@/lib/call-settings";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
+import { sendDm } from "@/lib/dm-gw";
 
 type Incoming = { from: string; name: string; mode: CallMode };
 
@@ -116,7 +117,7 @@ export function IncomingCallListener() {
     setCall(null);
     void sendCallSignal(c.from, { type: "rejected", from: me, message: withMessage });
     if (withMessage) {
-      await supabase.from("direct_messages").insert({ sender_id: me, recipient_id: c.from, body: "مش فاضي دلوقتي، هكلمك بعدين" }).then(() => undefined, () => undefined);
+      await sendDm({ sender_id: me, recipient_id: c.from, body: "مش فاضي دلوقتي، هكلمك بعدين" }).then(() => undefined, () => undefined);
     }
   };
 

@@ -19,6 +19,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { createSquad, inviteToSquad } from "@/lib/excellence";
 import { RINGTONES, loadMessageState, updateMessageState, withConversation, type ConversationPreference } from "@/lib/chat-preferences";
 import { friendlyError } from "@/lib/error-text";
+import { listDms, mergeDms, mediaDms, searchDms } from "@/lib/dm-gw";
 type PinnedRow = { id: string; body: string | null; media_type: string | null; created_at: string };
 
 type Peer = {
@@ -103,9 +104,11 @@ export default function ChatInfoScreen() {
           )
           .limit(1000);
 
-        const media = (msgs ?? []).filter((m) => !!m.media_type).length;
-        const files = (msgs ?? []).filter((m) => m.media_type === "file").length;
-        if (active) setCounts({ messages: msgs?.length ?? 0, media, files });
+        const gwAll = await listDms(peerId, { limit: 200 });
+        const allMsgs = mergeDms([...(msgs ?? []).map((m) => ({ ...m, created_at: "" }))] as { id: string; media_type: string | null; created_at: string }[], (gwAll.data?.messages ?? []) as { id: string; media_type: string | null; created_at: string }[]);
+        const media = allMsgs.filter((m) => !!m.media_type).length;
+        const files = allMsgs.filter((m) => m.media_type === "file").length;
+        if (active) setCounts({ messages: allMsgs.length, media, files });
 
         const { data: pref } = await supabase
           .from("muted_users")
@@ -186,7 +189,9 @@ export default function ChatInfoScreen() {
       .eq("pinned", true).is("deleted_at", null)
       .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
       .order("pinned_at", { ascending: false }).limit(20);
-    setPinnedRows((data ?? []) as PinnedRow[]);
+    const gwPinned = await listDms(peerId as string, { limit: 200 });
+    const extra = (gwPinned.data?.messages ?? []).filter((m) => m.pinned && !m.deleted_at).map((m) => ({ id: m.id, body: m.body, media_type: m.media_type, created_at: m.created_at })) as unknown as PinnedRow[];
+    setPinnedRows([...extra, ...((data ?? []) as PinnedRow[])]);
     setPinnedLoading(false);
   }
 
@@ -200,7 +205,9 @@ export default function ChatInfoScreen() {
         .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
         .order("created_at", { ascending: false }).limit(500);
       if (queryError) throw queryError;
-      const all = data ?? [];
+      const gwm = type === "links" ? await searchDms(peerId as string, "http", 200) : await mediaDms(peerId as string, 200);
+      const seen = new Set((data ?? []).map((r) => r.id));
+      const all = [...(gwm.data?.messages ?? []).filter((r) => !seen.has(r.id) && !r.deleted_at).map((r) => ({ id: r.id, body: r.body, media_type: r.media_type, media_url: r.media_url, created_at: r.created_at })), ...(data ?? [])];
       const rows = type === "files"
         ? all.filter((row) => row.media_type === "file")
         : type === "media"

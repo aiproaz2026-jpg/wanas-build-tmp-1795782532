@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { loadMessageState, updateMessageState } from "@/lib/chat-preferences";
+import { sendDm } from "@/lib/dm-gw";
 
 /** Sends due local drafts while WANAS is open; reliable delivery while the app is closed requires a server worker. */
 export function ScheduledMessageWorker() {
@@ -20,7 +21,7 @@ export function ScheduledMessageWorker() {
         const due = state.scheduledMessages.filter((item) => !attempted.has(item.localId) && new Date(item.scheduledAt).getTime() <= Date.now());
         const sent: string[] = [];
         for (const item of due) {
-          const { error } = await supabase.from("direct_messages").insert({
+          const { error } = await sendDm({
             sender_id: user.id,
             recipient_id: item.recipientId,
             body: item.body,

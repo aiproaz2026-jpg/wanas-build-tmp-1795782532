@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
+import { convsDm } from "@/lib/dm-gw";
 import { supabase } from "@/lib/supabase";
 import { getLocalReads, isUnreadHere } from "@/lib/local-read";
 
@@ -42,6 +43,10 @@ export async function refreshTabBadges() {
       supabase.from("stories").select("id", { count: "exact", head: true }).eq("media_type", "video").gt("created_at", vSeen).gt("expires_at", nowIso).neq("user_id", uid).is("deleted_at", null),
     ]);
     const peers = new Set<string>();
+    const gwc = await convsDm();
+    for (const c of gwc.data?.convs ?? []) {
+      if (c.unread > 0 && (!locals[c.peer] || c.last_at > locals[c.peer])) peers.add(c.peer);
+    }
     for (const m of (dms.data ?? []) as { sender_id: string; created_at: string; read_at: string | null }[]) {
       if (isUnreadHere(m, locals[m.sender_id])) peers.add(m.sender_id);
     }
