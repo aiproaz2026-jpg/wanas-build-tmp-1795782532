@@ -1,2 +1,5 @@
 a20: nodes=6 texts=[]
 a20: focus=mCurrentFocus=Window{1ec5bde u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+b60: nodes=6 texts=[]
+b60: focus=mCurrentFocus=Window{1ec5bde u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+airplane on
