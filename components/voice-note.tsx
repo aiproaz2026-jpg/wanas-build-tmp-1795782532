@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { invokeChain } from "@/lib/fn-chain";
 import { supabase } from "@/lib/supabase";
 import { downloadCommentMedia } from "@/components/comment-media";
 import { Pressable } from "@/components/sound-pressable";
@@ -112,9 +113,9 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
     if (tr || trBusy || !url) return;
     setTrBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
-      const text = String((data as { text?: string } | null)?.text ?? "").trim();
-      if (error || !text) return;
+      const r = await invokeChain(["ai-stt2", "transcribe"], { path });
+      const text = r?.text ?? "";
+      if (!text) return;
       setTr(text);
       void AsyncStorage.setItem(`vn:tr:${path}`, text).catch(() => undefined);
     } catch {

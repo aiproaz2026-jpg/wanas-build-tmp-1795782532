@@ -92,11 +92,9 @@ async function viaGtx(text: string, to: string, from?: string): Promise<string |
 /** المسار التاني: Gemini على سيرفر ونس (بيفهم العامية) — الطبقة المجانية ممكن تكون مشغولة. */
 async function viaServer(text: string, to: string, from?: string): Promise<string | null> {
   try {
-    const { supabase } = await import("@/lib/supabase");
-    const { data, error } = await supabase.functions.invoke("translate", { body: { text, target: to, source: from } });
-    if (error) return null;
-    const out = (data as { ok?: boolean; text?: string })?.text?.trim();
-    return out || null;
+    const { invokeChain } = await import("@/lib/fn-chain");
+    const r = await invokeChain(["ai-translate2", "translate"], { text, target: to, source: from });
+    return r?.text || null;
   } catch {
     return null;
   }

@@ -60,6 +60,7 @@ import { loadMessageState, updateMessageState, type MessageLocalState, type Sche
 import { consumeChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
+import { invokeChain } from "@/lib/fn-chain";
 import { onRt } from "@/lib/rt";
 import { sendDm, listDms, dmUpdate, dmDelete, dmClaimViewed, receiptsDm, convsDm, mergeDms } from "@/lib/dm-gw";
 import { reportCrash } from "@/lib/crash-report";
@@ -183,9 +184,9 @@ function ChatScreenInner() {
 
   async function transcribeMessage(id: string, path: string) {
     setTranscripts((c) => ({ ...c, [id]: "..." }));
-    const { data, error } = await supabase.functions.invoke("transcribe", { body: { path } });
-    const text = (data as { text?: string } | null)?.text;
-    if (error || !text) {
+    const r = await invokeChain(["ai-stt2", "transcribe"], { path });
+    const text = r?.text;
+    if (!text) {
       setTranscripts((c) => { const n = { ...c }; delete n[id]; return n; });
       setToast("التفريغ مش متاح دلوقتي، جرّب بعدين");
       return;
