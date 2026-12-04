@@ -207,8 +207,11 @@ export function ClipPlayer({
   const [controls, setControls] = useState(true);
   /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
   const [immersive, setImmersive] = useState(false);
-  /** بداية عمود الأزرار الجانبي: بيتقاس بعد شريط الأدوات العلوي + مسافة آمنة، مش مثبّت من تحت. */
-  const [railTop, setRailTop] = useState(84);
+  /** عمود التفاعلات: ملزوق تحت (زي الريلز) فوق الكابشن/شريط التقدم بمسافة آمنة، ومش بيطلع فوق شريط الأدوات. */
+  const [topBarBottom, setTopBarBottom] = useState(0);
+  const [overlayH, setOverlayH] = useState(0);
+  const [railH, setRailH] = useState(0);
+  const [bottomH, setBottomH] = useState(0);
   const [ccOn, setCcOn] = useState(false);
   const [cues, setCues] = useState<Cue[] | null>(null);
   const [ccBusy, setCcBusy] = useState(false);
@@ -482,12 +485,16 @@ export function ClipPlayer({
             </View>
           )}
           {!purity && (
-            <View style={[styles.overlay, !showChrome && styles.overlayGhost]} pointerEvents={showChrome ? "box-none" : "none"}>
+            <View
+              style={[styles.overlay, !showChrome && styles.overlayGhost]}
+              pointerEvents={showChrome ? "box-none" : "none"}
+              onLayout={(e) => setOverlayH(Math.round(e.nativeEvent.layout.height))}
+            >
               <View
                 style={styles.topRow}
                 onLayout={(e) => {
                   const { y, height } = e.nativeEvent.layout;
-                  setRailTop(Math.round(y + height + 30));
+                  setTopBarBottom(Math.round(y + height));
                 }}
               >
                 <Pressable onPress={onClose} hitSlop={12}>
@@ -541,7 +548,18 @@ export function ClipPlayer({
                 </Pressable>
               )}
 
-              <View style={[styles.rightActions, { top: railTop }]}>
+              <View
+                style={[
+                  styles.rightActions,
+                  {
+                    bottom: Math.max(
+                      bottomH + 38,
+                      overlayH > 0 && railH > 0 ? overlayH - topBarBottom - 16 - railH : 0,
+                    ),
+                  },
+                ]}
+                onLayout={(e) => setRailH(Math.round(e.nativeEvent.layout.height))}
+              >
                 <Pressable style={styles.action} onPress={() => void toggleLike()} onLongPress={openPicker} disabled={!postId} accessibilityLabel="إعجاب (اضغط مطوّلاً لباقي التفاعلات)">
                   <View ref={heartRef} collapsable={false}>
                     {mineR && mineR !== "أحببته" ? (
@@ -573,7 +591,7 @@ export function ClipPlayer({
                 </Pressable>
               </View>
 
-              <View style={styles.bottomBox}>
+              <View style={styles.bottomBox} onLayout={(e) => setBottomH(Math.round(e.nativeEvent.layout.height))}>
               <View pointerEvents="none">
                 {!!author && (
                   <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10, marginBottom: 8 }}>
@@ -650,7 +668,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   qualityTitle: { color: colors.goldText, fontSize: 12, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", paddingVertical: 4 },
   qualityNote: { color: "#B9B9C4", fontSize: 10, textAlign: "right", paddingVertical: 6, lineHeight: 15 },
   bottomBox: { position: "absolute", left: 14, right: 14, bottom: 18 },
-  rightActions: { position: "absolute", left: 12, top: 84, alignItems: "center", gap: 8 },
+  rightActions: { position: "absolute", left: 12, bottom: 150, alignItems: "center", gap: 8 },
   action: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(24,22,32,0.82)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 4, elevation: 4, alignItems: "center", justifyContent: "center" },
   moreMenu: { position: "absolute", left: 52, bottom: 0, backgroundColor: "rgba(20,20,26,0.95)", borderRadius: 12, paddingVertical: 4, minWidth: 110 },
   moreItem: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14 },
