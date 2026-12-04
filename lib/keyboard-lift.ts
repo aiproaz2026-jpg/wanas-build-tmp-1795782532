@@ -1,27 +1,37 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Keyboard, Platform, type LayoutChangeEvent } from "react-native";
+import { Dimensions, Keyboard, Platform, type LayoutChangeEvent } from "react-native";
 import { runOnJS, useAnimatedKeyboard, useAnimatedReaction } from "react-native-reanimated";
+import { getKeyboardInset, subscribeKeyboardInset } from "@/modules/keyboard-insets/src/keyboard-insets";
 
 /**
- * ارتفاع الكيبورد (بالـdp) — مصدر واحد لكل شاشات التطبيق.
+ * ارتفاع الكيبورد (dp) — مصدر واحد لكل شاشات الكتابة في التطبيق.
  *
- * ليه مكناش بنعتمد على KeyboardAvoidingView أو على أحداث Keyboard لوحدها؟
- * التطبيق شغال edge-to-edge، وعلى أندرويد ١٥+ الويندو مابتصغرش لما الكيبورد يفتح
- * (adjustResize بيتبقى ملغي)، وأحداث Keyboard بترجع صفر. فالقياس الصح هو
- * WindowInsets.Type.ime، وبنقراه من reanimated (useAnimatedKeyboard).
- * وبناخد الأكبر بينه وبين أحداث Keyboard كاحتياطي على أي جهاز.
+ * الحقيقة اللي الكود مبني عليها (بدون أي شرط على إصدار أندرويد):
+ *  - لين أندرويد ١٤: windowSoftInputMode=adjustResize بيصغّر الويندو، فالليوت بيتظبط لوحده.
+ *  - من أندرويد ١٥ (targetSdk 35) النظام بيفرض edge-to-edge، فـ adjustResize مابيعدش
+ *    بيصغّر الويندو، والمحتوى بيعدي تحت الكيبورد. لازم الـime insets.
+ *  - أحداث Keyboard بتاعة react-native بترجع ٠ في الحالة دي على أجهزة كتير،
+ *    فبنقرا WindowInsets.Type.ime من موديول native (modules/keyboard-insets) كأساس.
+ *
+ * وعشان الحالتين يشتغلوا بنفس الكود: بنحسب مقدار اللي الويندو اتصغّرت بيه فعلاً
+ * (winShrink) وبنخصمه. لو النظام صغّر الويندو، الرفع بيبقى ٠ (مافيش رفع مزدوج).
+ * لو ماصغّرهاش (edge-to-edge)، الرفع = ارتفاع الكيبورد.
  */
-const listeners = new Set<() => void>();
-let kbHeight = 0;
 
-function publish(h: number) {
-  const v = Math.max(0, Math.round(h || 0));
-  if (v === kbHeight) return;
-  kbHeight = v;
-  // سطر تشخيص واحد لكل فتح/قفل كيبورد — بيبان في logcat بالـtag ReactNativeJS
-  console.log(`[wanas.kb] ime=${v}dp`);
-  listeners.forEach((fn) => fn());
-}
+export type KeyboardState = {
+  raw: number;
+  shrink: number;
+  lift: number;
+  inset: number;
+  rn: number;
+  anim: number;
+  winH: number;
+};
+
+const EMPTY: KeyboardState = { raw: 0, shrink: 0, lift: 0, inset: 0, rn: 0, anim: 0, winH: 0 };
+let state: KeyboardState = EMPTY;
+
+const listeners = new Set<() => void>();
 
 function subscribe(fn: () => void) {
   listeners.add(fn);
@@ -29,41 +39,78 @@ function subscribe(fn: () => void) {
 }
 
 function getSnapshot() {
-  return kbHeight;
+  return state;
 }
 
-/**
- * بيتحمّل مرة واحدة في جذر التطبيق. بيجمع القياس من مصدرين وبيوزّعه على كل الشاشات.
- * لازم يكون جوه شجرة reanimated (مش شرط يكون جوه أي Provider تاني).
- */
-export function KeyboardHeightListener() {
-  // المصدر الأساسي: الـIME insets من نافذة التطبيق نفسها (WindowInsets.Type.ime).
-  // على أندرويد ٣٠+ دي القيمة الرسمية، وعلى ٢٤–٢٩ androidx بيشتقّها من systemWindowInsets.
-  const anim = useAnimatedKeyboard({ isStatusBarTranslucentAndroid: true, isNavigationBarTranslucentAndroid: true });
-  const [nativeH, setNativeH] = useState(0);
-  useAnimatedReaction(
-    () => Math.round(anim.height.value ?? 0),
-    (h, prev) => {
-      if (h !== prev) runOnJS(setNativeH)(h);
-    },
-    [],
-  );
+function commit(next: Partial<KeyboardState>) {
+  const merged: KeyboardState = { ...state, ...next };
+  if (
+    merged.raw === state.raw && merged.shrink === state.shrink && merged.lift === state.lift &&
+    merged.inset === state.inset && merged.rn === state.rn && merged.anim === state.anim && merged.winH === state.winH
+  ) return;
+  state = merged;
+  // سطر تشخيص واحد لكل تغيير — بيبان في logcat بـ tag ReactNativeJS
+  console.log(`[wanas.kb] ime=${merged.raw} shrink=${merged.shrink} lift=${merged.lift} inset=${merged.inset} rn=${merged.rn} anim=${merged.anim} win=${merged.winH}`);
+  listeners.forEach((fn) => fn());
+}
 
-  // مصدر احتياطي (مشيلش الأساسي): أحداث Keyboard بتاعة react-native + قراءة Keyboard.metrics.
-  // موجود عشان الأجهزة القديمة اللي مابتبعتش insets، ولما الويندو بتتصغّر بنفسها (adjustResize).
+// ---- قياس الويندو: عشان نعرف النظام صغّرها ولا لأ ----
+const initial = Dimensions.get("window");
+let baseH = Math.round(initial.height);
+let baseW = Math.round(initial.width);
+let winShrink = 0;
+
+function readWindow(dim: { window: { width: number; height: number } }) {
+  const w = Math.round(dim.window.width);
+  const h = Math.round(dim.window.height);
+  if (Math.abs(w - baseW) > 1) {
+    baseW = w;
+    baseH = h;
+  }
+  if (h > baseH) baseH = h;
+  winShrink = Math.max(0, baseH - h);
+}
+
+const dimSub = Dimensions.addEventListener("change", readWindow);
+setTimeout(() => { try { readWindow({ window: Dimensions.get("window") }); } catch { /* noop */ } }, 600);
+
+/** أي رقم أكبر من ٨٠٪ من الشاشة غالبًا بيكسلات مش dp أو قياس غلط — بنرفضه. */
+function sane(v: number): number {
+  const n = Math.round(v || 0);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const cap = Math.round(baseH * 0.8);
+  return n > cap ? 0 : n;
+}
+
+function recompute(patch: { inset?: number; rn?: number; anim?: number }) {
+  const inset = sane(patch.inset ?? state.inset);
+  const rn = sane(patch.rn ?? state.rn);
+  const anim = sane(patch.anim ?? state.anim);
+  const raw = Math.max(inset, rn, anim);
+  const lift = Math.max(0, raw - winShrink);
+  commit({ inset, rn, anim, raw, shrink: winShrink, lift, winH: baseH });
+}
+
+/** بيتحمّل مرة واحدة في جذر التطبيق. بيجمع القياس من ٣ مصادر وبيوزّعه على كل الشاشات. */
+export function KeyboardHeightListener() {
+  // ١) الأساس: WindowInsets.Type.ime من الموديول الـnative (dp حقيقي)
+  const [insetH, setInsetH] = useState(getKeyboardInset);
+  useEffect(() => {
+    setInsetH(getKeyboardInset());
+    const off = subscribeKeyboardInset((h) => setInsetH(h));
+    // الموديول بيربط الـprobe على الـactivity لما تكون جاهزة، فبنعيد القراءة كل شوية
+    const t = setInterval(() => setInsetH(getKeyboardInset()), 700);
+    return () => { off(); clearInterval(t); };
+  }, []);
+
+  // ٢) احتياطي: أحداث Keyboard بتاعة react-native (dp)
   const [rnH, setRnH] = useState(0);
   useEffect(() => {
-    if (Platform.OS === "web") return;
+    if (Platform.OS === "web") return undefined;
     const show = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hide = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
     const onShow = Keyboard.addListener(show, (e) => setRnH(Math.round(e.endCoordinates?.height ?? 0)));
     const onHide = Keyboard.addListener(hide, () => setRnH(0));
-    let change: { remove: () => void } | null = null;
-    try {
-      change = Keyboard.addListener("keyboardWillChangeFrame" as "keyboardWillShow", (e) => setRnH(Math.round(e.endCoordinates?.height ?? 0)));
-    } catch {
-      change = null;
-    }
     const poll = setInterval(() => {
       const metrics = (Keyboard as unknown as { metrics?: () => { height?: number } | undefined }).metrics;
       if (typeof metrics !== "function") return;
@@ -73,41 +120,57 @@ export function KeyboardHeightListener() {
     return () => {
       onShow.remove();
       onHide.remove();
-      change?.remove();
       clearInterval(poll);
     };
   }, []);
 
-  // القيمة المنشورة = الأكبر بين المصدرين، فمفيش مصدر يقدر يصفّر قياس التاني،
-  // ومفيش أي شرط على إصدار أندرويد في الكود.
+  // ٣) احتياطي تاني: reanimated (بيقرا insets بنفسه). قيمته بتتشيّك في sane() لو طلعت بيكسلات.
+  const anim = useAnimatedKeyboard({ isStatusBarTranslucentAndroid: true, isNavigationBarTranslucentAndroid: true });
+  const [animH, setAnimH] = useState(0);
+  useAnimatedReaction(
+    () => Math.round(anim.height.value ?? 0),
+    (h, prev) => {
+      if (h !== prev) runOnJS(setAnimH)(h);
+    },
+    [],
+  );
+
   useEffect(() => {
-    publish(Math.max(nativeH, rnH));
-  }, [nativeH, rnH]);
+    recompute({ inset: insetH, rn: rnH, anim: animH });
+  }, [insetH, rnH, animH]);
+
+  useEffect(() => () => { dimSub.remove(); }, []);
 
   return null;
 }
 
-/** ارتفاع الكيبورد الحالي لأي مكوّن في أي شاشة (بيتحدّث لوحده). */
+/** الرفع الحالي لأي مكوّن في أي شاشة (بيتحدّث لوحده). */
 export function useKeyboardHeight(): number {
+  return useSyncExternalStore(subscribe, () => state.lift, () => state.lift);
+}
+
+/** القياس كامل — للتشخيص بس. */
+export function useKeyboardState(): KeyboardState {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
 /**
  * الرفع الجاهز لأي شريط كتابة.
  * بيرجع { lift, kb, onLayout }: حط onLayout على الحاوية اللي flex:1 في الشاشة،
- * وارفع الشريط بـ lift (marginBottom أو paddingBottom).
- * لو الويندو نفسها اتصغّرت (adjustResize شغال) بنخصم مقدار الصغر عشان مايحصلش رفع مزدوج.
+ * وارفع الشريط بـ lift (marginBottom أو paddingBottom أو spacer).
+ * لو الحاوية نفسها اتصغّرت، بنخصم الأكبر، فمفيش رفع مزدوج في أي حالة.
  */
 export function useKeyboardLift() {
-  const kb = useKeyboardHeight();
+  const s = useKeyboardState();
   const [h, setH] = useState(0);
   const h0 = useRef(0);
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const height = Math.round(e.nativeEvent.layout.height);
     setH(height);
-    if (kb === 0 && height > 0) h0.current = height;
-  }, [kb]);
-  const shrink = kb > 0 && h0.current > 0 && h > 0 ? Math.max(0, h0.current - h) : 0;
-  const lift = kb > 0 ? Math.max(0, kb - shrink) : 0;
-  return { lift, kb, onLayout };
+    if (s.raw === 0 && height > 0) h0.current = height;
+  }, [s.raw]);
+  const boxShrink = s.raw > 0 && h0.current > 0 && h > 0 ? Math.max(0, h0.current - h) : 0;
+  const shrink = Math.max(s.shrink, boxShrink);
+  const lift = s.raw > 0 ? Math.max(0, s.raw - shrink) : 0;
+  return { lift, kb: s.raw, onLayout };
 }

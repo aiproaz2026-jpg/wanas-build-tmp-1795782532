@@ -1,0 +1,7 @@
+{
+  "name": "keyboard-insets",
+  "version": "1.0.0",
+  "description": "IME insets for Wanas (Android)",
+  "main": "index.ts",
+  "private": true
+}
