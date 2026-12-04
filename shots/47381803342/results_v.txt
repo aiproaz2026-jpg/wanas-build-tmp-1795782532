@@ -6,3 +6,5 @@ FAIL | story-open | no engage bar text:                                انشر 
 FAIL | clean-view | clean button not found | fg=? pid=alive
 PASS | chat-opened | conversation opened, composer present | fg=? pid=alive
 PASS | keyboard | composer focused, app in foreground | fg=? pid=alive
+FAIL | tasbeeh-40 | tasbeeh box not found | fg=? pid=alive
+PASS | language-list | visible language names=5 | fg=? pid=alive
