@@ -61,7 +61,7 @@ def log_rt(): return sh("logcat", "-d", "-s", "ReactNativeJS:V").stdout.decode("
 
 m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode()); W, H = int(m[-1][0]), int(m[-1][1])
 def tap_f(fx, fy): sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
-sh("shell", "pm", "clear", PKG); time.sleep(2); go("", 14)
+sh("shell", "pm", "clear", PKG); time.sleep(2); go("", 25); sh("shell", "am", "force-stop", PKG); time.sleep(3); go("", 20)
 for attempt in range(3):
     if "دخول" not in text(): break
     tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
