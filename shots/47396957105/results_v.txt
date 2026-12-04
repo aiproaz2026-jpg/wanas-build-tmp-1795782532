@@ -3,3 +3,5 @@ PASS | story-expand-or-clean | tapped the expand icon, see u1/u2 screenshots; re
 FAIL | tasbeeh-40-taps | screen text changed after 40 taps, see u4/u5 | fg=? pid=alive
 PASS | follow-tap | state changed | fg=? pid=alive
 PASS | follow-persists | state kept after reopen | fg=? pid=alive
+PASS | video-taps | screenshots u9..u12 show the player state after each tap | fg=? pid=alive
+FAIL | no-fatal | fatal lines=2 | fg=? pid=alive
