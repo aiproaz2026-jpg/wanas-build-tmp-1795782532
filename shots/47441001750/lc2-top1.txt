@@ -1,0 +1,13 @@
+Tasks: 322 total,   3 running, 319 sleeping,   0 stopped,   0 zombie
+  Mem:  3050644K total,  2888068K used,   162576K free,    31964K buffers
+ Swap:  2287976K total,   219392K used,  2068584K free,  1274844K cached
+200%cpu  97%user  37%nice  47%sys  17%idle   0%iow   0%irq   3%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 1535 u0_a143      10 -10  13G 192M 103M S 43.3   6.4   0:03.94 com.google.android.inputmethod.latin
+  523 system       18  -2  15G 280M 162M S 36.6   9.3   0:25.71 system_server
+ 1470 u0_a131      20   0  14G 291M 200M R 23.3   9.7   0:04.27 com.google.android.gms
+ 1420 u0_a131      20   0  13G 235M 150M S 23.3   7.8   0:14.40 com.google.android.gms.persistent
+ 4309 u0_a129      20   0  13G 198M 137M S 20.0   6.6   0:01.45 com.google.android.apps.messaging
+ 2959 u0_a131      20   0  13G 199M 121M S  6.6   6.6   0:02.49 com.google.android.gms.unstable
+ 1746 u0_a156      20   0  14G 174M 113M S  6.6   5.8   0:00.96 com.google.android.apps.youtube.music
+ 5102 shell        20   0  10G 4.8M 4.0M R  3.3   0.1   0:00.01 top -b -n 1 -m 8
