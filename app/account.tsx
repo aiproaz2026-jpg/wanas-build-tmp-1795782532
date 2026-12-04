@@ -273,19 +273,6 @@ export default function AccountScreen() {
           )}
         </Pressable>
 
-        <Pressable style={styles.action} onPress={exportData} disabled={busy}>
-          {busy ? (
-            <ActivityIndicator color={colors.goldText} />
-          ) : (
-            <>
-              <DrawnIcon name="cloud-download-outline" size={22} color={colors.goldText} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.actionTitle}>نزّل نسخة من بياناتي</Text>
-                <Text style={styles.actionSub}>بنجمّع رسايلك كلها (القديمة والجديدة) في ملف JSON وتشاركه.</Text>
-              </View>
-            </>
-          )}
-        </Pressable>
         <Pressable style={[styles.action, styles.danger]} onPress={requestDeletion}>
           <DrawnIcon name="trash-outline" size={22} color={colors.red} />
           <View style={{ flex: 1 }}>
