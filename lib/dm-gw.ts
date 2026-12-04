@@ -170,3 +170,21 @@ export async function exportDms(maxPages = 50): Promise<GwMessage[]> {
   }
   return out;
 }
+
+/** صفحة أقدم من الأرشيف (archive-read): الصفوف اللي اتنقلت برا الجدول الأساسي. بترجع بس رسايل المحادثة دي. */
+export async function archiveOlderDms(peer: string, me: string, before: string, limit = 50): Promise<GwMessage[]> {
+  try {
+    const jwt = await token();
+    if (!jwt) return [];
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/archive-read`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${jwt}`, apikey: SUPABASE_ANON_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ table: "direct_messages", before, limit: 100 }),
+    });
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; rows?: GwMessage[] } | null;
+    if (!j?.ok || !Array.isArray(j.rows)) return [];
+    return j.rows
+      .filter((r) => (r.sender_id === me && r.recipient_id === peer) || (r.sender_id === peer && r.recipient_id === me))
+      .slice(0, limit);
+  } catch { return []; }
+}

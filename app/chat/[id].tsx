@@ -62,7 +62,7 @@ import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
 import { invokeChain } from "@/lib/fn-chain";
 import { onRt } from "@/lib/rt";
-import { sendDm, listDms, dmUpdate, dmDelete, dmClaimViewed, receiptsDm, convsDm, mergeDms } from "@/lib/dm-gw";
+import { sendDm, listDms, dmUpdate, dmDelete, dmClaimViewed, receiptsDm, convsDm, mergeDms, archiveOlderDms } from "@/lib/dm-gw";
 import { reportCrash } from "@/lib/crash-report";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
@@ -355,6 +355,31 @@ function ChatScreenInner() {
     if (highlightTimer.current) clearTimeout(highlightTimer.current);
     highlightTimer.current = setTimeout(() => setHighlightId(null), 1800);
   }, [messages]);
+
+  const olderBusy = useRef(false);
+  const noMoreOlder = useRef(false);
+  /** تحميل تلقائي للأقدم عند السكرول لفوق: الجدول القديم + البوابة + الأرشيف. */
+  const loadOlder = useCallback(async () => {
+    if (!me || !peerId || olderBusy.current || noMoreOlder.current) return;
+    const oldest = messages[messages.length - 1];
+    if (!oldest) return;
+    olderBusy.current = true;
+    try {
+      const [oldRes, gw, arch] = await Promise.all([
+        supabase.from("direct_messages").select("*")
+          .or(`and(sender_id.eq.${me},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${me})`)
+          .lt("created_at", oldest.created_at).order("created_at", { ascending: false }).limit(100),
+        listDms(peerId, { limit: 100, before: oldest.created_at }),
+        archiveOlderDms(peerId, me, oldest.created_at, 100),
+      ]);
+      const hidden = new Set(localState?.hiddenMessageIds ?? []);
+      const batch = mergeDms(mergeDms((oldRes.data ?? []) as DM[], (gw.data?.messages ?? []) as unknown as DM[]), arch as unknown as DM[]).filter((m) => !hidden.has(m.id));
+      const have = new Set(messages.map((m) => m.id));
+      const fresh = batch.filter((m) => !have.has(m.id));
+      if (!fresh.length) { if (!oldRes.error && !gw.error) noMoreOlder.current = true; return; }
+      setMessages((cur) => { const ids = new Set(cur.map((m) => m.id)); return [...cur, ...fresh.filter((m) => !ids.has(m.id))]; });
+    } finally { olderBusy.current = false; }
+  }, [me, peerId, messages, localState]);
 
   const load = useCallback(async () => {
     if (!me || !peerId || !accessChecked) return;
@@ -1515,6 +1540,8 @@ function ChatScreenInner() {
             );
           }}
           inverted
+          onEndReached={() => void loadOlder()}
+          onEndReachedThreshold={0.4}
           ListEmptyComponent={searchOpen && searchQ.trim() ? <Text style={styles.searchEmpty}>مفيش رسالة فيها الكلمة دي</Text> : null}
           contentContainerStyle={{ padding: 16, gap: 3 }}
           onScrollToIndexFailed={(info) => {
