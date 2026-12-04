@@ -273,6 +273,9 @@ def main():
 
     pid = sh("shell", "pidof", PKG).stdout.decode().strip()
     rec("pid", pid or "none")
+    kb_log = [l for l in sh("logcat", "-d").stdout.decode("utf8", "ignore").splitlines() if "wanas.kb" in l]
+    open(f"{OUT}/kb-insets.txt", "w").write("\n".join(kb_log[-40:]) + "\n")
+    rec("kb-insets", str(len(kb_log)))
     log = sh("logcat", "-d", "-t", "400").stdout.decode("utf8", "ignore")
     errs = [l for l in log.splitlines() if re.search(r"FATAL|AndroidRuntime|ReactNativeJS.*(Error|error)", l)]
     open(f"{OUT}/shots-logcat.txt", "w").write("\n".join(errs[-60:]) + "\n")

@@ -18,6 +18,8 @@ function publish(h: number) {
   const v = Math.max(0, Math.round(h || 0));
   if (v === kbHeight) return;
   kbHeight = v;
+  // سطر تشخيص واحد لكل فتح/قفل كيبورد — بيبان في logcat بالـtag ReactNativeJS
+  console.log(`[wanas.kb] ime=${v}dp`);
   listeners.forEach((fn) => fn());
 }
 
