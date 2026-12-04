@@ -24,6 +24,7 @@ import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { SectionHeader } from "@/components/section-header";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { onRt } from "@/lib/rt";
 import { convsDm, receiptsDm, exportDms } from "@/lib/dm-gw";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -333,7 +334,8 @@ function MessagesScreenInner() {
           void channel.track({ userId, online: true, hideFrom, at: new Date().toISOString() });
         }
       });
-    return () => { supabase.removeChannel(channel); };
+    const offRt = onRt((e) => { if (e.t === "dm" || e.t === "resync") void load(); });
+    return () => { offRt(); supabase.removeChannel(channel); };
   }, [load, localState?.global.hideActivity, hideFromKey, userId]);
 
   const visibleConversations = useMemo(() => {
@@ -428,7 +430,11 @@ function MessagesScreenInner() {
       return;
     }
     if (!data?.length) {
-      setToast("مافيش رسائل اتحذفت؛ راجع صلاحيات حذف رسائل الطرفين");
+      // رسايل المخزن الجديد مابتتمسحش من السيرفر: المحادثة بتتخفي من القايمة (أرشيف) بس
+      const st = await updateMessageState(userId, (current) => ({ ...current, conversations: { ...current.conversations, [item.peer_id]: { ...(current.conversations[item.peer_id] ?? {}), archived: true } } }));
+      setLocalState(st);
+      setToast("اتشالت المحادثة من القايمة (محفوظة في الأرشيف)");
+      void load();
       return;
     }
     const state = await updateMessageState(userId, (current) => ({

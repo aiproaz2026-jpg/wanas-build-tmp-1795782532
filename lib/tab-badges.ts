@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
+import { onRt } from "@/lib/rt";
 import { convsDm } from "@/lib/dm-gw";
 import { supabase } from "@/lib/supabase";
 import { getLocalReads, isUnreadHere } from "@/lib/local-read";
@@ -70,7 +71,8 @@ export function useTabBadges(): TabBadges {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, kick)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "stories" }, kick)
       .subscribe();
-    return () => { listeners.delete(setB); clearInterval(poll); app.remove(); sub.data.subscription.unsubscribe(); if (t) clearTimeout(t); void supabase.removeChannel(ch); };
+    const offRt = onRt((e) => { if (e.t === "dm" || e.t === "resync") kick(); });
+    return () => { offRt(); listeners.delete(setB); clearInterval(poll); app.remove(); sub.data.subscription.unsubscribe(); if (t) clearTimeout(t); void supabase.removeChannel(ch); };
   }, []);
   return b;
 }

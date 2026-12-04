@@ -1,10 +1,12 @@
 import { supabase } from "@/lib/supabase";
+import { rtTyping } from "@/lib/rt";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 /** إشارة «بيكتب» على قناة خاصة بكل مستخدم، عشان قايمة المحادثات تشوفها من غير ما تفتح كل محادثة. */
 const out = new Map<string, RealtimeChannel>();
 
 export function sendTypingTo(peer: string, me: string, typing: boolean) {
+  rtTyping(peer, typing);
   let ch = out.get(peer);
   if (!ch) {
     ch = supabase.channel(`typing-to-${peer}`);

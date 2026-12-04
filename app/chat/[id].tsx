@@ -60,6 +60,7 @@ import { loadMessageState, updateMessageState, type MessageLocalState, type Sche
 import { consumeChatAccess } from "@/lib/chat-access";
 import { useChatUnlock } from "@/components/chat-unlock";
 import { friendlyDmError, escapeLike } from "@/lib/dm-errors";
+import { onRt } from "@/lib/rt";
 import { sendDm, listDms, dmUpdate, dmDelete, dmClaimViewed, receiptsDm, convsDm, mergeDms } from "@/lib/dm-gw";
 import { reportCrash } from "@/lib/crash-report";
 import { designedAlert, showSnack } from "@/lib/dialog";
@@ -464,6 +465,21 @@ function ChatScreenInner() {
     };
   }, [load]);
   useResync(load, 30000);
+
+  useEffect(() => {
+    if (!me || !peerId) return;
+    return onRt((e) => {
+      if (e.t === "resync" || (e.t === "dm" && (e.from === peerId || e.from === me))) {
+        if (e.t === "dm" && e.from === peerId) { playUiSound("receive"); setTyping(false); }
+        void load();
+      } else if (e.t === "typing" && e.from === peerId && reqStateRef.current === "none") {
+        const on = e.on !== false;
+        setTyping(on);
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        if (on) typingTimer.current = setTimeout(() => setTyping(false), 4000);
+      }
+    });
+  }, [me, peerId, load]);
 
   useEffect(() => {
     if (!me || !peerId) return;

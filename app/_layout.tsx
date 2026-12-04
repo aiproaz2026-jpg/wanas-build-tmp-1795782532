@@ -132,6 +132,7 @@ export default function RootLayout() {
   // علامة تشغيل: بتتسجل على السيرفر أول ما الـJS يشتغل، عشان نعرف من بعيد
   // لو التطبيق بيقفل قبل ما الـJS يبدأ (كراش نيتف) ولا بعده.
   // مؤجّلة بعد أول رسمة: طلب شبكة + قراءة SecureStore مش لازمین للواجهة.
+  useEffect(() => afterFirstPaint(() => { try { require("@/lib/rt").initRt(); } catch { /* الريل تايم اختياري */ } }, 1500), []);
   useEffect(() => afterFirstPaint(() => { initSfx(); try { const m = require("@/lib/ui-sounds") as { isUiSoundsEnabled: () => boolean; isUiSoundQuiet: () => boolean }; require("@/lib/sfx").setSfxEnabled(m.isUiSoundsEnabled()); require("@/lib/sfx").setSfxQuiet(m.isUiSoundQuiet()); } catch { /* اختياري */ } }, 600), []);
   useEffect(() => afterFirstPaint(() => {
     void (async () => {

@@ -70,7 +70,7 @@ export async function sendDm(input: SendInput): Promise<GwRes<{ message: GwMessa
   if (!to) return { data: null, error: { message: "bad_to" } };
   const cid = input.client_id && uuidRe.test(input.client_id) ? input.client_id : newClientId();
   const payload: Record<string, unknown> = { op: "send", to, client_id: cid };
-  for (const k of ["body", "media_type", "media_url", "reply_to", "disappear_after", "viewed_once"] as const) {
+  for (const k of ["body", "media_type", "media_url", "reply_to", "disappear_after", "viewed_once", "view_seconds"] as const) {
     const v = input[k];
     if (v !== undefined && v !== null && v !== "") payload[k] = v;
   }
