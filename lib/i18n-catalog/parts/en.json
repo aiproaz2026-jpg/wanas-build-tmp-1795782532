@@ -299,5 +299,13 @@
  "أدعية من السنة النبوية": "Duas from the Prophetic Sunnah",
  "١٣٥ باب · ٣٠٤ أذكار": "135 chapters · 304 adhkar",
  "٥٣ دعاء بسورة وآية": "53 duas with surah & verse",
- "٩٤ حديث صحيح · ١١ باب": "94 authentic hadiths · 11 chapters"
+ "٩٤ حديث صحيح · ١١ باب": "94 authentic hadiths · 11 chapters",
+ "صوت القراءة": "Reading voice",
+ "صوت نسائي": "Female voice",
+ "صوت رجالي": "Male voice",
+ "اقرأ الرد": "Read reply aloud",
+ "وقّف القراءة": "Stop reading",
+ "القراءة الصوتية مش متاحة دلوقتي. جرّب بعد شوية.": "Reading aloud is not available right now. Try again in a bit.",
+ "نزّل نسخة من بياناتي": "Download a copy of my data",
+ "بنجمّع رسايلك كلها (القديمة والجديدة) في ملف JSON وتشاركه.": "We gather all your messages (old and new) into a JSON file you can share."
 }

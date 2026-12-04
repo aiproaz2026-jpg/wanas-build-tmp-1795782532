@@ -3,6 +3,7 @@ import { IText } from "@/components/app-icon";
 import { DrawnIcon } from "@/components/premium-ui";
 import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, TextInput } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
+import { exportDms } from "@/lib/dm-gw";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
@@ -134,6 +135,8 @@ export default function AccountScreen() {
         const { data, error } = await supabase.from(t.table).select("*").eq(t.column, user.id).limit(1000);
         payload[t.table] = error ? { error: error.message } : data ?? [];
       }
+
+      try { payload.direct_messages_gateway = await exportDms(); } catch { payload.direct_messages_gateway = { error: "unavailable" }; }
 
       const json = JSON.stringify(payload, null, 2);
       const file = new File(Paths.cache, `wanas-data-${Date.now()}.json`);
@@ -270,6 +273,19 @@ export default function AccountScreen() {
           )}
         </Pressable>
 
+        <Pressable style={styles.action} onPress={exportData} disabled={busy}>
+          {busy ? (
+            <ActivityIndicator color={colors.goldText} />
+          ) : (
+            <>
+              <DrawnIcon name="cloud-download-outline" size={22} color={colors.goldText} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.actionTitle}>نزّل نسخة من بياناتي</Text>
+                <Text style={styles.actionSub}>بنجمّع رسايلك كلها (القديمة والجديدة) في ملف JSON وتشاركه.</Text>
+              </View>
+            </>
+          )}
+        </Pressable>
         <Pressable style={[styles.action, styles.danger]} onPress={requestDeletion}>
           <DrawnIcon name="trash-outline" size={22} color={colors.red} />
           <View style={{ flex: 1 }}>

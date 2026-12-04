@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, Image, Animated, I18nManager, Modal } from "react-native";
 import { KeyboardAvoid } from "@/components/keyboard-avoid";
@@ -20,6 +20,7 @@ import { VoiceNote } from "@/components/voice-note";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { speakTts, stopTts, getTtsVoice, setTtsVoice, type TtsVoice } from "@/lib/tts";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, detectMedia, isMediaComplaint, claimsGeneration, guessMediaFromText, stripMd, type JobsClient, type JobRow } from "@/lib/ai-jobs";
@@ -115,6 +116,15 @@ export default function AiChat() {
     }
   }
   const [panel, setPanel] = useState(false);
+  const [ttsVoice, setTtsVoiceSt] = useState<TtsVoice>("f");
+  const [speaking, setSpeaking] = useState<Msg | null>(null);
+  useEffect(() => { void getTtsVoice().then(setTtsVoiceSt); return () => { void stopTts(); }; }, []);
+  async function toggleSpeak(m: Msg) {
+    if (speaking === m) { await stopTts(); setSpeaking(null); return; }
+    setSpeaking(m);
+    const ok = await speakTts(stripMd(m.content), () => setSpeaking(null));
+    if (!ok) { setSpeaking(null); setNotice("القراءة الصوتية مش متاحة دلوقتي. جرّب بعد شوية."); }
+  }
   const [delId, setDelId] = useState<string | null>(null);
   const loaded = useRef(false);
   const dirty = useRef(false);
@@ -352,6 +362,11 @@ export default function AiChat() {
               {!!item.video && <View style={{ width: 250 }}><ChatVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
               {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
               {!item.img && !item.video && <Text style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
+              {item.role === "assistant" && !item.img && !item.video && !!item.content.trim() && (
+                <Pressable onPress={() => void toggleSpeak(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={speaking === item ? "وقّف القراءة" : "اقرأ الرد"} style={{ alignSelf: "flex-start", marginTop: 6 }}>
+                  <Ionicons name={speaking === item ? "stop-circle-outline" : "volume-high-outline"} size={20} color="#000" />
+                </Pressable>
+              )}
             </Pressable>
           )} />
         {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}
@@ -414,6 +429,14 @@ export default function AiChat() {
               <Pressable onPress={() => openPanel(false)} hitSlop={10} accessibilityLabel="قفل"><Ionicons name="close" size={22} color={colors.text} /></Pressable>
             </View>
             <Pressable onPress={newChat} style={s.newBtn} accessibilityRole="button"><Ionicons name="add" size={20} color={colors.ink} /><Text style={s.newTx}>محادثة جديدة</Text></Pressable>
+            <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+              <Text style={{ color: colors.text, fontSize: 13 }}>صوت القراءة</Text>
+              {(["f", "m"] as TtsVoice[]).map((v) => (
+                <Pressable key={v} onPress={() => { setTtsVoiceSt(v); void setTtsVoice(v); }} accessibilityRole="button" accessibilityState={{ selected: ttsVoice === v }} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: ttsVoice === v ? colors.goldText : colors.muted, backgroundColor: ttsVoice === v ? colors.goldText : "transparent" }}>
+                  <Text style={{ color: ttsVoice === v ? colors.ink : colors.text, fontSize: 13 }}>{v === "m" ? "صوت رجالي" : "صوت نسائي"}</Text>
+                </Pressable>
+              ))}
+            </View>
             <FlatList data={chats} keyExtractor={(c) => c.id} contentContainerStyle={{ gap: 6, paddingBottom: 24 }}
               ListEmptyComponent={<Text style={s.empty}>مفيش محادثات قديمة لسه</Text>}
               renderItem={({ item }) => (

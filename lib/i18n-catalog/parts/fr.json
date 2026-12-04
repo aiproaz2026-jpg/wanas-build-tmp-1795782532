@@ -299,5 +299,13 @@
  "أدعية من السنة النبوية": "Douas de la Sunna prophétique",
  "١٣٥ باب · ٣٠٤ أذكار": "135 chapitres · 304 adhkar",
  "٥٣ دعاء بسورة وآية": "53 douas avec sourate et verset",
- "٩٤ حديث صحيح · ١١ باب": "94 hadiths authentiques · 11 chapitres"
+ "٩٤ حديث صحيح · ١١ باب": "94 hadiths authentiques · 11 chapitres",
+ "صوت القراءة": "Voix de lecture",
+ "صوت نسائي": "Voix féminine",
+ "صوت رجالي": "Voix masculine",
+ "اقرأ الرد": "Lire la réponse",
+ "وقّف القراءة": "Arrêter la lecture",
+ "القراءة الصوتية مش متاحة دلوقتي. جرّب بعد شوية.": "La lecture à voix haute n'est pas disponible pour le moment. Réessaie plus tard.",
+ "نزّل نسخة من بياناتي": "Télécharger une copie de mes données",
+ "بنجمّع رسايلك كلها (القديمة والجديدة) في ملف JSON وتشاركه.": "On rassemble tous tes messages (anciens et nouveaux) dans un fichier JSON à partager."
 }
