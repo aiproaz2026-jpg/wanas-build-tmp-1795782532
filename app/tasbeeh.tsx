@@ -93,7 +93,15 @@ export default function TasbeehScreen() {
           {PRESETS.map((p, i) => (
             <Pressable
               key={p.key}
-              onPress={() => { playSfx("tab"); setIdx(i); }}
+              onPress={() => {
+                if (i === idx) return;
+                playSfx("tab");
+                setIdx(i);
+                // طلب المستخدم: أي تسبيح جديد يتدخّل عليه بيتصفّر لوحده من غير زرار
+                const st = resetKey({ counts, total }, p.key);
+                setCounts(st.counts);
+                void persist(st.counts, st.total);
+              }}
               style={[styles.chip, { backgroundColor: i === idx ? theme.accent : theme.surface2, borderColor: i === idx ? theme.accent : theme.border }]}
               accessibilityRole="button"
               accessibilityState={{ selected: i === idx }}

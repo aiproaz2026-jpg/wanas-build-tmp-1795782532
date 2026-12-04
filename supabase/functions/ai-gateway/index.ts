@@ -29,8 +29,11 @@ const BASES: Record<string, { base: () => string | undefined; key?: string }> = 
   hf: { base: () => "https://router.huggingface.co/v1", key: "HF_TOKEN" },
   cf: { base: () => (env("CF_ACCOUNT_ID") ? `https://api.cloudflare.com/client/v4/accounts/${env("CF_ACCOUNT_ID")}/ai/v1` : undefined), key: "CF_API_TOKEN" },
   poll: { base: () => "https://text.pollinations.ai/openai" },
+  github: { base: () => "https://models.github.ai/inference", key: "GITHUB_TOKEN" },
+  novai: { base: () => "https://aiapi-pro.com/v1", key: "NOVAI_API_KEY" },
+  zai: { base: () => "https://api.z.ai/api/paas/v4", key: "ZAI_API_KEY" },
 };
-const PRIVATE_BLOCK = new Set(["or", "hf", "poll"]); // مزوّدين مجانيين مش بنبعتلهم مرفقات خاصة
+const PRIVATE_BLOCK = new Set(["or", "hf", "poll", "github", "novai", "zai"]); // مزوّدين مجانيين مش بنبعتلهم مرفقات خاصة
 const GEM_KEYS = (): string[] => [env("GEMINI_API_KEY_PRIMARY"), env("GEMINI_API_KEY")].filter((k, i, a): k is string => !!k && a.indexOf(k) === i);
 
 const E = (id: string, pool: Pool, ad: Adapter, model: string, tier: 1 | 2 | 3, x: Partial<Entry> = {}): Entry => ({ id, pool, ad, model, tier, ...x });
@@ -60,6 +63,9 @@ const CATALOG: Entry[] = [
   vis("nvidia", "microsoft/phi-3.5-vision-instruct", 3, { multi: false }), vis("nvidia", "nvidia/llama-3.1-nemotron-nano-vl-8b-v1", 3),
   vis("hf", "Qwen/Qwen2.5-VL-7B-Instruct", 2), vis("hf", "Qwen/Qwen2.5-VL-72B-Instruct", 2), vis("hf", "google/gemma-3-27b-it", 3), vis("hf", "meta-llama/Llama-3.2-11B-Vision-Instruct", 3),
   vis("poll", "openai", 3, { multi: false }), vis("poll", "openai-fast", 3, { multi: false }),
+  vis("github", "openai/gpt-4o-mini", 2), vis("github", "openai/gpt-4.1-mini", 2), vis("github", "meta/llama-3.2-11b-vision-instruct", 3),
+  vis("novai", "glm-4.6v-flash", 1), vis("novai", "glm-4.6v", 2), vis("novai", "qwen3-vl-plus", 2),
+  vis("zai", "glm-4.6v-flash", 2), vis("zai", "glm-4.5v", 3),
   ...GEM_M.map((m) => E(`gem:${m}`, "image", "v-gem", m, 3, { multi: true })),
   // ---- فيديو: موديلات بتاخد فيديو مباشرة ----
   ...["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-26b-a4b-it:free", "google/gemma-4-31b-it:free"]
@@ -73,6 +79,22 @@ const entriesFor = (pool: Pool, mode: "native" | "frames" | "all" = "all"): Entr
   const nat = CATALOG.filter((e) => e.pool === "video");
   return mode === "native" ? nat : mode === "frames" ? framesEntries() : [...nat, ...framesEntries()];
 };
+
+// ---------- عداد يومي دائم لكل مزوّد (كوتا مجانية) ----------
+// سقف يومي تقريبي لكل مزوّد مجاني (محافظ). لما العداد يوصل للسقف بنتخطّى المزوّد لبكرة.
+const DAILY_CAP: Record<string, number> = { groq: 1900, or: 45, gem: 230, cf: 9000, hf: 200, mistral: 400, nvidia: 900, poll: 800, github: 45, novai: 900, zai: 900 };
+const capOf = (id: string) => DAILY_CAP[id.split(":")[0]] ?? 500;
+async function provUsedToday(sb: ReturnType<typeof createClient>, ids: string[]): Promise<Record<string, number>> {
+  const provs = [...new Set(ids.map((i) => i.split(":")[0]))];
+  const out: Record<string, number> = {};
+  if (!provs.length) return out;
+  const { data } = await sb.from("ai_provider_usage").select("provider, requests").eq("day", (new Date()).toISOString().slice(0, 10)).in("provider", provs);
+  for (const r of data ?? []) out[(r as { provider: string }).provider] = (r as { requests: number }).requests;
+  return out;
+}
+async function provBump(sb: ReturnType<typeof createClient>, id: string, okk: boolean) {
+  try { await sb.rpc("ai_provider_bump", { p_provider: id.split(":")[0], p_ok: okk }); } catch { /* العداد مش بيوقف الخدمة */ }
+}
 
 // ---------- راحة الموديلات الفاشلة (لكل instance؛ كفاية لتخفيف الضغط) ----------
 const cool = new Map<string, number>();
@@ -185,18 +207,22 @@ function order(list: Entry[]): Entry[] {
   return out;
 }
 type Tried = { id: string; r: string };
-async function rotate(list: Entry[], inp: In, accept: (o: Out) => boolean, opts: { maxTries?: number; budgetMs?: number; perMs?: number } = {}): Promise<{ ok: true; out: Out; model: string; tried: Tried[] } | { ok: false; tried: Tried[] }> {
+async function rotate(sb: ReturnType<typeof createClient>, list: Entry[], inp: In, accept: (o: Out) => boolean, opts: { maxTries?: number; budgetMs?: number; perMs?: number } = {}): Promise<{ ok: true; out: Out; model: string; tried: Tried[] } | { ok: false; tried: Tried[] }> {
   const tried: Tried[] = []; const t0 = Date.now(); let n = 0;
-  for (const e of order(list.filter((x) => configured(x) && !isCool(x.id)))) {
+  const cand = list.filter((x) => configured(x) && !isCool(x.id));
+  const used = await provUsedToday(sb, cand.map((c) => c.id)).catch(() => ({} as Record<string, number>));
+  for (const e of order(cand)) {
     if (n >= (opts.maxTries ?? 7) || Date.now() - t0 > (opts.budgetMs ?? 100000)) break;
+    if ((used[e.id.split(":")[0]] ?? 0) >= capOf(e.id)) { tried.push({ id: e.id, r: "capped" }); continue; }
     n++;
     try {
       const out = await callEntry(e, inp, opts.perMs ?? 40000);
-      if (!accept(out)) { coolFor(e.id, 500); tried.push({ id: e.id, r: "empty" }); continue; }
+      if (!accept(out)) { coolFor(e.id, 500); provBump(sb, e.id, false); tried.push({ id: e.id, r: "empty" }); continue; }
+      provBump(sb, e.id, true);
       return { ok: true, out, model: e.id, tried };
     } catch (er) {
       const he = er instanceof HttpErr ? er : new HttpErr(0, String(er).slice(0, 80));
-      coolFor(e.id, he.status, he.retry); tried.push({ id: e.id, r: String(he.status || "err") });
+      coolFor(e.id, he.status, he.retry); provBump(sb, e.id, false); tried.push({ id: e.id, r: String(he.status || "err") });
     }
   }
   return { ok: false, tried };
@@ -255,12 +281,13 @@ Deno.serve(async (req) => {
     return J({ ok: true, pool, results: res });
   }
 
+  const sbAdmin = createClient(env("SUPABASE_URL")!, env("SUPABASE_SERVICE_ROLE_KEY") ?? env("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
   if (pool === "speech") {
     if (typeof b.audio_b64 !== "string" || b.audio_b64.length > MAX_B64) return J({ ok: false, error: "الملف الصوتي مش صالح أو كبير" }, 400);
     const audio = b64dec(b.audio_b64);
     if (tooSmallToHoldSpeech(audio.length, b.mime)) return J({ ok: true, text: "", none: true, reason: "tiny", model: null });
     if (audio.length > 24 * 1024 * 1024) return J({ ok: false, error: "الملف كبير على التفريغ" }, 413);
-    const r = await rotate(entriesFor("speech"), { audio, mime: b.mime, lang: b.lang }, () => true, { maxTries: 8, budgetMs: budgetOf(b) });
+    const r = await rotate(sbAdmin, entriesFor("speech"), { audio, mime: b.mime, lang: b.lang }, () => true, { maxTries: 8, budgetMs: budgetOf(b) });
     if (!r.ok) return J({ ok: false, error: FRIENDLY, tried: r.tried }, r.tried.length ? 502 : 503);
     // أي موديل رجّع نص فاضي = "مفيش كلام" مش خطأ
     const g = guardTranscript(r.out.text, r.out.segments ?? [], { durationSec: r.out.duration ?? b.duration });
@@ -272,19 +299,19 @@ Deno.serve(async (req) => {
     const multi = images.length > 1;
     // [privacy] مرفقات خاصة (شات/DM): مش بنبعتها لبولّينات أو مجمّعات مجانية تالتة
     const priv = b.private === true;
-    const r = await rotate(entriesFor("image").filter((e) => !multi || e.multi).filter((e) => !(priv && PRIVATE_BLOCK.has(e.id.split(":")[0]))), { images, mime: b.mime, prompt: String(b.prompt ?? "اوصف الصورة دي بإيجاز.").slice(0, 2000) }, (o) => !!o.text.trim(), { budgetMs: budgetOf(b) });
+    const r = await rotate(sbAdmin, entriesFor("image").filter((e) => !multi || e.multi).filter((e) => !(priv && PRIVATE_BLOCK.has(e.id.split(":")[0]))), { images, mime: b.mime, prompt: String(b.prompt ?? "اوصف الصورة دي بإيجاز.").slice(0, 2000) }, (o) => !!o.text.trim(), { budgetMs: budgetOf(b) });
     return r.ok ? J({ ok: true, text: r.out.text.trim(), model: r.model, tried: r.tried }) : J({ ok: false, error: FRIENDLY, tried: r.tried }, r.tried.length ? 502 : 503);
   }
   // video
   const prompt = String(b.prompt ?? "لخّص الفيديو ده بإيجاز.").slice(0, 2000);
   const frames: string[] = Array.isArray(b.frames_b64) ? b.frames_b64.slice(0, 12) : [];
   if (typeof b.video_b64 === "string" && b.video_b64.length <= MAX_B64) {
-    const r = await rotate(entriesFor("video", "native"), { video: b.video_b64, mime: b.mime, prompt }, (o) => !!o.text.trim(), { perMs: 55000, budgetMs: budgetOf(b) });
+    const r = await rotate(sbAdmin, entriesFor("video", "native"), { video: b.video_b64, mime: b.mime, prompt }, (o) => !!o.text.trim(), { perMs: 55000, budgetMs: budgetOf(b) });
     if (r.ok) return J({ ok: true, text: r.out.text.trim(), model: r.model, via: "video", tried: r.tried });
     if (!frames.length) return J({ ok: false, error: FRIENDLY, tried: r.tried }, r.tried.length ? 502 : 503);
   }
   if (frames.length) {
-    const r = await rotate(entriesFor("video", "frames").map((e) => ({ ...e, pool: "image" as Pool })), { images: frames, mime: "image/jpeg", prompt }, (o) => !!o.text.trim(), { budgetMs: budgetOf(b) });
+    const r = await rotate(sbAdmin, entriesFor("video", "frames").map((e) => ({ ...e, pool: "image" as Pool })), { images: frames, mime: "image/jpeg", prompt }, (o) => !!o.text.trim(), { budgetMs: budgetOf(b) });
     return r.ok ? J({ ok: true, text: r.out.text.trim(), model: r.model, via: "frames", tried: r.tried }) : J({ ok: false, error: FRIENDLY, tried: r.tried }, 502);
   }
   return J({ ok: false, error: "ابعت الفيديو أو كام فريم منه" }, 400);

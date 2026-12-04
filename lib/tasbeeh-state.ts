@@ -9,7 +9,7 @@ export function tapOnce(state: TasbeehState, key: string): TasbeehState {
   return { counts: { ...state.counts, [key]: next }, total: state.total + 1 };
 }
 
-/** التصفير بيحصل بالنداء ده بس: يصفّر عدّاد الذكر الحالي ويسيب إجمالي اليوم وعدّادات باقي الأذكار. */
+/** التصفير بيحصل بالنداء ده (زر التصفير أو الدخول على ذكر تاني): يصفّر عدّاد الذكر ده ويسيب إجمالي اليوم وعدّادات باقي الأذكار. */
 export function resetKey(state: TasbeehState, key: string): TasbeehState {
   return { counts: { ...state.counts, [key]: 0 }, total: state.total };
 }
