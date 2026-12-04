@@ -183,9 +183,9 @@ export function VideoOptions({
       let finalUri = r.uri;
       // علامة ونس + بطاقة نهاية لصاحب الفيديو (افتراضيًا مفتوحة، والملاك يقدروا يقفلوها)
       if (wmOn) {
-        // العلامة بقت في الركن زي انستجرام (لوجو ونس + @صاحب الفيديو) — مفيش بطاقة نهاية
-        const badge = await mark.makeBadge();
-        const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: null });
+        // شارة في الركن (لوجو ونس + @صاحب الفيديو) + بطاقة النهاية زي الأصل
+        const [badge, end] = [await mark.makeBadge(), await mark.makeEndCard()];
+        const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: end });
         if (processed) finalUri = processed;
         else showSnack("معالجة العلامة المائية فشلت، اتحفظ الفيديو بدونها");
       }
