@@ -49,12 +49,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Free disk space (runner disk fills during native builds)
-        run: |
-          df -h / | tail -1
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/2[0-5]* /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift /usr/local/lib/node_modules /opt/microsoft || true
-          sudo docker image prune -af >/dev/null 2>&1 || true
-          df -h / | tail -1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -76,6 +70,12 @@ jobs:
       # نسخة المستخدمين من غير x86_64 = أصغر بحوالي ٥٤ ميجا (المحاكي بس هو اللي محتاجها)
       WANAS_ARCHS: ${{ github.event.inputs.archs || 'armeabi-v7a,arm64-v8a,x86_64' }}
     steps:
+      - name: Free disk space (runner disk fills during native builds)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift /opt/microsoft || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
