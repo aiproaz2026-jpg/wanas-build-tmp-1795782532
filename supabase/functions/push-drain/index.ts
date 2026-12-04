@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 // prayer.ts = نسخة من lib/prayer.ts (انسخها بـ scripts/sync-prayer-fn.sh بعد أي تعديل)
 import { drainFcmRows } from "./fcm.ts";
+import { drainExtendedRows, enqueueNextDeviceToken, loadPushCfgAsync, routeOf } from "./transports.ts";
 import { cityTzOffset, isQuietNow, prayerTimes, type MethodKey, type PrayerKey } from "./prayer.ts";
 
 type ClaimedMessage = {
@@ -144,7 +145,8 @@ Deno.serve(async (request: Request) => {
   } catch { /* لو الحساب فشل نبعت بصوت عادي */ }
   const fcmRows = rows.filter((row) => !mutedIds.has(row.id) && typeof row.token === "string" && row.token.startsWith("fcm:"));
   const valid = rows.filter((row) => !mutedIds.has(row.id) && typeof row.token === "string" && row.token.startsWith("ExponentPushToken["));
-  const malformed = rows.filter((row) => !valid.includes(row) && !fcmRows.includes(row));
+  const extRows = rows.filter((row) => !mutedIds.has(row.id) && typeof row.token === "string" && routeOf(row.token) !== null);
+  const malformed = rows.filter((row) => !valid.includes(row) && !fcmRows.includes(row) && !extRows.includes(row));
   let failed = 0;
   let retried = 0;
   let removed = 0;
@@ -167,6 +169,14 @@ Deno.serve(async (request: Request) => {
 
   const fcm = await drainFcmRows(admin, fcmRows, genericIds, silentIds);
   sent += fcm.sent; failed += fcm.failed; retried += fcm.retried; removed += fcm.removed; persistenceErrors += fcm.errors;
+
+  const pushCfg = await loadPushCfgAsync(admin);
+  for (const provider of ["fcmb", "fcmc", "onesignal", "pushy", "ntfy"]) {
+    const group = extRows.filter((row) => routeOf(row.token) === provider);
+    if (group.length === 0) continue;
+    const res = await drainExtendedRows(admin, group, genericIds, silentIds, pushCfg);
+    sent += res.sent; failed += res.failed; retried += res.retried; removed += res.removed; persistenceErrors += res.errors;
+  }
 
   if (valid.length === 0) {
     return json({ ok: persistenceErrors === 0, sent, failed, retried, removed, persistenceErrors }, persistenceErrors ? 500 : 200);
@@ -239,6 +249,7 @@ Deno.serve(async (request: Request) => {
         console.error("push_token_cleanup_failed", row.id, deleteError.message);
       } else {
         removed++;
+        await enqueueNextDeviceToken(admin, row);
       }
     }
     const retryable = !["DeviceNotRegistered", "InvalidCredentials", "MessageTooBig", "MessageRateExceeded"].includes(code);

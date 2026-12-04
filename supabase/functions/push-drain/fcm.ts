@@ -1,4 +1,5 @@
 import { getAccessToken, parseServiceAccount, sendFcm } from "./fcm-core.ts";
+import { enqueueNextDeviceToken } from "./transports.ts";
 
 type Row = { id: string; token: string; title: string; body: string; data: Record<string, unknown> | null; attempts: number };
 const MAX_ATTEMPTS = 5;
@@ -42,7 +43,11 @@ export async function drainFcmRows(
     }
     if (res.invalidToken) {
       const { error } = await admin.from("push_tokens").delete().eq("token", row.token);
-      if (error) r.errors++; else r.removed++;
+      if (error) r.errors++;
+      else {
+        r.removed++;
+        await enqueueNextDeviceToken(admin, row);
+      }
     }
     const retry = res.retryable && row.attempts < MAX_ATTEMPTS;
     if (await mark(row.id, { status: retry ? "pending" : "failed", last_error: res.code.slice(0, 300) })) retry ? r.retried++ : r.failed++;
