@@ -1,1 +1,2 @@
 FAIL | login | home NOT visible | fg=? pid=alive
+PASS | story-expand-or-clean | tapped the expand icon, see u1/u2 screenshots; reply bar before=False after=False | fg=? pid=alive
