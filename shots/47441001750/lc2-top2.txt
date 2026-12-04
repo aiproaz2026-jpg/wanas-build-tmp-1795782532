@@ -1,0 +1,13 @@
+Tasks: 321 total,   1 running, 320 sleeping,   0 stopped,   0 zombie
+  Mem:  3050644K total,  2793808K used,   256836K free,    56076K buffers
+ Swap:  2287976K total,   303360K used,  1984616K free,  1234888K cached
+200%cpu  12%user  42%nice  50%sys  96%idle   0%iow   0%irq   0%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 5188 u0_a131      20   0  13G 239M 146M S 88.4   8.0   0:07.45 com.google.android.gms.persistent
+  523 system       18  -2  15G 366M 241M S 19.2  12.2   0:30.74 system_server
+ 5613 shell        20   0  10G 4.8M 4.0M R  3.8   0.1   0:00.01 top -b -n 1 -m 8
+   39 root         20   0    0    0    0 I  3.8   0.0   0:01.24 [kworker/1:1-virtio_vsock]
+ 5384 u0_a131      20   0  13G 139M  87M S  0.0   4.6   0:00.05 com.google.android.gms.ui
+ 5220 u0_a131      20   0  13G 193M 131M S  0.0   6.4   0:01.03 com.google.android.gms
+ 5164 u0_a118      20   0  13G 101M  56M S  0.0   3.4   0:00.03 com.google.android.settings.intelligence
+ 4903 u0_a129      20   0  13G 148M  93M S  0.0   4.9   0:00.26 com.google.android.apps.messaging:rcs
