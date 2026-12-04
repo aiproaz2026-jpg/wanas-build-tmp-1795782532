@@ -553,8 +553,10 @@ export function ClipPlayer({
                   styles.rightActions,
                   {
                     bottom: Math.max(
-                      bottomH + 38,
-                      overlayH > 0 && railH > 0 ? overlayH - topBarBottom - 16 - railH : 0,
+                      0,
+                      overlayH > 0 && railH > 0
+                        ? Math.min(bottomH + 38, overlayH - topBarBottom - 16 - railH)
+                        : bottomH + 38,
                     ),
                   },
                 ]}
