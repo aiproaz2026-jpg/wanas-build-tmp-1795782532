@@ -28,31 +28,42 @@ export async function reportCrash(input: CrashReportInput): Promise<void> {
   const fingerprint = `${input.phase}:${input.message}`.slice(0, 300);
   if (sent.has(fingerprint)) return;
   sent.add(fingerprint);
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/client_error_reports`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        apikey: SUPABASE_ANON_KEY,
-        authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        prefer: "return=minimal",
-      },
-      body: JSON.stringify({
-        phase: input.phase,
-        message: String(input.message).slice(0, 4000),
-        stack: input.stack ? String(input.stack).slice(0, 8000) : null,
-        platform: Platform.OS,
-        os_version: String(Platform.Version),
-        app_version: Constants.expoConfig?.version ?? null,
-        extra: {
-          ...(input.extra ?? {}),
-          device: Constants.deviceName ?? null,
-        },
-      }),
-    });
-  } catch {
-    // لو الشبكة مش متاحة، مفيش حاجة نعملها — الكراش نفسه الأهم.
+  queue.push({
+    phase: input.phase,
+    message: String(input.message).slice(0, 4000),
+    stack: input.stack ? String(input.stack).slice(0, 8000) : null,
+    platform: Platform.OS,
+    os_version: String(Platform.Version),
+    app_version: Constants.expoConfig?.version ?? null,
+    extra: { ...(input.extra ?? {}), device: Constants.deviceName ?? null },
+  });
+  await flushQueue();
+}
+
+type Ev = { phase: string; message: string; stack: string | null; platform: string; os_version: string; app_version: string | null; extra: Record<string, unknown> };
+const queue: Ev[] = [];
+let lastFlush = 0;
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+/** دفعة واحدة في الدقيقة (حتى 20 بلاغ) عن طريق msg-gw، ولو فشلت نرجع للإدخال المباشر القديم عشان مايضيعش بلاغ. */
+async function flushQueue(): Promise<void> {
+  const wait = 60_000 - (Date.now() - lastFlush);
+  if (wait > 0) {
+    if (!timer) timer = setTimeout(() => { timer = null; void flushQueue(); }, wait);
+    return;
   }
+  if (!queue.length) return;
+  lastFlush = Date.now();
+  const batch = queue.splice(0, 20);
+  const headers = { "content-type": "application/json", apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${SUPABASE_ANON_KEY}` };
+  try {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/msg-gw`, { method: "POST", headers, body: JSON.stringify({ op: "event", kind: "client_error", events: batch }) });
+    const j = (await r.json().catch(() => null)) as { ok?: boolean } | null;
+    if (r.ok && j?.ok) return;
+  } catch { /* نجرّب الإدخال المباشر */ }
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/client_error_reports`, { method: "POST", headers: { ...headers, prefer: "return=minimal" }, body: JSON.stringify(batch) });
+  } catch { /* لو الشبكة مش متاحة، مفيش حاجة نعملها: الكراش نفسه الأهم */ }
 }
 
 const FATAL_KEY = "wanas:last-fatal";

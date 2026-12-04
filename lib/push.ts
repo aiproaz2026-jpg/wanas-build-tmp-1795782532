@@ -8,6 +8,39 @@ import { supabase } from "@/lib/supabase";
 import { loadMessageState } from "@/lib/chat-preferences";
 import { silenceReasonNow } from "@/lib/focus";
 import { reportCrash } from "@/lib/crash-report";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const ONESIGNAL_APP_ID = "9dd7f98e-74c0-40a0-a4b5-9009574d0205"; // معرّف عام للتطبيق (مش سري)
+const DEVICE_KEY = "wanas.push.device-id";
+
+/** معرّف جهاز UUID ثابت: كل التوكنات بتاعة الجهاز ده تتسجل بيه عشان السيرفر يبعت إشعار واحد للجهاز. */
+async function stableDeviceId(): Promise<string> {
+  try {
+    const cur = await AsyncStorage.getItem(DEVICE_KEY);
+    if (cur && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cur)) return cur;
+    const h = "0123456789abcdef"; let x = "";
+    for (let i = 0; i < 32; i++) x += h[Math.floor(Math.random() * 16)];
+    const id = `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-a${x.slice(17, 20)}-${x.slice(20, 32)}`;
+    await AsyncStorage.setItem(DEVICE_KEY, id);
+    return id;
+  } catch { return "00000000-0000-4000-a000-000000000000"; }
+}
+
+/** اشتراك OneSignal عن طريق REST بتوكن FCM الحالي (من غير SDK تقيل). بيرجّع subscription id. */
+async function oneSignalSubscribe(fcm: string): Promise<string | null> {
+  try {
+    const cached = await AsyncStorage.getItem(`wanas.push.os.${fcm.slice(-24)}`);
+    if (cached) return cached;
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch(`https://api.onesignal.com/apps/${ONESIGNAL_APP_ID}/users`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscriptions: [{ type: "AndroidPush", token: fcm, enabled: true }] }), signal: ctl.signal });
+    clearTimeout(to);
+    if (!r.ok) return null;
+    const j = (await r.json()) as { subscriptions?: { id?: string }[] };
+    const id = j.subscriptions?.[0]?.id ?? null;
+    if (id) await AsyncStorage.setItem(`wanas.push.os.${fcm.slice(-24)}`, id);
+    return id;
+  } catch { return null; }
+}
 
 function pushLog(m: string) { void reportCrash({ message: `push: ${m}`, phase: "launch" }); }
 
@@ -123,6 +156,7 @@ export function installNotificationHandler() {
  */
 let currentToken: string | null = null;
 let currentFcmToken: string | null = null;
+let currentOsToken: string | null = null;
 
 export async function registerForPushNotifications(userId: string): Promise<string | null> {
   if (Platform.OS === "web") return null;
@@ -166,7 +200,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       platform: Platform.OS,
       // device_id عمود uuid في قاعدة البيانات — اسم الموديل (زي "VKJ-NX9") كان بيرفض الإدخال
       // فالتوكن ما كانش بيتحفظ خالص. بنسيب العمود فاضي وبنحفظ الموديل في بيانات الجهاز المحلية.
-      device_id: null,
+      device_id: await stableDeviceId(),
       app_version: Constants.expoConfig?.version ?? null,
       last_seen_at: new Date().toISOString(),
     };
@@ -187,8 +221,18 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       }
     }
 
+    let osToken: string | null = null;
+    if (fcmToken) {
+      const sid = await oneSignalSubscribe(fcmToken.slice(4));
+      if (sid) {
+        const { error: osErr } = await supabase.from("push_tokens").upsert({ ...base, token: `onesignal:${sid}` }, { onConflict: "token" });
+        if (osErr) pushLog(`onesignal save failed ${osErr.message}`); else { osToken = `onesignal:${sid}`; pushLog("registered onesignal"); }
+      } else pushLog("onesignal subscribe failed");
+    }
+    currentOsToken = osToken;
+
     let token: string | null = null;
-    if (!fcmToken) try {
+    if (true) try {
       const projectId =
         (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
         Constants.easConfig?.projectId;
@@ -245,5 +289,9 @@ export async function unregisterCurrentDevice(): Promise<void> {
   if (currentFcmToken) {
     await unregisterPushToken(currentFcmToken);
     currentFcmToken = null;
+  }
+  if (currentOsToken) {
+    await unregisterPushToken(currentOsToken);
+    currentOsToken = null;
   }
 }
