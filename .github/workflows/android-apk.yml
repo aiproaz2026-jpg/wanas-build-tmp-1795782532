@@ -87,7 +87,7 @@ jobs:
         run: npx expo prebuild --platform android --clean --no-install
       - name: Build release APK
         working-directory: android
-        run: ./gradlew :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
+        run: ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g"
       - name: Publish APK as release asset (artifact quota independent)
         env:
           GH_TOKEN: ${{ github.token }}
