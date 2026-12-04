@@ -1,1 +1,2 @@
 PASS | login | logged in | fg=? pid=alive
+PASS | home-loaded | home screen | fg=? pid=alive
