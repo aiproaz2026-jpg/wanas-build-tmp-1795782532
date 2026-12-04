@@ -7,7 +7,7 @@ import { dlStart, dlUpdate, dlDismiss } from "@/lib/download-progress";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 import { supabase } from "@/lib/supabase";
-import { bigRefUrl } from "@/lib/storage-big";
+import { bigRefUrl, isBigRef } from "@/lib/storage-big";
 
 export type BagKind =
   | "image" | "camera" | "video" | "file"
@@ -163,7 +163,7 @@ export async function uploadSquadMedia(userId: string, media: PickedMedia): Prom
 export function parseMediaRef(raw: string): { bucket: string; path: string } {
   if (raw.startsWith("dm-media/")) return { bucket: "dm-media", path: raw.slice("dm-media/".length) };
   if (raw.startsWith("squad-media/")) return { bucket: "squad-media", path: raw.slice("squad-media/".length) };
-  if (raw.startsWith("b2/")) return { bucket: "b2", path: raw };
+  if (isBigRef(raw)) return { bucket: "b2", path: raw };
   if (raw.startsWith("chat-media/")) return { bucket: "chat-media", path: raw.slice("chat-media/".length) };
   return { bucket: "chat-media", path: raw };
 }
@@ -172,7 +172,7 @@ export function parseMediaRef(raw: string): { bucket: string; path: string } {
 export async function signedMediaUrl(path: string, seconds = 3600): Promise<string | null> {
   // بعض الحقول بتخزّن الرابط الكامل مش المسار — نرجّعه زي ما هو بدل ما نفشل
   if (/^https?:\/\//i.test(path)) return path;
-  if (path.startsWith("b2/")) return bigRefUrl(path);
+  if (isBigRef(path)) return bigRefUrl(path);
   const ref = parseMediaRef(path);
   const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, seconds);
   if (error) return null;
@@ -187,7 +187,7 @@ export async function signedMediaUrl(path: string, seconds = 3600): Promise<stri
 export function publicMediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  if (path.startsWith("b2/")) return bigRefUrl(path);
+  if (isBigRef(path)) return bigRefUrl(path);
   const { data } = supabase.storage.from("chat-media").getPublicUrl(path);
   return data.publicUrl;
 }

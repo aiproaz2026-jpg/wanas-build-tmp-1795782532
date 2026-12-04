@@ -10,8 +10,12 @@ import type { PickedMedia } from "@/lib/media";
 export const BIG_THRESHOLD = 48 * 1024 * 1024;
 const FN = `${SUPABASE_URL}/functions/v1/media-sign`;
 
-export const isBigRef = (p: string | null | undefined) => !!p && p.startsWith("b2/");
-export const bigRefUrl = (ref: string) => `${FN}?r=${encodeURIComponent(ref)}`;
+const FN_EXTRA = `${SUPABASE_URL}/functions/v1/media-sign-extra`;
+/** مزودات التخزين الإضافية (media-sign-extra): كلها شكلها <بادئة>/<uid>/<ملف>. */
+const EXTRA_RE = /^(cl|ik|fb|sb|s2|up|pn|hf|tx|x[1-9])\/[0-9a-f-]{36}\//;
+export const isExtraRef = (p: string | null | undefined) => !!p && EXTRA_RE.test(p);
+export const isBigRef = (p: string | null | undefined) => !!p && (p.startsWith("b2/") || EXTRA_RE.test(p));
+export const bigRefUrl = (ref: string) => `${ref.startsWith("b2/") ? FN : FN_EXTRA}?r=${encodeURIComponent(ref)}`;
 
 async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
@@ -44,38 +48,77 @@ async function fileSize(m: PickedMedia): Promise<number> {
 
 export async function mediaSize(m: PickedMedia): Promise<number> { return fileSize(m); }
 
-/** بيرفع على السيرفر الكبير وبيرجّع المرجع "b2/…". بيرمي خطأ بالعربي لو مفيش مساحة/السيرفر مش متاح. */
+type Prov = { provider?: string; ref: string; url: string; method?: string; headers?: Record<string, string>; fields?: Record<string, string>; fileField?: string };
+
+async function putOne(p: Prov, media: PickedMedia, onProgress?: (n: number) => void): Promise<void> {
+  const headers = p.headers ?? {};
+  const prog = (pr: { totalBytesSent: number; totalBytesExpectedToSend: number }) => { if (pr.totalBytesExpectedToSend > 0) onProgress?.(Math.min(99, Math.round((pr.totalBytesSent / pr.totalBytesExpectedToSend) * 100))); };
+  if (Platform.OS === "web") {
+    const blob = await (await fetch(media.uri)).blob();
+    if (p.fields) {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries(p.fields)) fd.append(k, v);
+      fd.append(p.fileField ?? "file", blob, media.name);
+      const r = await fetch(p.url, { method: "POST", body: fd });
+      if (!r.ok) throw new Error(`الرفع فشل (${r.status})`);
+      return;
+    }
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(p.method ?? "PUT", p.url);
+      for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
+      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`الرفع فشل (${xhr.status})`)));
+      xhr.onerror = () => reject(new Error("اتصال النت قطع أثناء الرفع"));
+      xhr.send(blob);
+    });
+    return;
+  }
+  const opts = p.fields
+    ? { httpMethod: "POST" as const, uploadType: FileSystem.FileSystemUploadType.MULTIPART, fieldName: p.fileField ?? "file", mimeType: media.mime, parameters: p.fields, headers }
+    : { httpMethod: (p.method === "POST" ? "POST" : "PUT") as "POST" | "PUT", uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT, headers };
+  const task = FileSystem.createUploadTask(p.url, media.uri, opts, prog);
+  const r = await task.uploadAsync();
+  if (!r || r.status < 200 || r.status >= 300) throw new Error(`الرفع فشل (${r?.status ?? "?"})`);
+}
+
+async function listProviders(fn: string, body: Record<string, unknown>): Promise<{ provs: Prov[]; status: number }> {
+  try {
+    const res = await fetch(fn, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    if (!res.ok) return { provs: [], status: res.status };
+    const j = (await res.json()) as { providers?: Prov[] };
+    return { provs: (j.providers ?? []).filter((x) => !!x.ref && !!x.url), status: 200 };
+  } catch { return { provs: [], status: 0 }; }
+}
+
+/** بيرفع على السيرفر الكبير (B2/Tigris)، ولو وقعوا بيجرّب باقي المزودات (media-sign-extra). بيرجّع المرجع. بيرمي خطأ بالعربي لو كلهم وقعوا. */
 export async function uploadBig(media: PickedMedia, onProgress?: (p: number) => void): Promise<string> {
   const size = await fileSize(media);
   if (!size) throw new Error("مقدرتش أعرف حجم الملف");
-  const res = await fetch(FN, { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "put", size, mime: media.mime, name: media.name }) });
-  if (res.status === 507) throw new Error("مساحة التخزين الكبير مليانة دلوقتي، جرّب ملف أصغر من 48 ميجا");
-  if (!res.ok) throw new Error("الملفات الكبيرة مش متاحة دلوقتي، جرّب بعد شوية أو اختار ملف أصغر من 48 ميجا");
-  const j = (await res.json()) as { providers: { provider?: string; ref: string; url: string; headers: Record<string, string> }[] };
+  const putBody = { action: "put", size, mime: media.mime, name: media.name };
+  const main = await listProviders(FN, putBody);
+  if (main.status === 507 && size > 0) { /* مساحة B2 مليانة: نجرّب الباقي */ }
   let lastErr = "الرفع فشل";
-  for (const p of j.providers) {
-    try {
-      if (Platform.OS === "web") {
-        const blob = await (await fetch(media.uri)).blob();
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open("PUT", p.url);
-          for (const [k, v] of Object.entries(p.headers)) xhr.setRequestHeader(k, v);
-          xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
-          xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`الرفع فشل (${xhr.status})`)));
-          xhr.onerror = () => reject(new Error("اتصال النت قطع أثناء الرفع"));
-          xhr.send(blob);
-        });
-      } else {
-        const task = FileSystem.createUploadTask(p.url, media.uri, { httpMethod: "PUT", uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT, headers: p.headers },
-          (pr) => { if (pr.totalBytesExpectedToSend > 0) onProgress?.(Math.min(99, Math.round((pr.totalBytesSent / pr.totalBytesExpectedToSend) * 100))); });
-        const r = await task.uploadAsync();
-        if (!r || r.status < 200 || r.status >= 300) throw new Error(`الرفع فشل (${r?.status ?? "?"})`);
-      }
-      onProgress?.(100);
-      if (p !== j.providers[0]) void fetch(FN, { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "confirm", ref: p.ref, size }) }).catch(() => {});
-      return p.ref;
-    } catch (e) { lastErr = e instanceof Error ? e.message : lastErr; }
-  }
+  const tryAll = async (fn: string, provs: Prov[]): Promise<string | null> => {
+    for (let i = 0; i < provs.length; i++) {
+      const p = provs[i];
+      try {
+        await putOne(p, media, onProgress);
+        onProgress?.(100);
+        if (i > 0 || fn === FN_EXTRA) void fetch(fn, { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "confirm", ref: p.ref, size }) }).catch(() => {});
+        return p.ref;
+      } catch (e) { lastErr = e instanceof Error ? e.message : lastErr; }
+    }
+    return null;
+  };
+  const r1 = await tryAll(FN, main.provs);
+  if (r1) return r1;
+  const extra = await listProviders(FN_EXTRA, putBody);
+  // الصور فقط على cloudinary/imagekit، والباقي أي ملف
+  const usable = extra.provs.filter((x) => !x.fields || media.mime.startsWith("image/")).filter((x) => !!x.ref);
+  const r2 = await tryAll(FN_EXTRA, usable);
+  if (r2) return r2;
+  if (main.status === 507 && extra.status === 507) throw new Error("مساحة التخزين الكبير مليانة دلوقتي، جرّب ملف أصغر من 48 ميجا");
+  if (!main.provs.length && !extra.provs.length) throw new Error("الملفات الكبيرة مش متاحة دلوقتي، جرّب بعد شوية أو اختار ملف أصغر من 48 ميجا");
   throw new Error(lastErr);
 }

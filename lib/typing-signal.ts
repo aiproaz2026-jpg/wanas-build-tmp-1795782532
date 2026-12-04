@@ -9,7 +9,7 @@ export function sendTypingTo(peer: string, me: string, typing: boolean) {
   rtTyping(peer, typing);
   let ch = out.get(peer);
   if (!ch) {
-    ch = supabase.channel(`typing-to-${peer}`);
+    ch = supabase.channel(`typing-to-${peer}`, { config: { private: true } });
     ch.subscribe();
     out.set(peer, ch);
   }
@@ -17,7 +17,7 @@ export function sendTypingTo(peer: string, me: string, typing: boolean) {
 }
 
 export function listenTyping(me: string, cb: (from: string, typing: boolean) => void): () => void {
-  const ch = supabase.channel(`typing-to-${me}`)
+  const ch = supabase.channel(`typing-to-${me}`, { config: { private: true } })
     .on("broadcast", { event: "typing" }, ({ payload }) => {
       if (payload?.from) cb(String(payload.from), Boolean(payload.typing));
     })
