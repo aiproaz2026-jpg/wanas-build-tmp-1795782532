@@ -4,3 +4,5 @@ FAIL | theme-aurora | aurora option not found | fg=? pid=dead
 FAIL | theme-back-gold | gold option not found | fg=? pid=dead
 FAIL | story-open | no engage bar text:             System UI isn't responding        Close app  Wait  | fg=? pid=dead
 FAIL | clean-view | clean button not found | fg=? pid=dead
+FAIL | chat-opened | no composer/EditText found (list item tapped=False) | fg=? pid=dead
+FAIL | tasbeeh-40 | tasbeeh box not found | fg=? pid=dead
