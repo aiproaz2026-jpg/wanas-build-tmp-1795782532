@@ -1,0 +1,13 @@
+Tasks: 324 total,   1 running, 323 sleeping,   0 stopped,   0 zombie
+  Mem:  3050644K total,  2899252K used,   151392K free,    59156K buffers
+ Swap:  2287976K total,   389376K used,  1898600K free,  1372464K cached
+200%cpu   4%user  20%nice  32%sys 140%idle   4%iow   0%irq   0%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 4246 u0_a129      20   0  13G 204M 146M S 28.0   6.8   0:07.36 com.google.android.apps.messaging
+  520 system       18  -2  15G 344M 241M S  8.0  11.5   0:28.27 system_server
+  400 system       -3  -8  11G  18M  14M S  4.0   0.6   0:06.68 surfaceflinger
+  320 root         20   0  10G 2.3M 2.3M S  4.0   0.0   0:00.73 dhcpclient -i wlan0 --no-gateway
+   53 root         20   0    0    0    0 I  4.0   0.0   0:01.63 [kworker/1:2-virtio_vsock]
+   50 root          0 -20    0    0    0 I  4.0   0.0   0:00.61 [kworker/1:1H-kblockd]
+   23 root         20   0    0    0    0 S  4.0   0.0   0:00.86 [ksoftirqd/1]
+ 6196 shell        20   0  10G 4.8M 4.0M R  0.0   0.1   0:00.01 top -b -n 1 -m 8
