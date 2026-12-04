@@ -6,3 +6,4 @@ FAIL | story-open | no engage bar text:             System UI isn't responding  
 FAIL | clean-view | clean button not found | fg=? pid=dead
 FAIL | chat-opened | no composer/EditText found (list item tapped=False) | fg=? pid=dead
 FAIL | tasbeeh-40 | tasbeeh box not found | fg=? pid=dead
+FAIL | language-list | visible language names=0 | fg=? pid=dead
