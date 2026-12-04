@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
@@ -43,7 +44,7 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
         </>
       )}
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
-        <KeyboardAvoidingView behavior="padding" style={s.backdrop}>
+        <KeyboardAvoid behavior="padding" style={s.backdrop}>
           <View style={[s.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>
             <TextInput style={s.input} value={q} onChangeText={setQ} placeholder="ابحث عن مدينة أو منطقة زمنية (Cairo, Tokyo…)" placeholderTextColor={colors.muted} textAlign="right" autoCorrect={false} autoCapitalize="none" />
             <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
@@ -56,7 +57,7 @@ export function SchedulePicker({ value, onChange }: { value: ScheduleValue; onCh
             </ScrollView>
             <Pressable style={[s.input, { marginTop: 8 }]} onPress={() => setOpen(false)}><Text style={s.text}>إغلاق</Text></Pressable>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoid>
       </Modal>
     </View>
   );

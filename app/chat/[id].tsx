@@ -21,21 +21,19 @@ import {
   Pressable,
   FlatList,
   TextInput,
-  KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   Image,
   Modal,
   ScrollView,
   Linking,
-  Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as MediaLibrary from "expo-media-library/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { SkeletonBox } from "@/components/skeleton";
@@ -326,17 +324,8 @@ function ChatScreenInner() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
-  const kbHeight = useKeyboardHeight();
-  // الكيبورد: الشاشة بتتصغّر (adjustResize)، فلو زقّينا الكومبوزر بارتفاع الكيبورد كامل بيتطلع بره الشاشة.
-  // بنحسب بس الجزء اللي الشاشة مااتصغّرش بيه فعليًا.
-  const [winH, setWinH] = useState(0);
-  const restHRef = useRef(0);
-  useEffect(() => {
-    if (kbHeight <= 0 && winH > 0) restHRef.current = winH;
-  }, [kbHeight, winH]);
-  const kbPad = Platform.OS === "android" && kbHeight > 0 && winH > 0
-    ? Math.max(0, Math.min(kbHeight, Math.round(kbHeight - Math.max(0, (restHRef.current || Dimensions.get("window").height) - winH))))
-    : 0;
+  // الكيبورد: نفس الحل المشترك لكل الشاشات (lib/keyboard-lift) — قياس الـime insets الحقيقي.
+  const { lift: kbPad, kb: kbHeight, onLayout: onRootLayout } = useKeyboardLift();
 
   // لما الكيبورد يفتح: آخر رسالة تفضل ظاهرة (القائمة مقلوبة، فآخر رسالة عند offset صفر)
   useEffect(() => {
@@ -1351,10 +1340,9 @@ function ChatScreenInner() {
   }
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={[styles.screen, meta.tint ? { backgroundColor: `${meta.tint}1F` } : null]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      onLayout={(e) => setWinH(Math.round(e.nativeEvent.layout.height))}
+      onLayout={onRootLayout}
     >
       {colorScheme !== "light" && <ChatWallpaper />}
       {chatUnlock.element}
@@ -1579,7 +1567,7 @@ function ChatScreenInner() {
         </View>
         </>
       ) : null}
-      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }, Platform.OS === "android" && kbPad > 0 ? { marginBottom: kbPad } : null]}>
+      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }, kbPad > 0 ? { marginBottom: kbPad } : null]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
@@ -1733,7 +1721,7 @@ function ChatScreenInner() {
         </Pressable>
       </Modal>
       </SafeAreaView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

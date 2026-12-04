@@ -3,7 +3,8 @@ import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/component
 import { AppIcon } from "@/components/app-icon";
 import { formatLocal } from "@/lib/timezones";
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, Image, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, StyleSheet, TextInput, ActivityIndicator, Alert, Image, ScrollView, Platform } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { Pressable } from "@/components/sound-pressable";
 import { AudiencePicker, saveAudienceMembers } from "@/components/audience-picker";
 import { Ionicons } from "@expo/vector-icons";
@@ -213,7 +214,7 @@ export default function NewStoryScreen() {
 
   return (
     <ScreenShell keyboardManaged>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoid style={{ flex: 1 }} behavior="padding">
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
             <Ionicons name="close" size={26} color={colors.text} />
@@ -345,7 +346,7 @@ export default function NewStoryScreen() {
         <AudiencePicker visible={pickerOpen} onClose={() => setPickerOpen(false)} selected={specificIds} onChange={setSpecificIds} />
         <AudiencePicker visible={circleOpen} onClose={() => { setCircleOpen(false); void saveCircle(); }} selected={circle} onChange={setCircle} title="الدائرة القريبة" accent="#C19A6B" />
         <MusicPicker visible={musicOpen} onClose={() => setMusicOpen(false)} onPick={(t) => { setMusic(t); setMusicOpen(false); }} />
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </ScreenShell>
   );
 }

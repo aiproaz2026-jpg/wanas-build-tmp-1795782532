@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -47,7 +48,7 @@ export default function NewPageScreen() {
         </Pressable>
         <Text style={styles.title}>صفحة جديدة</Text>
       </View>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
+      <KeyboardAvoid behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <Text style={styles.label}>اسم الصفحة</Text>
           <TextInput value={name} onChangeText={setName} style={styles.input} placeholder="مثال: ونسة الكتب" placeholderTextColor={colors.muted} />
@@ -75,7 +76,7 @@ export default function NewPageScreen() {
             {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>أنشئ الصفحة</Text>}
           </Pressable>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </ScreenShell>
   );
 }

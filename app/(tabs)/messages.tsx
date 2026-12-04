@@ -14,6 +14,7 @@ import { View, Text, StyleSheet, FlatList, ActivityIndicator, TextInput, Switch,
 import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { SettingsSearch } from "@/components/settings-search";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -170,6 +171,8 @@ function MessagesScreenInner() {
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
   const [search, setSearch] = useState("");
   const searchRef = useRef<TextInput>(null);
+  // الكيبورد: نفس الحل المشترك — القائمة بتسيب مسافة تحتها عشان آخر محادثة ماتتغطاش
+  const { lift: kbLift, onLayout: onRootLayout } = useKeyboardLift();
   const [actionConversation, setActionConversation] = useState<Conversation | null>(null);
 
   const fresh = React.useRef(false);
@@ -639,7 +642,7 @@ function MessagesScreenInner() {
   ] : [];
   return (
     <ScreenShell>
-      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <View style={{ flex: 1, backgroundColor: theme.bg }} onLayout={onRootLayout}>
       {chatUnlock.element}
       <SectionHeader
         title="الرسائل"
@@ -755,7 +758,7 @@ function MessagesScreenInner() {
               maxToRenderPerBatch={8}
               windowSize={9}
               removeClippedSubviews
-              contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28, gap: 10, flexGrow: 1 }}
+              contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 28 + kbLift, gap: 10, flexGrow: 1 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load(); }} tintColor={colors.goldText} />}
               ListHeaderComponent={section === "inbox" ? (
                 <View style={{ gap: 10 }}>

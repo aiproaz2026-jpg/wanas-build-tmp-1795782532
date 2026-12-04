@@ -12,6 +12,7 @@ import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { useThemeContext } from "@/lib/theme-provider";
 import { StoryOverlayView, filterOverlay } from "@/components/story-overlay-view";
 import { MusicChip } from "@/components/music-chip";
@@ -40,6 +41,7 @@ type Story = {
  * (من غير تسجيل لمشاهدة صاحب القصة نفسه).
  */
 export default function StoriesScreen() {
+  const { lift: kbLift } = useKeyboardLift();
   useThemeContext();
   const router = useRouter();
   const [stories, setStories] = useState<Story[]>([]);
@@ -122,7 +124,7 @@ export default function StoriesScreen() {
       <Header title="القصص" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 + kbLift }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

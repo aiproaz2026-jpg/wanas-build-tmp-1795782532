@@ -5,7 +5,8 @@ import { DrawnIcon } from "@/components/premium-ui";
 import { IText, AppIcon } from "@/components/app-icon";
 import { areFriends } from "@/lib/social";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Modal, Switch } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TextInput, ActivityIndicator, Alert, Platform, Modal, Switch } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { Pressable } from "@/components/sound-pressable";
 import * as Clipboard from "expo-clipboard";
 import * as ExpoLinking from "expo-linking";
@@ -665,7 +666,7 @@ export default function CouncilRoom() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
+    <KeyboardAvoid style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
       {/* Header — الشريط العلوي يبدأ تحت insets.top (Safe Area) وكل زر 48dp على الأقل */}
       <View style={[styles.topBar, { paddingTop: insets.top + 6, minHeight: 56 + insets.top }]}>
         <Pressable onPress={() => router.back()} style={styles.iconBtn} accessibilityLabel="رجوع">
@@ -1259,7 +1260,7 @@ export default function CouncilRoom() {
           </View>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }
 

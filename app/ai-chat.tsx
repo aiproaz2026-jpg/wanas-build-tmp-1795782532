@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, KeyboardAvoidingView, Image, Animated, I18nManager, Modal } from "react-native";
+import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, Image, Animated, I18nManager, Modal } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import * as MediaLibrary from "expo-media-library/legacy";
 import { showSnack } from "@/lib/dialog";
 import * as Clipboard from "expo-clipboard";
@@ -327,7 +328,7 @@ export default function AiChat() {
         <Pressable onPress={newChat} hitSlop={10} accessibilityRole="button" accessibilityLabel="محادثة جديدة"><Ionicons name="create-outline" size={24} color={colors.goldText} /></Pressable>
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", paddingHorizontal: 16, paddingBottom: 4 }}>حافظ على أسرارك ولا ترسلها لي هنا حفاظًا عليك</Text>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoid style={{ flex: 1 }} behavior="padding">
         <FlatList ref={list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.goldText} />} data={msgs.filter((m) => !isPlaceholder(m))} keyExtractor={(_, i) => String(i)} contentContainerStyle={{ padding: 16, gap: 10 }}
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
           renderItem={({ item }) => (
@@ -390,7 +391,7 @@ export default function AiChat() {
             <Ionicons name="send" size={20} color={colors.ink} />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
       {panel && (
         <View style={s.panelWrap} pointerEvents="box-none">
           <Pressable style={s.panelBack} onPress={() => openPanel(false)} accessibilityLabel="قفل" />

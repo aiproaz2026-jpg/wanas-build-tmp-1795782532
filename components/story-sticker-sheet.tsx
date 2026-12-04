@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -103,7 +104,7 @@ export function StorySheetPicker({ visible, onClose, onPick }: { visible: boolea
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+      <KeyboardAvoid behavior="padding" style={styles.backdrop}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: Math.max(14, insets.bottom + 8) }]}>
           <View style={styles.handle} />
@@ -185,7 +186,7 @@ export function StorySheetPicker({ visible, onClose, onPick }: { visible: boolea
             </ScrollView>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   );
 }

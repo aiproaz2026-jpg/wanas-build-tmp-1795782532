@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -97,7 +98,7 @@ export default function LoginWithCodeScreen() {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+    <KeyboardAvoid behavior="padding" style={styles.screen}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/auth"))} hitSlop={10} style={styles.backRow}>
@@ -167,7 +168,7 @@ export default function LoginWithCodeScreen() {
           </Pressable>
         </ScrollView>
       </SafeAreaView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }
 

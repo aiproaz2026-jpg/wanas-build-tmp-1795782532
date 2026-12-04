@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { IText } from "@/components/app-icon";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
@@ -44,7 +45,7 @@ export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: bo
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoid behavior="padding" style={{ flex: 1 }}>
         <Pressable style={styles.back} onPress={onClose}>
           <Pressable style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom + 8) }]} onPress={() => undefined}>
           <Text style={styles.title}>اكتبلي كابشن</Text>
@@ -69,7 +70,7 @@ export function AiCaptionModal({ visible, seed, onClose, onPick }: { visible: bo
           </ScrollView>
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   );
 }

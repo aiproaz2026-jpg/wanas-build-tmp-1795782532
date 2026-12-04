@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, I18nManager, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, I18nManager, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { captureRef } from "react-native-view-shot";
@@ -134,7 +135,7 @@ export function TemplateStudio({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={styles.wrap}>
+      <KeyboardAvoid behavior="padding" style={styles.wrap}>
         <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
           <Pressable onPress={onClose} hitSlop={12}><Ionicons name="close" size={26} color={colors.text} /></Pressable>
           <Text style={styles.title}>قوالب كتابة</Text>
@@ -201,7 +202,7 @@ export function TemplateStudio({
             ))}
           </HStrip>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   );
 }

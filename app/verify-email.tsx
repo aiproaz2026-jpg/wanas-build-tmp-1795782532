@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { Pressable } from "@/components/sound-pressable";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { BrandMark } from "@/components/wanas-ui";
@@ -104,7 +105,7 @@ export default function VerifyEmailScreen() {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+    <KeyboardAvoid behavior="padding" style={styles.screen}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <BrandMark />
@@ -163,7 +164,7 @@ export default function VerifyEmailScreen() {
         </Pressable>
       </ScrollView>
       </SafeAreaView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoid>
   );
 }
 

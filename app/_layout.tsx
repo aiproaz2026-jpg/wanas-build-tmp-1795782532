@@ -10,6 +10,8 @@ import { NotificationSoundListener } from "@/components/notification-sound";
 import { CallHost } from "@/components/call-host";
 import { LaunchSplash } from "@/components/launch-splash";
 import { DownloadBar } from "@/components/download-bar";
+import { KeyboardHeightListener } from "@/lib/keyboard-lift";
+import { RootOverlayHost } from "@/lib/root-overlay";
 import { DialogHost } from "@/lib/dialog";
 import { StatusBar } from "expo-status-bar";
 import { reloadAppAsync } from "expo";
@@ -222,6 +224,7 @@ export default function RootLayout() {
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
+          <KeyboardHeightListener />
           <LaunchSplash />
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
@@ -240,6 +243,7 @@ export default function RootLayout() {
                   <Stack.Screen name="oauth/callback" />
                   <Stack.Screen name="auth-callback" />
                 </Stack>
+                <RootOverlayHost />
                 <ScheduledMessageWorker />
               </WellbeingGuard>
               </MfaGate>

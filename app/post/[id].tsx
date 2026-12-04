@@ -6,7 +6,8 @@ import { escapeLike } from "@/lib/dm-errors";
 import { IText } from "@/components/app-icon";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { Image } from "@/components/fast-image";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -61,7 +62,7 @@ function VideoComment({ url }: { url: string }) {
 /**
  * المنشور وتعليقاته — صفحة التعليقات الكاملة:
  * نص · صوت بالمايك · ستيكر · صورة · فيديو · GIF · ردود متداخلة · منشن لأي مستخدم.
- * حقل الكتابة ملتصق بالكيبورد (KeyboardAvoidingView) وتعليقات صاحب المنشور
+ * حقل الكتابة ملتصق بالكيبورد (KeyboardAvoid) وتعليقات صاحب المنشور
  * يتيمه من قائمة ⋯ بتقفل الكتابة فعلًا.
  */
 export default function PostDetailScreen() {
@@ -485,7 +486,7 @@ export default function PostDetailScreen() {
 
   return (
     <ScreenShell keyboardManaged>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
+      <KeyboardAvoid style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}>
         <View style={styles.topBar}>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={12} accessibilityLabel="رجوع">
             <Ionicons name="arrow-forward" size={24} color={colors.text} />
@@ -683,7 +684,7 @@ export default function PostDetailScreen() {
             )}
           </View>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
 
       <StickerPicker
         visible={stickerOpen}

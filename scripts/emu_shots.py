@@ -12,8 +12,10 @@ import json, os, re, sqlite3, subprocess, time, urllib.request
 PKG = "space.manus.wanas.t236350328582319"
 SUPA = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("WANAS_ANON_KEY", "")
-EMAIL = os.environ.get("QA_EMAIL", "")
-PASSWORD = os.environ.get("QA_PASSWORD", "")
+EMAIL = os.environ.get("QA_EMAIL") or "wanas.qa@mailinator.com"
+PASSWORD = os.environ.get("QA_PASSWORD") or os.environ.get("WANAS_QA_PASSWORD", "")
+QA2_EMAIL = os.environ.get("QA2_EMAIL") or "wanas.qa2@mailinator.com"
+QA2_PW = os.environ.get("WANAS_QA2_PASSWORD", "")
 OUT = "sweep"
 os.makedirs(OUT, exist_ok=True)
 res = []
@@ -133,6 +135,70 @@ def open_url(url, wait=12):
     time.sleep(wait)
 
 
+
+
+def kb_shown():
+    """الكيبورد مفتوح فعلًا؟ (بنقيسه من نظام أندرويد نفسه، مش من الصورة)."""
+    out = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
+    return "mInputShown=true" in out
+
+
+def rest(token, method, path, body=None, prefer=None):
+    """نداء REST بجلسة صاحب الحساب (من غير service_role)."""
+    headers = {"apikey": ANON, "Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    if prefer:
+        headers["Prefer"] = prefer
+    req = urllib.request.Request(SUPA + "/rest/v1" + path, data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as x:
+            raw = x.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        return {"_err": e.code, "_body": e.read().decode("utf8", "ignore")[:200]}
+    except Exception as e:  # noqa: BLE001
+        return {"_err": str(e)}
+
+
+def seed_story():
+    """قصة من حساب تاني (QA2) عشان شريط الرد يظهر (المالك مابيشوفش شريط الرد)."""
+    if not (QA2_EMAIL and QA2_PW):
+        rec("story", "no qa2 creds")
+        return None
+    try:
+        t2 = login(QA2_EMAIL, QA2_PW)
+    except Exception as e:  # noqa: BLE001
+        rec("story", f"qa2 login failed: {e}")
+        return None
+    tok = t2["access_token"]
+    uid2 = t2["user"]["id"]
+    row = {
+        "user_id": uid2,
+        "media_url": "ai-video/184ce6a8-c7b0-436d-9937-def230ef54ce/1795976178840.mp4",
+        "media_type": "video",
+        "caption": "zz",
+        "audience": "public",
+        "expires_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 86400)),
+    }
+    res = rest(tok, "POST", "/stories", row, prefer="return=representation")
+    if isinstance(res, list) and res:
+        rec("story", f"seeded {res[0].get('id')}")
+        return res[0].get("id"), tok
+    res2 = rest(tok, "POST", "/stories", {k: v for k, v in row.items() if k != "caption"}, prefer="return=representation")
+    if isinstance(res2, list) and res2:
+        rec("story", f"seeded2 {res2[0].get('id')}")
+        return res2[0].get("id"), tok
+    rec("story", f"seed failed {res2}")
+    return None
+
+
+def login(email, pw):
+    body = json.dumps({"email": email, "password": pw}).encode()
+    req = urllib.request.Request(SUPA + "/auth/v1/token?grant_type=password", data=body,
+                                 headers={"apikey": ANON, "Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=60) as x:
+        return json.loads(x.read())
+
+
 def main():
     if not (ANON and EMAIL and PASSWORD):
         rec("env", "missing WANAS_ANON_KEY / QA_EMAIL / QA_PASSWORD")
@@ -184,6 +250,26 @@ def main():
     sh("shell", "input", "swipe", str(W // 2), str(int(H * 0.8)), str(W // 2), str(int(H * 0.35)), "400")
     time.sleep(2)
     shot("07-badges-colors2")
+
+    # 4) رد الاستوري + الكيبورد مفتوح (الستوري من حساب تاني)
+    seeded = seed_story()
+    if seeded:
+        sid, tok2 = seeded
+        open_url(f"wanas://stories?open={sid}&t={int(time.time())}", 18)
+        kill_launcher()
+        dismiss_anr(W, H)
+        shot("08-story")
+        for i, fy in enumerate((0.93, 0.965, 0.88, 0.90)):
+            dismiss_anr(W, H)
+            tap(W * 0.5, H * fy, 4)
+            shot(f"09-story-kb-{i}")
+            if kb_shown():
+                rec("story-kb", f"open at {fy}")
+                break
+        key(4)
+        time.sleep(2)
+        rest(tok2, "DELETE", f"/stories?id=eq.{sid}")
+        rec("story", f"cleaned {sid}")
 
     pid = sh("shell", "pidof", PKG).stdout.decode().strip()
     rec("pid", pid or "none")

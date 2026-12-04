@@ -2,11 +2,12 @@ import { playSfx } from "@/lib/sfx";
 import { SchedulePicker, defaultSchedule, type ScheduleValue } from "@/components/schedule-picker";
 import { DrawnIcon } from "@/components/premium-ui";
 import { Switch as PollSwitch } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { formatLocal } from "@/lib/timezones";
 import { VIDEO_CATEGORIES, type VideoCategory } from "@/lib/video-category";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { AudiencePicker, expiryToIso, saveAudienceMembers, type Expiry } from "@/components/audience-picker";
 import { Ionicons } from "@expo/vector-icons";
@@ -512,7 +513,7 @@ export default function NewPostScreen() {
 
   return (
     <ScreenShell keyboardManaged>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoid style={{ flex: 1 }} behavior="padding">
         <View style={styles.topBar}>
           <Pressable onPress={closeWithDraft} hitSlop={12} disabled={busy}>
             <Ionicons name="close" size={26} color={colors.text} />
@@ -807,7 +808,7 @@ export default function NewPostScreen() {
             المرفق بيتّرفع فعليًا على التخزين الخاص قبل النشر، ورسالة النجاح بتظهر بس بعد حفظ المنشور.
           </Text>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
 
       {/* اختيار الجمهور */}
       <MusicPicker visible={musicOpen} onClose={() => setMusicOpen(false)} onPick={(t) => { setMusic(t); setMusicOpen(false); }} />

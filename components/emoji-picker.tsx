@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
@@ -18,7 +19,7 @@ export function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; on
   const results = useMemo(() => query ? EMOJI.filter((emoji) => emoji.includes(query)) : EMOJI, [query]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoid behavior="padding" style={{ flex: 1 }}>
         <Pressable style={styles.backdrop} onPress={onClose}>
           <Pressable style={[styles.sheet, { paddingBottom: Math.max(28, insets.bottom + 8) }]} onPress={(event) => event.stopPropagation()}>
           <View style={styles.handle} />
@@ -36,7 +37,7 @@ export function EmojiPicker({ visible, onClose, onPick }: { visible: boolean; on
           </ScrollView>
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   );
 }

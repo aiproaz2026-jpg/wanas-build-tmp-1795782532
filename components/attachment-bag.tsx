@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { IText } from "@/components/app-icon";
-import { View, Text, StyleSheet, Modal, TextInput, Image, ActivityIndicator, ScrollView, KeyboardAvoidingView } from "react-native";
+import { View, Text, StyleSheet, Modal, TextInput, Image, ActivityIndicator, ScrollView } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -230,7 +231,7 @@ export function AttachmentBag({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={() => { reset(); onClose(); }}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoid behavior="padding" style={{ flex: 1 }}>
         <Pressable style={styles.backdrop} onPress={() => { reset(); onClose(); }}>
           <Pressable style={[styles.sheet, { paddingBottom: Math.max(36, insets.bottom + 8) }]} onPress={() => {}}>
           <View style={styles.handle} />
@@ -420,7 +421,7 @@ export function AttachmentBag({
           )}
           </Pressable>
         </Pressable>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   );
 }

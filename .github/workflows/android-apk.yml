@@ -148,7 +148,7 @@ jobs:
           GOOGLE_PASSWORD: ${{ secrets.GOOGLE_TEST_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          api-level: 34
+          api-level: 35
           arch: x86_64
           target: google_apis
           profile: pixel_6

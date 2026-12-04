@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, Modal, Image, StyleSheet, Animated, Easing, PanResponder, Keyboard, useWindowDimensions, Pressable as RNPressable } from "react-native";
+import { View, Text, Image, StyleSheet, Animated, Easing, PanResponder, Keyboard, BackHandler, useWindowDimensions, Pressable as RNPressable } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,8 @@ import { supabase } from "@/lib/supabase";
 import { ActionSheet } from "@/components/action-sheet";
 import { tr } from "@/lib/i18n-runtime";
 import { showSnack } from "@/lib/dialog";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
+import { RootOverlay } from "@/lib/root-overlay";
 
 export type ViewerStory = {
   id: string;
@@ -196,7 +198,15 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
     } finally { setDelBusy(false); }
   }
 
+  // الكيبورد: نفس الحل المشترك — شريط الرد بيتزحزح مع الكيبورد جوه الستوري كمان
+  const { lift: kbLift, onLayout: onRootLayout } = useKeyboardLift();
+
   const closeRef = useRef(onClose); closeRef.current = onClose;
+  // زرار الرجوع: العارض بقى طبقة جوه التطبيق مش Modal، فبنقفل بزر الرجوع بنفسنا
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { closeRef.current(); return true; });
+    return () => sub.remove();
+  }, []);
   const pan = useRef(PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_e, g) => g.dy > 14 && g.dy > Math.abs(g.dx) * 1.3,
     onPanResponderMove: (_e, g) => { if (g.dy > 0) ty.setValue(g.dy); },
@@ -213,8 +223,8 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
   const avatar = publicMediaUrl(story.profiles?.avatar_url ?? null);
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <Animated.View style={[styles.root, { transform: [{ translateY: ty }] }]} {...pan.panHandlers}>
+    <RootOverlay>
+      <Animated.View style={[styles.root, { transform: [{ translateY: ty }] }]} onLayout={onRootLayout} {...pan.panHandlers}>
         <View style={StyleSheet.absoluteFill}>
           {story.media_type === "image" ? (
             <Image source={{ uri: url }} style={StyleSheet.absoluteFill} resizeMode="contain" />
@@ -309,7 +319,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
         </View>
 
         {/* الشريط الغامق تحت إطار الستوري: التفاعلات والرد والتعليق والمشاركة والمشاهدين */}
-        <View pointerEvents={clean ? "none" : "box-none"} style={[styles.bottom, { paddingBottom: insets.bottom + 10, maxHeight: height * 0.5, width }, clean && { opacity: 0 }]}>
+        <View pointerEvents={clean ? "none" : "box-none"} style={[styles.bottom, { paddingBottom: insets.bottom + 10 + kbLift, maxHeight: height * 0.5, width }, clean && { opacity: 0 }]}>
           {!!story.caption && <Text style={styles.caption}>{story.caption}</Text>}
           <View style={styles.rail}>
             {!!story.music?.preview && <View style={{ alignItems: "flex-end", paddingHorizontal: 12 }}><MusicChip music={story.music} compact /></View>}
@@ -362,7 +372,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           { key: "cancel", label: tr("إلغاء"), icon: "close-outline", onPress: () => setDelOpen(false) },
         ] }]}
       />
-    </Modal>
+    </RootOverlay>
   );
 }
 

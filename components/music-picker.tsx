@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoid } from "@/components/keyboard-avoid";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
@@ -115,7 +116,7 @@ export function MusicPicker({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
+      <KeyboardAvoid behavior="padding" style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: Math.max(14, insets.bottom + 8) }]}>
           <View style={styles.head}>
             <Text style={styles.title}>موسيقى</Text>
@@ -161,7 +162,7 @@ export function MusicPicker({
           </ScrollView>
           <Text style={styles.foot}>المعاينات من مكتبة Deezer المفتوحة — ٣٠ ثانية لكل مقطع.</Text>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoid>
     </Modal>
   );
 }

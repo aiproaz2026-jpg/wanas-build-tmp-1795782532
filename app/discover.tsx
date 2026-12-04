@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, View, Text, StyleSheet, TextInput, ScrollView, ActivityIndicator } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
 import { Ionicons } from "@expo/vector-icons";
+import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { useRouter } from "expo-router";
 import { ScreenShell, Avatar, VerificationBadge } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
@@ -38,6 +39,7 @@ type HistoryItem = { id: string; term: string; tab: string };
  * + آخر ما دوّرت عليه (مع مسح فردي أو كلي) + اقتراحات أثناء الكتابة.
  */
 export default function DiscoverScreen() {
+  const { lift: kbLift } = useKeyboardLift();
   useThemeContext();
   const router = useRouter();
   const [term, setTerm] = useState("");
@@ -160,7 +162,7 @@ export default function DiscoverScreen() {
 
   return (
     <ScreenShell>
-      <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 50 }}>
+      <ScrollView {...pull} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 50 + kbLift }}>
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} hitSlop={12}>
             <Ionicons name="arrow-forward" size={24} color={colors.text} />
