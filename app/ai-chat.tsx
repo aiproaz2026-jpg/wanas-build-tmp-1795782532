@@ -337,6 +337,21 @@ export default function AiChat() {
       }
       setMsgsTracked([...next, { role: "assistant", content: d.reply, img: imgUri }]);
     } catch (e) {
+      // احتياطي الصور: لو مسار الشات فشل نطلب ai-image مباشرة (سلسلة مزودات على السيرفر)
+      if (wantImage) {
+        try {
+          const { data: gi } = await supabase.functions.invoke("ai-image", { body: { prompt: promptT, size: "1024x1024" } });
+          const g = gi as { ok?: boolean; mime?: string; image_base64?: string } | null;
+          if (g?.ok && g.image_base64) {
+            const ext = String(g.mime ?? "").includes("png") ? "png" : "jpg";
+            const uri = `${legacyFs.cacheDirectory}ai-gen-${Date.now()}.${ext}`;
+            await legacyFs.writeAsStringAsync(uri, g.image_base64, { encoding: "base64" });
+            setMsgsTracked([...next, { role: "assistant", content: "اتفضل الصورة", img: uri }]);
+            setBusy(false); setWaitMsg(null);
+            return;
+          }
+        } catch { /* نكمّل لرسالة الخطأ */ }
+      }
       // رسالة الخطأ بتظهر للمستخدم بس، ومش بتتحفظ في التاريخ (ما بتتبعتش للسيرفر)
       setNotice(await errText(e));
     } finally { setWaitMsg(null); setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
