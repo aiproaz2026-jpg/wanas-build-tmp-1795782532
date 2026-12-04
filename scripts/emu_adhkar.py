@@ -93,6 +93,54 @@ qa_login.dismiss_onboarding()
 time.sleep(6)
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 
+def tap_first_row():
+    cands = []
+    for n in nodes():
+        if n.get("clickable") != "true": continue
+        l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+        if t > int(H * 0.25) and (b - t) > 60: cands.append((t, n))
+    cands.sort(key=lambda c: c[0])
+    if cands: tap_node(cands[0][1]); return True
+    return False
+
+def scroll_find(sub, tries=18):
+    for _ in range(tries):
+        for n in nodes():
+            if n.get("clickable") == "true" and sub in label(n):
+                tap_node(n); return True
+        swipe()
+    return False
+
+# ---------- 0) مداخل قسم رمضان للمكتبات ----------
+go("ramadan", 12); time.sleep(2)
+for _ in range(10):
+    if "أدعية من السنة النبوية" in text(): break
+    swipe()
+time.sleep(1)
+shot("ramadan-entries")
+tr0 = text()
+rec("ramadan-entries", "الأذكار — حصن المسلم" in tr0 and "أدعية الأنبياء من القرآن" in tr0 and "أدعية من السنة النبوية" in tr0, "3 entry cards visible on ramadan screen")
+if scroll_find("أدعية الأنبياء من القرآن"):
+    time.sleep(4); shot("ramadan-quran-list")
+    rec("quran-section", "أدعية الأنبياء والصالحين من القرآن الكريم" in text(), "quran duas chapter listed")
+    tap_first_row(); time.sleep(4); shot("ramadan-quran-open")
+    rec("quran-open", "سورة" in text(), "quran duas items with surah refs")
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+else:
+    rec("quran-section", False, "quran card not tappable")
+for _ in range(10):
+    if "أدعية من السنة النبوية" in text(): break
+    swipe()
+if scroll_find("أدعية من السنة النبوية"):
+    time.sleep(4); shot("ramadan-hadith-list")
+    rec("hadith-section", "أدعية نبوية" in text(), "hadith duas chapters listed")
+    tap_first_row(); time.sleep(4); shot("ramadan-hadith-open")
+    rec("hadith-open", "حديث رقم" in text(), "hadith items with source numbers")
+    sh("shell", "input", "keyevent", "4"); time.sleep(2)
+else:
+    rec("hadith-section", False, "hadith card not tappable")
+
 # ---------- 1) شاشة الأذكار: الباب كامل ----------
 go("adhkar", 12)
 time.sleep(3)
@@ -119,15 +167,6 @@ shot("02-search-cleared")
 rec("search-clears", "مفيش ذكر بالكلمة دي" not in text(), "list back after clear")
 
 # ---------- 3) فتح أول باب وعدّ أول ذكر ----------
-def tap_first_row():
-    cands = []
-    for n in nodes():
-        if n.get("clickable") != "true": continue
-        l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
-        if t > int(H * 0.25) and (b - t) > 60: cands.append((t, n))
-    cands.sort(key=lambda c: c[0])
-    if cands: tap_node(cands[0][1]); return True
-    return False
 
 rec("open-chapter", tap_first_row(), "tapped first chapter row")
 time.sleep(4)
@@ -176,13 +215,6 @@ t3 = text()
 rec("long-press-resets", "تم" not in t3, "long press cleared the counter")
 
 # ---------- 6) أدعية القرآن ----------
-def scroll_find(sub, tries=18):
-    for _ in range(tries):
-        for n in nodes():
-            if n.get("clickable") == "true" and sub in label(n):
-                tap_node(n); return True
-        swipe()
-    return False
 
 def back_to_list():
     for _ in range(4):

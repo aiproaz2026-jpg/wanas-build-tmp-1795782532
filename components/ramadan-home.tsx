@@ -142,9 +142,18 @@ export function RamadanHome() {
 
       <Text style={s.sec}>مسبحة وختمة</Text>
       <RamadanTools />
+      <Text style={s.sec}>الأذكار والأدعية</Text>
       <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar" as never)} accessibilityLabel="الأذكار">
         <Text style={s.sec}>الأذكار — حصن المسلم</Text>
-        <Text style={s.note}>١٣٣ باب</Text>
+        <Text style={s.note}>١٣٥ باب · ٣٠٤ أذكار</Text>
+      </Pressable>
+      <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar?sec=quran" as never)} accessibilityLabel="أدعية الأنبياء من القرآن">
+        <Text style={s.sec}>أدعية الأنبياء من القرآن</Text>
+        <Text style={s.note}>٥٣ دعاء بسورة وآية</Text>
+      </Pressable>
+      <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar?sec=hadith" as never)} accessibilityLabel="أدعية من السنة النبوية">
+        <Text style={s.sec}>أدعية من السنة النبوية</Text>
+        <Text style={s.note}>٩٤ حديث صحيح · ١١ باب</Text>
       </Pressable>
 
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable } from "@/components/sound-pressable";
 import { ScreenShell, Header } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
@@ -32,6 +32,10 @@ type Counts = Record<string, number>;
 export default function AdhkarScreen() {
   useThemeContext();
   const router = useRouter();
+  const params = useLocalSearchParams<{ sec?: string }>();
+  const sec = params.sec === "quran" ? "quran" : params.sec === "hadith" ? "hadith" : "all";
+  const chapters = sec === "quran" ? [QURAN_CHAPTER] : sec === "hadith" ? HADITH_BOOK_CHAPTERS : ADHKAR;
+  const headTitle = sec === "quran" ? "أدعية الأنبياء من القرآن" : sec === "hadith" ? "أدعية من السنة النبوية" : "الأذكار";
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<AdhkarChapter | null>(null);
   const [counts, setCounts] = useState<Counts>({});
@@ -59,19 +63,19 @@ export default function AdhkarScreen() {
   };
   const list = useMemo(() => {
     const s = norm(q.trim());
-    if (!s) return ADHKAR;
-    return ADHKAR.filter((c) => norm(c.title).includes(s) || c.items.some((i) => norm(i.text).includes(s)));
-  }, [q]);
+    if (!s) return chapters;
+    return chapters.filter((c) => norm(c.title).includes(s) || c.items.some((i) => norm(i.text).includes(s)));
+  }, [q, chapters]);
 
   const idxList = useMemo(() => {
     const s2 = norm(idxQ.trim());
-    if (!s2) return ADHKAR;
-    return ADHKAR.map((c) => {
+    if (!s2) return chapters;
+    return chapters.map((c) => {
       const titleHit = norm(c.title).includes(s2);
       const hits = c.items.map((it, i) => ({ it, i })).filter((x) => norm(x.it.text).includes(s2));
       return { c, titleHit, hits };
     }).filter((x) => x.titleHit || x.hits.length > 0);
-  }, [idxQ]);
+  }, [idxQ, chapters]);
 
   if (idx) {
     return (
@@ -81,7 +85,7 @@ export default function AdhkarScreen() {
             <Ionicons name="arrow-forward" size={24} color={colors.text} />
           </Pressable>
           <Text style={s.topTitle} numberOfLines={1}>الفهرس</Text>
-          <Text style={s.topMeta}>{ADHKAR.length} باب</Text>
+          <Text style={s.topMeta}>{chapters.length} باب</Text>
         </View>
         <View style={s.searchWrap}>
           <Ionicons name="search" size={17} color={colors.muted} />
@@ -109,7 +113,7 @@ export default function AdhkarScreen() {
             return (
               <View key={c.id} style={s.idxCard}>
                 <Pressable style={s.idxHead} onPress={() => setExp((e) => ({ ...e, [c.id]: !isOpen }))} accessibilityLabel={`باب ${c.title}`}>
-                  <View style={s.idxNum}><Text style={s.idxNumTx}>{ADHKAR.findIndex((x) => x.id === c.id) + 1}</Text></View>
+                  <View style={s.idxNum}><Text style={s.idxNumTx}>{chapters.findIndex((x) => x.id === c.id) + 1}</Text></View>
                   <Text style={s.idxTitle} numberOfLines={2}>{c.title}</Text>
                   <Text style={s.rowMeta}>{c.items.length}</Text>
                   <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.muted} />
@@ -181,7 +185,7 @@ export default function AdhkarScreen() {
 
   return (
     <ScreenShell>
-      <Header title="الأذكار" />
+      <Header title={headTitle} />
       <Pressable onPress={() => router.push("/tasbeeh" as never)} style={s.tasbeehRow} accessibilityRole="button" accessibilityLabel="عدّاد التسبيح">
         <Ionicons name="repeat" size={18} color={colors.goldText} />
         <Text style={s.tasbeehTx}>عدّاد التسبيح</Text>
