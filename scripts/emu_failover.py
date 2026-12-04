@@ -47,7 +47,12 @@ def token(email, pw):
     s, r = http("POST", SB + "/auth/v1/token?grant_type=password", {"email": email, "password": pw})
     return r.get("access_token") if isinstance(r, dict) else None
 tok1 = token("wanas.qa@mailinator.com", QA_PW); tok2 = token("wanas.qa2@mailinator.com", QA2_PW)
-rec("rest-login", bool(tok1 and tok2))
+import base64
+def _sub(t):
+    try: return json.loads(base64.urlsafe_b64decode(t.split(".")[1] + "==")).get("sub")
+    except Exception: return None
+if tok1 and tok2: QA, QA2 = _sub(tok1), _sub(tok2)
+rec("rest-login", bool(tok1 and tok2 and QA and QA2), f"qa={QA} qa2={QA2}")
 if not (tok1 and tok2):
     open(f"{OUT}/results_f.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
 def gw(tok, body):
@@ -85,9 +90,10 @@ for P in ["cf", "sb2", "pusher", "pubnub", "apinator"]:
     rec(f"rt-{P}-connected", up, "logcat: rt up" if up else "NOT connected (see logcat)")
     go(f"chat/{QA2}", 8)
     s, r = http("POST", SB + "/functions/v1/rt-publish", {"t": "typing", "to": [QA], "on": True}, tok2)
+    tg = (r.get("res") or [{}])[0].get("targets") if isinstance(r, dict) else None; print("targets", P, tg, flush=True)
     time.sleep(6); shot(f"rt-{P}-typing")
     ev = f"[rt] event {P} typing" in log_rt()
-    rec(f"rt-{P}-receives-event", ev, f"publish http {s}; " + ("event seen in app log" if ev else "no event in app log") + "; typing-ui=" + str("يكتب الآن" in text()))
+    rec(f"rt-{P}-receives-event", ev, f"publish http {s} targets={tg}; " + ("event seen in app log" if ev else "no event in app log") + "; typing-ui=" + str("يكتب الآن" in text()))
     http("POST", SB + "/functions/v1/rt-publish", {"t": "typing", "to": [QA], "on": False}, tok2)
 go("rtforce/auto", 4); time.sleep(10)
 
