@@ -366,10 +366,17 @@ export default function CouncilRoom() {
     Alert.alert(nm, "اختار إجراء", [
       ...(isHost && m.role !== "moderator" ? [{ text: "تعيين مشرف", onPress: () => void act("set_cohost", { p_on: true }) }] : []),
       ...(isHost && m.role === "moderator" ? [{ text: "شيل الإشراف", onPress: () => void act("set_cohost", { p_on: false }) }] : []),
+      ...(m.role === "listener" ? [{ text: "إعطاء المايك", onPress: () => void (async () => {
+        const { error: ge } = await supabase.rpc("give_mic", { p_room: roomId, p_target: m.user_id });
+        if (ge && /give_mic|does not exist|schema cache/i.test(ge.message)) { await act(m.hand_raised_at ? "approve_hand" : "invite_to_speak"); return; }
+        if (ge) { Alert.alert("مش اتنفّذ", rpcMessage(ge.message)); return; }
+        void supabase.functions.invoke("voice-token", { body: { kind: "council", id: roomId, action: "sync", target: m.user_id } });
+        await load();
+      })() }] : []),
       ...(m.role === "listener" && m.hand_raised_at ? [{ text: "اسمح له يتكلم", onPress: () => void act("approve_hand") }] : []),
       ...(m.role === "listener" && !m.hand_raised_at ? [{ text: "ادعيه للكلام", onPress: () => void act("invite_to_speak") }] : []),
       ...(m.role !== "listener" ? [{ text: m.muted_by_mod ? "فك الكتم" : "اكتمه", onPress: () => void act("mod_mute", { p_muted: !m.muted_by_mod }) }] : []),
-      ...(m.role !== "listener" ? [{ text: "إنزال للمدرّج", onPress: () => void act("move_to_audience") }] : []),
+      ...(m.role !== "listener" ? [{ text: "سحب المايك (إنزال للمدرّج)", onPress: () => void act("move_to_audience") }] : []),
       { text: "طرد وحظر من الغرفة", style: "destructive" as const, onPress: () => void act("remove_from_room") },
       { text: "إلغاء", style: "cancel" as const },
     ]);
@@ -1037,7 +1044,7 @@ export default function CouncilRoom() {
               <SettingChips label="التعليقات" value={st.comments} options={[["open", "مفتوحة"], ["speakers", "للمتحدثين"], ["closed", "مقفولة"]]} onChange={(v) => void saveSettings({ comments: v as RoomSettings["comments"] })} />
               <SettingChips label="الحد الأقصى للحضور" value={String(st.maxAttendees)} options={[["0", "بدون حد"], ["50", "50"], ["100", "100"], ["500", "500"]]} onChange={(v) => void saveSettings({ maxAttendees: Number(v) })} />
               <SettingChips label="مدة كرسي الكلام" value={String(st.speakerLimit ?? 0)} options={[["0", "بدون حد"], ["3", "3 د"], ["5", "5 د"], ["10", "10 د"]]} onChange={(v) => void saveSettings({ speakerLimit: Number(v) })} />
-              <SettingChips label="أقصى عدد متحدثين" value={String(room?.speaker_slots ?? 4)} options={[["2", "2"], ["4", "4"], ["8", "8"], ["12", "12"], ["20", "20"]]} onChange={(v) => { void supabase.from("majlis_rooms").update({ speaker_slots: Number(v) }).eq("id", roomId).then(() => load()); }} />
+              <SettingChips label="أقصى عدد متحدثين" value={String(room?.speaker_slots ?? 4)} options={[["2", "2"], ["4", "4"], ["8", "8"], ["12", "12"], ["20", "20"], ["30", "30"], ["50", "50"]]} onChange={(v) => { void supabase.from("majlis_rooms").update({ speaker_slots: Number(v) }).eq("id", roomId).then(() => load()); }} />
               <SettingChips label="مين يدخل الغرفة" value={room?.visibility === "private" ? "private" : st.joinPolicy ?? "all"} options={[["all", "الكل"], ["followers", "المتابعين بس"], ["private", "بدعوة بس"]]} onChange={(v) => { if (!isHost) return Alert.alert("للمضيف بس", "المضيف بس يغيّر الخصوصية."); void (async () => { await supabase.from("majlis_rooms").update({ visibility: v === "private" ? "private" : "public" }).eq("id", roomId); await saveSettings({ joinPolicy: v === "followers" ? "followers" : "all" }); await load(); })(); }} />
               <SettingSwitch label="وضع الأسئلة والأجوبة" value={!!st.qa} onChange={(v) => void saveSettings({ qa: v })} />
               <SettingSwitch label="قبول طلبات الكلام تلقائيًا" value={st.autoAccept} onChange={(v) => void saveSettings({ autoAccept: v })} />
