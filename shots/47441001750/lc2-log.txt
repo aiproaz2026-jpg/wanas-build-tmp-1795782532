@@ -1,0 +1,83 @@
+12-04 22:51:05.185 V/WindowManagerShell(  832): Transition requested: android.os.BinderProxy@ea8f97e TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=space.manus.wanas.t236350328582319/.MainActivity } baseActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} topActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} origActivity=null realActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} numActivities=1 lastActiveTime=57925 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@f6acedf} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{afc372c space.manus.wanas.t236350328582319.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-04 22:51:05.207 I/ActivityManager(  523): Start proc 4611:space.manus.wanas.t236350328582319/u0a192 for next-top-activity {space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-04 22:51:05.291 D/CoreBackPreview(  523): Window{c461501 u0 Splash Screen space.manus.wanas.t236350328582319}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9d82b2c, mPriority=0, mIsAnimationCallback=false}
+12-04 22:51:05.552 D/EGL_emulation( 1080): app_time_stats: avg=875.74ms min=14.26ms max=2338.08ms count=3
+12-04 22:51:05.635 V/WindowManager(  523): Sent Transition #8 createdAt=12-04 22:51:05.144 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=space.manus.wanas.t236350328582319/.MainActivity } baseActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} topActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} origActivity=null realActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} numActivities=1 lastActiveTime=57925 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{81fcb51 Task{cdb5646 #8 type=standard A=10192:space.manus.wanas.t236350328582319}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{7226fb6 space.manus.wanas.t236350328582319.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-04 22:51:05.637 V/GraphicsEnvironment( 4611): ANGLE GameManagerService for space.manus.wanas.t236350328582319: false
+12-04 22:51:05.639 V/GraphicsEnvironment( 4611): space.manus.wanas.t236350328582319 is not listed in per-application setting
+12-04 22:51:05.644 V/WindowManager(  523):     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{81fcb51 Task{cdb5646 #8 type=standard A=10192:space.manus.wanas.t236350328582319}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x2a715db sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{55b6424 Task{335ea80 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x314bd08 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-04 22:51:05.664 E/AppHibernationService(  523): Package space.manus.wanas.t236350328582319 is not installed for user 0
+12-04 22:51:05.664 E/AppHibernationService(  523): Package space.manus.wanas.t236350328582319 is not installed for any user
+12-04 22:51:05.664 E/AppHibernationService(  523): Package space.manus.wanas.t236350328582319 is not installed for user 0
+12-04 22:51:05.664 E/AppHibernationService(  523): Package space.manus.wanas.t236350328582319 is not installed for any user
+12-04 22:51:05.725 W/Looper  (  832): Slow delivery took 47ms wmshell.anim h=android.view.Choreographer$FrameHandler c=android.view.Choreographer$FrameDisplayEventReceiver@9b4a751 m=0
+12-04 22:51:05.764 W/SoLoader( 4611): Recording new base apk path: /data/app/~~M9hWwUAZDvxPfs7STpJiuA==/space.manus.wanas.t236350328582319-gT0kol7o0TxHhrNSkco9Zw==/base.apk
+12-04 22:51:05.766 I/SoLoader( 4611): Preparing SO source: DirectApkSoSource[root = [/data/app/~~M9hWwUAZDvxPfs7STpJiuA==/space.manus.wanas.t236350328582319-gT0kol7o0TxHhrNSkco9Zw==/base.apk!/lib/x86_64]]
+12-04 22:51:05.793 I/SoLoader( 4611): Preparing SO source: ApplicationSoSource[DirectorySoSource[root = /data/app/~~M9hWwUAZDvxPfs7STpJiuA==/space.manus.wanas.t236350328582319-gT0kol7o0TxHhrNSkco9Zw==/lib/x86_64 flags = 0]]
+12-04 22:51:05.845 D/EGL_emulation(  832): app_time_stats: avg=18301.10ms min=18301.10ms max=18301.10ms count=1
+12-04 22:51:06.036 D/EGL_emulation(  832): app_time_stats: avg=1333.95ms min=1333.95ms max=1333.95ms count=1
+12-04 22:51:06.136 D/libEGL  ( 4611): loaded /vendor/lib64/egl/libEGL_emulation.so
+12-04 22:51:06.138 D/libEGL  ( 4611): loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-04 22:51:06.141 D/libEGL  ( 4611): loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-04 22:51:06.232 W/OpenGLRenderer( 4611): Unknown dataspace 0
+12-04 22:51:06.256 D/CoreBackPreview(  523): Window{bd80081 u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c67fdb2, mPriority=0, mIsAnimationCallback=false}
+12-04 22:51:06.299 W/OpenGLRenderer( 4611): Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-04 22:51:06.523 I/ExpoModulesCore( 4611): ✅ AppContext was initialized
+12-04 22:51:06.633 I/ExpoModulesCore( 4611): ✅ JSI interop was installed
+12-04 22:51:06.646 D/ConnectivityService(  523): requestNetwork for uid/pid:10192/4611 activeRequest: null callbackRequest: 114 [NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: space.manus.wanas.t236350328582319 UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-04 22:51:06.649 D/WifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: space.manus.wanas.t236350328582319 UnderlyingNetworks: Null] ]
+12-04 22:51:06.652 D/UntrustedWifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: space.manus.wanas.t236350328582319 UnderlyingNetworks: Null] ]
+12-04 22:51:06.653 D/OemPaidWifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: space.manus.wanas.t236350328582319 UnderlyingNetworks: Null] ]
+12-04 22:51:06.653 D/MultiInternetWifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: space.manus.wanas.t236350328582319 UnderlyingNetworks: Null] ]
+12-04 22:51:06.669 I/ExpoModulesCore( 4611): ✅ Constants were exported
+12-04 22:51:06.683 I/ReactNativeJS( 4611): Running "main"
+12-04 22:51:06.801 W/unknown:ViewManagerPropertyUpdater( 4611): Could not find generated setter for class com.reactnative.skia.SkiaPictureViewManager
+12-04 22:51:06.811 W/unknown:ViewManagerPropertyUpdater( 4611): Could not find generated setter for class com.reactnativecommunity.webview.RNCWebViewManager
+12-04 22:51:06.906 W/ReactNativeJS( 4611): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-04 22:51:06.993 W/ReactNativeJS( 4611): Linking found multiple possible URI schemes in your Expo config.
+12-04 22:51:06.993 W/ReactNativeJS( 4611): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-04 22:51:06.993 W/ReactNativeJS( 4611): Provide the preferred URI scheme to the Linking API.
+12-04 22:51:07.071 I/ReactNativeJS( 4611): [wanas.kb] ime=0 shrink=0 lift=0 inset=0 rn=0 anim=0 win=914
+12-04 22:51:07.324 I/WebViewFactory( 4611): Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-04 22:51:07.331 I/ImeTracker(  523): space.manus.wanas.t236350328582319:417b5168: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-04 22:51:07.331 I/ImeTracker(  523): space.manus.wanas.t236350328582319:417b5168: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-04 22:51:07.496 I/GoogleInputMethodService( 1535): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=space.manus.wanas.t236350328582319 fieldId=0 fieldName=null extras=null}, false)
+12-04 22:51:07.692 W/InputManager-JNI(  523): Input channel object 'c461501 Splash Screen space.manus.wanas.t236350328582319 (client)' was disposed without first being removed with the input manager!
+12-04 22:51:07.746 D/EGL_emulation(  832): app_time_stats: avg=848.83ms min=1.13ms max=1696.53ms count=2
+12-04 22:51:07.831 I/cr_VariationsUtils( 4611): Failed reading seed file "/data/user/0/space.manus.wanas.t236350328582319/app_webview/variations_seed_new"
+12-04 22:51:07.831 I/cr_VariationsUtils( 4611): Failed reading seed file "/data/user/0/space.manus.wanas.t236350328582319/app_webview/variations_seed"
+12-04 22:51:11.990 D/ProfileInstaller( 4611): Installing profile for space.manus.wanas.t236350328582319
+12-04 22:51:12.081 I/HeterodyneSyncScheduler( 1420): Scheduling Phenotype for a PhenotypeSyncImmediately(6, org.chromium.net.cronet) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+12-04 22:51:14.976 D/CarrierSvcBindHelper( 1052): onPackageAdded: space.manus.wanas.t236350328582319
+12-04 22:51:15.004 D/ImsResolver( 1052): maybeAddedImsService, packageName: space.manus.wanas.t236350328582319
+12-04 22:51:15.007 D/CarrierSvcBindHelper( 1052): onHandleForceStop: [space.manus.wanas.t236350328582319]
+12-04 22:51:15.953 I/SdkSandboxManager(  523): No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10192, mPackageName='space.manus.wanas.t236350328582319, mAppProcessToken='null'}
+12-04 22:51:16.163 D/EGL_emulation( 4611): app_time_stats: avg=1777.29ms min=30.86ms max=8442.21ms count=5
+12-04 22:51:16.476 D/MediaProvider( 1614): Deleted 0 Android/media items belonging to space.manus.wanas.t236350328582319 on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-04 22:51:16.483 D/MediaGrants( 1614): Removed 0 media_grants for 0 user for space.manus.wanas.t236350328582319. Reason: Package orphaned
+12-04 22:51:16.545 I/AiAiEcho( 1639): AppFetcherImplV2 updateApps package:[space.manus.wanas.t236350328582319], userId:[0], reason:[package is added.].
+12-04 22:51:16.587 D/CarrierSvcBindHelper( 1052): onPackageModified: space.manus.wanas.t236350328582319
+12-04 22:51:16.606 I/SafetyLabelChangedBroadcastReceiver(  833): received broadcast packageName: space.manus.wanas.t236350328582319, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-04 22:51:16.693 D/ImsResolver( 1052): maybeAddedImsService, packageName: space.manus.wanas.t236350328582319
+12-04 22:51:16.941 D/PersistedStoragePackageUninstalledReceiver(  833): Received android.intent.action.PACKAGE_DATA_CLEARED for space.manus.wanas.t236350328582319 for u0
+12-04 22:51:17.668 I/AiAiEcho( 1639): AppFetcherImpl onPackageChanged space.manus.wanas.t236350328582319.
+12-04 22:51:17.670 I/AiAiEcho( 1639): AppIndexer Package:[space.manus.wanas.t236350328582319] UserProfile:[0] Enabled:[true].
+12-04 22:51:17.670 I/AiAiEcho( 1639): AppFetcherImplV2 updateApps package:[space.manus.wanas.t236350328582319], userId:[0], reason:[package is updated.].
+12-04 22:51:18.549 D/EGL_emulation(  832): app_time_stats: avg=10802.27ms min=10802.27ms max=10802.27ms count=1
+12-04 22:51:18.791 I/Icing   ( 1470): doRemovePackageData space.manus.wanas.t236350328582319
+12-04 22:51:20.183 I/BlockstoreStorage( 1470): Clearing Blockstore Data for package space.manus.wanas.t236350328582319 [CONTEXT service_id=258 ]
+12-04 22:51:21.604 I/cr_CronetUrlRequestContext( 4309): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@80ea34e
+12-04 22:51:22.802 D/PrefCtrlListHelper( 1053): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-04 22:51:23.646 D/PrefCtrlListHelper( 1053): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-04 22:51:25.769 D/EGL_emulation(  832): app_time_stats: avg=7219.68ms min=7219.68ms max=7219.68ms count=1
+12-04 22:51:35.029 D/EGL_emulation(  832): app_time_stats: avg=9260.31ms min=9260.31ms max=9260.31ms count=1
+12-04 22:51:39.393 I/cr_WebViewApkApp( 5674): Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview
+12-04 22:51:40.949 D/EGL_emulation(  832): app_time_stats: avg=5919.58ms min=5919.58ms max=5919.58ms count=1
+12-04 22:51:43.531 D/PrefCtrlListHelper( 5720): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-04 22:51:44.175 D/PrefCtrlListHelper( 5720): Could not find Context-only controller for pref: com.android.settings.deviceinfo.legal.WebViewLicensePreferenceController
+12-04 22:51:47.103 D/EGL_emulation(  832): app_time_stats: avg=6153.15ms min=6153.15ms max=6153.15ms count=1
+12-04 22:51:52.338 D/AndroidRuntime( 6228): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-04 22:51:52.343 I/AndroidRuntime( 6228): Using default boot image
+12-04 22:51:52.343 I/AndroidRuntime( 6228): Leaving lock profiling enabled
+12-04 22:51:52.464 D/AndroidRuntime( 6228): Calling main entry com.android.commands.uiautomator.Launcher
+12-04 22:51:53.493 D/AndroidRuntime( 6228): Shutting down VM
