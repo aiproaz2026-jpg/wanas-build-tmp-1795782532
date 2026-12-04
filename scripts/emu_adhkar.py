@@ -86,11 +86,26 @@ sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-time.sleep(32)
+HOME_MARK = ("الونسة", "المجالس", "الملف")
+def app_ready():
+    t = text()
+    return ("دخول" in t) or sum(1 for m in HOME_MARK if m in t) >= 2
+for _cycle in range(3):  # لو أول تشغيل فضل شاشة رمادية: أقفل وشغّل تاني (المرة الأولى بعد pm clear بتعلق أحيانًا)
+    ok = False
+    for _w in range(40):
+        time.sleep(3)
+        try:
+            if app_ready(): ok = True; break
+        except Exception: pass
+    if ok: break
+    sh("shell", "am", "force-stop", PKG); time.sleep(3)
+    sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(3)
 qa_login.dismiss_onboarding()
 logged = qa_login.login("wanas.qa@mailinator.com", QA_PW)
 qa_login.dismiss_onboarding()
 time.sleep(6)
+logged = bool(logged) and sum(1 for m in HOME_MARK if m in text()) >= 2
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 
 def tap_first_row():

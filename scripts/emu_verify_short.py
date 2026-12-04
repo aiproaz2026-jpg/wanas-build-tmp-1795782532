@@ -146,7 +146,14 @@ sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-time.sleep(40)
+for _w in range(80):  # لحد 4 دقايق لحد ما أول شاشة ترسم
+    time.sleep(3)
+    try:
+        if login_screen(): break
+        _raw = sh("exec-out", "screencap").stdout
+        if len(_raw) > 12 and len(set(_raw[12:400000:997])) > 40: break
+    except Exception: pass
+time.sleep(4)
 shot("v0-launch")
 
 # ---------- دخول ----------
@@ -213,7 +220,7 @@ try:
     open_route("stories", 8)
     shot("v3a-stories")
     opened = False
-    for label in ("قصتك", "قصة"):
+    for label in ("AbdAllh", "Zohair", "AbdAllh Zohair"):
         n = find(label)
         if n:
             c = center(n)
