@@ -32,3 +32,6 @@ verify_jwt = false
 
 [functions.ai-video]
 verify_jwt = false
+
+[functions.ai-tts]
+verify_jwt = false
