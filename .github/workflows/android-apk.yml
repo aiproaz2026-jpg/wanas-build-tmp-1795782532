@@ -89,10 +89,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="apk-${GITHUB_RUN_NUMBER}-$(echo "${WANAS_ARCHS}" | tr ',' '-')"
-          gh release create "$TAG" android/app/build/outputs/apk/release/*.apk \
-            --repo "$GITHUB_REPOSITORY" --title "WANAS APK $TAG" --notes "build $GITHUB_SHA" \
-            || gh release upload "$TAG" android/app/build/outputs/apk/release/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if gh release create "$TAG" android/app/build/outputs/apk/release/*.apk \
+                 --repo "$GITHUB_REPOSITORY" --title "WANAS APK $TAG" --notes "build $GITHUB_SHA"; then ok=1; break; fi
+            if gh release upload "$TAG" android/app/build/outputs/apk/release/*.apk --clobber --repo "$GITHUB_REPOSITORY"; then ok=1; break; fi
+            echo "release attempt $i failed, retrying"; sleep 15
+          done
           ls -l android/app/build/outputs/apk/release/*.apk
+          test "$ok" = "1"
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
