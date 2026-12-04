@@ -1,0 +1,33 @@
+12-04 23:01:34.320 I/ReactNativeJS( 3806): Running "main"
+12-04 23:01:34.645 W/ReactNativeJS( 3806): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-04 23:01:34.710 W/ReactNativeJS( 3806): Linking found multiple possible URI schemes in your Expo config.
+12-04 23:01:34.710 W/ReactNativeJS( 3806): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-04 23:01:34.710 W/ReactNativeJS( 3806): Provide the preferred URI scheme to the Linking API.
+12-04 23:01:34.804 I/ReactNativeJS( 3806): [wanas.kb] ime=0 shrink=0 lift=0 inset=0 rn=0 anim=0 win=914
+12-04 23:01:53.779 D/AndroidRuntime( 5207): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-04 23:01:53.798 I/AndroidRuntime( 5207): Using default boot image
+12-04 23:01:53.798 I/AndroidRuntime( 5207): Leaving lock profiling enabled
+12-04 23:01:54.038 D/AndroidRuntime( 5207): Calling main entry com.android.commands.uiautomator.Launcher
+12-04 23:01:55.338 D/AndroidRuntime( 5207): Shutting down VM
+12-04 23:02:36.606 D/AndroidRuntime( 6227): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-04 23:02:36.610 I/AndroidRuntime( 6227): Using default boot image
+12-04 23:02:36.610 I/AndroidRuntime( 6227): Leaving lock profiling enabled
+12-04 23:02:36.679 D/AndroidRuntime( 6227): Calling main entry com.android.commands.uiautomator.Launcher
+12-04 23:02:37.698 D/AndroidRuntime( 6227): Shutting down VM
+12-04 23:02:39.395 I/AndroidRuntime( 1016): VM exiting with result code 0, cleanup skipped.
+12-04 23:03:03.855 D/AndroidRuntime( 6356): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-04 23:03:03.858 I/AndroidRuntime( 6356): Using default boot image
+12-04 23:03:03.858 I/AndroidRuntime( 6356): Leaving lock profiling enabled
+12-04 23:03:03.933 D/AndroidRuntime( 6356): Calling main entry com.android.commands.uiautomator.Launcher
+12-04 23:03:04.951 D/AndroidRuntime( 6356): Shutting down VM
+12-04 23:03:09.070 I/ReactNativeJS( 6534): Running "main"
+12-04 23:03:09.241 W/ReactNativeJS( 6534): SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+12-04 23:03:09.278 W/ReactNativeJS( 6534): Linking found multiple possible URI schemes in your Expo config.
+12-04 23:03:09.278 W/ReactNativeJS( 6534): Using 'manus236350328582319'. Ignoring: wanas, space.manus.wanas.t236350328582319.
+12-04 23:03:09.278 W/ReactNativeJS( 6534): Provide the preferred URI scheme to the Linking API.
+12-04 23:03:09.363 I/ReactNativeJS( 6534): [wanas.kb] ime=0 shrink=0 lift=0 inset=0 rn=0 anim=0 win=914
+12-04 23:03:48.392 D/AndroidRuntime( 6784): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-04 23:03:48.398 I/AndroidRuntime( 6784): Using default boot image
+12-04 23:03:48.398 I/AndroidRuntime( 6784): Leaving lock profiling enabled
+12-04 23:03:48.524 D/AndroidRuntime( 6784): Calling main entry com.android.commands.uiautomator.Launcher
+12-04 23:03:49.557 D/AndroidRuntime( 6784): Shutting down VM
