@@ -12,3 +12,7 @@ PASS | discover-no-test-accounts | no test account visible | fg=? pid=alive
 PASS | add-friend-tap | labels before=12 after=10 | fg=? pid=alive
 FAIL | follow-tap | label unchanged:                                            و   و  —  @—  عضو من —  0 منشور  0 متابع  0 ي | fg=? pid=alive
 FAIL | follow-persists | state lost after reopen | fg=? pid=alive
+FAIL | video-clean-view | controls before=False after=False | fg=? pid=alive
+FAIL | video-clean-exit | controls still hidden | fg=? pid=alive
+FAIL | video-double-tap-seek | no +10 indicator | fg=? pid=alive
+PASS | no-fatal | fatal lines=0 | fg=? pid=alive
