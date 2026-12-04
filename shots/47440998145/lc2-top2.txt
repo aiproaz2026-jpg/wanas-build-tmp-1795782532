@@ -1,0 +1,13 @@
+Tasks: 324 total,   1 running, 323 sleeping,   0 stopped,   0 zombie
+  Mem:  3050644K total,  2911924K used,   138720K free,    57340K buffers
+ Swap:  2287976K total,   405248K used,  1882728K free,  1399240K cached
+200%cpu  68%user  76%nice  72%sys  20%idle   0%iow   0%irq   4%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 5213 u0_a131      20   0  14G 330M 249M S 48.0  11.0   0:01.08 com.google.android.gms
+ 5107 u0_a131      20   0  13G 215M 145M S 40.0   7.2   0:03.21 com.google.android.gms.persistent
+  520 system       18  -2  15G 295M 202M S 36.0   9.9   0:23.48 system_server
+ 4246 u0_a129      20   0  13G 198M 145M S 28.0   6.6   0:03.88 com.google.android.apps.messaging
+ 3460 u0_a131      20   0  13G 182M 119M S 20.0   6.1   0:02.81 com.google.android.gms.unstable
+ 5602 shell        20   0  10G 4.8M 4.0M R  4.0   0.1   0:00.00 top -b -n 1 -m 8
+ 2788 root         20   0    0    0    0 I  4.0   0.0   0:00.13 [kworker/u4:3-ext4-rsv-conversion]
+ 2727 u0_a128      20   0  13G 117M  86M S  4.0   3.9   0:00.50 com.google.android.dialer
