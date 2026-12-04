@@ -75,7 +75,7 @@ for _ in range(2):
     for _i in range(6): sh("shell", "input", "swipe", str(int(W*0.5)), str(int(H*0.8)), str(int(W*0.5)), str(int(H*0.2)), "250"); time.sleep(0.5)
     if "قرأت وموافق" in text(): tap_f(0.5, 0.852); time.sleep(4)
 time.sleep(10); shot("00-home")
-rec("ui-login", "دخول" not in text(), "logged in")
+_t = text(); rec("ui-login", "دخول" not in _t and "الرئيسية" in _t, "logged in: home tab visible")
 
 # ---------- A) كل مزود لحظي: اتصال + استقبال حدث من QA2 ----------
 for P in ["cf", "sb2", "pusher", "pubnub", "apinator"]:
