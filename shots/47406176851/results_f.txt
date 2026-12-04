@@ -1,1 +1,3 @@
 PASS login logged in
+PASS home renders
+PASS home header + tabs
