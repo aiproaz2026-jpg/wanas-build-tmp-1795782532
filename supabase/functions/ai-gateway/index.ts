@@ -63,7 +63,7 @@ const CATALOG: Entry[] = [
   vis("nvidia", "microsoft/phi-3.5-vision-instruct", 3, { multi: false }), vis("nvidia", "nvidia/llama-3.1-nemotron-nano-vl-8b-v1", 3),
   vis("hf", "Qwen/Qwen2.5-VL-7B-Instruct", 2), vis("hf", "Qwen/Qwen2.5-VL-72B-Instruct", 2), vis("hf", "google/gemma-3-27b-it", 3), vis("hf", "meta-llama/Llama-3.2-11B-Vision-Instruct", 3),
   vis("poll", "openai", 3, { multi: false }), vis("poll", "openai-fast", 3, { multi: false }),
-  vis("github", "openai/gpt-4o-mini", 2), vis("github", "openai/gpt-4.1-mini", 2), vis("github", "meta/llama-3.2-11b-vision-instruct", 3),
+  // GitHub Models: retired 2026-07-30 (docs.github.com/en/github-models), endpoint returns plain OK. Removed from rotation.
   vis("novai", "glm-4.6v-flash", 1), vis("novai", "glm-4.6v", 2), vis("novai", "qwen3-vl-plus", 2),
   vis("zai", "glm-4.6v-flash", 2), vis("zai", "glm-4.5v", 3),
   ...GEM_M.map((m) => E(`gem:${m}`, "image", "v-gem", m, 3, { multi: true })),
