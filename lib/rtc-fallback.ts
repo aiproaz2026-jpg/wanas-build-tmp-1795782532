@@ -9,7 +9,7 @@ const OPENABLE = /^(jitsi|digitalsamba)/;
 const ALL = ["livekit", "videosdk", "agora", "zegocloud", "stream", "daily", "cloudflare", "digitalsamba", "jitsi", "jitsi_8x8", "jitsi_ffmuc", "jitsi_fsf"];
 
 export async function fetchRtcFallback(kind: string, id: string): Promise<{ url: string; provider: string } | null> {
-  const room = `wanas-${kind}-${id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 80) || "room"}`;
+  const room = id; // الشكل العادي: id الغرفة زي ما هو (السيرفر بيتحقق من العضوية بيه)
   const fail: string[] = ["livekit"];
   for (let i = 0; i < ALL.length; i++) {
     try {
