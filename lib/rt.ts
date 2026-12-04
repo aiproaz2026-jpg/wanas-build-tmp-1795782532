@@ -23,6 +23,13 @@ let current: string | null = null;
 let closeCurrent: (() => void) | null = null;
 const down: string[] = [];
 let lastEventAt = 0;
+let forced: string | null = null;
+/** تشخيص: اختيار مزود لحظي معيّن (للاختبار). null = تلقائي. بيقبل بس المزودات المعروفة. */
+export function rtForce(p: string | null) {
+  forced = p && SUPPORTED.has(p) ? p : null;
+  down.length = 0;
+  if (running) { stopRt(); startRt(); }
+}
 export const rtStatus = () => ({ running, provider: current, lastEventAt });
 
 async function jwt(): Promise<string> { const { data } = await supabase.auth.getSession(); return data.session?.access_token ?? ""; }
@@ -31,7 +38,7 @@ const hdr = (t: string) => ({ authorization: `Bearer ${t}`, apikey: SUPABASE_ANO
 async function fetchProviders(t: string): Promise<{ uid: string; providers: Prov[] } | null> {
   try {
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/rt-token`, { method: "POST", headers: hdr(t), body: JSON.stringify({ down }), signal: ctl.signal });
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/rt-token`, { method: "POST", headers: hdr(t), body: JSON.stringify({ down: forced ? [...SUPPORTED].filter((x) => x !== forced) : down }), signal: ctl.signal });
     clearTimeout(to);
     if (!r.ok) return null;
     return (await r.json()) as { uid: string; providers: Prov[] };
@@ -176,8 +183,8 @@ async function run(my: number) {
       const finish = (d: boolean) => { if (settled) return; settled = true; clearTimeout(sil); if (stop) clearInterval(stop); closeCurrent?.(); closeCurrent = null; current = null; resolve(d); };
       const sil = setTimeout(() => { if (!upOnce) finish(true); }, SILENCE_MS);
       const cl = CONN[prov.p](prov, t, {
-        onUp: () => { if (settled) return; upOnce = true; current = prov.p; backoff = 2000; down.length = 0; emit({ t: "resync" }); },
-        onEvent: (e) => { lastEventAt = Date.now(); emit(e); },
+        onUp: () => { if (settled) return; upOnce = true; current = prov.p; console.log(`[rt] up ${prov.p}`); backoff = 2000; down.length = 0; emit({ t: "resync" }); },
+        onEvent: (e) => { lastEventAt = Date.now(); console.log(`[rt] event ${prov.p} ${e.t}`); emit(e); },
         onDead: () => finish(true),
       });
       closeCurrent = cl;
