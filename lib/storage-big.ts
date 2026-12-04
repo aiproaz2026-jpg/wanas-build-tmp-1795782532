@@ -51,7 +51,7 @@ export async function uploadBig(media: PickedMedia, onProgress?: (p: number) => 
   const res = await fetch(FN, { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "put", size, mime: media.mime, name: media.name }) });
   if (res.status === 507) throw new Error("مساحة التخزين الكبير مليانة دلوقتي، جرّب ملف أصغر من 48 ميجا");
   if (!res.ok) throw new Error("الملفات الكبيرة مش متاحة دلوقتي، جرّب بعد شوية أو اختار ملف أصغر من 48 ميجا");
-  const j = (await res.json()) as { providers: { ref: string; url: string; headers: Record<string, string> }[] };
+  const j = (await res.json()) as { providers: { provider?: string; ref: string; url: string; headers: Record<string, string> }[] };
   let lastErr = "الرفع فشل";
   for (const p of j.providers) {
     try {
@@ -73,6 +73,7 @@ export async function uploadBig(media: PickedMedia, onProgress?: (p: number) => 
         if (!r || r.status < 200 || r.status >= 300) throw new Error(`الرفع فشل (${r?.status ?? "?"})`);
       }
       onProgress?.(100);
+      if (p !== j.providers[0]) void fetch(FN, { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "confirm", ref: p.ref, size }) }).catch(() => {});
       return p.ref;
     } catch (e) { lastErr = e instanceof Error ? e.message : lastErr; }
   }
