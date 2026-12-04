@@ -77,6 +77,10 @@ const NOUN_VID = dec("(?:\\u0641\\u064a\\u062f\\u064a\\u0648|\\u0641\\u062f\\u06
 const VERB = dec("(?:\\u0639\\u0627\\u0648\\u0632|\\u0639\\u0627\\u064a\\u0632|\\u0639\\u0627\\u0648\\u0632\\u0629|\\u0639\\u0627\\u064a\\u0632\\u0629|\\u0639\\u0627\\u0648\\u0632\\u0647|\\u0639\\u0627\\u064a\\u0632\\u0647|\\u0627\\u0639\\u0645\\u0644|\\u0627\\u0639\\u0645\\u0644\\u064a|\\u0627\\u0639\\u0645\\u0644\\u0651\\u064a|\\u0627\\u0639\\u0645\\u0644\\u0649|\\u0627\\u0637\\u0644\\u0639|\\u0627\\u0637\\u0644\\u0639\\u0644\\u064a|\\u0637\\u0644\\u0639\\u0644\\u064a|\\u0637\\u0644\\u0651\\u0639\\u0644\\u064a|\\u0647\\u0627\\u062a|\\u0647\\u0627\\u062a\\u0644\\u064a|\\u062c\\u064a\\u0628|\\u062c\\u064a\\u0628\\u0644\\u064a|\\u0627\\u0631\\u0633\\u0645|\\u0627\\u0631\\u0633\\u0645\\u0644\\u064a|\\u0648\\u0644\\u0651\\u062f|\\u0648\\u0644\\u062f|\\u0635\\u0645\\u0645|\\u0635\\u0645\\u0645\\u0644\\u064a|\\u0633\\u0648\\u064a|\\u0633\\u0648\\u0651\\u064a|\\u0627\\u0628\\u0639\\u062a\\u0644\\u064a|\\u0627\\u0628\\u0639\\u062a|\\u0648\\u0631\\u064a\\u0646\\u064a|\\u0648\\u0631\\u0651\\u064a\\u0646\\u064a|\\u0645\\u062d\\u062a\\u0627\\u062c|\\u0646\\u0641\\u0633\\u064a|\\u0645\\u0645\\u0643\\u0646|\\u0644\\u0648 \\u0633\\u0645\\u062d\\u062a|\\u0645\\u0646 \\u0641\\u0636\\u0644\\u0643|\\u062a\\u0642\\u062f\\u0631|\\u0627\\u0631\\u064a\\u062f|\\u0623\\u0631\\u064a\\u062f|\\u0627\\u0628\\u063a\\u0649|\\u0627\\u0628\\u064a|generate|draw|create|make|i want|i need|give me|show me|can you|could you|please)");
 const IMG_RE = new RegExp(`${VERB}[^\\n]{0,60}${NOUN_IMG}|^\\s*${NOUN_IMG}\\s`, "i");
 const VID_RE = new RegExp(`${VERB}[^\\n]{0,60}${NOUN_VID}|^\\s*${NOUN_VID}\\s`, "i");
+
+const EXTRA_VERB = dec("(?:\\u062a\\u062e\\u064a\\u0644|\\u0627\\u0646\\u0634\\u0626|\\u0623\\u0646\\u0634\\u0626|\\u0627\\u0646\\u0634\\u0649\\u0621|\\u0627\\u0631\\u0633\\u0645|\\u0627\\u0631\\u0633\\u0645\\u0644\\u064a|\\u0627\\u0631\\u0633\\u0645\\u0644\\u0649|\\u0627\\u0639\\u0645\\u0644\\u0644\\u064a|\\u0627\\u0639\\u0645\\u0644\\u064a|\\u0648\\u0644\\u0651\\u062f\\u0644\\u064a|\\u0648\\u0644\\u062f\\u0644\\u064a|\\u0635\\u0645\\u0645\\u0644\\u064a|\\u0646\\u0641\\u0630|\\u0646\\u0641\\u0651\\u0630|\\u0639\\u0627\\u0645\\u0644|imagine|render|produce)");
+const IMG_RE2 = new RegExp(`${EXTRA_VERB}[^\\n]{0,60}${NOUN_IMG}`, "i");
+const VID_RE2 = new RegExp(`${EXTRA_VERB}[^\\n]{0,60}${NOUN_VID}`, "i");
 const NOUN_ANY = new RegExp(`${NOUN_IMG}|${NOUN_VID}`, "i");
 /** شكوى «فين الصورة؟»: مش طلب جديد، فنعيد آخر طلب ميديا اتبعت. */
 const COMPLAINT_RE = /(فين|وين|مش\s*(?:ظاهر|شايف|بتظهر|طالع)|لسه|مظهرتش|ما\s*ظهرت|اتاخر|وصلت\s*لفين|where)/i;
@@ -87,8 +91,8 @@ export type MediaIntent = "image" | "video" | null;
 export function detectMedia(raw: string): MediaIntent {
   const t = normalize(raw);
   if (COMPLAINT_RE.test(t) && NOUN_ANY.test(t) && t.length < 40 && !new RegExp(VERB, "i").test(t)) return null;
-  if (VID_RE.test(t)) return "video";
-  if (IMG_RE.test(t)) return "image";
+  if (VID_RE.test(t) || VID_RE2.test(t)) return "video";
+  if (IMG_RE.test(t) || IMG_RE2.test(t)) return "image";
   return null;
 }
 /** شكوى على صورة/فيديو ما ظهرش (بنعيد آخر طلب). */
@@ -99,3 +103,16 @@ export function isMediaComplaint(raw: string): boolean {
 /** بيشيل علامات الماركداون (**، __، #) من نص المساعد في الفقاعة. */
 export const stripMd = (s: string): string =>
   s.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*\*/g, "").replace(/__([^_]+)__/g, "$1").replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/^\s*\*\s+/gm, "• ").replace(/`+/g, "");
+
+/** رد المساعد النصي بيدّعي إنه بينفّذ صورة/فيديو (من غير ما يكون فيه توليد فعلي). */
+export function claimsGeneration(reply: string): boolean {
+  const t = normalize(reply);
+  return /(جاري|جاري\s*ال|بنفذ|هنفذ|ثواني\s*(?:وتكون|و)|لحظات\s*وتكون|بعمل\s*ال(?:صور|فيديو))/.test(t) && /(صور|رسم|فيديو|مقطع|image|video)/i.test(t);
+}
+/** آخر رسالة مستخدم فيها اسم صورة/فيديو (للشكوى «فين الصورة؟» لما الطلب الأصلي ما اتعرفش). */
+export function guessMediaFromText(raw: string): MediaIntent {
+  const t = normalize(raw);
+  if (new RegExp(NOUN_VID, "i").test(t)) return "video";
+  if (new RegExp(NOUN_IMG, "i").test(t)) return "image";
+  return null;
+}

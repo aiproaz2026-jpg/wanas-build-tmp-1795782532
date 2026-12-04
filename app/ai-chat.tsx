@@ -22,7 +22,7 @@ import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
-import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, detectMedia, isMediaComplaint, stripMd, type JobsClient, type JobRow } from "@/lib/ai-jobs";
+import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, detectMedia, isMediaComplaint, claimsGeneration, guessMediaFromText, stripMd, type JobsClient, type JobRow } from "@/lib/ai-jobs";
 
 type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
@@ -40,6 +40,7 @@ async function errText(e: unknown): Promise<string> {
     const j = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
     if (j?.error && typeof j.error === "string") m = j.error;
   } catch { /* نفضل على الرسالة العامة */ }
+  if ((e as Error)?.message === "no-media-claim") m = "المساعد مقدرش يبدأ التوليد من الطلب ده. اكتب بالظبط إيه الصورة أو الفيديو اللي عايزه.";
   return m;
 }
 /** مساعد ونس الذكي — بيمر على Edge Function «ai-chat» عشان المفتاح يفضل على السيرفر. */
@@ -261,8 +262,8 @@ export default function AiChat() {
     // شكوى «فين الصورة؟»: نعيد آخر طلب صورة/فيديو بدل ما نسأل الموديل
     let promptT = t; let det = !atts.length ? detectMedia(t) : null;
     if (!atts.length && isMediaComplaint(t)) {
-      const prev = [...msgs].reverse().find((m) => m.role === "user" && detectMedia(m.content));
-      if (prev) { promptT = prev.content; det = detectMedia(prev.content); }
+      const prev = [...msgs].reverse().find((m) => m.role === "user" && (detectMedia(m.content) || guessMediaFromText(m.content)));
+      if (prev) { promptT = prev.content; det = detectMedia(prev.content) ?? guessMediaFromText(prev.content); }
     }
     const wantImage = !atts.length && (imgMode || det === "image");
     const wantVideo = (vidMode || det === "video") && !atts.length;
@@ -303,6 +304,18 @@ export default function AiChat() {
       if (error) throw error;
       const d = data as { reply?: string; image?: { mime: string; data: string } };
       if (!d?.reply) throw new Error("empty");
+      // المساعد قال «جاري التنفيذ» من غير توليد فعلي: بنشغّل التوليد بنفسنا لو الطلب ميديا، أو بنوضّح السبب
+      if (!d.image && claimsGeneration(d.reply)) {
+        const kind2 = guessMediaFromText(t) ?? detectMedia(t);
+        const cid2 = kind2 ? await ensureChat(next) : null;
+        if (kind2 && cid2) {
+          if (kind2 === "video") setWaitMsg("بيتولّد الفيديو… ممكن ياخد من دقيقة لدقيقتين");
+          const id2 = await submitJob(jc, { chatId: cid2, kind: kind2, prompt: t, context: next.map(strip) });
+          tracked.current.add(id2); watch(cid2);
+          return;
+        }
+        throw new Error("no-media-claim");
+      }
       // الصورة بتتكتب في ملف مؤقت وتتعرض منه: الـdata URI الكبير بيطلع فاضي على أندرويد
       let imgUri: string | undefined;
       if (d.image) {
