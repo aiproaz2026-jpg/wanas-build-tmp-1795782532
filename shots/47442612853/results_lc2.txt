@@ -3,3 +3,5 @@ a20: focus=mCurrentFocus=Window{1ec5bde u0 space.manus.wanas.t236350328582319/sp
 b60: nodes=6 texts=[]
 b60: focus=mCurrentFocus=Window{1ec5bde u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
 airplane on
+c_air: nodes=6 texts=[]
+c_air: focus=mCurrentFocus=Window{1ec5bde u0 space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
