@@ -35,3 +35,6 @@ verify_jwt = false
 
 [functions.ai-tts]
 verify_jwt = false
+
+[functions.archive-admin]
+verify_jwt = false
