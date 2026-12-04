@@ -142,7 +142,7 @@ export default function HomeScreen() {
           .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, profiles!stories_user_id_fkey(username, display_name, avatar_url)")
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: false })
-          .limit(20),
+          .limit(80),
       ]);
       if (feed.error) throw feed.error;
       let list = (feed.data ?? []) as unknown as FeedPost[];

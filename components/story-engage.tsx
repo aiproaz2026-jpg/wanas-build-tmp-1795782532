@@ -10,6 +10,7 @@ import { friendIds } from "@/lib/social";
 import { shareWanas } from "@/lib/share";
 import { errorMessage } from "@/lib/errors";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
+import { Avatar } from "@/components/wanas-ui";
 import { themedStyles } from "@/lib/theme-runtime";
 
 export type StoryRef = { kind: "home" | "public"; id: string; ownerId: string; mediaUrl: string; mediaType: string; caption?: string | null; allowComments?: boolean };
@@ -146,7 +147,10 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
           <FlatList data={viewers} keyExtractor={(v) => v.id} style={{ maxHeight: 320 }} ListEmptyComponent={<Text style={styles.empty}>محدش شاف القصة لسه</Text>}
             renderItem={({ item }) => (
               <View style={styles.cmt}>
-                <Text style={styles.cmtText}>{item.name}</Text>
+                <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 10, flexShrink: 1 }}>
+                  <Avatar initial={(item.name.replace(/^@/, "")[0] ?? "؟")} color={colors.surface3} size={36} userId={item.id} />
+                  <Text style={styles.cmtText}>{item.name}</Text>
+                </View>
                 {item.follows === false && <Text style={styles.notFollow}>مش متابع</Text>}
               </View>
             )} />
