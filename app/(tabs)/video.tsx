@@ -73,7 +73,7 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
       <View style={styles.playerBox}>
         {url && !failed ? (
           <>
-            <WanasVideo url={url} postId={post.id} onMore={() => onOpen?.(url)} />
+            <WanasVideo url={url} postId={post.id} authorId={post.author_id ?? undefined} onMore={() => onOpen?.(url)} />
             <Pressable onPress={() => onOpen?.(url)} hitSlop={8} style={styles.fullBtn} accessibilityLabel="فتح في مشغّل اللقطات">
               <Ionicons name="expand-outline" size={18} color="#fff" />
             </Pressable>

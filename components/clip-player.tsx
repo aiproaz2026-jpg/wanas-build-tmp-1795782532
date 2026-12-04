@@ -21,6 +21,7 @@ import { publicMediaUrl } from "@/lib/media";
 import { RemixSheet } from "@/components/remix-sheet";
 import { WhoReactedSheet } from "@/components/who-reacted-sheet";
 import { ReactionPicker, type Anchor } from "@/components/ReactionPicker";
+import { ReactionBurst } from "@/components/reaction-burst-reanimated";
 import { reactions as REACTIONS, type ReactionType } from "@/constants/wanas";
 import { playReactionSound } from "@/lib/reactions";
 import { useVideoGuard } from "@/lib/use-video-guard";
@@ -58,6 +59,7 @@ export function ClipPlayer({
   renditions,
   demoCounts,
   author: authorProp,
+  authorId,
   views,
 }: {
   author?: { name: string; avatar?: string | null };
@@ -72,6 +74,8 @@ export function ClipPlayer({
   renditions?: Renditions;
   /** لو متحدد: أزرار الإعجاب/التعليق/المشاركة/الحفظ بتشتغل على المنشور ده */
   postId?: string;
+  /** صاحب المنشور — بيساعد شيت الخيارات يكمّل لو الصف نفسه مش مقروء للحساب */
+  authorId?: string;
   /** تشغيل التالي تلقائيًا لما الفيديو يخلص (لو الأب مدّي التالي) */
   onNext?: () => void;
   /** سحب لتحت = الفيديو السابق */
@@ -159,6 +163,21 @@ export function ClipPlayer({
     void supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setCmCount(count ?? 0), () => undefined);
     void supabase.from("post_reactions").select("post_id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setRxCount(count ?? 0), () => undefined);
   }, [postId, visible, mineR]);
+  // بث لحظي للمشاهدين التانيين: تفاعل/تعليق جديد على نفس الفيديو (broadcast، مش بيعتمد على إعدادات الداتابيز)
+  const fxChRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const [fxBurst, setFxBurst] = useState<{ type: ReactionType; k: number } | null>(null);
+  useEffect(() => {
+    if (!postId || !visible || demoCounts) return undefined;
+    const ch = supabase.channel(`clip-fx-${postId}`, { config: { broadcast: { self: false } } });
+    ch.on("broadcast", { event: "fx" }, ({ payload }) => {
+      const pl = (payload ?? {}) as { kind?: string; type?: string };
+      void supabase.from("post_reactions").select("post_id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setRxCount(count ?? 0), () => undefined);
+      void supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", postId).then(({ count }) => setCmCount(count ?? 0), () => undefined);
+      if (pl.kind === "react" && pl.type && (REACTIONS as readonly unknown[]).length) setFxBurst({ type: pl.type as ReactionType, k: Date.now() });
+    }).subscribe();
+    fxChRef.current = ch;
+    return () => { fxChRef.current = null; void supabase.removeChannel(ch); };
+  }, [postId, visible, demoCounts]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>(null);
   const heartRef = useRef<View>(null);
@@ -387,6 +406,7 @@ export function ClipPlayer({
         ? await supabase.from("post_reactions").delete().eq("post_id", postId).eq("user_id", uid)
         : await supabase.from("post_reactions").upsert({ post_id: postId, user_id: uid, reaction: type }, { onConflict: "post_id,user_id" });
       if (q.error) throw q.error;
+      void fxChRef.current?.send({ type: "broadcast", event: "fx", payload: { kind: type ? "react" : "unreact", type: type ?? "" } });
     } catch {
       setMineR(was);
     }
@@ -593,6 +613,7 @@ export function ClipPlayer({
                 </Pressable>
               </View>
 
+              {fxBurst && <ReactionBurst key={fxBurst.k} type={fxBurst.type} x={screen.width - 60} y={screen.height * 0.55} onDone={() => setFxBurst(null)} />}
               <View style={styles.bottomBox} onLayout={(e) => setBottomH(Math.round(e.nativeEvent.layout.height))}>
               <View pointerEvents="none">
                 {!!author && (
@@ -644,7 +665,7 @@ export function ClipPlayer({
       {!!postId && <RemixSheet visible={remixOpen} postId={postId} authorName={label} title={label} onClose={() => setRemixOpen(false)} />}
       {!!postId && <WhoReactedSheet visible={whoOpen} postId={postId} onClose={() => setWhoOpen(false)} />}
       <ReactionPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onSelect={(t) => void setReaction(t)} anchor={anchor} current={mineR as ReactionType | null} />
-      <VideoOptions visible={optsOpen} postId={postId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity, setPurity, autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
+      <VideoOptions visible={optsOpen} postId={postId} mediaUrl={uri} authorId={authorId} onClose={() => setOptsOpen(false)} ctl={{ speed, setSpeed, loop: loopOn, setLoop: setLoopOn, dataSaver, setDataSaver, sleepMin, setSleepMin, purity, setPurity, autoNext, setAutoNext, hasNext: !!onNext, onNotInterested: onClose, onClose }} />
       <SoftBoundary name="ShareSheet"><ShareSheet visible={shareOpen} target={postId ? { kind: "post", id: postId, authorName: label, body: label, mediaUrl: uri, mediaType: "video" } : null} onClose={() => setShareOpen(false)} /></SoftBoundary>
     </Modal>
   );

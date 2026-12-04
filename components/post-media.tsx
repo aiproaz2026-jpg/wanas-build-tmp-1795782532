@@ -31,6 +31,10 @@ export type PostMediaProps = {
   onCleanChange?: (clean: boolean) => void;
   /** غلاف الفيديو (posts.music.vc) — بيظهر قبل التشغيل. */
   cover?: string | null;
+  /** معرّف المنشور — لازم عشان أزرار المشغّل الكامل (تفاعل/تعليق/حفظ/ريمكس/تنزيل) تشتغل. */
+  postId?: string | null;
+  /** صاحب المنشور — بيكمّل شيت الخيارات لو الصف مش مقروء للحساب. */
+  authorId?: string | null;
 };
 
 /** أبعاد الفيديو الأصلية (كاش على مستوى الموديول) — بتُقرأ مرة واحدة لكل رابط من غير تشغيل. */
@@ -72,7 +76,19 @@ let vidSeq = 0;
  * - تشغيل تلقائي (لو مفعّل + واي فاي فقط لو مختار + مش توفير بيانات): الفيديو الأكثر ظهورًا بس بيشتغل كتم، والباقي غلاف.
  * - الضغط على الغلاف/الفيديو = تشغيل بالصوت (ولو كان تلقائي بيفتح الصوت)، وكبّر للشاشة الكاملة من زر ملء الشاشة.
  */
-function VideoAttachment({ url, cover, onCleanChange }: { url: string; cover?: string | null; onCleanChange?: (clean: boolean) => void }) {
+function VideoAttachment({
+  url,
+  cover,
+  onCleanChange,
+  postId,
+  authorId,
+}: {
+  url: string;
+  cover?: string | null;
+  onCleanChange?: (clean: boolean) => void;
+  postId?: string | null;
+  authorId?: string | null;
+}) {
   const idRef = React.useRef(`v${++vidSeq}`);
   const [boxW, setBoxW] = React.useState(Dimensions.get("window").width);
   const vAspect = useVideoAspect(url);
@@ -136,7 +152,7 @@ function VideoAttachment({ url, cover, onCleanChange }: { url: string; cover?: s
   }
   return (
     <View ref={boxRef} collapsable={false} style={boxStyle}>
-      <WanasVideo url={url} autoPlay autoMuted={!manual} onEnd={() => videoEnded(id)} onCleanChange={onCleanChange} />
+      <WanasVideo url={url} postId={postId ?? undefined} authorId={authorId ?? undefined} autoPlay autoMuted={!manual} onEnd={() => videoEnded(id)} onCleanChange={onCleanChange} />
     </View>
   );
 }
@@ -235,14 +251,14 @@ function FileAttachment({ url, label }: { url: string; label: string }) {
  * مرفق المنشور الحقيقي: صورة / فيديو / صوت / ملف — بيظهر في آخر الأخبار
  * وفي الملف الشخصي وفي تبويب الفيديو، وكل نوع ليه عارض مناسب.
  */
-export function PostMedia({ path, type, autoPlay, onPress, cover, aspect, onCleanChange }: PostMediaProps) {
+export function PostMedia({ path, type, autoPlay, onPress, cover, aspect, onCleanChange, postId, authorId }: PostMediaProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const url = publicMediaUrl(path);
   if (!url) return null;
   const kind = (type ?? "").toLowerCase();
 
   if (kind === "video") {
-    return <VideoAttachment url={url} cover={cover} onCleanChange={onCleanChange} />;
+    return <VideoAttachment url={url} cover={cover} onCleanChange={onCleanChange} postId={postId} authorId={authorId} />;
   }
   if (kind === "audio" || kind === "voice" || kind === "sound") {
     return <AudioAttachment url={url} />;

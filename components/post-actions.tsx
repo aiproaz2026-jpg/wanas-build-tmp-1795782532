@@ -7,11 +7,14 @@ import { DownloadPrivacySheet } from "@/components/download-privacy";
 import { ShareCardModal } from "@/components/share-card";
 import { ShareSheet } from "@/components/share-sheet";
 import { ActionSheet, type SheetItem, type SheetSection } from "@/components/action-sheet";
-import { publicMediaUrl } from "@/lib/media";
+import { publicMediaUrl, saveToGallery } from "@/lib/media";
 import { downloadPostMedia } from "@/lib/download";
 import { remixStatus, requestRemix, type RemixStatus } from "@/lib/remix";
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from "react-native";
+import { useWanasMark } from "@/components/watermark-card";
+import { processVideo } from "@/lib/video-process";
+import { captureRef } from "react-native-view-shot";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Image, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "@/components/sound-pressable";
@@ -77,7 +80,12 @@ export function PostActionsSheet({
   const [wmOn, setWmOn] = useState(true);
   const [audOpen, setAudOpen] = useState(false);
   const [audNow, setAudNow] = useState<string | null>(null);
+  // علامة ونس على المنزّل: شارة @صاحب المحتوى على الفيديو، وختم على الصورة
+  const [wmSrc, setWmSrc] = useState<string | null>(null);
+  const wmRef = useRef<View>(null);
+  const wmDone = useRef<((u: string | null) => void) | null>(null);
 
+  const mark = useWanasMark(author.username);
   const media = post?.media_type ?? null;
   const isVideo = (media ?? "").toLowerCase() === "video";
   const music = (post?.music ?? {}) as { wm?: number; hidden_profile?: boolean; rmx?: string | null; remix_of?: string };
@@ -101,6 +109,23 @@ export function PostActionsSheet({
   if (!post) return null;
   const link = wanasWebLink(`/post/${post.id}`);
   const handle = author.username;
+
+  /** ختم «WANAS · @صاحب المحتوى» على الصورة قبل الحفظ (نفس علامة كارت المنشور). */
+  function watermark(uri: string): Promise<string | null> {
+    return new Promise((resolve) => {
+      wmDone.current = resolve;
+      setWmSrc(uri);
+      setTimeout(() => { if (wmDone.current) { wmDone.current(null); wmDone.current = null; setWmSrc(null); } }, 8000);
+    });
+  }
+  async function onWmLoad() {
+    try {
+      const out = await captureRef(wmRef, { format: "jpg", quality: 0.95, result: "tmpfile" });
+      wmDone.current?.(out);
+    } catch { wmDone.current?.(null); }
+    wmDone.current = null;
+    setWmSrc(null);
+  }
 
   async function why() {
     if (!post) return;
@@ -158,9 +183,24 @@ export function PostActionsSheet({
     setBusy("download");
     try {
       const name = post.media_url.split("/").pop() ?? `wanas-${post.id}`;
-      const r = await downloadPostMedia(post.id, post.media_url, name);
-      if (!r.ok) throw new Error(r.message ?? "التنزيل مش متاح");
-      softDone();
+      // بننزّل الملف الخام في الكاش الأول (من غير حفظ في المعرض)، نركّب العلامة، وبعدين نحفظ الناتج
+      const r = await downloadPostMedia(post.id, post.media_url, name, { gallery: false });
+      if (!r.ok || !r.uri) throw new Error(r.message ?? "التنزيل مش متاح");
+      let finalUri = r.uri;
+      const kind = (post.media_type ?? "").toLowerCase();
+      if (wmOn) {
+        if (kind === "video") {
+          const badge = await mark.makeBadge();
+          const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: null });
+          if (processed) finalUri = processed;
+          else showSnack("معالجة العلامة المائية فشلت، اتحفظ الفيديو بدونها");
+        } else if (kind === "image") {
+          const w = await watermark(finalUri);
+          if (w) finalUri = w;
+        }
+      }
+      if (!(await saveToGallery(finalUri))) showSnack("مقدرناش نحفظ في المعرض، اتأكد من إذن الصور");
+      else softDone();
     } catch (e) {
       Alert.alert("التحميل فشل", friendlyError(e, "جرّب تاني"));
     } finally {
@@ -598,6 +638,16 @@ export function PostActionsSheet({
           })),
         }]}
       />
+      {mark.nodes}
+      {!!wmSrc && (
+        <View ref={wmRef} collapsable={false} style={{ position: "absolute", left: -4000, top: 0, width: 1080, height: 1080 }}>
+          <Image source={{ uri: wmSrc }} style={{ width: 1080, height: 1080 }} resizeMode="contain" onLoad={() => void onWmLoad()} onError={() => { wmDone.current?.(null); wmDone.current = null; setWmSrc(null); }} />
+          <View style={{ position: "absolute", top: 32, right: 32, alignItems: "flex-end", gap: 8 }}>
+            <Image source={require("../assets/images/wanas-mark-white.png")} style={{ width: 130, height: 117, opacity: 0.95 }} />
+            {!!author.username && <Text style={{ color: "#fff", fontSize: 44, opacity: 0.9, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 6 }}>{`@${author.username}`}</Text>}
+          </View>
+        </View>
+      )}
     </>
   );
 }

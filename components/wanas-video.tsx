@@ -31,6 +31,7 @@ function fmt(s: number) {
 export function WanasVideo({
   url,
   postId,
+  authorId,
   label,
   onMore,
   autoPlay = false,
@@ -40,6 +41,7 @@ export function WanasVideo({
 }: {
   url: string;
   postId?: string;
+  authorId?: string;
   label?: string;
   onMore?: () => void;
   autoPlay?: boolean;
@@ -299,7 +301,7 @@ export function WanasVideo({
           <View style={[styles.fill, { width: `${pct}%` }]} />
         </Pressable>
       </View>}
-      {full && <ClipPlayer uri={cur?.uri ?? url} visible postId={cur?.id ?? postId} label={cur ? cur.label : label} onClose={() => { setFull(false); setCurId(postId ?? null); }} nextUri={pl.length > 1 && curIdx >= 0 ? pl[(curIdx + 1) % pl.length].uri : undefined} prevUri={pl.length > 1 && curIdx >= 0 ? pl[(curIdx - 1 + pl.length) % pl.length].uri : undefined} onNext={pl.length > 1 ? () => step(1) : undefined} onPrev={pl.length > 1 ? () => step(-1) : undefined} />}
+      {full && <ClipPlayer uri={cur?.uri ?? url} visible postId={cur?.id ?? postId} authorId={authorId} label={cur ? cur.label : label} onClose={() => { setFull(false); setCurId(postId ?? null); }} nextUri={pl.length > 1 && curIdx >= 0 ? pl[(curIdx + 1) % pl.length].uri : undefined} prevUri={pl.length > 1 && curIdx >= 0 ? pl[(curIdx - 1 + pl.length) % pl.length].uri : undefined} onNext={pl.length > 1 ? () => step(1) : undefined} onPrev={pl.length > 1 ? () => step(-1) : undefined} />}
     </View>
   );
 }

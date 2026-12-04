@@ -170,6 +170,8 @@ export function parseMediaRef(raw: string): { bucket: string; path: string } {
 
 /** Creates a short-lived signed URL to display/download a private object. */
 export async function signedMediaUrl(path: string, seconds = 3600): Promise<string | null> {
+  // بعض الحقول بتخزّن الرابط الكامل مش المسار — نرجّعه زي ما هو بدل ما نفشل
+  if (/^https?:\/\//i.test(path)) return path;
   if (path.startsWith("b2/")) return bigRefUrl(path);
   const ref = parseMediaRef(path);
   const { data, error } = await supabase.storage.from(ref.bucket).createSignedUrl(ref.path, seconds);

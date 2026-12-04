@@ -50,7 +50,21 @@ const REMIX_LABEL: Record<RemixStatus, string> = {
 };
 
 /** «خيارات الفيديو» — نفس شيت المنشور الموحّد: تشغيل، مشاركة وحفظ، ريميكس، وتحكّم صاحب الفيديو. */
-export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boolean; postId?: string; ctl: PlayerCtl; onClose: () => void }) {
+export function VideoOptions({
+  visible,
+  postId,
+  ctl,
+  onClose,
+  mediaUrl,
+  authorId,
+}: {
+  visible: boolean;
+  postId?: string;
+  ctl: PlayerCtl;
+  onClose: () => void;
+  mediaUrl?: string | null;
+  authorId?: string | null;
+}) {
   const router = useRouter();
   const [post, setPost] = useState<Post | null>(null);
   const [me, setMe] = useState<string | null>(null);
@@ -59,6 +73,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   const [postOpen, setPostOpen] = useState(false);
   const [ins, setIns] = useState<{ views: number; reach: number; reactions: number; comments: number; shares: number; saves: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [loadErr, setLoadErr] = useState("");
   const [remix, setRemix] = useState<RemixStatus>("none");
   const [wmOn, setWmOn] = useState(true);
   const [remixOpen, setRemixOpen] = useState(false);
@@ -74,12 +89,51 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
     void (async () => {
       const uid = (await supabase.auth.getUser()).data.user?.id ?? null;
       setMe(uid);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("posts")
         .select("id, author_id, body, allow_comments, media_url, media_type, likes_count, comments_count, music, audience, profiles!posts_author_id_fkey(display_name, username)")
         .eq("id", postId)
         .maybeSingle();
-      const p = (data as unknown as Post) ?? null;
+      let p = (data as unknown as Post) ?? null;
+      let why = error?.message ?? (p ? "" : "no_row");
+      // الصف ممكن يرجع فاضي لو سياسة الظهور بتحجبه عن الحساب ده؛ بنجيب الحد الأدنى اللي التنزيل محتاجه
+      // وبعدها نكمّل بالرابط اللي الفيديو شغال بيه أصلاً، عشان التنزيل يشتغل لأي حد شايف الكليب.
+      if (!p) {
+        const { data: bare, error: bareErr } = await supabase
+          .from("posts")
+          .select("id, author_id, media_url, allow_comments, music, media_type")
+          .eq("id", postId)
+          .maybeSingle();
+        const b = (bare as unknown as Partial<Post> | null) ?? null;
+        why = bareErr?.message ?? why;
+        if (b?.id) {
+          p = {
+            id: b.id,
+            author_id: b.author_id ?? "",
+            body: null,
+            allow_comments: b.allow_comments ?? true,
+            media_url: b.media_url ?? mediaUrl ?? null,
+            media_type: b.media_type ?? "video",
+            likes_count: null,
+            comments_count: null,
+            music: (b.music ?? null) as Record<string, unknown> | null,
+          } as Post;
+        }
+      }
+      if (!p && (mediaUrl || authorId)) {
+        p = {
+          id: postId,
+          author_id: authorId ?? "",
+          body: null,
+          allow_comments: true,
+          media_url: mediaUrl ?? null,
+          media_type: "video",
+          likes_count: null,
+          comments_count: null,
+          music: null,
+        } as Post;
+      }
+      setLoadErr(p ? "" : why);
       setPost(p);
       setCommentsOn(!!p?.allow_comments);
       setWmOn(((p?.music ?? {}) as { wm?: number }).wm !== 0);
@@ -95,7 +149,7 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
         setSaved(!!s);
       }
     })();
-  }, [visible, postId]);
+  }, [visible, postId, mediaUrl, authorId]);
 
   const mine = !!post && me === post.author_id;
   const link = postId ? wanasWebLink(`/post/${postId}`) : "";
@@ -114,19 +168,24 @@ export function VideoOptions({ visible, postId, ctl, onClose }: { visible: boole
   }
 
   async function download() {
-    if (!postId || !post?.media_url) {
-      Alert.alert("مفيش ملف", "الفيديو مش متاح للتنزيل.");
+    const src = post?.media_url || mediaUrl || null;
+    if (!postId || !src) {
+      Alert.alert("مفيش ملف", "الفيديو مش متاح للتنزيل." + (loadErr ? `\n(${loadErr})` : ""));
       return;
     }
     setBusy("download");
     try {
-      const r = await downloadPostMedia(postId, post.media_url, `wanas-${postId}.mp4`, { gallery: false });
+      const r = await downloadPostMedia(postId, src, `wanas-${postId}.mp4`, {
+        gallery: false,
+        authorId: post?.author_id || authorId || undefined,
+      });
       if (!r.ok || !r.uri) throw new Error(r.message ?? "التنزيل مش متاح");
       let finalUri = r.uri;
       // علامة ونس + بطاقة نهاية لصاحب الفيديو (افتراضيًا مفتوحة، والملاك يقدروا يقفلوها)
       if (wmOn) {
-        const [badge, end] = [await mark.makeBadge(), await mark.makeEndCard()];
-        const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: end });
+        // العلامة بقت في الركن زي انستجرام (لوجو ونس + @صاحب الفيديو) — مفيش بطاقة نهاية
+        const badge = await mark.makeBadge();
+        const processed = await processVideo(finalUri, { quality: "original", badgePng: badge, endCardPng: null });
         if (processed) finalUri = processed;
         else showSnack("معالجة العلامة المائية فشلت، اتحفظ الفيديو بدونها");
       }

@@ -20,11 +20,16 @@ export function PostCarousel({
   items,
   onOpenAt,
   cover,
+  postId,
+  authorId,
 }: {
   items: PostMediaItem[];
   onOpenAt?: (index: number) => void;
   /** غلاف الفيديو (posts.music.vc) لو موجود. */
   cover?: string | null;
+  /** معرّف المنشور — بيتنقل للمشغّل عشان أزرار التفاعل/التنزيل تشتغل. */
+  postId?: string | null;
+  authorId?: string | null;
 }) {
   const [width, setWidth] = useState(Dimensions.get("window").width - 32);
   const [index, setIndex] = useState(0);
@@ -184,12 +189,16 @@ export function PostCarouselViewer({
   startIndex = 0,
   onClose,
   cover,
+  postId,
+  authorId,
 }: {
   visible: boolean;
   items: PostMediaItem[];
   startIndex?: number;
   onClose: () => void;
   cover?: string | null;
+  postId?: string | null;
+  authorId?: string | null;
 }) {
   const { width, height } = Dimensions.get("window");
   const [index, setIndex] = useState(startIndex);
@@ -254,7 +263,7 @@ export function PostCarouselViewer({
               )}
               {item.type === "video" ? (
                 <View style={styles.viewerVideo}>
-                  <PostMedia path={item.url} type="video" cover={cover} autoPlay />
+                  <PostMedia path={item.url} type="video" cover={cover} postId={postId} authorId={authorId} autoPlay />
                 </View>
               ) : (
                 <ZoomPage url={publicMediaUrl(item.url) ?? item.url} width={width} height={height - 190} />

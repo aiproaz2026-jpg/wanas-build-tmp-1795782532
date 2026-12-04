@@ -199,6 +199,7 @@ export default function PostDetailScreen() {
         .select("id")
         .single();
       if (err) throw err;
+      try { const fx = supabase.channel(`clip-fx-${id}`, { config: { broadcast: { self: false } } }); fx.subscribe((st) => { if (st === "SUBSCRIBED") { void fx.send({ type: "broadcast", event: "fx", payload: { kind: "comment" } }).then(() => supabase.removeChannel(fx)); } }); } catch { /* اختياري */ }
       if (inserted?.id && payload.body) await saveMentionRows(inserted.id as string, payload.body);
       setDraft("");
       setPickedMedia(null);

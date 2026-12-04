@@ -443,7 +443,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           {orig ? (<>
             <Text style={{ color: colors.text, fontWeight: "800", textAlign: "right" }}>{orig.profiles?.display_name || orig.profiles?.username || "ونس"}</Text>
             {!!orig.body && <Text style={{ color: colors.text, textAlign: "right" }}>{orig.body}</Text>}
-            {!!orig.media_url && <PostMedia path={orig.media_url} type={orig.media_type} />}
+            {!!orig.media_url && <PostMedia path={orig.media_url} type={orig.media_type} postId={orig.id} authorId={orig.author_id} />}
           </>) : <Text style={{ color: colors.muted, textAlign: "right" }}>المنشور الأصلي مش متاح</Text>}
         </Pressable>
       )}
@@ -451,6 +451,8 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         <View style={{ borderRadius: 20, overflow: "hidden" }}>
           <PostCarousel
             items={mediaItems}
+            postId={post.id}
+            authorId={post.author_id}
             cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
             onOpenAt={(i) => { setCarouselIndex(i); setViewerOpen(true); }}
           />
@@ -461,6 +463,8 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         <PostMedia
           path={(post.media_type ?? "").toLowerCase() === "video" && playback.url ? playback.url : post.media_url}
           type={post.media_type}
+          postId={post.id}
+          authorId={post.author_id}
           cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
           onCleanChange={setVideoClean}
           onPress={() => {
@@ -485,6 +489,8 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
           visible={viewerOpen}
           items={mediaItems}
           startIndex={carouselIndex}
+          postId={post.id}
+          authorId={post.author_id}
           cover={post.music?.vc ? publicMediaUrl(post.music.vc) : null}
           onClose={() => setViewerOpen(false)}
         />
