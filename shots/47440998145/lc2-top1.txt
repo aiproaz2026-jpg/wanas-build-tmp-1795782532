@@ -1,0 +1,13 @@
+Tasks: 325 total,   2 running, 323 sleeping,   0 stopped,   0 zombie
+  Mem:  3050644K total,  2809784K used,   240860K free,    26420K buffers
+ Swap:  2287976K total,   422656K used,  1865320K free,  1337952K cached
+200%cpu  76%user  56%nice  72%sys   8%idle   0%iow   0%irq   4%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 1425 u0_a131      20   0  13G 240M 176M S 44.0   8.0   0:04.78 com.google.android.gms.persistent
+  520 system       18  -2  15G 270M 192M S 40.0   9.0   0:18.65 system_server
+ 3460 u0_a131      20   0  13G 171M 119M S 36.0   5.7   0:01.56 com.google.android.gms.unstable
+ 1046 system       20   0  13G 144M 109M S 20.0   4.8   0:00.41 com.android.settings
+ 1640 u0_a124      20   0  13G 129M  93M S 16.0   4.3   0:01.72 com.google.android.as
+ 4053 u0_a118      20   0  13G 197M 148M S 12.0   6.6   0:00.65 com.google.android.settings.intelligence
+  457 logd         30  10  10G 3.1M 3.0M R  8.0   0.1   0:02.30 logcat -f /dev/hvc1 *:V
+  466 mediaex      20   0  11G  13M  12M S  4.0   0.4   0:00.22 media.extractor aextractor
