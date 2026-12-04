@@ -113,7 +113,9 @@ const connPusher: Conn = (p, t, h) => {
   return () => { alive = false; if (watch) clearInterval(watch); try { ws?.close(); } catch { /* مقفول */ } };
 };
 
+const jwtSub = (t: string): string => { try { const b = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); const j = JSON.parse(typeof atob === "function" ? atob(b + "===".slice((b.length + 3) % 4)) : ""); return String(j.sub || "wanas"); } catch { return "wanas"; } };
 const connPubnub: Conn = (p, _t, h) => {
+  const puuid = jwtSub(String(_t));
   let alive = true; let ctl: AbortController | null = null;
   const base = `https://ps.pndsn.com/v2/subscribe/${String(p.subscribeKey)}/${encodeURIComponent(String(p.channel))}/0`;
   (async () => {
@@ -121,7 +123,7 @@ const connPubnub: Conn = (p, _t, h) => {
     while (alive) {
       try {
         ctl = new AbortController(); const to = setTimeout(() => ctl?.abort(), 310_000);
-        const r = await fetch(`${base}?tt=${tt}&uuid=wanas&auth=${encodeURIComponent(String(p.token))}`, { signal: ctl.signal });
+        const r = await fetch(`${base}?tt=${tt}&uuid=${encodeURIComponent(puuid)}&auth=${encodeURIComponent(String(p.token))}`, { signal: ctl.signal });
         clearTimeout(to);
         if (!r.ok) throw new Error("pn " + r.status);
         const j = (await r.json()) as { t?: { t?: string }; m?: { d?: RtEvent }[] };
