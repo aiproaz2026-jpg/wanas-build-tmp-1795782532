@@ -99,6 +99,21 @@ def inject(sess):
     return True
 
 
+LAUNCHER = "com.google.android.apps.nexuslauncher"
+
+
+def kill_launcher():
+    """الـlauncher بيعلّق على المحاكي وبيطلع حوار ANR بيغطي الشاشة وياكل اللمسات — بنقفله."""
+    sh("shell", "am", "force-stop", LAUNCHER)
+    time.sleep(1)
+
+
+def dismiss_anr(W, H):
+    """دوس «Wait» في حوار ANR لو ظهر (مكانه ثابت تقريبًا في نص الشاشة)."""
+    sh("shell", "input", "tap", str(int(W * 0.30)), str(int(H * 0.565)))
+    time.sleep(1)
+
+
 def quiet_system():
     """نقفل حوارات ANR/الكراش عشان ماتاكلش اللمسات (Pixel Launcher isn't responding...)."""
     sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
@@ -123,6 +138,7 @@ def main():
         rec("env", "missing WANAS_ANON_KEY / QA_EMAIL / QA_PASSWORD")
         return
     quiet_system()
+    kill_launcher()
     uid, sess = grant_session()
 
     # التطبيق لازم يفتح مرة عشان ملف التخزين يتعمل، وبعدها بنحقن الجلسة ونعيد التشغيل
@@ -138,7 +154,10 @@ def main():
 
     # 1) الشات + الكيبورد مفتوح (المطلوب: الخانة فوق الكيبورد)
     open_url(f"wanas://chat/{uid}", 14)
+    kill_launcher()
+    dismiss_anr(W, H)
     shot("02-chat")
+    dismiss_anr(W, H)
     tap(W * 0.5, H * 0.938, 4)        # خانة الكتابة (تحت خالص فوق شريط النظام)
     shot("03-chat-keyboard")
     key(4)                            # اقفل الكيبورد
@@ -146,8 +165,13 @@ def main():
 
     # 2) مشغّل الفيديو: الضغط على رسالة الفيديو في نفس الشات
     for i, fy in enumerate((0.72, 0.66, 0.78)):
-        tap(W * 0.5, H * fy, 4)
-        shot(f"04-video-{i}")
+        dismiss_anr(W, H)
+        tap(W * 0.5, H * fy, 5)
+        name = f"04-video-{i}"
+        shot(name)
+        # المشغّل بيملأ الشاشة بفيديو شغّال = ملف أكبر بكتير من شاشة الشات
+        if os.path.getsize(f"{OUT}/shot-{name}.png") > 400_000:
+            break
     key(4)
     time.sleep(2)
 
