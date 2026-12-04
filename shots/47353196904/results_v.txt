@@ -1,1 +1,2 @@
 FAIL | login | logged in | fg=? pid=dead
+FAIL | home-loaded | home screen | fg=? pid=dead
