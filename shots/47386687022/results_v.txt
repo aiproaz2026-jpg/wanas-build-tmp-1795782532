@@ -10,3 +10,5 @@ FAIL | tasbeeh-40 | tasbeeh box not found | fg=? pid=alive
 PASS | language-list | visible language names=5 | fg=? pid=alive
 PASS | discover-no-test-accounts | no test account visible | fg=? pid=alive
 PASS | add-friend-tap | labels before=10 after=8 | fg=? pid=alive
+FAIL | follow-tap | label unchanged:                                            و   و  —  @—  عضو من —  0 منشور  0 متابع  0 ي | fg=? pid=alive
+FAIL | follow-persists | state lost after reopen | fg=? pid=alive
