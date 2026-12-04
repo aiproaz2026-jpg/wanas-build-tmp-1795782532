@@ -29,6 +29,8 @@ const DURATIONS: StoryDuration[] = [6, 12, 24, 36, 48];
 const AUDIENCES = [
   { key: "private", label: "لي أنا بس" },
   { key: "friends", label: "للأصدقاء" },
+  { key: "followers", label: "للمتابعين" },
+  { key: "friends_followers", label: "للأصدقاء والمتابعين" },
   { key: "close_friends", label: "للدائرة القريبة" },
   { key: "friends_of_friends", label: "لأصدقاء الأصدقاء" },
   { key: "public", label: "للجميع" },

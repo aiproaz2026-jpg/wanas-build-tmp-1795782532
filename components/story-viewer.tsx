@@ -354,9 +354,11 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
         visible={audOpen}
         onClose={() => { if (!audBusy) setAudOpen(false); }}
         title="مين يشوف الستوري"
-        subtitle={`الحالي: ${story?.audience === "public" ? "العامة" : story?.audience === "private" ? "أنا بس" : "الأصدقاء"}`}
+        subtitle={`الحالي: ${story?.audience === "public" ? "العامة" : story?.audience === "private" ? "أنا بس" : story?.audience === "followers" ? "المتابعين" : story?.audience === "friends_followers" ? "الأصدقاء والمتابعين" : "الأصدقاء"}`}
         sections={[{ key: "a", items: [
           { key: "friends", label: "الأصدقاء", icon: "people-outline", busy: audBusy, onPress: () => void setAudience("friends") },
+          { key: "followers", label: "المتابعين", icon: "person-add-outline", busy: audBusy, onPress: () => void setAudience("followers") },
+          { key: "friends_followers", label: "الأصدقاء والمتابعين", icon: "people-circle-outline", busy: audBusy, onPress: () => void setAudience("friends_followers") },
           { key: "public", label: "العامة", icon: "globe-outline", busy: audBusy, onPress: () => void setAudience("public") },
           { key: "private", label: "أنا بس", icon: "lock-closed-outline", busy: audBusy, onPress: () => void setAudience("private") },
           { key: "cancel", label: "إلغاء", icon: "close-outline", onPress: () => setAudOpen(false) },
