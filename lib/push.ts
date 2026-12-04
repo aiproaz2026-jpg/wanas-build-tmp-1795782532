@@ -98,7 +98,7 @@ export function installNotificationHandler() {
           const preferences = user ? await loadMessageState(user.id) : null;
           const notifications = preferences?.global.notifications ?? true;
           const kind = (incoming?.request?.content?.data as { kind?: string } | null)?.kind;
-          const silent = kind !== "prayer-alert" && kind !== "ramadan" && (await silenceReasonNow()) !== null; // هدوء الصلاة / الليل / القمر (تنبيه الأذان نفسه مستثنى)
+          const silent = kind !== "prayer-alert" && kind !== "ramadan" && kind !== "call" && (await silenceReasonNow()) !== null; // هدوء الصلاة / الليل / القمر (تنبيه الأذان نفسه مستثنى)
           return {
             shouldShowBanner: notifications && !silent,
             shouldShowList: notifications,
@@ -140,6 +140,17 @@ export async function registerForPushNotifications(userId: string): Promise<stri
     if (status !== "granted") { pushLog(`permission ${status}`); return null; }
 
     if (Platform.OS === "android") {
+      // قناة المكالمات: أعلى أهمية + اهتزاز طويل، عشان «بيرن عليك» يظهر ويرن حتى والتطبيق مقفول
+      await Notifications.setNotificationChannelAsync("wanas-calls", {
+        name: "المكالمات",
+        importance: Notifications.AndroidImportance.MAX,
+        sound: "default",
+        vibrationPattern: [0, 700, 400, 700, 400, 700],
+        lightColor: "#3FB67A",
+        enableLights: true,
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        bypassDnd: false,
+      });
       await Notifications.setNotificationChannelAsync("wanas", {
         name: "ونس",
         importance: Notifications.AndroidImportance.HIGH,

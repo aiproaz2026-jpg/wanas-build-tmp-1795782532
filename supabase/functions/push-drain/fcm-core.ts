@@ -83,8 +83,10 @@ export function buildFcmMessage(i: FcmInput, validateOnly = false) {
       data,
       android: {
         priority: i.silent ? "NORMAL" : "HIGH",
+        // المكالمة بتفقد معناها بعد نص دقيقة تقريبًا
+        ...(data.kind === "call" ? { ttl: "45s" } : {}),
         notification: {
-          channel_id: i.silent ? "wanas-quiet" : "wanas",
+          channel_id: i.silent ? "wanas-quiet" : data.kind === "call" ? "wanas-calls" : "wanas",
           ...(i.silent ? {} : { sound: "default" }),
         },
       },
