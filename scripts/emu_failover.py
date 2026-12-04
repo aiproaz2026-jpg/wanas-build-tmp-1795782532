@@ -50,7 +50,13 @@ tok1 = token("wanas.qa@mailinator.com", QA_PW); tok2 = token("wanas.qa2@mailinat
 rec("rest-login", bool(tok1 and tok2))
 if not (tok1 and tok2):
     open(f"{OUT}/results_f.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
-def gw(tok, body): return http("POST", SB + "/functions/v1/msg-gw", body, tok)
+def gw(tok, body):
+    for i in range(3):
+        s, r = http("POST", SB + "/functions/v1/msg-gw", body, tok)
+        if s == 200: return s, r
+        time.sleep(3)
+    print("gw fail", body.get("op"), s, str(r)[:200], flush=True)
+    return s, r
 def log_rt(): return sh("logcat", "-d", "-s", "ReactNativeJS:V").stdout.decode("utf8", "ignore")
 
 m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode()); W, H = int(m[-1][0]), int(m[-1][1])
@@ -91,7 +97,7 @@ body = "gw وارد " + str(int(time.time()) % 100000)
 s, r = gw(tok2, {"op": "send", "to": QA, "client_id": str(uuid.uuid4()), "body": body})
 mid = (r.get("message") or {}).get("id") if isinstance(r, dict) else None
 time.sleep(8); shot("11-incoming"); t = text()
-rec("dm-incoming-live", bool(mid) and body in t, f"send http {s}")
+rec("dm-incoming-live", bool(mid) and body in t, f"send http {s} held={r.get('held') if isinstance(r, dict) else r}")
 # تعديل من QA2
 body2 = body + " معدّلة"
 s, r = gw(tok2, {"op": "update", "id": mid, "peer": QA, "patch": {"body": body2}})
