@@ -1,0 +1,84 @@
+12-04 14:30:06.735  3692  3692 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:30:06.735  3692  3692 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 3692
+12-04 14:30:06.735  3692  3692 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:30:06.735  3692  3692 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:30:06.735  3692  3692 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:30:06.735  3692  3692 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:31:36.306  5054  5054 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:31:36.306  5054  5054 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5054
+12-04 14:31:36.306  5054  5054 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:31:36.306  5054  5054 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:31:36.306  5054  5054 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:31:36.306  5054  5054 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:31:50.074  5195  5195 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:31:50.074  5195  5195 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5195
+12-04 14:31:50.074  5195  5195 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:31:50.074  5195  5195 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:31:50.074  5195  5195 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:31:50.074  5195  5195 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:32:03.314  5332  5332 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:32:03.314  5332  5332 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5332
+12-04 14:32:03.314  5332  5332 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:32:03.314  5332  5332 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:32:03.314  5332  5332 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:32:03.314  5332  5332 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:32:12.172  5406  5406 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:32:12.172  5406  5406 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5406
+12-04 14:32:12.172  5406  5406 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:32:12.172  5406  5406 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:32:12.172  5406  5406 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:32:12.172  5406  5406 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:32:23.832  5495  5495 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:32:23.832  5495  5495 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5495
+12-04 14:32:23.832  5495  5495 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:32:23.832  5495  5495 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:32:23.832  5495  5495 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:32:23.832  5495  5495 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:32:32.564  5608  5608 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:32:32.564  5608  5608 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5608
+12-04 14:32:32.564  5608  5608 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:32:32.564  5608  5608 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:32:32.564  5608  5608 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:32:32.564  5608  5608 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:32:55.217  5787  5787 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:32:55.217  5787  5787 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5787
+12-04 14:32:55.217  5787  5787 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:32:55.217  5787  5787 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:32:55.217  5787  5787 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:32:55.217  5787  5787 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:33:17.739  5975  5975 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:33:17.739  5975  5975 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 5975
+12-04 14:33:17.739  5975  5975 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:33:17.739  5975  5975 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:33:17.739  5975  5975 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:33:17.739  5975  5975 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:33:30.118  6103  6103 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:33:30.118  6103  6103 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 6103
+12-04 14:33:30.118  6103  6103 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:33:30.118  6103  6103 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:33:30.118  6103  6103 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:33:30.118  6103  6103 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:33:41.112  6202  6202 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:33:41.112  6202  6202 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 6202
+12-04 14:33:41.112  6202  6202 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:33:41.112  6202  6202 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:33:41.112  6202  6202 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:33:41.112  6202  6202 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:34:01.678  6345  6345 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:34:01.678  6345  6345 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 6345
+12-04 14:34:01.678  6345  6345 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:34:01.678  6345  6345 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:34:01.678  6345  6345 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:34:01.678  6345  6345 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:34:21.449  6462  6462 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:34:21.449  6462  6462 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 6462
+12-04 14:34:21.449  6462  6462 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:34:21.449  6462  6462 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:34:21.449  6462  6462 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:34:21.449  6462  6462 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-04 14:34:33.001  6557  6557 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 14:34:33.001  6557  6557 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 6557
+12-04 14:34:33.001  6557  6557 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64 flags = 0]]
+12-04 14:34:33.001  6557  6557 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/base.apk!/lib/x86_64]]
+12-04 14:34:33.001  6557  6557 E AndroidRuntime: 	Native lib dir: /data/app/~~PSPWEiFm_OCCJ_wBQKqKjA==/space.manus.wanas.t236350328582319-rOyfQQ1KQHKx1x39l9FYGw==/lib/arm64
+12-04 14:34:33.001  6557  6557 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
