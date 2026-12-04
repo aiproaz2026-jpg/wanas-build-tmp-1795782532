@@ -1,2 +1,4 @@
 FAIL | login | logged in | fg=? pid=dead
 FAIL | home-loaded | home screen | fg=? pid=dead
+FAIL | theme-aurora | aurora option not found | fg=? pid=dead
+FAIL | theme-back-gold | gold option not found | fg=? pid=dead
