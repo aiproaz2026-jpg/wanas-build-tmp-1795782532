@@ -7,3 +7,5 @@ FAIL | clean-view | clean button not found | fg=? pid=dead
 FAIL | chat-opened | no composer/EditText found (list item tapped=False) | fg=? pid=dead
 FAIL | tasbeeh-40 | tasbeeh box not found | fg=? pid=dead
 FAIL | language-list | visible language names=0 | fg=? pid=dead
+FAIL | discover-no-test-accounts | no test account visible | fg=? pid=dead
+FAIL | add-friend-tap | labels before=0 after=0 | fg=? pid=dead
