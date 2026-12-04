@@ -1,0 +1,8 @@
+12-04 23:48:52.715  6258  6320 I ReactNativeJS: [rt] up apinator
+12-04 23:49:10.711  6258  6320 I ReactNativeJS: [rt] up apinator
+12-04 23:49:27.581  6258  6320 I ReactNativeJS: [rt] up cf
+12-04 23:49:42.785  6258  6320 I ReactNativeJS: [rt] up cf
+12-04 23:51:03.214  8651  8692 I ReactNativeJS: [rt] up cf
+12-04 23:51:16.029  8651  8692 I ReactNativeJS: [rt] up cf
+12-04 23:51:44.297  8651  8692 I ReactNativeJS: [rt] up cf
+12-04 23:52:08.820  8651  8692 I ReactNativeJS: [rt] up cf
