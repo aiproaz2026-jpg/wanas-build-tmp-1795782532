@@ -18,7 +18,12 @@ def start(q1=None, q2=None, jwt=None):
             pages.append({"file": os.path.join(here, ("call" if name == "council" else name) + ".html"), "url": t["url"], "token": t["token"], "name": name})
         env = dict(os.environ, PT_DIR="/tmp/pt")
         os.makedirs("/tmp/pt", exist_ok=True)
-        subprocess.run(["npm", "i", "--prefix", "/tmp/pt", "puppeteer-core"], capture_output=True, timeout=120)
+        pkg = "puppeteer"
+        if os.path.exists("/usr/bin/google-chrome"):
+            pkg = "puppeteer-core"; env["CHROME"] = "/usr/bin/google-chrome"
+        else:
+            env["PT_PKG"] = "puppeteer"
+        subprocess.run(["npm", "i", "--prefix", "/tmp/pt", pkg], capture_output=True, timeout=300)
         p = subprocess.Popen(["node", os.path.join(here, "peer.js"), json.dumps(pages)], env=env, stdout=open("/tmp/peer.log", "w"), stderr=subprocess.STDOUT)
         time.sleep(15); return p
     except Exception as e:
