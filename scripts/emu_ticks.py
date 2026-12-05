@@ -135,8 +135,12 @@ if "دخول" in _t:
 
 body = "tick " + str(int(time.time()) % 100000)
 try:
-    go(f"chat/{QA2}", 12); go(f"chat/{QA2}", 8); shot("01-chat")
-    ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    ed = None
+    for _try in range(3):
+        go(f"chat/{QA2}", 12); go(f"chat/{QA2}", 8); shot("01-chat")
+        ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+        if ed: break
+        time.sleep(5)
     if ed:
         l, t_, r_, b_ = map(int, re.findall(r"\d+", ed.get("bounds")))
         tap_f(0.45, (t_ + b_) / 2.0 / H); time.sleep(1.5)

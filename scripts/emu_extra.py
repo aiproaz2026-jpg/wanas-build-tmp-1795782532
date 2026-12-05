@@ -141,9 +141,9 @@ save()
 
 # ---------- تعليقات الفيديو + الحفظ ----------
 try:
-    sh("shell", "input", "keyevent", "4"); time.sleep(1)
-    sh("shell", "input", "keyevent", "4"); time.sleep(1)
-    go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 14)
+    tap("تمّ", 2) or tap("تم", 2)
+    sh("shell", "am", "force-stop", PKG); time.sleep(3)
+    go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 16)
     if "Allow WANAS" in text():
         for lbl in ("While using the app", "أثناء استخدام التطبيق", "السماح"):
             if tap(lbl, 2): break
