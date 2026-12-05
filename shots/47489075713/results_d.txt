@@ -4,3 +4,4 @@ FAIL | adhkar-open |                 Calendar Calendar Camera Camera Chrome Chro
 FAIL | search-estaghfar-results |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Google Maps Maps Messages
 FAIL | search-ramadan-results |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Google Maps Maps Messages
 FAIL | library-counts-visible |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Google Maps Maps Messages Messages Phone Phone Photos Photos Safe
+PASS | header-clean |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Google Maps Maps Messages
