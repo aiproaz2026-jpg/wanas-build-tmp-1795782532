@@ -3,3 +3,4 @@ FAIL | ringer-normal | ringer=?
 PASS | ui-login | home visible
 FAIL | sounds-screen-open |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmai
 FAIL | sound-tap | row not found on screen
+FAIL | sound-toggle | row not found on screen
