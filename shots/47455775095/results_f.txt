@@ -1,0 +1,21 @@
+PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b93-b525-b38a08b0caee
+PASS | ui-login | logged in: home tab visible
+PASS | rt-cf-connected | logcat: rt up
+PASS | rt-cf-receives-event | publish http 200 targets=['cf', 'pubnub']; event seen in app log; typing-ui=False
+PASS | rt-sb2-connected | logcat: rt up
+FAIL | rt-sb2-receives-event | publish http 200 targets=['cf', 'pubnub']; no event in app log; typing-ui=False
+PASS | rt-pusher-connected | logcat: rt up
+FAIL | rt-pusher-receives-event | publish http 200 targets=['cf', 'pubnub']; no event in app log; typing-ui=False
+FAIL | rt-pubnub-connected | NOT connected (see logcat)
+PASS | rt-pubnub-receives-event | publish http 200 targets=['cf', 'pubnub']; event seen in app log; typing-ui=False
+PASS | rt-apinator-connected | logcat: rt up
+FAIL | rt-apinator-receives-event | publish http 200 targets=['cf', 'pubnub']; no event in app log; typing-ui=False
+PASS | dm-incoming-live | send http 200 held=False
+PASS | dm-edit-live | update http 200
+PASS | dm-reaction-live | update http 200 (check f-13 png)
+FAIL | dm-send-from-app-reaches-gateway | list http 200; ui shows=False
+FAIL | dm-reload-new-rows | new gateway rows after restart
+PASS | dm-reload-old-rows | old main rows present (from earlier QA runs) - check f-17 png
+PASS | dm-list-preview-live | conversation list shows new message
+PASS | dm-offline-send-ui | message stays visible while offline - check f-19 png
+FAIL | dm-offline-send-delivered-after-reconnect | did NOT arrive (user must retry?) - see f-19/f-20
