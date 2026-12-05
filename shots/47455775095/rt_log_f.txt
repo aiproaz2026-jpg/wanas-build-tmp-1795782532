@@ -1,0 +1,14 @@
+12-05 00:47:56.159  5147  5209 I ReactNativeJS: [rt] up apinator
+12-05 00:48:14.947  5147  5209 I ReactNativeJS: [rt] up apinator
+12-05 00:48:20.062  5147  5209 I ReactNativeJS: [rt] event cf typing
+12-05 00:48:28.871  5147  5209 I ReactNativeJS: [rt] event cf typing
+12-05 00:48:30.095  5147  5209 I ReactNativeJS: [rt] up cf
+12-05 00:48:44.228  5147  5209 I ReactNativeJS: [rt] up cf
+12-05 00:48:55.892  5147  5209 I ReactNativeJS: [rt] event cf dm
+12-05 00:48:55.923  5147  5209 I ReactNativeJS: [rt] event cf dm
+12-05 00:49:53.545  8449  8490 I ReactNativeJS: [rt] up cf
+12-05 00:50:03.635  8449  8490 I ReactNativeJS: [rt] up cf
+12-05 00:50:16.121  8449  8490 I ReactNativeJS: [rt] up cf
+12-05 00:50:25.627  8449  8490 I ReactNativeJS: [rt] event cf dm
+12-05 00:50:36.594  8449  8490 I ReactNativeJS: [rt] up cf
+12-05 00:51:10.056  8449  8490 I ReactNativeJS: [rt] up cf
