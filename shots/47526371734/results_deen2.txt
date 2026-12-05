@@ -1,3 +1,5 @@
 PASS | logged-in | API 33
 FAIL | home-card-ruqya | visible on home
 FAIL | home-card-ism | visible on home
+PASS | ruqya-opens |                                   الرقية الشرعية       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس 
+FAIL | ruqya-content | isnad/ref text present
