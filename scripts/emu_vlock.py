@@ -97,7 +97,7 @@ sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 # الإقلاع زي ما بيعمل المستخدم: زرار التطبيق. مفيش pm clear (بعد المسح بيفضل أبيض دقايق)
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 _ready = False
-for _i in range(24):
+for _i in range(60):
     time.sleep(5)
     _t0 = text()
     if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
@@ -105,6 +105,9 @@ for _i in range(24):
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'wanas:///'", PKG)
 if not _ready:
     shot("boot-stuck")
+    _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")
+    _keep = [l for l in _lg.splitlines() if ("ReactNativeJS" in l or "AndroidRuntime" in l or "FATAL" in l or "ReactNative" in l)]
+    open(f"{OUT}/boot-log.txt", "w").write("\n".join(_keep[-200:]))
 for attempt in range(4):
     kill_anr()
     if "دخول" not in text(): break

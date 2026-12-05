@@ -92,7 +92,7 @@ def tap_f(fx, fy):
 # مفيش pm clear: بعد المسح التطبيق بيفضل أبيض دقايق على المحاكي
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 _ready = False
-for _i in range(24):
+for _i in range(60):
     time.sleep(5)
     _t0 = text()
     if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
@@ -100,6 +100,9 @@ for _i in range(24):
     go("", 3)
 if not _ready:
     shot("boot-stuck")
+    _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")
+    _keep = [l for l in _lg.splitlines() if ("ReactNativeJS" in l or "AndroidRuntime" in l or "FATAL" in l or "ReactNative" in l)]
+    open(f"{OUT}/boot-log.txt", "w").write("\n".join(_keep[-200:]))
 for attempt in range(3):
     if "دخول" not in text():
         break
