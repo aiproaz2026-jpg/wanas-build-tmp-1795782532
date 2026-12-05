@@ -4,3 +4,6 @@ PASS | ui-login | API 35
 PASS | story-seeded | http 201 id=570aecf5-9498-4d33-aded-350ffd795ee5
 PASS | profile-ring-visible | avatar carries the story label
 PASS | profile-avatar-opens-story |                خلصت الستوري ونس · 2 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق     إغلاق  عرض نظيف  خيارات
+PASS | story-seeded-other | http 201 id=e8b68080-32c7-46fa-a10c-e68af04b7251
+FAIL | other-ring-visible | no story label
+FAIL | other-avatar-opens-story | could not tap the avatar
