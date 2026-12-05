@@ -1,1 +1,3 @@
 PASS | ui-login | home visible
+FAIL | story-open | texts:                                           القصص                 AbdAllh Zohair                     AbdAllh Z
+FAIL | story-reply-sent | no reply input found
