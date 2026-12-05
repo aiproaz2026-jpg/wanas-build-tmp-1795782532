@@ -1,3 +1,4 @@
 PASS | ui-login | home visible
 PASS | video-plays | الصورة اتغيرت بين لقطتين ٥ ثواني (الفيديو مش واقف)
 PASS | duration-not-zero | المدة بتتقري من vl-01b-playing.png بـOCR (الفيديو الحقيقي 22.5 ثانية)
+PASS | lock-button-shows-on-tap | state=lock
