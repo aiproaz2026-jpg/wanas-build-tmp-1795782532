@@ -89,7 +89,8 @@ go(f"chat/{QA2}", 10); go(f"chat/{QA2}", 8); shot("01-chat")
 sh("logcat", "-c")
 sx, sy = int(W * 0.92), int(H * 0.936)
 sh("shell", "input", "swipe", str(sx), str(sy), str(sx), str(sy), "4000"); time.sleep(1); shot("02-after-hold")
-time.sleep(6); shot("03-voice-msg")
+time.sleep(3); shot("03-recording")
+tap_f(0.92, 0.936); time.sleep(10); shot("03-voice-msg")
 s, r = gw(tok2, {"op": "list", "peer": QA, "limit": 10})
 msgs = r.get("messages", []) if isinstance(r, dict) else []
 aud = [m for m in msgs if (m.get("media_type") or "").startswith("audio") or (m.get("media_url") or "").find("voice") >= 0]
