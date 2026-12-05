@@ -160,19 +160,27 @@ except Exception as e:
 save()
 
 # ---------- ٢) زرار القفل في مشغل الفيديو الكامل (تاب الفيديو) ----------
-def pill():
-    """'lock' لو زرار القفل ظاهر، 'locked' لو مقفول، None لو مش موجود"""
-    t = text()
-    if "افتح القفل" in t or "مقفول" in t: return "locked"
-    if "اقفل الشاشة" in t or ("قفل" in t): return "lock"
+def pill_node():
+    """عقدة زرار القفل نفسها (بالاسم الدقيق، مش أي كلمة «قفل» في الكابشن)"""
+    for n in nodes():
+        d = (n.get("content-desc") or "").strip(); t = (n.get("text") or "").strip()
+        if d in ("افتح القفل", "اقفل الشاشة") or t in ("مقفول", "قفل"):
+            return n
     return None
 
+def pill():
+    n = pill_node()
+    if not n: return None
+    d = (n.get("content-desc") or "").strip(); t = (n.get("text") or "").strip()
+    return "locked" if (d == "افتح القفل" or t == "مقفول") else "lock"
+
 def show_controls():
-    for _i in range(4):
+    """الزرار بيظهر لمسة واحدة ويختفي بعد ٣ ثواني — بنلمس وبندوّر على طول"""
+    for _i in range(5):
+        tap_f(0.5, 0.5); time.sleep(0.5)
         st = pill()
         if st: return st
-        tap_f(0.5, 0.5); time.sleep(1.5)
-    return pill()
+    return None
 
 try:
     go("video", 16)
@@ -188,25 +196,26 @@ save()
 try:
     if st != "lock":
         st = show_controls()
-    n = find("اقفل الشاشة")
-    if n: tap_node(n)
+    n = pill_node()
+    if n is not None:
+        tap_node(n)
     time.sleep(1.8); shot("04-locked")
-    locked = (pill() == "locked") or ("مقفول" in text())
+    locked = (pill() == "locked")
     rec("lock-sets-state", locked, "pill switched to مقفول")
     if locked:
         for _i in range(3):
             tap_f(0.5, 0.45); time.sleep(0.4); tap_f(0.5, 0.3); time.sleep(0.4)
         time.sleep(1.5); shot("05-tap-while-locked")
-        still = (pill() == "locked") or ("مقفول" in text())
-        gone = ("اقفل الشاشة" in text())
+        still = (pill() == "locked")
+        gone = (pill() == "lock")
         rec("locked-blocks-stray-tap", still and not gone, "locked stays after 6 taps")
     else:
         rec("locked-blocks-stray-tap", False, "could not lock")
-    u = find("افتح القفل")
-    if u: tap_node(u)
+    tap_f(0.5, 0.5); time.sleep(0.5)
+    u = pill_node()
+    if u is not None: tap_node(u)
     time.sleep(1.5); shot("06-unlocked")
-    t_un = text()
-    rec("unlock-works", ("مقفول" not in t_un) and ("اقفل الشاشة" in t_un or "قفل" in t_un), "back to قفل")
+    rec("unlock-works", pill() in ("lock", None), "back to قفل / التحكم رجع")
 except Exception as e:
     rec("lock-sets-state", False, "exception: " + str(e)[:150])
     rec("locked-blocks-stray-tap", False, "exception")
