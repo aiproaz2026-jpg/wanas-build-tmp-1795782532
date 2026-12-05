@@ -104,7 +104,27 @@ def tap_f(fx, fy):
 
 
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
-go("", 20); time.sleep(4)
+def boot_ready():
+    t = text()
+    return ("دخول" in t) or ("الرئيسية" in t) or ("الونسة" in t) or ("قرأت وموافق" in t)
+
+sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(40)
+_ready = False
+for _i in range(8):
+    if boot_ready(): _ready = True; break
+    time.sleep(15)
+if not _ready:
+    # أول إقلاع بعد التنزيل ساعات بيطلع أبيض (الـJS بيتقتل) — إعادة فتح زي المستخدم
+    shot("boot-blank")
+    sh("shell", "am", "force-stop", PKG); time.sleep(3)
+    sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(45)
+    for _i in range(8):
+        if boot_ready(): _ready = True; break
+        time.sleep(15)
+rec("app-booted", _ready, "API " + sdk)
+save()
 for _ in range(3):
     if "دخول" not in text(): break
     tap_f(0.5, 0.435); time.sleep(1.2); sh("shell", "input", "text", "wanas.qa@mailinator.com"); time.sleep(1.2)
