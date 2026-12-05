@@ -240,10 +240,7 @@ function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?
         return;
       }
       let finalUri = res.uri;
-      if (post.music?.wm !== 0 && (post.media_type ?? "").toLowerCase() === "image") {
-        const w = await watermark(res.uri);
-        if (w) finalUri = w;
-      }
+      // العلامة المائية على الفيديو بس (بقرار عبدالله) — الصور بتتحمل زي ما هي
       if (isVideo && (quality !== "original" || post.music?.wm !== 0)) {
         const wmOn = post.music?.wm !== 0;
         const badge = wmOn ? await makeBadge() : null;
