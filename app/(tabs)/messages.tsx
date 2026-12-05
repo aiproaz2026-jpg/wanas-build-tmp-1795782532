@@ -364,6 +364,21 @@ function MessagesScreenInner() {
       .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
   }, [scopedConversations, localState?.conversations, unreadOnly, search]);
   const requestCount = held.filter((h) => h.status === "pending").length;
+  // جرس التنبيهات بيعرض نفس عدّاد شاشة الإشعارات (غير المقروء)، مش طلبات الصداقة
+  const [bellUnread, setBellUnread] = useState(0);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let on = true;
+    const load = async () => {
+      try {
+        const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", userId).is("read_at", null).is("hidden_at", null);
+        if (on) setBellUnread(count ?? 0);
+      } catch { /* تجاهل */ }
+    };
+    void load();
+    const t = setInterval(load, 30000);
+    return () => { on = false; clearInterval(t); };
+  }, [userId]);
   const unreadCount = scopedConversations.filter((c) => c.unread_count > 0).length;
   const hasPinned = scopedConversations.some((c) => (localState?.conversations ?? {})[c.peer_id]?.pinned);
   useEffect(() => {
@@ -683,7 +698,7 @@ function MessagesScreenInner() {
         accent={theme.accent}
         accentText={theme.accentText}
         border={theme.border}
-        bellCount={requestCount}
+        bellCount={bellUnread}
         settingsLabel="إعدادات الرسائل"
         bellLabel="التنبيهات"
         onSettings={() => { playSfx("tab"); setSection("settings"); }}
