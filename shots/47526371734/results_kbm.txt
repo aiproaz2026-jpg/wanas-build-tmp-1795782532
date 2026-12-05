@@ -5,3 +5,4 @@ PASS | chat-open |                                    القائمة     �
 FAIL | chat-input-above-keyboard | API33 kb_top=None edit_bottom=None gap=None shown=True
 PASS | chat-typing-works | text=kb78632 visible=True
 PASS | chat-kb-closes | back closes keyboard
+FAIL | story-reply-above-keyboard | API33 kb_top=None edit_bottom=None gap=None shown=False
