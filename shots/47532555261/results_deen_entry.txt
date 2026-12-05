@@ -6,3 +6,6 @@ PASS | section-chips-visible | 5 chips
 PASS | ruqya-section |                  الرقية الشرعية     قسم اسم الله اسم الله قسم الرقية الرقية قسم السنة السنة قسم القرآن القرآن قسم الكل
 FAIL | ruqya-content-refs |                      هتونسنا النهارده؟   , 9   9         كبسولة كبسولة          ونسة الصباح ونسة الصباح              مساعد ونس مساعد
 FAIL | ism-section | no ism chip
+PASS | menu-item-visible | row in ☰
+PASS | menu-item-opens-adhkar |                  الأذكار     قسم اسم الله اسم الله قسم الرقية الرقية قسم السنة السنة قسم القرآن القرآن قسم ا
+PASS | no-crash | pid=True fatal=False
