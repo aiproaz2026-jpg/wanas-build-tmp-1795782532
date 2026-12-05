@@ -150,9 +150,12 @@ try:
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
     go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 14); shot("04-video")
-    ok_c = tap("التعليقات", 4); shot("05-comments")
-    if ok_c:
+    ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    ok_c = True
+    if not ed:
+        ok_c = tap("التعليقات", 4); shot("05-comments")
         ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    if ok_c:
         if ed:
             tap_node(ed); time.sleep(1.2)
             sh("shell", "input", "text", "nice%sclip"); time.sleep(1.2)
@@ -167,7 +170,11 @@ try:
         sh("shell", "input", "keyevent", "4"); time.sleep(2)
     else:
         rec("video-comment-sent", False, "comments button not found")
-    sv = tap("حفظ", 3); shot("07-saved")
+    sv = tap("حفظ", 3)
+    if not sv:
+        if tap("إعدادات المنشور", 3) or tap("خيارات", 3) or tap("مشاركة وحفظ", 3):
+            sv = tap("حفظ", 3)
+    shot("07-saved")
     t3 = text()
     rec("video-save", sv and ("اتحفظ" in t3 or "المحفوظات" in t3), "save tapped=" + str(sv) + " | " + t3[:100].replace("\n", " "))
 except Exception as e:
