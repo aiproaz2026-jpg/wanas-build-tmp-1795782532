@@ -1,0 +1,5 @@
+am-start | Starting: Intent { cmp=space.manus.wanas.t236350328582319/.MainActivity } ERR:
+pid | none
+focus | unknown
+pid-40s | none
+errors | 0
