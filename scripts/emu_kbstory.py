@@ -131,12 +131,33 @@ if not bar:
     bar = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
 rec("reply-bar-found", bool(bar), label(bar)[:60] if bar else "coordinate tap")
 save()
+TAPS = [0.937, 0.925, 0.910, 0.895, 0.880]
+
+
+def lift_now():
+    lg = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
+    v = 0
+    for l in lg.splitlines():
+        if "wanas.kb" in l:
+            m4 = re.search(r"lift=(\d+)", l)
+            if m4: v = int(m4.group(1))
+    return v
+
+
 if bar:
     tap_node(bar)
+    time.sleep(3)
+    shot("02-kb-open")
+    if lift_now() == 0:
+        for fy in TAPS:
+            tap_f(0.5, fy); time.sleep(1.6)
+            if lift_now() > 0: break
 else:
-    tap_f(0.5, 0.937)
-time.sleep(3)
-shot("02-kb-open")
+    # مش بنلاقي شريط الرد في شجرة أندرويد، فبندوس على مكانه المحتمل لحد ما الكيبورد يفتح
+    for fy in TAPS:
+        tap_f(0.5, fy); time.sleep(2.0)
+        if lift_now() > 0: break
+    shot("02-kb-open")
 time.sleep(1)
 sh("shell", "input", "text", "kbstory")
 time.sleep(1.5)
