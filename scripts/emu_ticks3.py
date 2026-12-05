@@ -120,9 +120,69 @@ rec("rest-login", bool(QA and QA2), f"qa={QA} qa2={QA2}")
 if not (QA and QA2):
     save(); print("\n".join(res)); raise SystemExit
 sdk = sh("shell", "getprop", "ro.build.version.sdk").stdout.decode().strip()
+m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode("utf8", "ignore")); W, H = int(m[-1][0]), int(m[-1][1])
 save()
 
-go(f"chat/{QA2}", 12)
+
+def tap_f(fx, fy):
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.9)
+
+
+def exact(t):
+    for n in nodes():
+        if (n.get("text") or n.get("content-desc") or "").strip() == t: return n
+
+
+def tap_node(n):
+    l, t, r, b = bounds(n)
+    sh("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+
+
+# أول إقلاع بعد التنزيل بيطلع أبيض ساعات (الـJS بيتقتل) — بنفتح تاني زي المستخدم ونسجّل دخول
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+try: sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+except Exception: pass
+
+
+def boot_ready():
+    t = text()
+    return ("دخول" in t) or ("الرئيسية" in t) or ("الونسة" in t) or ("قرأت وموافق" in t)
+
+
+sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(40)
+_ready = False
+for _i in range(8):
+    if boot_ready(): _ready = True; break
+    time.sleep(15)
+if not _ready:
+    shot("boot-blank")
+    sh("shell", "am", "force-stop", PKG); time.sleep(3)
+    sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(45)
+    for _i in range(8):
+        if boot_ready(): _ready = True; break
+        time.sleep(15)
+rec("app-booted", _ready, "API " + sdk)
+save()
+for _ in range(3):
+    if "دخول" not in text(): break
+    tap_f(0.5, 0.435); time.sleep(1.2); sh("shell", "input", "text", "wanas.qa@mailinator.com"); time.sleep(1.2)
+    sh("shell", "input", "keyevent", "61"); time.sleep(1.0); sh("shell", "input", "text", QA_PW.replace("!", "\\!")); time.sleep(1.2)
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    b = exact("دخول")
+    if b: tap_node(b)
+    else: tap_f(0.5, 0.587)
+    time.sleep(14)
+rec("ui-login", "دخول" not in text(), "API " + sdk)
+save()
+try: sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+except Exception: pass
+time.sleep(1)
+
+go(f"chat/{QA2}", 14); time.sleep(3)
+if not any("EditText" in (n.get("class") or "") for n in nodes()):
+    go(f"chat/{QA2}", 12); time.sleep(4)
 opened = any("EditText" in (n.get("class") or "") for n in nodes())
 rec("chat-open", opened, "API " + sdk)
 shot("00-chat")
