@@ -116,9 +116,8 @@ rec("dm-reaction-live", "❤" in text(), f"update http {s} (check f-13 png)")
 # إرسال من التطبيق
 ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
 out_body = "من التطبيق " + str(int(time.time()) % 100000)
-if ed:
-    tap_node(ed); time.sleep(1); sh("shell", "input", "text", out_body.replace(" ", "%s")); time.sleep(1)
-    tap("إرسال", 2); time.sleep(6); shot("14-sent")
+tap_f(0.45, 0.936); time.sleep(1); sh("shell", "input", "text", out_body.replace(" ", "%s")); time.sleep(1); shot("14a-typed")
+tap_f(0.92, 0.936); time.sleep(7); shot("14-sent")
 s, r = gw(tok2, {"op": "list", "peer": QA, "limit": 30})
 msgs = r.get("messages", []) if isinstance(r, dict) else []
 sent_ok = any(out_body in (x.get("body") or "") for x in msgs)
@@ -133,9 +132,9 @@ if last:
     rec("dm-ticks-delivered", d1, "")
     rec("dm-ticks-read", "اتقرأت" in text(), "")
 # قديم + جديد بعد إعادة التشغيل
-sh("shell", "am", "force-stop", PKG); time.sleep(2); go(f"chat/{QA2}", 14); shot("17-reopen"); t = text()
+sh("shell", "am", "force-stop", PKG); time.sleep(2); go(f"chat/{QA2}", 14); go(f"chat/{QA2}", 10); shot("17-reopen"); t = text()
 rec("dm-reload-new-rows", body2 in t and out_body in t, "new gateway rows after restart")
-rec("dm-reload-old-rows", "اختبار لحظي" in t or "ticktest" in t or "سكرول لحظي" in t, "old main rows present (from earlier QA runs) - check f-17 png")
+rec("dm-reload-old-rows", "اختبار المحادثة" in t or "اختبار لحظي" in t or "ticktest" in t or "سكرول لحظي" in t, "old main rows present (from earlier QA runs) - check f-17 png")
 # badge + قايمة
 go("messages", 8)
 ub = "badge " + str(int(time.time()) % 100000)
@@ -147,8 +146,7 @@ go(f"chat/{QA2}", 8)
 ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
 fb = "offline " + str(int(time.time()) % 100000)
 sh("shell", "cmd", "connectivity", "airplane-mode", "enable"); time.sleep(4)
-if ed:
-    tap_node(ed); time.sleep(1); sh("shell", "input", "text", fb.replace(" ", "%s")); time.sleep(1); tap("إرسال", 4)
+tap_f(0.45, 0.936); time.sleep(1); sh("shell", "input", "text", fb.replace(" ", "%s")); time.sleep(1); tap_f(0.92, 0.936); time.sleep(5)
 shot("19-offline-send"); off_text = text()
 sh("shell", "cmd", "connectivity", "airplane-mode", "disable"); time.sleep(20); shot("20-back-online")
 s, r = gw(tok2, {"op": "list", "peer": QA, "limit": 30})
