@@ -62,6 +62,8 @@ def rawi_of(t: str) -> str:
     head = t[: m.start()] if m else t
     cands = ISNAD_END.findall(head)
     if not cands:
+        cands = re.findall(r"عَنْ\s+([^،.:]{3,45})", head)
+    if not cands:
         return ""
     r = cands[-1].strip(" ،.:")
     r = re.sub(r"^(أبي|أبي هريرة)$", "أبو هريرة", r)
@@ -143,6 +145,92 @@ def build_quran():
         })
     return rows
 
+
+SUNAN = [
+    ("abudawud", "سنن أبي داود"),
+    ("tirmidhi", "سنن الترمذي"),
+    ("nasai", "سنن النسائي"),
+    ("ibnmajah", "سنن ابن ماجه"),
+]
+GRADE_MAP = {"Sahih": "صحيح (الألباني)", "Hasan": "حسن (الألباني)", "Hasan Sahih": "حسن صحيح (الألباني)"}
+
+
+def build_sunan():
+    rows, dropped, seen = [], collections.Counter(), set()
+    for slug, name in SUNAN:
+        path = f"/downloads/adhkar2/ara-{slug}.json"
+        if not os.path.exists(path):
+            dropped[f"{slug}:missing-file"] += 1
+            continue
+        d = json.load(open(path, encoding="utf-8"))
+        for h in d.get("hadiths") or []:
+            g = h.get("grades") or []
+            if isinstance(g, str):
+                g = []
+            verdict = next((x.get("grade") for x in g if x.get("name") == "Al-Albani"), None)
+            if verdict not in GRADE_MAP:
+                continue
+            raw = clean(h.get("text") or "")
+            if not raw:
+                continue
+            seg = pick_dua(trim_isnad(raw))
+            if not seg or len(seg) < 25:
+                continue
+            if seg not in raw:
+                dropped["not-substring"] += 1
+                continue
+            num = str(h.get("hadithnumber") or "")
+            if not num:
+                dropped["no-number"] += 1
+                continue
+            key = squash(seg)[:200]
+            if key in seen:
+                dropped["duplicate"] += 1
+                continue
+            seen.add(key)
+            rows.append({
+                "text": seg,
+                "rawi": rawi_of(raw),
+                "src": name,
+                "num": num,
+                "grade": GRADE_MAP[verdict],
+                "origin": f"{slug}:{num}",
+            })
+    return rows, dropped
+
+
+CATS = [
+    ("ramadan", r"صيام|رمضان|صوم|سحور|فطر|قيام|ليله القدر|اعتكاف"),
+    ("prayer", r"صلاة|صلات|سجود|ركوع|اذان|وضوء|قبله|تشهد|وتر|فجر|ظهر|عصر|مغرب|عشاء|مسجد|جمعه"),
+    ("zakat", r"زكاة|زكاه|صدقه|انفاق|فقير|مسكين|محتاج|يتيم|عتق|وقف"),
+    ("quran", r"قران|قراءه|سوره|ايه|تلاوه|حفظ|معوذتين|فاتحه"),
+    ("adab", r"اخلاق|والدين|جار|امانه|كذب|غضب|حلم|صله|رحمه|سلام|لسان|غيبه|حسد|كبر|رفق"),
+]
+
+def cat_of(text: str) -> str:
+    n = squash(text)
+    for key, pat in CATS:
+        if re.search(pat, n):
+            return key
+    return "dua"
+
+def emit_ts(rows, quran, path):
+    import json as _j
+    lines = []
+    lines.append('/* مولّد بـ scripts/build_deen_content.py — لا تعدّله بإيد.')
+    lines.append('   كل نص مقطوع حرفيًا من المصدر (الصحيحان/السنن/المصحف) ومتحقَّق آليًا، وكل رقم حديث موجود في الكتاب.')
+    lines.append('   المصادر: صحيح البخاري، صحيح مسلم، سنن أبي داود/الترمذي/النسائي/ابن ماجه بأحكام الألباني، ونص المصحف العثماني. */')
+    lines.append('import type { Hadith } from "./hadith-data";')
+    lines.append('import type { QuranDua } from "./quran-duas-data";')
+    lines.append('')
+    lines.append('export const DUA_HADITHS: Hadith[] = ' + _j.dumps(rows, ensure_ascii=False, indent=1) + ';')
+    lines.append('')
+    lines.append('export const QURAN_DUAS_ALL: QuranDua[] = ' + _j.dumps(quran, ensure_ascii=False, indent=1) + ';')
+    names = _j.load(open(os.path.join(os.path.dirname(__file__), "..", "content", "surah-names.json"), encoding="utf-8"))
+    lines.append('')
+    lines.append('export const SURAH_NAMES: Record<number, string> = ' + _j.dumps({int(k): v for k, v in names.items()}, ensure_ascii=False) + ';')
+    open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+
 def main():
     duas, dropped = build_sahihayn()
     quran = build_quran()
@@ -151,12 +239,35 @@ def main():
     for d in duas:
         assert d["text"] and d["num"] and d["src"]
         ok += 1
+    sunan, sdrop = build_sunan()
+    # مفيش تكرار بين الصحيحين والسنن
+    have = {squash(d["text"])[:200] for d in duas}
+    sunan_u = [r for r in sunan if squash(r["text"])[:200] not in have]
     json.dump(duas, open(f"{OUT}/duas_sahihayn.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(sunan_u, open(f"{OUT}/duas_sunan.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("sunan duas:", len(sunan_u), "raw:", len(sunan), "dropped:", dict(sdrop))
+    print("  per book:", dict(collections.Counter(r["src"] for r in sunan_u)))
+    print("  with rawi:", sum(1 for r in sunan_u if r["rawi"]), "/", len(sunan_u))
     json.dump(quran, open(f"{OUT}/quran_duas_full.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("sahihayn duas:", len(duas), "verified:", ok, "dropped:", dict(dropped))
     print("  with rawi:", sum(1 for d in duas if d["rawi"]), "/", len(duas))
     print("  bukhari:", sum(1 for d in duas if d["src"] == "صحيح البخاري"), "muslim:", sum(1 for d in duas if d["src"] == "صحيح مسلم"))
     print("quran duas:", len(quran), "surahs:", len({r['surah'] for r in quran}))
+    # صفوف من غير راوٍ مبتدخلش (كل عنصر لازم يكون منسوب)
+    merged = [r for r in (duas + sunan_u) if r.get("rawi")]
+    no_rawi = len(duas) + len(sunan_u) - len(merged)
+    for r in merged:
+        r["cat"] = cat_of(r["text"])
+        r["verses"] = []
+        r.pop("book", None)
+        r.pop("chapter", None)
+        r.pop("origin", None)
+    print("merged:", len(merged), "dropped-no-rawi:", no_rawi)
+    print("  per cat:", dict(collections.Counter(r["cat"] for r in merged)))
+    print("  per grade:", dict(collections.Counter(r["grade"] for r in merged)))
+    json.dump(merged, open(f"{OUT}/dua_hadiths.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    emit_ts(merged, quran, os.path.join(os.path.dirname(__file__), "..", "lib", "deen-corpus.ts"))
+    print("wrote lib/deen-corpus.ts")
 
 if __name__ == "__main__":
     main()

@@ -10,6 +10,10 @@ import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type Ramad
 import { RamadanTools } from "@/components/ramadan-tools";
 import { useRouter } from "expo-router";
 import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
+import { DUA_HADITHS } from "@/lib/deen-corpus";
+
+/** الفهرس بيعدّ كل حاجة موجودة فعلًا: المنتقى القديم + كل أدعية الصحيحين والسنن. */
+const ALL_HADITH: Hadith[] = [...HADITH, ...DUA_HADITHS];
 
 const CATS: { key: Hadith["cat"]; label: string }[] = [
   { key: "ramadan", label: "رمضان والصيام" },
@@ -98,8 +102,8 @@ export function RamadanHome() {
   const qn = normAr(search);
   // بحث فعلي أوفلاين: لو في كلمة بحث، بندوّر في كل الأحاديث مش في التبويب بس
   const list = qn
-    ? HADITH.filter((h) => normAr(h.text).includes(qn) || normAr((h as { source?: string }).source ?? "").includes(qn) || normAr((h as { narrator?: string }).narrator ?? "").includes(qn))
-    : HADITH.filter((h) => h.cat === cat);
+    ? ALL_HADITH.filter((h) => normAr(h.text).includes(qn) || normAr((h as { source?: string }).source ?? "").includes(qn) || normAr((h as { narrator?: string }).narrator ?? "").includes(qn))
+    : ALL_HADITH.filter((h) => h.cat === cat);
 
   return (
     <View style={s.wrap}>
@@ -182,7 +186,7 @@ export function RamadanHome() {
             )}
           </View>
           {CATS.map((c) => {
-            const all = HADITH.filter((h) => h.cat === c.key);
+            const all = ALL_HADITH.filter((h) => h.cat === c.key);
             const qq = normAr(idxQ.trim());
             const rows = qq ? all.map((h, i) => ({ h, i })).filter(({ h }) => normAr(h.text).includes(qq) || normAr(h.src).includes(qq) || String(h.num).includes(qq)) : all.map((h, i) => ({ h, i }));
             if (qq && rows.length === 0) return null;
