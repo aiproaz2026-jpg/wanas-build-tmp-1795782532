@@ -80,10 +80,12 @@ class KeyboardInsetsModule : Module() {
     val root = activity.findViewById<View>(android.R.id.content) as? ViewGroup ?: return
     val v = View(activity)
     root.addView(v, ViewGroup.LayoutParams(0, 0))
+    // مهم: من غير ما نعيد توزيع الـinsets جوه الـlistener (كان بيعمل استدعاء ذاتي لا نهائي
+    // وبيوقّع التطبيق عند الإطلاق). نرجّع نفس الـinsets والنظام بيوصّلها للعيال لوحده.
     ViewCompat.setOnApplyWindowInsetsListener(v) { view, insets ->
       val imePx = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       emit(imePx, view)
-      ViewCompat.onApplyWindowInsets(view, insets)
+      insets
     }
     ViewCompat.requestApplyInsets(v)
     probe = v
