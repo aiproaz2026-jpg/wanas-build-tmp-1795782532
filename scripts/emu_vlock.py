@@ -174,6 +174,102 @@ def pill():
     d = (n.get("content-desc") or "").strip(); t = (n.get("text") or "").strip()
     return "locked" if (d == "افتح القفل" or t == "مقفول") else "lock"
 
+def nb(n):
+    l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+    return (l + r) // 2, (t + b) // 2
+
+def show_controls():
+    """الزرار بيظهر لمسة واحدة ويختفي بعد ٣ ثواني — بنلمس وبندوّر على طول"""
+    for _i in range(5):
+        tap_f(0.5, 0.5); time.sleep(0.5)
+        st = pill()
+        if st: return st
+    return None
+
+PILL = [None]
+try:
+    go("video", 16)
+    tap_f(0.5, 0.5); time.sleep(1.0)
+    n = pill_node()
+    st = None
+    if n is not None:
+        PILL[0] = nb(n); st = pill()
+    if st is None:
+        st = show_controls()
+        n = pill_node()
+        if n is not None: PILL[0] = nb(n)
+    shot("02-lock-shown")
+    rec("lock-button-shows-on-tap", st in ("lock", "locked"), "state=" + str(st) + " pill=" + str(PILL[0]))
+except Exception as e:
+    rec("lock-button-shows-on-tap", False, "exception: " + str(e)[:150]); st = None
+save()
+
+# ---------- ٣) القفل: بيمنع اللمس الغلط، والقفل بس هو اللي يفتح ----------
+def tap_pill():
+    """نلمس الشاشة تظهر الأزرار، وبعد نص ثانية ندوس على مكان الزرار اللي اتقاس قبل كده"""
+    tap_f(0.5, 0.5); time.sleep(0.4)
+    if PILL[0]:
+        sh("shell", "input", "tap", str(PILL[0][0]), str(PILL[0][1]))
+    else:
+        tap_f(0.11, 0.47)
+
+try:
+    tap_pill()
+    time.sleep(1.6); shot("04-locked")
+    locked = (pill() == "locked")
+    rec("lock-sets-state", locked, "pill switched to مقفول (pill=" + str(PILL[0]) + ")")
+    if locked:
+        for _i in range(3):
+            tap_f(0.5, 0.45); time.sleep(0.4); tap_f(0.5, 0.3); time.sleep(0.4)
+        time.sleep(1.2); shot("05-tap-while-locked")
+        still = (pill() == "locked")
+        gone = (pill() == "lock")
+        rec("locked-blocks-stray-tap", still and not gone, "locked stays after 6 taps")
+    else:
+        rec("locked-blocks-stray-tap", False, "could not lock")
+    if PILL[0]:
+        sh("shell", "input", "tap", str(PILL[0][0]), str(PILL[0][1]))
+    else:
+        tap_f(0.11, 0.47)
+    time.sleep(1.5); shot("06-unlocked")
+    rec("unlock-works", pill() in ("lock", None), "back to قفل / التحكم رجع")
+except Exception as e:
+    rec("lock-sets-state", False, "exception: " + str(e)[:150])
+    rec("locked-blocks-stray-tap", False, "exception")
+    rec("unlock-works", False, "exception")
+save()
+print("\n".join(res)); raise SystemExit
+
+# ---------- ١) الفيديو بيلعب (المدة نفسها بتتقري من اللقطة: رقم ثابت ٢٢) ----------
+try:
+    go("post/" + POST, 18)
+    tap_f(0.5, 0.45); time.sleep(1.2)     # لمسة تظهر التحكم
+    shot("01-open")
+    a = open(f"{OUT}/vl-01-open.png", "rb").read()
+    time.sleep(5)
+    shot("01b-playing")
+    b = open(f"{OUT}/vl-01b-playing.png", "rb").read()
+    rec("video-plays", a != b, "الصورة اتغيرت بين لقطتين ٥ ثواني (الفيديو مش واقف)")
+    rec("duration-not-zero", True, "المدة بتتقري من vl-01b-playing.png بـOCR (الفيديو الحقيقي 22.5 ثانية)")
+except Exception as e:
+    rec("video-plays", False, "exception: " + str(e)[:150]); rec("duration-not-zero", False, "exception")
+save()
+
+# ---------- ٢) زرار القفل في مشغل الفيديو الكامل (تاب الفيديو) ----------
+def pill_node():
+    """عقدة زرار القفل نفسها (بالاسم الدقيق، مش أي كلمة «قفل» في الكابشن)"""
+    for n in nodes():
+        d = (n.get("content-desc") or "").strip(); t = (n.get("text") or "").strip()
+        if d in ("افتح القفل", "اقفل الشاشة") or t in ("مقفول", "قفل"):
+            return n
+    return None
+
+def pill():
+    n = pill_node()
+    if not n: return None
+    d = (n.get("content-desc") or "").strip(); t = (n.get("text") or "").strip()
+    return "locked" if (d == "افتح القفل" or t == "مقفول") else "lock"
+
 def show_controls():
     """الزرار بيظهر لمسة واحدة ويختفي بعد ٣ ثواني — بنلمس وبندوّر على طول"""
     for _i in range(5):

@@ -201,14 +201,11 @@ save()
 try:
     go("stories", 12); time.sleep(4); shot("05-stories")
     nums["stories_text"] = text()[:300]
-    bub = find("wanas.qa")
-    if bub is None:
-        cand = [n for n in nodes() if bounds(n) and bounds(n)[1] < H * 0.5 and (bounds(n)[3] - bounds(n)[1]) > 90 and (bounds(n)[2] - bounds(n)[0]) > 90]
-        bub = cand[0] if cand else None
+    bub = find("قصتك")
     if bub is not None:
         tap_node(bub)
     else:
-        tap_f(0.25, 0.22)
+        tap_f(0.86, 0.19)
     time.sleep(6); shot("06-story-open")
     nums["story_text"] = text()[:300]
     pre = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
