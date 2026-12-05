@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 import { colors } from "@/constants/wanas";
 import { signedMediaUrl, publicMediaUrl } from "@/lib/media";
+import { probeVideoDuration } from "@/lib/video-duration";
 
 import { themedStyles } from "@/lib/theme-runtime";
 /** مشغّل رسالة صوتية قصيرة (بطاقة شكر · ونسة الصباح · مرفقات). */
@@ -81,6 +82,19 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
     };
   }, [url]);
 
+  // المشغّل ساعات بيرجّع المدة صفر (خصوصًا m4a من الشبكة) فبنقرا الملف نفسه زي الفيديو.
+  useEffect(() => {
+    if (!url || duration > 0) return;
+    let active = true;
+    const t = setInterval(() => {
+      let d = 0;
+      try { d = player?.duration ?? 0; } catch { d = 0; }
+      if (d > 0) { setDuration(d); return; }
+      void probeVideoDuration(url).then((probed) => { if (active && probed > 0) setDuration(probed); }).catch(() => undefined);
+    }, 1500);
+    return () => { active = false; clearInterval(t); };
+  }, [duration, player, url]);
+
   const toggle = async () => {
     if (!url) return;
     try {
@@ -141,7 +155,7 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
         ))}
       </View>
       <Text style={[styles.label, onGold && { color: "#1A1400" }]}>
-        {failed ? "الصوت مش متاح" : playing ? `${fmt(position)} / ${fmt(duration)}` : duration > 0 ? fmt(duration) : "…"}
+        {failed ? "الصوت مش متاح" : playing ? (duration > 0 ? `${fmt(position)} / ${fmt(duration)}` : fmt(position)) : duration > 0 ? fmt(duration) : "…"}
       </Text>
       <Pressable
         onPress={() => {
@@ -154,14 +168,6 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
         accessibilityLabel={`سرعة التشغيل ×${rate}`}
       >
         <Text style={[styles.speedText, onGold && { color: "#1A1400" }]}>×{rate}</Text>
-      </Pressable>
-      <Pressable
-        onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }}
-        hitSlop={8}
-        style={[styles.speed, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]}
-        accessibilityLabel="تنزيل"
-      >
-        <Ionicons name="download-outline" size={15} color={onGold ? "#1A1400" : colors.goldText} />
       </Pressable>
     </Pressable>
     {!!tr && !trHidden && <Text style={[styles.trText, onGold && { color: "#1A1400" }]}>{tr}</Text>}
@@ -177,6 +183,15 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
           <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>{trHidden ? "عرض التفريغ" : "إخفاء التفريغ"}</Text>
         </Pressable>
       )}
+      <Pressable
+        onPress={() => { if (url) void downloadCommentMedia(url, "m4a"); }}
+        hitSlop={8}
+        style={[styles.trBtn, onGold && { backgroundColor: "rgba(0,0,0,0.12)" }]}
+        accessibilityLabel="تنزيل"
+      >
+        <Ionicons name="download-outline" size={13} color={onGold ? "#1A1400" : colors.goldText} />
+        <Text style={[styles.trBtnText, onGold && { color: "#1A1400" }]}>تنزيل</Text>
+      </Pressable>
     </View>
     </View>
   );
@@ -194,7 +209,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   speedText: { color: colors.goldText, fontSize: 11, fontWeight: "bold" },
   wrapCol: { flexDirection: "column", gap: 6 },
   trText: { color: colors.text, fontSize: 12, lineHeight: 19, textAlign: "right" },
-  trRow: { flexDirection: "row-reverse" },
+  trRow: { flexDirection: "row-reverse", gap: 6 },
   trBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: colors.surface3, borderRadius: 11, paddingHorizontal: 9, minHeight: 24 },
   trBtnText: { color: colors.goldText, fontSize: 11, fontWeight: "bold" },
 })));
