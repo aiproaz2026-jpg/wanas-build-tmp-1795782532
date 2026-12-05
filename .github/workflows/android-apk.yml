@@ -41,6 +41,10 @@ on:
         description: "باسورد حساب الاختبار"
         required: false
         default: ""
+      emu_target:
+        description: "نوع صورة المحاكي: google_apis أو default (القديمة مالهاش google_apis x86_64)"
+        required: false
+        default: "google_apis"
       kb_zero:
         description: "1 = نسخة اختبار بتحاكي جهاز مش بيوصّل قياس الكيبورد"
         required: false
@@ -165,7 +169,7 @@ jobs:
         with:
           api-level: ${{ github.event.inputs.api_level || '35' }}
           arch: x86_64
-          target: google_apis
+          target: ${{ github.event.inputs.emu_target || 'google_apis' }}
           profile: pixel_6
           disable-animations: true
           # القرص على الـrunner مكفاش userdata الافتراضي (7372MB) — 2GB كفاية للاختبار
