@@ -1691,6 +1691,7 @@ function ChatScreenInner() {
         <TextInput
           value={draft}
           onFocus={reportZeroKb}
+          onBlur={() => reportKeyboardSnapshot("closed")}
           onChangeText={(t) => {
             setDraft(t);
             if (!localState?.global.hideTyping && !meta.hideTyping && peekContentPref("messages", "typing", true) !== false) {

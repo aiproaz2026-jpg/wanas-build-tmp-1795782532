@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { friendIds } from "@/lib/social";
 import { shareWanas } from "@/lib/share";
 import { errorMessage } from "@/lib/errors";
-import { useKeyboardLift } from "@/lib/keyboard-lift";
+import { armKeyboardFallback, reportKeyboardSnapshot, useKeyboardLift } from "@/lib/keyboard-lift";
 import { Avatar } from "@/components/wanas-ui";
 import { themedStyles } from "@/lib/theme-runtime";
 import { sendDm } from "@/lib/dm-gw";
@@ -138,7 +138,7 @@ export function StoryEngage({ story, me, selfLift = true }: { story: StoryRef; m
       )}
       {!isOwner && (
         <View style={[styles.replyRow, selfLift && lift > 0 ? { marginBottom: lift } : null]}>
-          <TextInput value={reply} onChangeText={setReply} placeholder="ابعت رد في الونسة..." placeholderTextColor="#bbb" style={styles.input} onSubmitEditing={() => void sendReply()} />
+          <TextInput value={reply} onChangeText={setReply} onFocus={armKeyboardFallback} onBlur={() => reportKeyboardSnapshot("closed")} placeholder="ابعت رد في الونسة..." placeholderTextColor="#bbb" style={styles.input} onSubmitEditing={() => void sendReply()} />
           <Pressable onPress={() => void sendReply()} style={styles.send} accessibilityLabel="ابعت الرد"><Ionicons name="send" size={16} color={colors.ink} /></Pressable>
         </View>
       )}
@@ -168,7 +168,7 @@ export function StoryEngage({ story, me, selfLift = true }: { story: StoryRef; m
               </View>
             )} />
           <View style={styles.replyRow}>
-            <TextInput value={text} onChangeText={setText} placeholder="اكتب تعليق" placeholderTextColor={colors.muted} style={[styles.input, { color: colors.text, borderColor: colors.border }]} />
+            <TextInput value={text} onChangeText={setText} onFocus={armKeyboardFallback} onBlur={() => reportKeyboardSnapshot("closed")} placeholder="اكتب تعليق" placeholderTextColor={colors.muted} style={[styles.input, { color: colors.text, borderColor: colors.border }]} />
             <Pressable onPress={() => void addComment()} style={styles.send} accessibilityLabel="ابعت التعليق"><Ionicons name="send" size={16} color={colors.ink} /></Pressable>
           </View>
         </View></View>

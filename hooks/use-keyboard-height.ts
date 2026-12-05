@@ -27,13 +27,13 @@ export function useKeyboardHeight(): number {
       change = null;
     }
     const poll = setInterval(() => {
-      const metrics = (Keyboard as unknown as { metrics?: () => { height?: number } | undefined }).metrics;
-      if (typeof metrics !== "function") return;
-      // Keyboard.metrics() بيرمي TypeError لو الـ observer لسه مش جاهز (بيحصل أول ثانية بعد الفتح)،
-      // فبنلفّه في try/catch عشان مايتسجّلش كخطأ قاتل عند الإقلاع.
+      const kb = Keyboard as unknown as { metrics?: () => { height?: number } | undefined };
+      if (typeof kb.metrics !== "function") return;
+      // مهم: لازم تتنادى على الكائن نفسه (kb.metrics()) — لو أخدناها في متغير وناديناها
+      // لوحدها بيرمي TypeError (_currentlyShowing of undefined).
       let h = 0;
       try {
-        h = Math.round(metrics()?.height ?? 0);
+        h = Math.round(kb.metrics?.()?.height ?? 0);
       } catch {
         return;
       }

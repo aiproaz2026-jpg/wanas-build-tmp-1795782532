@@ -3,6 +3,7 @@ import { Dimensions, Keyboard, Platform, type LayoutChangeEvent } from "react-na
 import { runOnJS, useAnimatedKeyboard, useAnimatedReaction } from "react-native-reanimated";
 import { getKeyboardInset, subscribeKeyboardInset } from "@/modules/keyboard-insets/src/keyboard-insets";
 import { reportCrash } from "@/lib/crash-report";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /**
  * ارتفاع الكيبورد (dp) — مصدر واحد لكل شاشات الكتابة في التطبيق.
@@ -27,9 +28,33 @@ export type KeyboardState = {
   rn: number;
   anim: number;
   winH: number;
+  /** رفع احتياطي لما كل المصادر ترجع صفر والكيبورد مفتوح فعلاً (جهاز مش بيوصّل الـinsets) */
+  fallback: number;
 };
 
-const EMPTY: KeyboardState = { raw: 0, shrink: 0, lift: 0, inset: 0, rn: 0, anim: 0, winH: 0 };
+/**
+ * آخر ارتفاع كيبورد اتقاس بنجاح على الجهاز ده (dp) — بيتحفظ عشان لو الجهاز
+ * ماوصّلش الـinsets في مرة، نرفع بالرقم الحقيقي بتاعه هو مش برقم تخمين.
+ */
+let lastGoodKb = 0;
+const LAST_GOOD_KEY = "wanas:kb:last-good";
+void (async () => {
+  try {
+    const raw = await AsyncStorage.getItem(LAST_GOOD_KEY);
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 120 && n < 900) lastGoodKb = Math.round(n);
+  } catch { /* مافيش قيمة محفوظة، عادي */ }
+})();
+async function saveLastGood(h: number) {
+  try { await AsyncStorage.setItem(LAST_GOOD_KEY, String(h)); } catch { /* مش مشكلة */ }
+}
+
+/** الرفع الافتراضي لو الجهاز عمره ما بعت قياس: نسبة من ارتفاع الشاشة. */
+function defaultKb(): number {
+  return Math.max(220, Math.min(340, Math.round(baseH * 0.42)));
+}
+
+const EMPTY: KeyboardState = { raw: 0, shrink: 0, lift: 0, inset: 0, rn: 0, anim: 0, winH: 0, fallback: 0 };
 let state: KeyboardState = EMPTY;
 
 const listeners = new Set<() => void>();
@@ -48,9 +73,11 @@ function commit(next: Partial<KeyboardState>) {
   const merged: KeyboardState = { ...state, ...next };
   if (
     merged.raw === state.raw && merged.shrink === state.shrink && merged.lift === state.lift &&
-    merged.inset === state.inset && merged.rn === state.rn && merged.anim === state.anim && merged.winH === state.winH
+    merged.inset === state.inset && merged.rn === state.rn && merged.anim === state.anim && merged.winH === state.winH &&
+    merged.fallback === state.fallback
   ) return;
   state = merged;
+  if (merged.raw > 0 && merged.raw !== lastGoodKb) { lastGoodKb = merged.raw; void saveLastGood(merged.raw); }
   // سطر تشخيص واحد لكل تغيير — بيبان في logcat بـ tag ReactNativeJS
   console.log(`[wanas.kb] ime=${merged.raw} shrink=${merged.shrink} lift=${merged.lift} inset=${merged.inset} rn=${merged.rn} anim=${merged.anim} win=${merged.winH}`);
   // وبنسجّل نفس الأرقام على السيرفر (مرة كل ٢٠ ثانية كتير) عشان نعرف حالة أي جهاز بنشتكي منه
@@ -95,9 +122,13 @@ function recompute(patch: { inset?: number; rn?: number; anim?: number }) {
   const inset = sane(patch.inset ?? state.inset);
   const rn = sane(patch.rn ?? state.rn);
   const anim = sane(patch.anim ?? state.anim);
-  const raw = Math.max(inset, rn, anim);
+  // نسخة اختبار فقط: بتحاكي جهاز مش بيوصّل أي قياس كيبورد (زي جهاز المستخدم)
+  const forced = process.env.EXPO_PUBLIC_KB_FORCE_ZERO === "1";
+  const real = forced ? 0 : Math.max(inset, rn, anim);
+  const fallback = real > 0 ? 0 : state.fallback;
+  const raw = Math.max(real, fallback);
   const lift = Math.max(0, raw - winShrink);
-  commit({ inset, rn, anim, raw, shrink: winShrink, lift, winH: baseH });
+  commit({ inset, rn, anim, raw, shrink: winShrink, lift, winH: baseH, fallback });
 }
 
 /** بيتحمّل مرة واحدة في جذر التطبيق. بيجمع القياس من ٣ مصادر وبيوزّعه على كل الشاشات. */
@@ -180,6 +211,20 @@ export function useKeyboardState(): KeyboardState {
  * tag: open / shown / closed
  */
 export function reportKeyboardSnapshot(tag: string) {
+  // الكيبورد اتفتح والقياس كله صفر: الجهاز مش بيوصّل الـinsets (بيحصل على بعض أجهزة
+  // أندرويد ١٥+ edge-to-edge). بنرفع بالقياس الحقيقي المحفوظ من نفس الجهاز، ولو مفيش
+  // بنرفع بنسبة من الشاشة — الرفع الغلط أهون بكتير من خانة كتابة مستخبية ورا الكيبورد.
+  if (tag === "zero-while-typing" && state.raw === 0) {
+    const fb = lastGoodKb > 0 ? lastGoodKb : defaultKb();
+    state = { ...state, fallback: fb, raw: fb, lift: Math.max(0, fb - winShrink) };
+    console.log(`[wanas.kb] fallback lift=${state.lift} (lastGood=${lastGoodKb})`);
+    listeners.forEach((fn) => fn());
+  } else if (tag === "open" || tag === "closed") {
+    if (state.fallback !== 0) {
+      state = { ...state, fallback: 0 };
+      recompute({});
+    }
+  }
   const s = state;
   const dim = Dimensions.get("window");
   const line = `ime=${s.raw} rn=${s.rn} anim=${s.anim} inset=${s.inset} shrink=${s.shrink} lift=${s.lift} win=${s.winH} dim=${Math.round(dim.height)}x${Math.round(dim.width)}`;
@@ -196,6 +241,14 @@ export function reportKeyboardSnapshot(tag: string) {
  * وارفع الشريط بـ lift (marginBottom أو paddingBottom أو spacer).
  * لو الحاوية نفسها اتصغّرت، بنخصم الأكبر، فمفيش رفع مزدوج في أي حالة.
  */
+let armTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Call on TextInput focus: if every source is still 0 after 900ms, lift with the saved/default height. */
+export function armKeyboardFallback() {
+  if (armTimer) clearTimeout(armTimer);
+  armTimer = setTimeout(() => { if (state.raw === 0) reportKeyboardSnapshot("zero-while-typing"); }, 900);
+}
+
 export function useKeyboardLift() {
   const s = useKeyboardState();
   const [h, setH] = useState(0);
