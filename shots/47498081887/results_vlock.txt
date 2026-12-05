@@ -1,3 +1,5 @@
 PASS | ui-login | home visible
 FAIL | video-plays | pos 562->562 | dur 562
 PASS | duration-not-zero | duration seconds = 562
+FAIL | lock-button-shows-on-tap | visible=False
+PASS | lock-button-hides-after-3s | still there=False
