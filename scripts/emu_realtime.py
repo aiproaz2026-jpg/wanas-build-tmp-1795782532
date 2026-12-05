@@ -2,7 +2,7 @@
 """إثبات التحديث اللحظي على المحاكي: رسالة توصل والشات مفتوح، تعليق وتفاعل على المنشور،
 إشعار في القائمة من غير refresh، علامة القراءة بتتحول لعلامتين، وإشعار push والتطبيق مقفول.
 بيكتب النتيجة في sweep/results_rt.txt والصور في sweep/rt-*.png"""
-import os, re, json, time, subprocess, urllib.request, urllib.error, xml.etree.ElementTree as ET
+import os, re, json, time, base64, subprocess, urllib.request, urllib.error, xml.etree.ElementTree as ET
 import anr_guard; anr_guard.start()
 
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
@@ -65,13 +65,19 @@ def token(email, pw):
     s, r = http("POST", SB + "/auth/v1/token?grant_type=password", {"email": email, "password": pw})
     return r.get("access_token") if isinstance(r, dict) else None
 
-ids = json.load(open("scripts/qa_posts.json"))
-QA, QA2 = ids["qa"], ids["qa2"]
+def uid_of(t):
+    try:
+        p = t.split(".")[1]; p += "=" * (-len(p) % 4)
+        return json.loads(base64.urlsafe_b64decode(p)).get("sub")
+    except Exception:
+        return None
 
 tok1 = token("wanas.qa@mailinator.com", QA_PW)
 tok2 = token("wanas.qa2@mailinator.com", QA2_PW)
 rec("rest-login", bool(tok1 and tok2), "qa token" if tok1 else "qa token FAILED")
-if not (tok1 and tok2):
+QA, QA2 = uid_of(tok1 or ""), uid_of(tok2 or "")
+rec("rest-uid", bool(QA and QA2), "ids from the live tokens")
+if not (tok1 and tok2 and QA and QA2):
     open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
 
 # ---------- 0) دخول على المحاكي بحساب QA (حالة نضيفة) ----------
@@ -204,7 +210,13 @@ shot("tick-two")
 rec("tick-two-after-read", bool(mid) and "اتقرأت" in t2 and "اتسلمت" not in t2, "two ticks turn coloured")
 
 # ---------- 3) تعليق يوصل والمنشور مفتوح ----------
-pid = ids["text"]
+stp, prow = http("POST", SB + "/rest/v1/posts",
+                 {"author_id": QA, "body": "منشور لحظي " + str(int(time.time()) % 100000), "audience": "public"},
+                 tok1, {"Prefer": "return=representation"})
+pid = prow[0]["id"] if isinstance(prow, list) and prow else None
+rec("rt-post-setup", bool(pid), f"http {stp}")
+if not pid:
+    open(f"{OUT}/results_rt.txt", "w").write("\n".join(res) + "\n"); raise SystemExit
 go(f"post/{pid}", 8)
 cbefore = text()
 shot("comment-before")
@@ -218,7 +230,8 @@ rec("comment-realtime-insert", st2 in (200, 201) and cbody in cafter, f"http {st
 # ---------- 4) تفاعل يوصل والمنشور مفتوح ----------
 lb = text()
 shot("react-before")
-st3, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": pid, "user_id": QA2, "reaction": "like"}, tok2)
+st3, _ = http("POST", SB + "/rest/v1/post_reactions", {"post_id": pid, "user_id": QA2, "reaction": "like"}, tok2,
+              {"Prefer": "resolution=merge-duplicates,return=representation"})
 time.sleep(5)
 lafter = text()
 shot("react-after")
@@ -228,7 +241,7 @@ rec("reaction-realtime", st3 in (200, 201) and lafter != lb, f"http {st3}")
 go("notifications", 8)
 nbefore = text()
 shot("notif-before")
-st4, _ = http("POST", SB + "/rest/v1/comments", {"post_id": ids["image"], "author_id": QA2, "body": "notif test " + str(int(time.time()) % 100000)}, tok2)
+st4, _ = http("POST", SB + "/rest/v1/comments", {"post_id": pid, "author_id": QA2, "body": "notif test " + str(int(time.time()) % 100000)}, tok2)
 time.sleep(7)
 nafter = text()
 shot("notif-after")
