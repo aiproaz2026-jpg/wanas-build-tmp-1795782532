@@ -90,14 +90,16 @@ def tap_f(fx, fy):
     sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
 
 # مفيش pm clear: بعد المسح التطبيق بيفضل أبيض دقايق على المحاكي
+# الإقلاع: زرار التطبيق وبعدها استنى من غير ما نلمس الشاشة —
+# الـuiautomator كل ٥ ثواني وقت التحميل بيعطّل التطبيق، والـam start المتكرر بيدّي onNewIntent قبل ما الـJS يجهز
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(45)
 _ready = False
-for _i in range(60):
-    time.sleep(5)
+for _i in range(9):
     _t0 = text()
     if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
         _ready = True; break
-    go("", 3)
+    time.sleep(20)
 if not _ready:
     shot("boot-stuck")
     _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")

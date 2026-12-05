@@ -76,13 +76,13 @@ sh("shell", "cmd", "uimode", "night", "yes")
 sh("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(45)
 first = ""
-for _i in range(60):
-    time.sleep(5)
+for _i in range(9):
     t = text()
     if "دخول" in t or "الرئيسية" in t or "الونسة" in t or "قرأت وموافق" in t:
         first = t; break
-    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'wanas:///'", PKG)
+    time.sleep(20)
 shot("00-first-screen")
 if not first:
     _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")

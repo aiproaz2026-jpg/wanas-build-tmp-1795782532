@@ -95,14 +95,16 @@ def kill_anr():
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "0")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 # الإقلاع زي ما بيعمل المستخدم: زرار التطبيق. مفيش pm clear (بعد المسح بيفضل أبيض دقايق)
+# الإقلاع: زرار التطبيق وبعدها استنى من غير ما نلمس الشاشة —
+# الـuiautomator كل ٥ ثواني وقت التحميل بيعطّل التطبيق، والـam start المتكرر بيدّي onNewIntent قبل ما الـJS يجهز
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+time.sleep(45)
 _ready = False
-for _i in range(60):
-    time.sleep(5)
+for _i in range(9):
     _t0 = text()
     if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
         _ready = True; break
-    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'wanas:///'", PKG)
+    time.sleep(20)
 if not _ready:
     shot("boot-stuck")
     _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")
