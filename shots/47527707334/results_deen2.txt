@@ -3,3 +3,7 @@ FAIL | home-card-ruqya | visible on home
 FAIL | home-card-ism | visible on home
 PASS | ruqya-opens |                               خلصت الستوري  wanasqa · 1 ستوري   إعادة تشغيل الستوري إعادة التشغيل     إغلاق إغلاق     
 FAIL | ruqya-content | isnad/ref text present
+PASS | ism-opens |                               خلصت الستوري  wanasqa · 1 ستوري   إعادة تشغيل الستوري إعادة التشغيل     إغلاق إغلاق     
+FAIL | ism-content | hadith text/grade present
+FAIL | ism-search | typed in search
+PASS | no-crash | pid=True fatal=False
