@@ -1,0 +1,6 @@
+PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b93-b525-b38a08b0caee
+PASS | ui-login | logged in: home tab visible
+PASS | aichat-reply-arrives | send=tapped | reply bubble with speaker icon=True
+FAIL | tts-speaks-after-tap | stop-icon=False ai-tts-in-log=False
+PASS | tts-voice-row-visible | row texts present
+PASS | export-button-works | tapped; see 09-export png:                             Sharing 1 file        wanas-data-1796440941228.json        No recommended people to share wi
