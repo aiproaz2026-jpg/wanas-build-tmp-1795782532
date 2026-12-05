@@ -7,28 +7,54 @@ import { themedStyles } from "@/lib/theme-runtime";
 
 const K = "wanas.ramadan.tools.v1";
 const DHIKR = ["سبحان الله", "الحمد لله", "الله أكبر", "لا إله إلا الله", "أستغفر الله"];
-type St = { count: number; dhikr: number; juz: number[] };
+/** عدّاد منفصل لكل ذكر + الذكر المختار + أجزاء الختمة. كله محفوظ على الجهاز. */
+type St = { counts: number[]; dhikr: number; juz: number[] };
+const EMPTY: St = { counts: DHIKR.map(() => 0), dhikr: 0, juz: [] };
+
+/** يقبل الشكل القديم ({count, dhikr, juz}) ويحوّله لعدّادات منفصلة من غير ما يضيع رقم المستخدم. */
+function normalize(raw: unknown): St {
+  const o = (raw ?? {}) as { count?: number; counts?: number[]; dhikr?: number; juz?: number[] };
+  const dhikr = typeof o.dhikr === "number" && o.dhikr >= 0 && o.dhikr < DHIKR.length ? Math.floor(o.dhikr) : 0;
+  const clean = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+  const counts = Array.isArray(o.counts) && o.counts.length === DHIKR.length
+    ? o.counts.map(clean)
+    : DHIKR.map((_, i) => (i === dhikr ? clean(o.count) : 0));
+  const juz = Array.isArray(o.juz) ? o.juz.filter((j) => typeof j === "number" && j >= 1 && j <= 30) : [];
+  return { counts, dhikr, juz };
+}
 
 /** مسبحة وتتبّع ختمة (30 جزء). محفوظة على الجهاز. */
 export function RamadanTools() {
-  const [st, setSt] = useState<St>({ count: 0, dhikr: 0, juz: [] });
-  useEffect(() => { void AsyncStorage.getItem(K).then((r) => { if (r) try { setSt(JSON.parse(r) as St); } catch { /* تجاهل */ } }); }, []);
-  const save = (n: St) => { setSt(n); void AsyncStorage.setItem(K, JSON.stringify(n)).catch(() => undefined); };
+  const [st, setSt] = useState<St>(EMPTY);
+  const touched = React.useRef(false);
+  useEffect(() => { void AsyncStorage.getItem(K).then((r) => { if (r && !touched.current) try { setSt(normalize(JSON.parse(r))); } catch { /* تجاهل */ } }); }, []);
+  const save = (n: St) => { touched.current = true; setSt(n); void AsyncStorage.setItem(K, JSON.stringify(n)).catch(() => undefined); };
   const toggle = (j: number) => save({ ...st, juz: st.juz.includes(j) ? st.juz.filter((x) => x !== j) : [...st.juz, j] });
+  const bump = () => save({ ...st, counts: st.counts.map((c, i) => (i === st.dhikr ? c + 1 : c)) });
+  const count = st.counts[st.dhikr] ?? 0;
   return (
     <View style={s.wrap}>
-      <Pressable style={s.card} onPress={() => save({ ...st, count: st.count + 1 })} accessibilityLabel="سبّح — الكارت كله بيتعدّ">
+      <Pressable style={s.card} onPress={bump} accessibilityLabel="سبّح — الكارت كله بيتعدّ">
         <Text style={s.head}>المسبحة</Text>
         <View style={s.chips}>
           {DHIKR.map((d, i) => (
-            <Pressable key={d} onPress={() => save({ ...st, dhikr: i, count: 0 })} style={[s.chip, st.dhikr === i && s.chipOn]}><Text style={[s.chipTx, st.dhikr === i && s.chipTxOn]}>{d}</Text></Pressable>
+            <Pressable key={d} onPress={() => save({ ...st, dhikr: i })} style={[s.chip, st.dhikr === i && s.chipOn]}><Text style={[s.chipTx, st.dhikr === i && s.chipTxOn]}>{d}</Text></Pressable>
           ))}
         </View>
-        <Pressable onPress={() => save({ ...st, count: st.count + 1 })} style={s.tap} accessibilityLabel="سبّح">
-          <Text style={s.num}>{st.count}</Text>
+        <Pressable onPress={bump} style={s.tap} accessibilityLabel="سبّح">
+          <Text style={s.num}>{count}</Text>
           <Text style={s.tapSub}>{DHIKR[st.dhikr]}</Text>
         </Pressable>
-        <Pressable onPress={() => save({ ...st, count: 0 })}><Text style={s.reset}>تصفير</Text></Pressable>
+        <View style={s.resetRow}>
+          <Pressable
+            onPress={() => save({ ...st, counts: st.counts.map((c, i) => (i === st.dhikr ? 0 : c)) })}
+            style={s.resetBtn}
+            accessibilityRole="button"
+            accessibilityLabel={`تصفير عدّاد ${DHIKR[st.dhikr]}`}
+          >
+            <Text style={s.resetTx}>تصفير</Text>
+          </Pressable>
+        </View>
       </Pressable>
       <View style={s.card}>
         <Text style={s.head}>ختمتي: {st.juz.length} من 30 جزء</Text>
@@ -55,7 +81,9 @@ const s = themedStyles(() => StyleSheet.create({
   tap: { alignSelf: "center", width: 150, height: 150, borderRadius: 75, borderWidth: 2, borderColor: colors.goldText, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 },
   num: { color: colors.text, fontSize: 44, fontFamily: "Cairo_700Bold" },
   tapSub: { color: colors.muted, fontSize: 12 },
-  reset: { color: colors.muted, fontSize: 12, textAlign: "center" },
+  resetRow: { alignItems: "center", marginTop: 2 },
+  resetBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2 },
+  resetTx: { color: colors.text, fontSize: 12.5, fontFamily: "Cairo_700Bold" },
   bar: { height: 8, borderRadius: 4, backgroundColor: colors.surface3, overflow: "hidden" },
   barFill: { height: 8, backgroundColor: colors.gold },
   grid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, justifyContent: "center" },
