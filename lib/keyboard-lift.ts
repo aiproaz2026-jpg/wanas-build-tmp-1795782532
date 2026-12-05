@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Dimensions, Keyboard, Platform, type LayoutChangeEvent } from "react-native";
 import { runOnJS, useAnimatedKeyboard, useAnimatedReaction } from "react-native-reanimated";
 import { getKeyboardInset, subscribeKeyboardInset } from "@/modules/keyboard-insets/src/keyboard-insets";
+import { reportCrash } from "@/lib/crash-report";
 
 /**
  * ارتفاع الكيبورد (dp) — مصدر واحد لكل شاشات الكتابة في التطبيق.
@@ -32,6 +33,7 @@ const EMPTY: KeyboardState = { raw: 0, shrink: 0, lift: 0, inset: 0, rn: 0, anim
 let state: KeyboardState = EMPTY;
 
 const listeners = new Set<() => void>();
+let lastReportAt = 0;
 
 function subscribe(fn: () => void) {
   listeners.add(fn);
@@ -51,6 +53,13 @@ function commit(next: Partial<KeyboardState>) {
   state = merged;
   // سطر تشخيص واحد لكل تغيير — بيبان في logcat بـ tag ReactNativeJS
   console.log(`[wanas.kb] ime=${merged.raw} shrink=${merged.shrink} lift=${merged.lift} inset=${merged.inset} rn=${merged.rn} anim=${merged.anim} win=${merged.winH}`);
+  // وبنسجّل نفس الأرقام على السيرفر (مرة كل ٢٠ ثانية كتير) عشان نعرف حالة أي جهاز بنشتكي منه
+  const nowMs = Date.now();
+  if (nowMs - lastReportAt > 20000 && (merged.raw > 0 || state.raw === 0)) {
+    lastReportAt = nowMs;
+    const dim = Dimensions.get('window');
+    void reportCrash({ phase: 'launch', message: `kb: ime=${merged.raw} rn=${merged.rn} anim=${merged.anim} inset=${merged.inset} shrink=${merged.shrink} lift=${merged.lift} win=${merged.winH} dim=${Math.round(dim.height)}x${Math.round(dim.width)}` }).catch(() => undefined);
+  }
   listeners.forEach((fn) => fn());
 }
 
@@ -170,7 +179,9 @@ export function useKeyboardLift() {
     if (s.raw === 0 && height > 0) h0.current = height;
   }, [s.raw]);
   const boxShrink = s.raw > 0 && h0.current > 0 && h > 0 ? Math.max(0, h0.current - h) : 0;
-  const shrink = Math.max(s.shrink, boxShrink);
+  // الحاوية نفسها هي الدليل: لو ارتفاعها مااتغيرش، الليوت ماعملش resize حتى لو النظام
+  // قال إن الويندو اتصغرت (بيحصل على رومات زي هواوي مع edge-to-edge) — وقتها الرفع = ارتفاع الكيبورد.
+  const shrink = h0.current > 0 && h > 0 ? boxShrink : Math.max(s.shrink, boxShrink);
   const lift = s.raw > 0 ? Math.max(0, s.raw - shrink) : 0;
   return { lift, kb: s.raw, onLayout };
 }
