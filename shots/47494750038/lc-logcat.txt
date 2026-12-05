@@ -1,0 +1,699 @@
+--------- beginning of main
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.356  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.357  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.357  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.357  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.357  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+--------- beginning of system
+12-05 07:39:54.357   568   613 D ShortcutService: Getting shortcuts for launcher= com.google.android.apps.nexuslauncheruser=0 pkg=com.google.android.gms
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.presencemanager [CONTEXT service_id=204 ]
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.presencemanager
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:54.358  1272  3938 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.358  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: SIMs,package: com.android.settings}
+12-05 07:39:54.358  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Thread,package: com.android.settings}
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.359  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Reduces background noises during calls,package: com.android.settings}
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Clear Calling,package: com.android.settings}
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.360  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.361  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.361  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.361  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.361  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.361  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.361  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Quick Tap to start actions,package: com.android.settings}
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.362  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Adaptive vibration,package: com.android.settings}
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.android.settings}
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.android.settings}
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.363  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.android.settings}
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.364  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.365  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.366  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.367  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: Battery Share,package: com.android.settings}
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.369  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.370  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.371  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.372  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.373  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.373  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.373  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.373  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.373  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.374  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.374  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.374  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.374  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.374  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.374  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.375  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.376  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.377  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.378  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.379  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.380  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.381  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.382  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.384  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-05 07:39:54.384   568   613 D ShortcutService: Getting shortcuts for launcher= com.android.systemuiuser=0 pkg=com.google.android.gms
+12-05 07:39:54.384  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-05 07:39:54.385   568   613 D ShortcutService: Getting shortcuts for launcher= com.google.android.asuser=0 pkg=com.google.android.gms
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.385  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 W IndexDataConverter: Skipping index for null-key item IndexData.Builder {title: null,package: com.google.android.apps.messaging}
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.386  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.387  3943  3976 E gs.intelligence: No package ID ff found for resource ID 0xffffffff.
+12-05 07:39:54.404  3943  3976 W IndexDataConverter: Cannot build sitemap pair for incomplete names ejk@2575f428  Digital Wellbeing & parental controls
+12-05 07:39:54.404  3943  3976 W IndexDataConverter: Cannot build sitemap pair for incomplete names ejk@a5d82892  Google
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.permissions [CONTEXT service_id=204 ]
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.permissions
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:54.438  1272  3938 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:54.468  1272  1277 W .gms.persistent: Suspending all threads took: 7.125ms
+12-05 07:39:54.468  2834  3596 I ConfigUpdater: Update downloaded, starting installation
+12-05 07:39:54.517  2834  3596 I ConfigUpdater: doneInstall
+12-05 07:39:54.522   568  4199 I ConfigUpdateInstallReceiver: Couldn't find current metadata, assuming first update
+12-05 07:39:54.522   568  4199 I ConfigUpdateInstallReceiver: Failed to read current content, assuming first update!
+12-05 07:39:54.522   568  4199 I ConfigUpdateInstallReceiver: Found new update, installing...
+12-05 07:39:54.541  1664  3335 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.android.billingclient#com.google.android.googlequicksearchbox
+12-05 07:39:54.543   960  1092 D EGL_emulation: app_time_stats: avg=6563.82ms min=55.15ms max=13072.50ms count=2
+12-05 07:39:54.545   960   966 W ndroid.systemui: Missing inline cache for java.lang.Object com.android.systemui.statusbar.pipeline.mobile.ui.binder.MobileIconBinder$bind$1$2$1$2$1.emit(java.lang.Object, kotlin.coroutines.Continuation)
+12-05 07:39:54.549  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.apps.search.soundsearch.user#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:54.568  1828  3743 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.model.metadata via provider delete
+12-05 07:39:54.569  1542  1776 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
+12-05 07:39:54.580   568  4199 I ConfigUpdateInstallReceiver: Installation successful
+12-05 07:39:54.596  1542  1776 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 27ms, 0 inserts 0 updates 0 deletes
+12-05 07:39:54.601  1828  3743 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.model via provider delete
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.kids.common#com.google.android.gms [CONTEXT service_id=204 ]
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.kids.common#com.google.android.gms
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:54.621  1272  3938 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:54.647  1542  1776 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
+12-05 07:39:54.689  1542  1776 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 42ms, 0 inserts 0 updates 0 deletes
+12-05 07:39:54.704  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.apps.search.pronunciationlearning#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:54.753  1272  3918 I AppDoctorConfigChanged: Refreshing configuration on flag commit.
+12-05 07:39:54.755  1272  2545 I AppDoctorManager: Updating appdoctor Uri Permissions. [CONTEXT service_id=256 ]
+12-05 07:39:54.756  1272  1277 I .gms.persistent: Background concurrent mark compact GC freed 22MB AllocSpace bytes, 2(60KB) LOS objects, 49% free, 20MB/40MB, paused 16.426ms,11.258ms total 422.976ms
+12-05 07:39:54.756  3943  3976 W AppSearchIndex: schedule indexing, force = true
+12-05 07:39:54.761  3401  3538 I Bugle   : BroadcastReceiverAsyncWorkTracker: Acknowledging broadcast of buoi@67e5eaa
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.appdoctor [CONTEXT service_id=204 ]
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.appdoctor
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:54.770  1272  3938 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:54.780  3943  3965 W AllowlistedPackageIdentifiers: Is debuggable: false
+12-05 07:39:54.785   568  1612 W AppSearchIcing: icing-search-engine.cc:321: Error: 5, Message: Failed to delete Document. namespace: VS#Pkg$VS#AndroidVDb/androidVOverlay, uri: com.google.android.settings.intelligence$settings/SettingsAppSearchDocument;Failed to find DocumentId by key: VS#Pkg$VS#AndroidVDb/androidVOverlay, com.google.android.settings.intelligence$settings/SettingsAppSearchDocument;Key not found VS#Pkg$VS#AndroidVDb/androidVOverlay in DynamicTrieKeyMapper /data/system_ce/0/appsearch/icing/document_dir/namespace_mapper/key_mapper_dir/key_mapper.
+12-05 07:39:54.794  4205  4205 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 07:39:54.794  4205  4205 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 07:39:54.816  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.libraries.search.user#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:54.818   153   153 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 07:39:54.820  4205  4214 I Gralloc4: mapper 4.x is not supported
+--------- beginning of kernel
+12-05 07:39:54.998     0     0 I servicemanager: Caller(pid=4205,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 07:39:54.823   568   614 I ActivityManager: Extending process start timeout by 202ms for ProcessRecord{ba9813 3767:space.manus.wanas.t236350328582319/u0a209}
+12-05 07:39:54.881  1445  1627 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-05 07:39:54.881  1445  1627 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-05 07:39:54.886  1445  3690 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-05 07:39:54.886  1445  3830 I SyncIntentOperation: Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }. [CONTEXT service_id=80 ]
+12-05 07:39:54.890  1664  1671 I earchbox:search: Background concurrent mark compact GC freed 9509KB AllocSpace bytes, 31(5828KB) LOS objects, 49% free, 18MB/36MB, paused 3.887ms,36.151ms total 257.912ms
+12-05 07:39:54.890  1445  3690 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-05 07:39:54.890  1445  3690 I MlBenchmarkInstaller: Intent: com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=340 ]
+12-05 07:39:54.890  1445  3690 I MlBenchmarkInstaller: COMMITTED Extra package name: com.google.android.gms.firebase.auth [CONTEXT service_id=340 ]
+12-05 07:39:54.893  1272  4191 I PTCommittedOperation: Receive new configuration for com.google.android.gms.firebase.auth
+12-05 07:39:54.897  1445  3831 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-05 07:39:54.897  1445  3689 I LocationHistory: [IntentOperation] Handling action com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=314 ]
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.firebase.auth [CONTEXT service_id=204 ]
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.firebase.auth
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:54.897  1272  3938 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:54.900  1445  3831 I GmsSyncPolicyEngine: Periodic sync 1 disabled by policy, cancelled.
+12-05 07:39:54.901  1445  3831 I GmsSyncPolicyEngine: Periodic sync 2 disabled by policy, cancelled.
+12-05 07:39:54.904  1445  3831 I GmsSyncPolicyEngine: Periodic sync 3 disabled by policy, cancelled.
+12-05 07:39:54.914  1664  3208 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-05 07:39:54.916  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.ar.sceneviewer.android.device#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:54.937   568   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-05 07:39:54.938   568   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-05 07:39:54.938   568   883 D InetDiagMessage: Destroyed live tcp sockets for uids={10132} in 0ms
+12-05 07:39:54.938   568   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-05 07:39:54.938   568   883 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-05 07:39:54.938   568   883 D InetDiagMessage: Destroyed live tcp sockets for uids={20132} in 1ms
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.quickstart#com.google.android.gms [CONTEXT service_id=204 ]
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.quickstart#com.google.android.gms
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:54.942  1272  3937 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:54.965  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.apps.search.fedora.device#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:54.981  1664  3335 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-05 07:39:54.997  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231165
+12-05 07:39:54.997  1272  3920 I PTCommittedOperation: Receive new configuration for com.google.android.gms.ads
+12-05 07:39:54.997  1664  3208 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.search.rendering.xuikit.device#com.google.android.googlequicksearchbox
+12-05 07:39:54.999  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231265
+12-05 07:39:55.001  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231508
+12-05 07:39:55.002  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231508
+12-05 07:39:55.002  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231156
+12-05 07:39:55.003  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231404
+12-05 07:39:55.003  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231656
+12-05 07:39:55.004  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231654
+12-05 07:39:55.005  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231674
+12-05 07:39:55.005  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231388
+12-05 07:39:55.006  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231249
+12-05 07:39:55.006  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231517
+12-05 07:39:55.007  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231200
+12-05 07:39:55.007  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231321
+12-05 07:39:55.007  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231341
+12-05 07:39:55.007  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231198
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.ads [CONTEXT service_id=204 ]
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.ads
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:55.009  1272  3937 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:55.015  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.libraries.assistant.ampactions#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:55.018  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231276
+12-05 07:39:55.020  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.libraries.search.assistant.invocation.device#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:55.021  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231268
+12-05 07:39:55.021  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231277
+12-05 07:39:55.021  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231277
+12-05 07:39:55.021  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231154
+12-05 07:39:55.028   568  4216 D ActivityManager: created ANR temporary file:/data/anr/temp_anr_5492278065434167028.txt
+12-05 07:39:55.028   568  4216 I ActivityManager: Collecting stacks for pid 3767 into temporary file temp_anr_5492278065434167028.txt
+12-05 07:39:55.028   568  4217 I ActivityManager: Crashing app skipping ANR: com.android.server.am.ProcessErrorStateRecord@baf7f4 Process ProcessRecord{ba9813 3767:space.manus.wanas.t236350328582319/u0a209} failed to complete startup
+12-05 07:39:55.028   568  4217 D ActivityManager: Completed ANR of space.manus.wanas.t236350328582319 in 2ms, latency 0ms (expired, only dump ANR app)
+12-05 07:39:55.049  1664  3208 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-05 07:39:55.054  3943  3965 W CursorConverter: Cannot get icon, pkg/id :com.android.settings/2131231416
+12-05 07:39:55.070   568  4216 I system_server: libdebuggerd_client: started dumping process 3767
+12-05 07:39:55.076  1145  1162 D SlicesIndexer: Slices already indexed - returning.
+12-05 07:39:55.078  1145  1162 D SettingsSliceProvider: Allowlisting 12 uris to 3 pkgs.
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: Update for unknown DeviceConfig package com.google.android.gms.car [CONTEXT service_id=204 ]
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: daaf: No package exists for config package: com.google.android.gms.car
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):233)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):207)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):2)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at ajom.onHandleIntent(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at pkf.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at pke.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):152)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at emsz.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 07:39:55.079  1272  3941 W PlatformConfigurator: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 07:39:55.079   217   217 I tombstoned: registered intercept for pid 3767 and type kDebuggerdJavaBacktrace
+12-05 07:39:55.079  3767  3770 I 236350328582319: Thread[2,tid=3770,WaitingInMainSignalCatcherLoop,Thread*=0x755dd6edaf50,peer=0x14090020,"Signal Catcher"]: reacting to signal 3
+12-05 07:39:55.080  3767  3770 I 236350328582319: 
+12-05 07:39:55.085  1664  1810 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-05 07:39:55.099  1664  1810 I PhenotypeBackgroundRecv: Successfully updated snapshot for com.google.android.libraries.onegoogle#com.google.android.googlequicksearchbox
+12-05 07:39:55.113  1145  1162 D SlicesIndexer: Slices already indexed - returning.
+12-05 07:39:55.114  1145  1162 D SettingsSliceProvider: Allowlisting 5 uris to 3 pkgs.
+12-05 07:39:55.122  1145  1162 D SliceBuilder: Creating slice for: com.android.settings.deviceinfo.firmwareversion.FirmwareVersionDetailPreferenceController
+12-05 07:39:55.125  1664  1664 I PhenotypeBackgroundRecv: Skipping com.google.android.apps.search.assistant.mobile.user#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-05 07:39:55.126  1145  1162 D SliceBuilder: Creating slice for: com.android.settings.notification.MediaVolumePreferenceController
+12-05 07:39:55.132  1145  1162 D MediaVolumePreCtrl: The slice doesn't support end item
+12-05 07:39:55.132  1145  1154 W ElapsedTimeUtils: getElapsedTime: sSuwFinishedTimeStamp is null
+12-05 07:39:55.134  1145  1162 D SliceBuilder: Creating slice for: com.android.settings.notification.CallVolumePreferenceController
+12-05 07:39:55.135  1145  3717 D SlicesIndexer: Slices already indexed - returning.
+12-05 07:39:55.135  1445  3825 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-05 07:39:55.136  1445  3825 I Dck     : disableDckSupport: false [CONTEXT service_id=289 ]
+12-05 07:39:55.136  1445  3825 I Dck     : doesDeviceHaveSupportedWirelessCapabilities: wccSysProp:0, wccMendel:3, deviceWccOverride:false [CONTEXT service_id=289 ]
+12-05 07:39:55.136  1445  3825 I Dck     : Dck module condition - hasWccSupport: false [CONTEXT service_id=289 ]
+12-05 07:39:55.136  1445  3825 I Dck     : Dck module condition - downloadAllowed: false [CONTEXT service_id=289 ]
+12-05 07:39:55.136  1445  3825 W Dck     : Dck module not eligible for asynchronous downloading [CONTEXT service_id=289 ]
+12-05 07:39:55.136  1145  3717 D VolumeSliceHelper: Registering uri for broadcast relay: content://com.android.settings.slices/action/separate_ring_volume
+12-05 07:39:55.136  1145  3717 D SettingsSliceProvider: Built slice (content://com.android.settings.slices/action/separate_ring_volume) in: 1
+12-05 07:39:55.137  1145  1162 W ElapsedTimeUtils: getElapsedTime: sSuwFinishedTimeStamp is null
+12-05 07:39:55.139  1145  2466 D SlicesIndexer: Slices already indexed - returning.
+12-05 07:39:55.140  1145  1162 D SliceBuilder: Creating slice for: com.android.settings.notification.SeparateRingVolumePreferenceController
