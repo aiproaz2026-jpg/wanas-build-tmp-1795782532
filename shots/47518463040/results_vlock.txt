@@ -2,3 +2,4 @@ PASS | ui-login | home visible
 FAIL | video-plays | player=False tokens [] -> []
 FAIL | duration-not-zero | duration tokens [] (الفيديو 22 ثانية)
 FAIL | lock-button-shows-on-tap | pill visible
+FAIL | center-badge-hides-after-3s | changed=True controls_still=False
