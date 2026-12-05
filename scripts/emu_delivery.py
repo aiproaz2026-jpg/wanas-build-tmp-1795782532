@@ -83,6 +83,16 @@ for _i in range(9):
     if "دخول" in t or "الرئيسية" in t or "الونسة" in t or "قرأت وموافق" in t:
         first = t; break
     time.sleep(20)
+if not first:
+    shot("00-blank-1")
+    sh("shell", "am", "force-stop", PKG); time.sleep(3)
+    sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(45)
+for _i in range(9):
+    t = text()
+    if "دخول" in t or "الرئيسية" in t or "الونسة" in t or "قرأت وموافق" in t:
+        first = t; break
+    time.sleep(20)
 shot("00-first-screen")
 if not first:
     _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")

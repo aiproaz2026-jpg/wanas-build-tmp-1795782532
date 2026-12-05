@@ -97,6 +97,10 @@ sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 # الإقلاع زي ما بيعمل المستخدم: زرار التطبيق. مفيش pm clear (بعد المسح بيفضل أبيض دقايق)
 # الإقلاع: زرار التطبيق وبعدها استنى من غير ما نلمس الشاشة —
 # الـuiautomator كل ٥ ثواني وقت التحميل بيعطّل التطبيق، والـam start المتكرر بيدّي onNewIntent قبل ما الـJS يجهز
+sh("shell", "settings", "put", "global", "auto_time_zone", "0")
+sh("shell", "cmd", "time_zone_detector", "set_manual_time_zone", "Africa/Cairo")
+sh("shell", "cmd", "uimode", "night", "yes")  # الوضع الليلي قبل الإقلاع: تغييره بعد الإقلاع بيعيد إنشاء الشاشة ويقتل الـJS
+time.sleep(3)
 sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(45)
 _ready = False
@@ -105,6 +109,17 @@ for _i in range(9):
     if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
         _ready = True; break
     time.sleep(20)
+if not _ready:
+    # محاولة تانية زي المستخدم: قفل التطبيق وفتحه تاني (أول إقلاع ساعات بيتقتل فيه الـJS ومش بيرجع)
+    shot("boot-blank-1")
+    sh("shell", "am", "force-stop", PKG); time.sleep(3)
+    sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(45)
+    for _i in range(9):
+        _t0 = text()
+        if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
+            _ready = True; break
+        time.sleep(20)
 if not _ready:
     shot("boot-stuck")
     _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")
