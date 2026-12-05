@@ -74,6 +74,8 @@ export function RamadanHome() {
   const [cat, setCat] = useState<Hadith["cat"]>("ramadan");
   const qp = useLocalSearchParams<{ q?: string }>();
   const [search, setSearch] = useState(typeof qp.q === "string" ? qp.q : "");
+  // البحث بيبدأ جوه التبويب اللي انت فيه، وبزرار واحد بيتوسّع لكل الأبواب
+  const [allTabs, setAllTabs] = useState(false);
   const [idxOpen, setIdxOpen] = useState(false);
   const [idxQ, setIdxQ] = useState("");
   const [idxExp, setIdxExp] = useState<Record<string, boolean>>({});
@@ -113,7 +115,8 @@ export function RamadanHome() {
   const qn = normAr(search);
   // بحث أوفلاين في النص والراوي والمصدر ورقم الحديث — بيتجاهل التشكيل والهمزات
   const hit = (h: Hadith) => normAr(h.text).includes(qn) || normAr(h.rawi).includes(qn) || normAr(h.src).includes(qn) || String(h.num).includes(qn);
-  const list = qn ? ALL_HADITH.filter(hit) : ALL_HADITH.filter((h) => h.cat === cat);
+  const list = qn ? ALL_HADITH.filter((h) => (allTabs || h.cat === cat) && hit(h)) : ALL_HADITH.filter((h) => h.cat === cat);
+  const catLabel = CATS.find((c) => c.key === cat)?.label ?? "";
 
   return (
     <View style={s.wrap}>
@@ -247,7 +250,12 @@ export function RamadanHome() {
         ))}
       </View>
       {!!qn && (
-        <Text style={s.note}>{`${arNum(list.length)} نتيجة لـ «${search.trim()}» في كل الأبواب` /* i18n-ignore */}</Text>
+        <View style={s.resRow}>
+          <Text style={[s.note, { flex: 1, textAlign: "right" }]}>{`${arNum(list.length)} نتيجة لـ «${search.trim()}» ${allTabs ? "في كل الأبواب" : `في باب ${catLabel}`}` /* i18n-ignore */}</Text>
+          <Pressable onPress={() => setAllTabs((v) => !v)} style={[s.scopeChip, allTabs && s.scopeChipOn]} accessibilityRole="button" accessibilityLabel="البحث في كل الأبواب">
+            <Text style={[s.scopeTx, allTabs && { color: colors.ink }]}>{allTabs ? "رجّع للباب" : "دوّر في كل الأبواب"}</Text>
+          </Pressable>
+        </View>
       )}
       {list.length === 0 && (
         <View style={s.emptyBox}>
@@ -310,6 +318,10 @@ const s = themedStyles(() => StyleSheet.create({
   idxRef: { color: colors.muted, fontSize: 10.5, marginTop: 3, textAlign: "right" },
   searchWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginTop: 10, paddingHorizontal: 12, minHeight: 46, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, color: colors.text, fontSize: 14, textAlign: "right", paddingVertical: 8 },
+  resRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 4 },
+  scopeChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  scopeChipOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  scopeTx: { color: colors.text, fontSize: 12 },
   emptyBox: { alignItems: "center", gap: 8, paddingVertical: 26 },
   emptyTx: { color: colors.muted, fontSize: 13, textAlign: "center", paddingHorizontal: 20, lineHeight: 20 },
   tabs: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, justifyContent: "space-between" },
