@@ -1,1 +1,3 @@
 PASS | ui-login | home visible
+PASS | story-open | texts:                                           القصص                 AbdAllh Zohair                     AbdAllh Z
+PASS | story-reply-sent | field cleared=True |              إغلاق  اتبعت, ردّك وصل لصاحب القصة في الونسة. اتبعت  ردّك وصل لصاحب القصة في الونسة.   تمام تمام 
