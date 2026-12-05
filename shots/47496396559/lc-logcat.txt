@@ -1,0 +1,250 @@
+12-05 07:59:12.992  1335  2687 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:12.992  1335  2687 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-05 07:59:12.992  1335  2687 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:12.992  1335  2687 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:12.992  1335  2687 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:12.992  1335  2687 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:13.010  3744  3744 E BugleRcsEngine: onDestroy() unregister factory exception [CONTEXT log_prefix="JibeService" thread_id=2 ]
+12-05 07:59:13.010  3744  3744 E BugleRcsEngine: java.lang.IllegalArgumentException: Receiver not registered: com.google.android.ims.receiver.sip.DebugOptionsReceiver@9df8704
+12-05 07:59:13.238  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:13.337  1102  1127 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:13.339  1247  1278 W PackageManager: android.content.res.Resources$NotFoundException: String resource ID #0x7f130786
+12-05 07:59:13.382  1102  1111 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk' with 1 weak references
+12-05 07:59:13.453  1201  1215 E JavaBinder: *** Uncaught remote exception! Exceptions are not yet supported across processes. Client PID 3421 UID 10140.
+12-05 07:59:13.453  1201  1215 E JavaBinder: java.lang.RuntimeException: android.os.DeadObjectException
+12-05 07:59:13.453  1201  1215 E JavaBinder: 	at android.os.Parcel.writeException(Parcel.java:3012)
+12-05 07:59:13.453  1201  1215 E JavaBinder: Caused by: android.os.DeadObjectException
+12-05 07:59:13.463  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:13.475  1102  1485 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:13.517  1102  1127 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:13.524  1102  1127 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:13.641  1335  2455 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-05 07:59:13.678  1335  2455 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-05 07:59:13.717  1102  2059 D SettingsSliceProvider: java.lang.IllegalStateException: Invalid Slices key from path: wifi_calling
+12-05 07:59:13.903  1102  3452 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:13.910  1102  3452 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-05 07:59:14.003  1102  3452 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.accessibility.magnifier
+12-05 07:59:14.003  1102  3452 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tips
+12-05 07:59:14.127  1201  2395 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:14.143  1102  3452 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:14.210  1102  3452 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:14.383   563  1026 E AppOps  : java.lang.SecurityException: Specified package "android" under uid 10197 but it is not
+12-05 07:59:14.383   563  1026 E AppOps  : java.lang.SecurityException: Specified package "android" under uid 10197 but it is not
+12-05 07:59:14.384   563  1026 E AppOps  : java.lang.SecurityException: Specified package "android" under uid 10197 but it is not
+12-05 07:59:14.384   563  1026 E AppOps  : java.lang.SecurityException: Specified package "android" under uid 10197 but it is not
+12-05 07:59:15.257  1335  2703 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-05 07:59:15.257  1335  2703 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:15.257  1335  2703 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:15.257  1335  2703 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:15.257  1335  2703 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:15.257  1335  2703 W PeoplePU: Caused by: android.os.RemoteException: Remote stack trace:
+12-05 07:59:15.263  1335  2703 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-05 07:59:15.263  1335  2703 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:15.263  1335  2703 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:15.263  1335  2703 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:15.263  1335  2703 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:15.264  1335  2703 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-05 07:59:15.264  1335  2703 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:15.264  1335  2703 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:15.264  1335  2703 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:15.264  1335  2703 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:15.301  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb.metadata
+12-05 07:59:15.308  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/model.smfb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/model.smfb
+12-05 07:59:15.357  1468  1474 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk' with 1 weak references
+12-05 07:59:15.490  3530  3649 W RcsClientLib: java.lang.IllegalStateException: JibeService Not Initialized
+12-05 07:59:15.490  3530  3649 W RcsClientLib: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3250)
+12-05 07:59:15.490  3530  3649 W RcsClientLib: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:15.490  3530  3649 W RcsClientLib: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:15.490  3530  3649 W RcsClientLib: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:15.490  3530  3649 W RcsClientLib: 	at com.google.android.aidl.BaseProxy.transactAndReadExceptionReturnVoid(PG:11)
+12-05 07:59:15.511  1201  1393 W AsyncOperation: OperationException[Status{statusCode=Stale snapshot (committed configuration changed) for com.google.android.settings.intelligence, resolution=null}]
+12-05 07:59:15.794  1102  1127 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:15.806  1102  3478 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:15.876  1102  1127 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:15.892  1102  1127 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:15.961  1102  3478 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:15.995  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
+12-05 07:59:16.021  3744  3744 E BugleRcsEngine: onDestroy() unregister factory exception [CONTEXT log_prefix="JibeService" thread_id=2 ]
+12-05 07:59:16.021  3744  3744 E BugleRcsEngine: java.lang.IllegalArgumentException: Receiver not registered: com.google.android.ims.receiver.sip.DebugOptionsReceiver@9df8704
+12-05 07:59:16.047  1102  3478 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:16.078  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
+12-05 07:59:16.234  1247  1278 W PackageManager: android.content.res.Resources$NotFoundException: String resource ID #0x7f130786
+12-05 07:59:16.565  3530  3649 W RcsClientLib: java.lang.IllegalStateException: JibeService Not Initialized
+12-05 07:59:16.565  3530  3649 W RcsClientLib: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3250)
+12-05 07:59:16.565  3530  3649 W RcsClientLib: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:16.565  3530  3649 W RcsClientLib: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:16.565  3530  3649 W RcsClientLib: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:16.565  3530  3649 W RcsClientLib: 	at com.google.android.aidl.BaseProxy.transactAndReadExceptionReturnVoid(PG:11)
+12-05 07:59:16.573  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:16.626  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
+12-05 07:59:16.627  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
+12-05 07:59:16.693  1102  1485 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-05 07:59:16.768  1102  1485 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.accessibility.magnifier
+12-05 07:59:16.769  1102  1485 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tips
+12-05 07:59:16.850  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:16.907  1102  1485 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:16.968  1550  1874 E AmbientMusicServiceMana: xrv: java.lang.reflect.InvocationTargetException
+12-05 07:59:16.968  1550  1874 E AmbientMusicServiceMana: Caused by: java.lang.reflect.InvocationTargetException
+12-05 07:59:16.968  1550  1874 E AmbientMusicServiceMana: Caused by: java.lang.IllegalStateException: No underlying SoundTriggerModule available
+12-05 07:59:17.120  3539  3591 W Safetyhub.EmergencySearchIndexablesProvider: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:17.120  3539  3591 W Safetyhub.EmergencySearchIndexablesProvider: Caused by: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:17.128  1201  1682 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:17.253  3539  3591 W Safetyhub.EmergencySearchIndexablesProvider: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:17.253  3539  3591 W Safetyhub.EmergencySearchIndexablesProvider: Caused by: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:18.431   937   944 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk' with 2 weak references
+12-05 07:59:19.180  1335  2215 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-05 07:59:19.180  1335  2215 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:19.180  1335  2215 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:19.180  1335  2215 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:19.180  1335  2215 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:19.180  1335  2215 W PeoplePU: Caused by: android.os.RemoteException: Remote stack trace:
+12-05 07:59:19.228  1335  2215 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-05 07:59:19.228  1335  2215 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:19.228  1335  2215 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:19.228  1335  2215 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:19.228  1335  2215 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:19.236  1335  2215 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-05 07:59:19.236  1335  2215 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:19.236  1335  2215 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:19.236  1335  2215 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:19.236  1335  2215 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:19.350  1102  3454 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:19.412  1102  3481 D SettingsSliceProvider: java.lang.IllegalStateException: Invalid Slices key from path: wifi_calling
+12-05 07:59:19.502  1102  3454 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:19.514  1102  3454 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:19.761  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:19.772  1102  1485 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-05 07:59:19.827  1102  1485 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.accessibility.magnifier
+12-05 07:59:19.827  1102  1485 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tips
+12-05 07:59:19.929  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:19.948  1102  1485 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:20.192  1201  1682 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:20.227  3539  3591 W Safetyhub.EmergencySearchIndexablesProvider: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:20.227  3539  3591 W Safetyhub.EmergencySearchIndexablesProvider: Caused by: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:20.521  2071  4362 W ProvidersCache: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-05 07:59:21.356   563  1962 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-05 07:59:21.358  1247  1247 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=9, baseIntent=Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }
+12-05 07:59:21.364   937   983 V WindowManagerShell: Transition requested (#24): android.os.BinderProxy@1c99399 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity } baseActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} topActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} origActivity=null realActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} numActivities=1 lastActiveTime=56745 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@f22a65e} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{b25aa3f space.manus.wanas.t236350328582319.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 24 }
+12-05 07:59:21.400   563   597 I ActivityManager: Start proc 4404:space.manus.wanas.t236350328582319/u0a209 for next-top-activity {space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 07:59:21.436   563  1870 D CoreBackPreview: Window{ec5fd98 u0 Splash Screen space.manus.wanas.t236350328582319}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@816d62, mPriority=0, mIsAnimationCallback=false}
+12-05 07:59:21.635   563   584 V WindowManager: Sent Transition (#24) createdAt=12-05 07:59:21.351 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity } baseActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} topActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} origActivity=null realActivity=ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity} numActivities=1 lastActiveTime=56745 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{a2ae3 Task{2d19b4d #9 type=standard A=10209:space.manus.wanas.t236350328582319}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{bf79ce0 space.manus.wanas.t236350328582319.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 24 }
+12-05 07:59:21.637   563   584 V WindowManager:         {WCT{RemoteToken{a2ae3 Task{2d19b4d #9 type=standard A=10209:space.manus.wanas.t236350328582319}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x27c1d74 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-05 07:59:21.821  4404  4404 D nativeloader: Configuring clns-7 for other apk /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64:/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/space.manus.wanas.t236350328582319
+12-05 07:59:21.952  4404  4404 W SoLoader: Recording new base apk path: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk
+12-05 07:59:21.953  4404  4404 I SoLoader: Preparing SO source: DirectApkSoSource[root = [/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/x86_64]]
+12-05 07:59:21.955  4404  4404 I SoLoader: Preparing SO source: ApplicationSoSource[DirectorySoSource[root = /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64 flags = 0]]
+12-05 07:59:21.956  4404  4404 W SoLoader: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64 flags = 0]]
+12-05 07:59:21.956  4404  4404 W SoLoader: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/x86_64]]
+12-05 07:59:21.956  4404  4404 W SoLoader: 	Native lib dir: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64
+12-05 07:59:21.956  4404  4404 W soloader.recovery.CheckBaseApkExists: Base apk exists: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk
+12-05 07:59:21.956  4404  4404 W SoLoader: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64 flags = 0]]
+12-05 07:59:21.956  4404  4404 W SoLoader: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/x86_64]]
+12-05 07:59:21.956  4404  4404 W SoLoader: 	Native lib dir: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64
+12-05 07:59:21.957  4404  4404 W SoLoader: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64 flags = 0]]
+12-05 07:59:21.957  4404  4404 W SoLoader: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/x86_64]]
+12-05 07:59:21.957  4404  4404 W SoLoader: 	Native lib dir: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64
+12-05 07:59:21.957  4404  4404 W SoLoader: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64 flags = 0]]
+12-05 07:59:21.957  4404  4404 W SoLoader: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/x86_64]]
+12-05 07:59:21.957  4404  4404 W SoLoader: 	Native lib dir: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64
+12-05 07:59:21.957  4404  4404 D AndroidRuntime: Shutting down VM
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: FATAL EXCEPTION: main
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: Process: space.manus.wanas.t236350328582319, PID: 4404
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: com.facebook.soloader.SoLoaderDSONotFoundError: couldn't find DSO to load: libreactnative.so
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	existing SO sources: 
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 		SoSource 0: ApplicationSoSource[DirectorySoSource[root = /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64 flags = 0]]
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 		SoSource 1: DirectApkSoSource[root = [/data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk!/lib/x86_64]]
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 		SoSource 2: DirectorySoSource[root = /system/lib64 flags = 3]
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 		SoSource 3: DirectorySoSource[root = /vendor/lib64 flags = 3]
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	Native lib dir: /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/lib/arm64
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.soloader.SoLoader.doLoadLibraryBySoName(SoLoader.java:1216)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.soloader.SoLoader.loadLibraryBySoNameImpl(SoLoader.java:1078)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.soloader.SoLoader.loadLibraryBySoName(SoLoader.java:943)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.soloader.SoLoader.loadLibraryOnAndroid(SoLoader.java:859)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.soloader.SoLoader.loadLibrary(SoLoader.java:842)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.soloader.SoLoader.loadLibrary(SoLoader.java:812)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsCxxInterop.<clinit>(ReactNativeFeatureFlagsCxxInterop.kt:28)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.react.internal.featureflags.ReactNativeFeatureFlagsCxxAccessor.override(ReactNativeFeatureFlagsCxxAccessor.kt:945)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.react.internal.featureflags.ReactNativeFeatureFlags.override(ReactNativeFeatureFlags.kt:600)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.load(DefaultNewArchitectureEntryPoint.kt:101)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.load(DefaultNewArchitectureEntryPoint.kt:43)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative(ReactNativeApplicationEntryPoint.java:31)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at space.manus.wanas.t236350328582319.MainApplication.onCreate(MainApplication.kt:42)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.app.Instrumentation.callApplicationOnCreate(Instrumentation.java:1386)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.app.ActivityThread.handleBindApplication(ActivityThread.java:7504)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.app.ActivityThread.-$$Nest$mhandleBindApplication(Unknown Source:0)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2416)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:317)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8705)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+12-05 07:59:21.957  4404  4404 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+12-05 07:59:22.427   563   585 I ActivityManager: Showing crash dialog for package space.manus.wanas.t236350328582319 u0
+12-05 07:59:22.461   563   585 D CoreBackPreview: Window{4289d72 u0 Application Error: space.manus.wanas.t236350328582319}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.WindowOnBackInvokedDispatcher$OnBackInvokedCallbackWrapper@c5696b1, mPriority=0, mIsAnimationCallback=false}
+12-05 07:59:22.771  1536  1582 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/08202014-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-metadata.txt
+12-05 07:59:22.824  1536  1610 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/08202014-pins.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/08202014-pins.txt
+12-05 07:59:22.956  1335  2227 W GmsPipelineLogger: java.lang.NullPointerException: Attempt to invoke virtual method 'java.lang.Class java.lang.Object.getClass()' on a null object reference
+12-05 07:59:23.148  1201  2395 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:23.169  1536  1610 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/ifw-empty-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/ifw-empty-metadata.txt
+12-05 07:59:23.227  1536  1610 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/ifw-empty.xml: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/ifw-empty.xml
+12-05 07:59:23.716  1536  1610 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist-metadata.txt
+12-05 07:59:23.729  1536  1610 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/11042026-sms-denylist.txt
+12-05 07:59:23.858  3530  3669 D StrictMode: 	at android.os.Parcel.readExceptionCode(Parcel.java:3187)
+12-05 07:59:23.858  3530  3669 D StrictMode: 	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:152)
+12-05 07:59:23.962  3530  3649 E dqod    : RuntimeException while executing runnable dqra{dkqj@a674ef6} with executor MoreExecutors.directExecutor()
+12-05 07:59:23.962  3530  3649 E dqod    : java.lang.NullPointerException: Attempt to read from field 'java.lang.String cwru.b' on a null object reference in method 'void cyar.b(java.lang.Object)'
+12-05 07:59:23.962  3530  3649 E dqod    : RuntimeException while executing runnable dqra{dkqj@1677564} with executor MoreExecutors.directExecutor()
+12-05 07:59:23.962  3530  3649 E dqod    : java.lang.NullPointerException: Attempt to read from field 'java.lang.String cwru.b' on a null object reference in method 'void cyar.b(java.lang.Object)'
+12-05 07:59:23.963  3530  3649 E dqod    : RuntimeException while executing runnable dqra{dkqj@5316482} with executor MoreExecutors.directExecutor()
+12-05 07:59:23.963  3530  3649 E dqod    : java.lang.NullPointerException: Attempt to read from field 'java.lang.String cwru.b' on a null object reference in method 'void cyar.b(java.lang.Object)'
+12-05 07:59:23.985  3530  4484 E dqod    : RuntimeException while executing runnable dqra{dkqj@744ff94} with executor MoreExecutors.directExecutor()
+12-05 07:59:23.985  3530  4484 E dqod    : java.lang.NullPointerException: Attempt to read from field 'java.lang.String cwru.b' on a null object reference in method 'void cyar.b(java.lang.Object)'
+12-05 07:59:23.986  3530  4484 E dqod    : RuntimeException while executing runnable dqra{dkqj@48ff232} with executor MoreExecutors.directExecutor()
+12-05 07:59:23.986  3530  4484 E dqod    : java.lang.NullPointerException: Attempt to read from field 'java.lang.String cwru.b' on a null object reference in method 'void cyar.b(java.lang.Object)'
+12-05 07:59:23.986  3530  4484 E dqod    : RuntimeException while executing runnable dqra{dkqj@23c8100} with executor MoreExecutors.directExecutor()
+12-05 07:59:23.986  3530  4484 E dqod    : java.lang.NullPointerException: Attempt to read from field 'java.lang.String cwru.b' on a null object reference in method 'void cyar.b(java.lang.Object)'
+12-05 07:59:24.091  3530  3620 W ectr    : java.lang.NoSuchMethodException: dlno.getScopes []
+12-05 07:59:25.825  1201  2243 W NetworkScheduler: java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+12-05 07:59:26.057  1201  2243 W TapAndPay: java.lang.NullPointerException: NfcAdapter is null
+12-05 07:59:26.143  1201  2639 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:27.297  1201  1395 W AsyncOperation: OperationException[Status{statusCode=Stale snapshot for com.google.android.platform.aicore(change count changed - expected 8  but was 7), resolution=null}]
+12-05 07:59:27.297  1201  2851 W PlatformConfigurator: java.util.concurrent.ExecutionException: alqy: 29501: Stale snapshot for com.google.android.platform.aicore(change count changed - expected 8  but was 7)
+12-05 07:59:27.468  1335  4532 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-05 07:59:27.468  1335  4532 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:27.468  1335  4532 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:27.468  1335  4532 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:27.468  1335  4532 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:27.468  1335  4532 W PeoplePU: Caused by: android.os.RemoteException: Remote stack trace:
+12-05 07:59:27.469  1335  4532 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-05 07:59:27.469  1335  4532 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:27.469  1335  4532 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:27.469  1335  4532 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:27.469  1335  4532 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:27.471  1335  4532 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-05 07:59:27.471  1335  4532 W PeoplePU: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3246)
+12-05 07:59:27.471  1335  4532 W PeoplePU: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-05 07:59:27.471  1335  4532 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-05 07:59:27.471  1335  4532 W PeoplePU: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-05 07:59:27.547  1468  1474 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk' with 1 weak references
+12-05 07:59:27.619  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:27.648  1102  1485 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:27.650  1102  1485 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:27.986  1102  3454 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.deviceinfo.aboutphone.MyDeviceInfoFragment$1@aa7ffc7, e: java.lang.IllegalStateException: Cannot invoke setValue on a background thread
+12-05 07:59:27.992  1102  3454 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-05 07:59:28.039  1102  3454 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.accessibility.magnifier
+12-05 07:59:28.039  1102  3454 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tips
+12-05 07:59:28.089  1102  3454 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lifecycle must be set
+12-05 07:59:28.113  1102  3454 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+12-05 07:59:28.158  3539  3592 W Safetyhub.EmergencySearchIndexablesProvider: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:28.158  3539  3592 W Safetyhub.EmergencySearchIndexablesProvider: Caused by: java.lang.IllegalStateException: No account, cannot provide search indexables
+12-05 07:59:28.461  1335  1347 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~rOJ2AG5sFvRIJzN0fMpJug==/space.manus.wanas.t236350328582319-QJgiuuVCJFDJ2FYYLc-FuQ==/base.apk' with 1 weak references
+12-05 07:59:29.138  1201  1938 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:32.140  1201  2241 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 07:59:36.750   563   596 I ActivityManager: Extending process start timeout by 112ms for ProcessRecord{7dc8150 4404:space.manus.wanas.t236350328582319/u0a209}
+12-05 07:59:36.863   563  4690 I ActivityManager: Crashing app skipping ANR: com.android.server.am.ProcessErrorStateRecord@f826e40 Process ProcessRecord{7dc8150 4404:space.manus.wanas.t236350328582319/u0a209} failed to complete startup
+12-05 07:59:36.863   563  4690 D ActivityManager: Completed ANR of space.manus.wanas.t236350328582319 in 0ms, latency 1ms (expired, only dump ANR app)
+12-05 07:59:37.984  1201  1395 W GLSUser : [AppCertManager] Exception while requesting key: 
+12-05 07:59:37.984  1201  1395 W GLSUser : java.util.concurrent.ExecutionException: bpcw: Parse Proto Exception with response code 400
+12-05 07:59:37.984  1201  1395 W GLSUser : Caused by: bpcw: Parse Proto Exception with response code 400
