@@ -2,3 +2,5 @@ PASS | ui-login | home visible
 FAIL | ramadan-open |                                   رمضان                                              رمضان جاي  باقي 65 يوم تقريبًا عل
 FAIL | tasbeeh-card-found | not found after 14 swipes
 FAIL | library-counts-visible |                                   رمضان                                              رمضان جاي  باقي 65 يوم تقريبًا على أول رمضان · 18:04:00 لحد بكرة                                                 
+FAIL | index-counts-visible | فهرس الأحاديث not found
+FAIL | index-category-open | no index
