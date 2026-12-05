@@ -10,6 +10,8 @@ import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type Ramad
 import { RamadanTools } from "@/components/ramadan-tools";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
+import { RUQYA_CHAPTER } from "@/lib/ruqya-data";
+import { ISM_CHAPTER } from "@/lib/ism-data";
 import { DUA_HADITHS, QURAN_DUAS_ALL } from "@/lib/deen-corpus";
 import { ADHKAR as HISN_BASE } from "@/lib/adhkar-data";
 import { ADHKAR_EXTRA } from "@/lib/adhkar-extra";
@@ -168,6 +170,14 @@ export function RamadanHome() {
       <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar?sec=quran" as never)} accessibilityLabel="أدعية الأنبياء من القرآن">
         <Text style={s.sec}>أدعية الأنبياء من القرآن</Text>
         <Text style={s.note}>{`${arNum(QURAN_DUAS_ALL.length)} آية بسورة ورقم` /* i18n-ignore */}</Text>
+      </Pressable>
+      <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/ruqya" as never)} accessibilityLabel="الرقية الشرعية">
+        <Text style={s.sec}>الرقية الشرعية</Text>
+        <Text style={s.note}>{`${arNum(RUQYA_CHAPTER.items.length)} ذكر بإسناد` /* i18n-ignore */}</Text>
+      </Pressable>
+      <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/ism" as never)} accessibilityLabel="أحاديث اسم الله الأعظم">
+        <Text style={s.sec}>أحاديث اسم الله الأعظم</Text>
+        <Text style={s.note}>{`${arNum(ISM_CHAPTER.items.length)} حديث بإسناده ودرجته` /* i18n-ignore */}</Text>
       </Pressable>
       <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar?sec=hadith" as never)} accessibilityLabel="أدعية من السنة النبوية">
         <Text style={s.sec}>أدعية من السنة النبوية</Text>

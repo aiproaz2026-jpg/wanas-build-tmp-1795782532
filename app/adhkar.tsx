@@ -13,6 +13,8 @@ import { ADHKAR as ADHKAR_BASE, type AdhkarChapter } from "@/lib/adhkar-data";
 import { QURAN_DUAS } from "@/lib/quran-duas-data";
 import { HADITH_BOOK_CHAPTERS } from "@/lib/hadith-books";
 import { ADHKAR_EXTRA } from "@/lib/adhkar-extra";
+import { RUQYA_CHAPTER } from "@/lib/ruqya-data";
+import { ISM_CHAPTER } from "@/lib/ism-data";
 import { QURAN_DUAS_ALL, SURAH_NAMES } from "@/lib/deen-corpus";
 
 const SURAH: Record<number, string> = { 2: "البقرة", 3: "آل عمران", 5: "المائدة", 7: "الأعراف", 10: "يونس", 11: "هود", 12: "يوسف", 14: "إبراهيم", 17: "الإسراء", 18: "الكهف", 20: "طه", 21: "الأنبياء", 23: "المؤمنون", 25: "الفرقان", 26: "الشعراء", 27: "النمل", 28: "القصص", 37: "الصافات", 38: "ص", 43: "الزخرف", 46: "الأحقاف", 59: "الحشر", 60: "الممتحنة", 66: "التحريم" };
@@ -22,7 +24,7 @@ const QURAN_CHAPTER: AdhkarChapter = {
   title: "أدعية الأنبياء والصالحين من القرآن الكريم",
   items: QURAN_DUAS_ALL.map((d) => ({ text: d.text.replace(/([\u064B-\u0652\u08F0-\u08F2]) ا/g, "$1ا"), count: 1, /* i18n-ignore */ ref: `سورة ${SURAH_NAMES[d.surah] ?? d.surah}: ${d.from === d.to ? d.from : `${d.from}-${d.to}`}` })),
 };
-const ADHKAR: AdhkarChapter[] = [...ADHKAR_BASE, ...ADHKAR_EXTRA, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
+const ADHKAR: AdhkarChapter[] = [RUQYA_CHAPTER, ISM_CHAPTER, ...ADHKAR_BASE, ...ADHKAR_EXTRA, QURAN_CHAPTER, ...HADITH_BOOK_CHAPTERS];
 
 const K = "wanas.adhkar.counts.v1";
 /** يشيل التشكيل والعلامات القرآنية ويوحّد الألف/الياء/التاء المربوطة عشان البحث يلاقي النص المشكّل. */
@@ -34,9 +36,9 @@ export default function AdhkarScreen() {
   useThemeContext();
   const router = useRouter();
   const params = useLocalSearchParams<{ sec?: string; q?: string }>();
-  const sec = params.sec === "quran" ? "quran" : params.sec === "hadith" ? "hadith" : "all";
-  const chapters = sec === "quran" ? [QURAN_CHAPTER] : sec === "hadith" ? HADITH_BOOK_CHAPTERS : ADHKAR;
-  const headTitle = sec === "quran" ? "أدعية الأنبياء من القرآن" : sec === "hadith" ? "أدعية من السنة النبوية" : "الأذكار";
+  const sec = params.sec === "quran" ? "quran" : params.sec === "hadith" ? "hadith" : params.sec === "ruqya" ? "ruqya" : params.sec === "ism" ? "ism" : "all";
+  const chapters = sec === "quran" ? [QURAN_CHAPTER] : sec === "hadith" ? HADITH_BOOK_CHAPTERS : sec === "ruqya" ? [RUQYA_CHAPTER] : sec === "ism" ? [ISM_CHAPTER] : ADHKAR;
+  const headTitle = sec === "quran" ? "أدعية الأنبياء من القرآن" : sec === "hadith" ? "أدعية من السنة النبوية" : sec === "ruqya" ? "الرقية الشرعية" : sec === "ism" ? "أحاديث اسم الله الأعظم" : "الأذكار";
   const [q, setQ] = useState(typeof params.q === "string" ? params.q : "");
   const [open, setOpen] = useState<AdhkarChapter | null>(null);
   const [counts, setCounts] = useState<Counts>({});
