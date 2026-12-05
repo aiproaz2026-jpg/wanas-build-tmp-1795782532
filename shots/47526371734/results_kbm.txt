@@ -2,3 +2,6 @@ PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b
 PASS | device | API 33 · 1080x2400
 PASS | ui-login | home visible
 PASS | chat-open |                                    القائمة        بحث جوه المحادثة            عرض الملف الشخصي الونسة  غير متصل 
+FAIL | chat-input-above-keyboard | API33 kb_top=None edit_bottom=None gap=None shown=True
+PASS | chat-typing-works | text=kb78632 visible=True
+PASS | chat-kb-closes | back closes keyboard
