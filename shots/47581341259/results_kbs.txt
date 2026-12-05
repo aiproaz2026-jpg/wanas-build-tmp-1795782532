@@ -1,3 +1,7 @@
 PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=30
 PASS | story-seeded | http 201 id=ef235557-4243-4d82-be6c-ac3f42bdbc72
+PASS | story-open |                       إغلاق      عرض نظيف  ونس ‎3:14‎ م قصة اختبار تانية  مشاركة القصة  التعليقات  1 تفاعل دعاء     
+FAIL | reply-bar-found | coordinate tap
+PASS | kb-log | 2-05 23:33:09.966  5211  5342 I ReactNativeJS: [wanas.kb] report=shown ime=330 rn=0 anim=0 inset=330 shrink=0 lift=330 win=914 dim=914x411 || 12-05 23:33:09.991  5211  5342 I ReactNativeJS: [wanas.kb] ime=330 shrink=0 lift=330 inset=330 rn=282 anim=330 win=914
+PASS | kb-lift-positive | lift=330 ime=336
