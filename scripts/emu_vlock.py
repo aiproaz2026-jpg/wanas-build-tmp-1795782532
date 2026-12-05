@@ -92,10 +92,13 @@ def kill_anr():
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("shell", "pm", "clear", PKG); time.sleep(2)
-# الإطلاق بـmonkey (بيقرا اللانشر activity من المانيفست) — am start بالاسم المختصر بيفشل
-sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(18)
-if not sh("shell", "pidof", PKG).stdout.strip():
-    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", "wanas:///", PKG); time.sleep(12)
+# الإقلاع: deep link وبعدها استنى الشاشة تظهر فعلاً (بعد pm clear التطبيق بيفضل أبيض فترة)
+for _i in range(5):
+    go("", 14)
+    _t0 = text()
+    if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0:
+        break
+    time.sleep(4)
 for attempt in range(4):
     kill_anr()
     if "دخول" not in text(): break
