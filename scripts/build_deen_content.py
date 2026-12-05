@@ -345,7 +345,6 @@ def main():
     emit_ts(merged, quran, os.path.join(os.path.dirname(__file__), "..", "lib", "deen-corpus.ts"))
     # الاستخراج الآلي للأذكار من متون الصحيحين مرفوض: بيرجع سرد مش أذكار.
     # سيد الاستغفار والحوقلة بيتضافوا من نص الحديث المحدد ويتحققوا حرفيًا (شغل منفصل).
-    print("  per chapter:", {c["title"]: len(c["items"]) for c in adh})
     print("wrote lib/deen-corpus.ts")
 
 if __name__ == "__main__":
