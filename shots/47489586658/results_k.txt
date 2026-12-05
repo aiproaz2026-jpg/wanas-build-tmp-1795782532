@@ -2,3 +2,6 @@ PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b
 PASS | device | 1080x2400
 PASS | ui-login | home visible
 FAIL | chat-open |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Googl
+FAIL | keyboard-shown | mInputShown=False
+FAIL | send-with-keyboard | bubble visible=False |                                    YouTube Music Open the world of music  Sign in to stream and browse playlists, albums
+PASS | keyboard-closed | after back
