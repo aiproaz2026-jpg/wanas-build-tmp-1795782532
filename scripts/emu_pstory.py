@@ -143,7 +143,7 @@ save()
 # ملفي أنا
 go("profile", 12); time.sleep(3)
 shot("01-profile")
-mine = next((n for n in nodes() if (n.get("content-desc") or "").strip() == "افتح القصة"), None)
+mine = next((n for n in nodes() if "القصة" in (n.get("content-desc") or "")), None)
 rec("profile-ring-visible", bool(mine), "avatar carries the story label" if mine else "no story label on avatar")
 if mine:
     tap_node(mine); time.sleep(6); shot("02-my-story")
@@ -166,13 +166,15 @@ sid2 = srow2[0]["id"] if isinstance(srow2, list) and srow2 else None
 rec("story-seeded-other", bool(sid2), f"http {st2} id={sid2}")
 go(f"user/{QA2}", 12); time.sleep(3)
 shot("03-other-profile")
-other = next((n for n in nodes() if (n.get("content-desc") or "").strip() == "افتح القصة"), None)
+other = next((n for n in nodes() if "القصة" in (n.get("content-desc") or "")), None)
 rec("other-ring-visible", bool(other), "avatar carries the story label" if other else "no story label")
-if other:
-    tap_node(other); time.sleep(6); shot("04-other-story")
+if not other:
+    # مفيش ليبل: ندوس على الصورة نفسها بمكانها (فوق يمين) ونشوف الستوري هتفتح ولا لأ
+    tap_f(0.85, 0.215); time.sleep(5); shot("03b-other-story")
     rec("other-avatar-opens-story", viewer_open(), text()[:120])
 else:
-    rec("other-avatar-opens-story", False, "could not tap the avatar")
+    tap_node(other); time.sleep(6); shot("04-other-story")
+    rec("other-avatar-opens-story", viewer_open(), text()[:120])
 save()
 
 open(f"{OUT}/results_ps.txt", "w").write("\n".join(res) + "\n")

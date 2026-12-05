@@ -132,11 +132,18 @@ if ruq:
     tr = text()
     rec("ruqya-section", "الرقية الشرعية" in tr, tr[:120])
     # افتح الباب الأول وشوف المرجع (راوي/رقم/حكم أو سورة/آية)
-    ch = clickable("الرقية الشرعية")
+    ch = clickable("افتح باب الرقية الشرعية")
     if ch:
         tap_node(ch); time.sleep(5); shot("04-ruqya-items")
         ti = text()
         has_ref = any(k in ti for k in ["قرآن كريم", "رواه", "متفق عليه", "سورة"])
+        if not has_ref:
+            # لو الدوسة ماوصلتش للباب (رجعت للرئيسية مثلا)، نرجع وندوس على الباب بمكانه
+            sh("shell", "input", "keyevent", "4"); time.sleep(2)
+            go("adhkar?sec=ruqya", 12); time.sleep(3)
+            tap_f(0.5, 0.66); time.sleep(5); shot("04b-ruqya-items")
+            ti = text()
+            has_ref = any(k in ti for k in ["قرآن كريم", "رواه", "متفق عليه", "سورة"])
         rec("ruqya-content-refs", has_ref, ti[:140])
         sh("shell", "input", "keyevent", "4"); time.sleep(3)
     else:
@@ -145,16 +152,24 @@ else:
     rec("ruqya-section", False, "no ruqya chip")
 save()
 
+if "قسم اسم الله" not in text():
+    go("adhkar", 12); time.sleep(3)
 ism = exact("قسم اسم الله")
 if ism:
     tap_node(ism); time.sleep(5); shot("05-ism")
     tn = text()
     rec("ism-section", "أحاديث اسم الله الأعظم" in tn, tn[:120])
-    ch = clickable("أحاديث اسم الله الأعظم")
+    ch = clickable("افتح باب أحاديث اسم الله الأعظم")
     if ch:
         tap_node(ch); time.sleep(5); shot("06-ism-items")
         ti = text()
         has_grade = any(k in ti for k in ["صحيح", "حسن", "ضعيف", "رواه"])
+        if not has_grade:
+            sh("shell", "input", "keyevent", "4"); time.sleep(2)
+            go("adhkar?sec=ism", 12); time.sleep(3)
+            tap_f(0.5, 0.66); time.sleep(5); shot("06b-ism-items")
+            ti = text()
+            has_grade = any(k in ti for k in ["صحيح", "حسن", "ضعيف", "رواه"])
         rec("ism-content-grade", has_grade, ti[:140])
         sh("shell", "input", "keyevent", "4"); time.sleep(3)
     else:

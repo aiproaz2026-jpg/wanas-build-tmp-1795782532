@@ -258,7 +258,7 @@ export default function AdhkarScreen() {
           const total = c.items.length;
           const doneCount = c.items.filter((it, i) => (counts[`${c.id}:${i}`] ?? 0) >= it.count).length;
           return (
-            <Pressable key={c.id} style={s.row} onPress={() => setOpen(c)} accessibilityLabel={c.title}>
+            <Pressable key={c.id} style={s.row} onPress={() => setOpen(c)} accessibilityLabel={`افتح باب ${c.title}`}>
               <View style={s.rowIcon}><Ionicons name="book-outline" size={18} color={colors.goldText} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={s.rowTitle} numberOfLines={2}>{c.title}</Text>
