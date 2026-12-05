@@ -137,6 +137,16 @@ export default function GuideScreen() {
           </Pressable>
         ))}
 
+        {/* الأذكار والرقية — مدخل ثابت طول السنة (مش مربوط برمضان) */}
+        <Pressable style={styles.deenCard} onPress={() => router.push("/adhkar")} accessibilityRole="button" accessibilityLabel="الأذكار والرقية">
+          <Ionicons name="book-outline" size={20} color={colors.goldText} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowLabel}>الأذكار والرقية</Text>
+            <Text style={styles.deenSub}>أذكار · رقية شرعية · أدعية من القرآن والسنة · أحاديث اسم الله</Text>
+          </View>
+          <Ionicons name="chevron-back" size={16} color={colors.muted} />
+        </Pressable>
+
         {/* مفاتيحك */}
         <Text style={styles.sectionLabel}>مفاتيحك</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.keysRow}>
@@ -339,6 +349,8 @@ const styles = themedStyles(() =>
     keyCircle: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
     keyLabel: { color: colors.muted, fontSize: 10, textAlign: "center" },
     row: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.border },
+    deenCard: { flexDirection: "row-reverse", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderWidth: 1, borderColor: colors.gold },
+    deenSub: { color: colors.muted, fontSize: 11.5, textAlign: "right", marginTop: 2 },
     rowLabel: { color: colors.text, fontSize: 14, flex: 1, textAlign: "right" },
     rowValue: { color: colors.muted, fontSize: 11.5 },
     moreBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10 },

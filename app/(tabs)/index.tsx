@@ -251,6 +251,15 @@ export default function HomeScreen() {
         <Quick label="مساعد ونس" art="sparkle" onPress={() => router.push("/ai-chat" as never)} />
       </View>
 
+      <Pressable style={styles.deenCard} onPress={() => router.push("/adhkar" as never)} accessibilityRole="button" accessibilityLabel="الأذكار والرقية">
+        <View style={styles.deenIcon}><Ionicons name="book-outline" size={20} color={colors.goldText} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.deenTitle}>الأذكار والرقية</Text>
+          <Text style={styles.deenSub}>أذكار الصباح والمساء · رقية شرعية · أدعية من القرآن والسنة · أحاديث اسم الله الأعظم</Text>
+        </View>
+        <Ionicons name="chevron-back" size={18} color={colors.muted} />
+      </Pressable>
+
       <View style={styles.storiesBlock}>
         <View style={styles.storiesHead}>
           <Text style={styles.storiesTitle}>{t("home.stories")}</Text>
@@ -458,6 +467,10 @@ const styles = themedStyles(() =>
     headerAction: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
     hello: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right", flex: 1 },
     quickRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+    deenCard: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginTop: 2, padding: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.gold },
+    deenIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: colors.goldSoft },
+    deenTitle: { color: colors.text, fontSize: 14.5, fontFamily: "Cairo_700Bold", fontWeight: "bold", textAlign: "right" },
+    deenSub: { color: colors.muted, fontSize: 11.5, textAlign: "right", marginTop: 2 },
     quick: { flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: colors.border, flexGrow: 1, flexBasis: "47%", justifyContent: "center" },
     quickLabel: { color: colors.text, fontSize: 11.5 },
     uploadBanner: { backgroundColor: colors.goldSoft, borderRadius: 14, padding: 12, gap: 8, borderWidth: 1, borderColor: colors.gold },
