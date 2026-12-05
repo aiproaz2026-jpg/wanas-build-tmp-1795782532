@@ -85,12 +85,22 @@ def _sub(t):
 
 
 def kb_frame():
-    """إطار نافذة الكيبورد من dumpsys window: (top, bottom) أو None."""
-    o = sh("shell", "dumpsys", "window", "windows", t=45).stdout.decode("utf8", "ignore")
-    i = o.find("InputMethod}")
-    if i < 0: return None
-    m = re.search(r"frame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]", o[i:i + 6000])
-    return (int(m.group(2)), int(m.group(4))) if m else None
+    """إطار الكيبورد من insets بتاعة dumpsys window (mType=ime)، وإلا من بلوك نافذة InputMethod.
+    بيرجع (top, bottom, evidence_line)."""
+    o = sh("shell", "dumpsys", "window", t=50).stdout.decode("utf8", "ignore")
+    for pat in (r"mType=ime[^\n]*?frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]",
+                r"type=ime[^\n]*?frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"):
+        m = re.search(pat, o)
+        if m:
+            top, bot = int(m.group(2)), int(m.group(4))
+            if bot > top >= 0:
+                return (top, bot), m.group(0)[:200]
+    for b in re.split(r"\n  Window #", o):
+        if "InputMethod" in b.split("\n")[0]:
+            m = re.search(r"\n\s+frame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", b)
+            if m:
+                return (int(m.group(2)), int(m.group(4))), "window:" + b.split("\n")[0][:120]
+    return None, None
 
 
 def kb_shown():
@@ -100,10 +110,10 @@ def kb_shown():
 
 def measure(tag):
     """يقيس: أعلى الكيبورد، آخر مربع الكتابة، وهل المربع فوق الكيبورد. بيرجع dict."""
-    fr = kb_frame(); shown = kb_shown()
+    fr, ev = kb_frame(); shown = kb_shown()
     eb = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
     bb = bounds(eb) if eb is not None else None
-    d = {"tag": tag, "kb_shown": shown, "kb_frame": fr, "edit_bounds": bb}
+    d = {"tag": tag, "kb_shown": shown, "kb_frame": fr, "edit_bounds": bb, "kb_evidence": ev}
     if not (shown and fr and bb):
         d["verdict"] = "no-data"; return d
     kb_top = fr[0]; edit_bottom = bb[3]; edit_top = bb[1]
@@ -189,20 +199,29 @@ save()
 
 # ===== ٢) رد الستوري =====
 try:
-    go("public-stories", 12); time.sleep(3); shot("05-stories")
-    tap_f(0.5, 0.5); time.sleep(5); shot("06-story-open")
-    rb = find("رد") or find("اكتب رد") or find("رد على الستوري")
-    if rb: tap_node(rb); time.sleep(3)
-    eb = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
-    if not eb:
-        tap_f(0.5, 0.955); time.sleep(4)
+    go("stories", 12); time.sleep(4); shot("05-stories")
+    nums["stories_text"] = text()[:300]
+    bub = find("wanas.qa")
+    if bub is None:
+        cand = [n for n in nodes() if bounds(n) and bounds(n)[1] < H * 0.5 and (bounds(n)[3] - bounds(n)[1]) > 90 and (bounds(n)[2] - bounds(n)[0]) > 90]
+        bub = cand[0] if cand else None
+    if bub is not None:
+        tap_node(bub)
+    else:
+        tap_f(0.25, 0.22)
+    time.sleep(6); shot("06-story-open")
+    nums["story_text"] = text()[:300]
+    pre = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    if pre is None:
+        rb = find("ابعت رد") or find("رد في الونسة") or find("رد")
+        if rb is not None: tap_node(rb); time.sleep(4)
     pre = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
     nums["story_edit_before"] = bounds(pre) if pre is not None else None
     if pre is not None:
-        l, t, r, b = bounds(pre); tap_f((l + r) / 2.0 / W, (t + b) / 2.0 / H); time.sleep(5)
+        l, t, r, b = bounds(pre); tap_f((l + r) / 2.0 / W, (t + b) / 2.0 / H)
     else:
-        tap_f(0.5, 0.955); time.sleep(5)
-    shot("07-story-kb")
+        tap_f(0.35, 0.955)
+    time.sleep(5); shot("07-story-kb")
     s = measure("story"); nums["story"] = s
     rec("story-reply-above-keyboard", s.get("verdict") == "above",
         f"API{sdk} kb_top={s.get('kb_top')} edit_bottom={s.get('edit_bottom')} gap={s.get('gap')} shown={s.get('kb_shown')}")

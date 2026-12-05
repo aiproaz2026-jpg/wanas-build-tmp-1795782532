@@ -84,7 +84,7 @@ rec("logged-in", "دخول" not in text(), "API " + sdk)
 save()
 
 # الكارتين على الرئيسية
-go("", 12); time.sleep(4); shot("01-home")
+go("ramadan", 14); time.sleep(4); shot("01-home")
 for _ in range(6):
     sh("shell", "input", "swipe", str(int(W * 0.5)), str(int(H * 0.75)), str(int(W * 0.5)), str(int(H * 0.35)), "300"); time.sleep(0.6)
     t = text()
@@ -99,6 +99,8 @@ save()
 go("ruqya", 12); time.sleep(3); shot("03-ruqya")
 t = text()
 rec("ruqya-opens", "الرقية الشرعية" in t, t[:120].replace("\n", " "))
+_ch = exact("الرقية الشرعية")
+if _ch is not None: tap_node(_ch); time.sleep(3); shot("03b-ruqya-items"); t = text()
 rec("ruqya-content", ("الفاتحة" in t) or ("آية الكرسي" in t) or ("قرآن كريم" in t) or ("صحيح" in t), "isnad/ref text present")
 save()
 
@@ -106,6 +108,8 @@ save()
 go("ism", 12); time.sleep(3); shot("04-ism")
 t = text()
 rec("ism-opens", "أحاديث اسم الله الأعظم" in t, t[:120].replace("\n", " "))
+_ch = exact("أحاديث اسم الله الأعظم")
+if _ch is not None: tap_node(_ch); time.sleep(3); shot("04b-ism-items"); t = text()
 rec("ism-content", ("الصمد" in t) or ("صحيح" in t) or ("حسن" in t) or ("بريدة" in t), "hadith text/grade present")
 save()
 
