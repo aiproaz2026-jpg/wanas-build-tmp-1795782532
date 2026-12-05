@@ -8,3 +8,5 @@ PASS | ring-own-profile | label_waited=2.1s
 PASS | story-opens-own |                خلصت الستوري ونس · 3 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق      إغلا
 FAIL | ring-other-profile | label_waited=2.1s
 PASS | story-opens-other |                خلصت الستوري ونس · 4 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق     إغلاق
+FAIL | kb-story-reply-other | مفيش خانة رد في ستوري الطرف التاني
+FAIL | kb-chat-peer | الشات مفتحش
