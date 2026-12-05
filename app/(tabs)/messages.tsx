@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { playSfx } from "@/lib/sfx";
 import { designedAlert, showSnack } from "@/lib/dialog";
 import { ActionSheet, type SheetSection } from "@/components/action-sheet";
@@ -338,7 +339,7 @@ function MessagesScreenInner() {
     return () => { offRt(); supabase.removeChannel(channel); };
   }, [load, localState?.global.hideActivity, hideFromKey, userId]);
 
-  const visibleConversations = useMemo(() => {
+  const scopedConversations = useMemo(() => {
     const meta = localState?.conversations ?? {};
     // «أرشفة المحادثات الصامتة بعد شهر»: صامتة + مفيهاش حاجة جديدة من 30 يوم (مش بتتمسح، بتفضل في الأرشيف)
     const autoOn = peekContentPref("messages", "archiveAuto", false) === true;
@@ -353,13 +354,22 @@ function MessagesScreenInner() {
         if (section === "active") return onlineIds.includes(conversation.peer_id);
         if (section !== "inbox") return false;
         return !isArchived(conversation) && !meta[conversation.peer_id]?.locked;
-      })
+      });
+  }, [blocked, conversations, held, localState?.conversations, onlineIds, section]);
+  const visibleConversations = useMemo(() => {
+    const meta = localState?.conversations ?? {};
+    return scopedConversations
       .filter((conversation) => !unreadOnly || conversation.unread_count > 0)
       .filter((conversation) => `${conversation.display_name} ${conversation.username}`.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => Number(!!meta[b.peer_id]?.pinned) - Number(!!meta[a.peer_id]?.pinned) || (peekContentPref("messages", "topChats", false) ? Number(!!b.unread) - Number(!!a.unread) : 0) || (b.last_at ?? "").localeCompare(a.last_at ?? ""));
-  }, [blocked, conversations, held, localState?.conversations, onlineIds, search, section, unreadOnly]);
+  }, [scopedConversations, localState?.conversations, unreadOnly, search]);
   const requestCount = held.filter((h) => h.status === "pending").length;
-  const unreadCount = conversations.filter((c) => c.unread_count > 0).length;
+  const unreadCount = scopedConversations.filter((c) => c.unread_count > 0).length;
+  const hasPinned = scopedConversations.some((c) => (localState?.conversations ?? {})[c.peer_id]?.pinned);
+  useEffect(() => {
+    if (!userId) return;
+    void AsyncStorage.setItem(`wanas.msg-unread.${userId}`, String(unreadCount)).catch(() => undefined);
+  }, [userId, unreadCount]);
 
   async function answerRequest(peerId: string, accept: boolean) {
     const { error: err } = await supabase.rpc("respond_message_request", { p_sender: peerId, p_accept: accept });
@@ -799,10 +809,12 @@ function MessagesScreenInner() {
                       </Pressable>
                     ))}
                   </View>
-                  <View style={styles.pinHead}>
-                    <DrawnIcon name="pin-outline" size={13} color={theme.muted} />
-                    <Text style={[styles.pinHeadText, { color: theme.muted }]}>المحادثات المثبتة</Text>
-                  </View>
+                  {hasPinned && (
+                    <View style={styles.pinHead}>
+                      <DrawnIcon name="pin-outline" size={13} color={theme.muted} />
+                      <Text style={[styles.pinHeadText, { color: theme.muted }]}>المحادثات المثبتة</Text>
+                    </View>
+                  )}
                   <Pressable onPress={() => router.push("/ai-chat" as never)} style={[styles.banner, { backgroundColor: theme.surface, borderColor: theme.accent, borderRadius: theme.radius }]} accessibilityRole="button" accessibilityLabel="مساعدك في WANAS">
                     <View style={[styles.bannerBtn, { backgroundColor: theme.accent }]}>
                       <Text style={[styles.bannerBtnTx, { color: theme.accentText }]}>ابدأ الآن</Text>

@@ -51,7 +51,9 @@ export async function refreshTabBadges() {
     for (const m of (dms.data ?? []) as { sender_id: string; created_at: string; read_at: string | null }[]) {
       if (isUnreadHere(m, locals[m.sender_id])) peers.add(m.sender_id);
     }
-    emit({ messages: peers.size, councils: rooms.count ?? 0, video: (vids.count ?? 0) + (stories.count ?? 0) });
+    const storedMsg = await AsyncStorage.getItem(`wanas.msg-unread.${uid}`).catch(() => null);
+    const msgCount = storedMsg != null && storedMsg !== "" ? Math.max(0, Number(storedMsg) || 0) : peers.size;
+    emit({ messages: msgCount, councils: rooms.count ?? 0, video: (vids.count ?? 0) + (stories.count ?? 0) });
   } catch { /* بنسيب الأرقام زي ما هي */ }
 }
 

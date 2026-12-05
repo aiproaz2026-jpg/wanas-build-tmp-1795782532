@@ -9,6 +9,7 @@ import { loadMutedWords, hasMutedWord } from "@/lib/muted-words";
 import { IText, AppIcon } from "@/components/app-icon";
 import { getMediaPrefs, loadMediaPrefs } from "@/lib/media-prefs";
 import { reportCrash } from "@/lib/crash-report";
+import { countUnreadNotifications } from "@/lib/notif-count";
 import { RamadanBanner } from "@/components/ramadan-banner";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, DeviceEventEmitter, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -186,8 +187,7 @@ export default function HomeScreen() {
       }
       writeCache("home", { posts: list, stories: (storyRows.data ?? []) as unknown as Story[], seen: [...seenRef.current], subs: subsRef.current });
       if (uid) {
-        const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", uid).is("read_at", null).not("kind", "in", "(call,message)");
-        setUnread(count ?? 0);
+        setUnread(await countUnreadNotifications(uid));
       }
     } catch (e) {
       const detail = e instanceof Error ? e.message : (e as { message?: string } | null)?.message;
