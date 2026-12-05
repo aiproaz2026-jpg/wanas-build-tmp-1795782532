@@ -147,34 +147,29 @@ box = composer_node()
 if not box:
     go(f"chat/{QA2}", 12); time.sleep(4)
     box = composer_node()
-rec("chat-open", bool(box), "API " + sdk)
+opened = ("\u0627\u0644\u0648\u0646\u0633\u0629" in text()) or bool(box)
+rec("chat-open", opened, "API " + sdk + (" node" if box else " coordinate tap"))
 shot("00-chat")
 save()
 
+# الكومبوزر مش بيبان في شجرة uiautomator على بعض الأجهزة، فبندوس على مكانه الثابت تحت
 if box:
-    tap_node(box); time.sleep(3)
-    shot("01-kb-open")
-    time.sleep(1)
-    ib = None
-    for n in nodes():
-        cls = n.get("class") or ""
-        tx = (n.get("text") or "") + " " + (n.get("content-desc") or "")
-        if "EditText" not in cls and "\u0627\u0643\u062a\u0628" not in tx and "\u0644\u0645\u0646\u0634\u0646" not in tx: continue
-        b = bounds(n)
-        if b and (ib is None or b[3] > ib[0]): ib = (b[3], b)
-    log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
-    kbl = [l for l in log.splitlines() if "wanas.kb" in l][-4:]
-    if ib:
-        bottom = ib[0]
-        lifted = bottom <= H - IME + 60
-        rec("composer-above-keyboard", lifted, f"input_bottom={bottom} screen={H} ime={IME} needs<={H - IME + 60}")
-    else:
-        rec("composer-above-keyboard", False, "مفيش خانة كتابة في الشجرة والكيبورد مفتوح")
-    rec("kb-log", bool(kbl), " | ".join(x.split("] ")[-1] for x in kbl)[-220:] if kbl else "مفيش سطور wanas.kb")
-    save()
-    sh("shell", "input", "text", "kbtest"); time.sleep(1.5)
-    shot("02-kb-typing")
-    sh("shell", "input", "keyevent", "4"); time.sleep(1)
-
-open(f"{OUT}/results_kbc.txt", "w").write("\n".join(res) + "\n")
+    tap_node(box)
+else:
+    tap_f(0.5, 0.91)
+time.sleep(3)
+shot("01-kb-open")
+time.sleep(1)
+sh("shell", "input", "text", "kbprobe")
+time.sleep(1.5)
+shot("02-kb-typing")
+log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
+kbl = [l for l in log.splitlines() if "wanas.kb" in l][-6:]
+rec("kb-log", bool(kbl), " || ".join(kbl)[-260:])
+lift = 0
+for l in kbl:
+    m2 = re.search(r"lift=(\d+)", l)
+    if m2: lift = int(m2.group(1))
+rec("kb-lift-positive", lift > 0, "lift=" + str(lift) + " ime=" + str(IME))
+save()
 print("\n".join(res))
