@@ -5,3 +5,4 @@ FAIL | chat-open | input bounds=None chat_placeholder=False
 PASS | keyboard-shown | mInputShown=True ime=336dp 
 FAIL | composer-above-keyboard | input_bottom before=0 after=0 screen_h=2400 (lifted=False)
 FAIL | composer-back-after-close | input missing after close
+PASS | send-with-keyboard | bubble visible=True
