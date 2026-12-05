@@ -2,3 +2,5 @@ PASS | ui-login | home visible
 FAIL | ramadan-open |                                           هتونسنا النهارده؟       , 1     1                     تشغيل الفيديو   
 FAIL | tasbeeh-card-found | not found after 14 swipes
 FAIL | library-counts-visible |                                   أدعية من السنة النبوية       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس الأذكار والأدعية   الفهرس · كل الأبواب بالأرقام         أدعية نبوية: ا
+FAIL | index-counts-visible | فهرس الأحاديث not found
+FAIL | index-category-open | no index
