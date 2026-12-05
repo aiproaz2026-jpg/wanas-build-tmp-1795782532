@@ -5,3 +5,8 @@ PASS | chat-open | API 35
 PASS | tick-sent | http 200 mid=cf088d58-17c3-43d7-b29d-9a411759331b label=حالة الرسالة: اتبعتت after=5.6s dy=6
 PASS | tick-delivered-live | http 200 label=حالة الرسالة: اتسلمت after=5.4s dy=6
 PASS | tick-read-live | http 200 label=حالة الرسالة: اتقرأت after=3.1s dy=6
+PASS | typing-shown | http 200 header_before=غير متصل shot right away
+PASS | typing-hidden | http 200
+PASS | peer-message-arrived | http 200 mid=8c35d35a-836b-4950-9b6d-eb2a882c25c9 on_screen=True
+PASS | reaction-live | update 200 signal 204 heart_on_screen=True after=2s
+PASS | device-fcm-token | tokens=55
