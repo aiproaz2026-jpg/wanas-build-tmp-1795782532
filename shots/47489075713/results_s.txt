@@ -20,3 +20,4 @@ FAIL | sound-open | row not found on screen
 FAIL | sound-close | row not found on screen
 FAIL | sound-menu | row not found on screen
 FAIL | sound-done | row not found on screen
+FAIL | sound-publish | row not found on screen
