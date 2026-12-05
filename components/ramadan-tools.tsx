@@ -50,7 +50,7 @@ export function RamadanTools() {
             onPress={() => save({ ...st, counts: st.counts.map((c, i) => (i === st.dhikr ? 0 : c)) })}
             style={s.resetBtn}
             accessibilityRole="button"
-            accessibilityLabel={`تصفير عدّاد ${DHIKR[st.dhikr]}`}
+            accessibilityLabel="تصفير"
           >
             <Text style={s.resetTx}>تصفير</Text>
           </Pressable>
