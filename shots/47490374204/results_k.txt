@@ -3,3 +3,5 @@ PASS | device | 1080x2400
 PASS | ui-login | home visible
 FAIL | chat-open |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Googl
 FAIL | keyboard-shown | mInputShown=False
+FAIL | send-with-keyboard | bubble visible=False |                                      YouTube    Search  More options                 Update available  You are using an 
+PASS | keyboard-closed | after back
