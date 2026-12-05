@@ -133,10 +133,20 @@ save()
 
 sh("shell", "logcat", "-c")
 go(f"chat/{QA2}", 14); time.sleep(3)
-box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+def composer_node():
+    ns = nodes()
+    for n in ns:
+        if "EditText" in (n.get("class") or ""): return n
+    # التطبيق بيعرض الكومبوزر كنص مكان الدخول مش كلاس EditText
+    for n in ns:
+        t = (n.get("text") or "") + " " + (n.get("content-desc") or "")
+        if "\u0627\u0643\u062a\u0628" in t or "\u0644\u0645\u0646\u0634\u0646" in t: return n
+    return None
+
+box = composer_node()
 if not box:
     go(f"chat/{QA2}", 12); time.sleep(4)
-    box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    box = composer_node()
 rec("chat-open", bool(box), "API " + sdk)
 shot("00-chat")
 save()
@@ -147,7 +157,9 @@ if box:
     time.sleep(1)
     ib = None
     for n in nodes():
-        if "EditText" not in (n.get("class") or ""): continue
+        cls = n.get("class") or ""
+        tx = (n.get("text") or "") + " " + (n.get("content-desc") or "")
+        if "EditText" not in cls and "\u0627\u0643\u062a\u0628" not in tx and "\u0644\u0645\u0646\u0634\u0646" not in tx: continue
         b = bounds(n)
         if b and (ib is None or b[3] > ib[0]): ib = (b[3], b)
     log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
