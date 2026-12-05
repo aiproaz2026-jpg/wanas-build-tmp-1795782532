@@ -201,12 +201,17 @@ save()
 try:
     go("stories", 12); time.sleep(4); shot("05-stories")
     nums["stories_text"] = text()[:300]
-    bub = find("قصتك")
+    bub = find("wanasqa2") or find("قصتك")
     if bub is not None:
         tap_node(bub)
     else:
         tap_f(0.86, 0.19)
     time.sleep(6); shot("06-story-open")
+    _st = text()
+    if "خلصت الستوري" in _st:
+        rb2 = find("إعادة التشغيل")
+        if rb2 is not None: tap_node(rb2); time.sleep(4)
+        shot("06b-story-replay")
     nums["story_text"] = text()[:300]
     pre = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
     if pre is None:
