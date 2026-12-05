@@ -5,3 +5,5 @@ PASS | ruqya-opens |                                   الرقية الشرعي
 FAIL | ruqya-content | isnad/ref text present
 PASS | ism-opens |                                   أحاديث اسم الله الأعظم       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار  
 FAIL | ism-content | hadith text/grade present
+FAIL | ism-search | typed in search
+PASS | no-crash | pid=True fatal=False
