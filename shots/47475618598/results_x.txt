@@ -1,3 +1,5 @@
 PASS | ui-login | home visible
 PASS | story-open | texts:                                           القصص                 AbdAllh Zohair                     AbdAllh Z
 FAIL | story-reply-sent | no reply input found
+FAIL | video-comment-sent | no comment input
+FAIL | video-save | save tapped=True |                                           هتونسنا النهارده؟                           كبسولة
