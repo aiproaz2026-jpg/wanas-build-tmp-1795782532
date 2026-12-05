@@ -7,3 +7,4 @@ FAIL | index-category-open | no index
 PASS | quran-duas-open |                                   أدعية الأنبياء من القرآن       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس الأذكار وا
 FAIL | sayyid-chapter-in-index | not found after 30 swipes
 FAIL | hawqala-chapter-in-index | not found after 20 swipes
+PASS | header-clean |                                           هتونسنا النهارده؟       , 1     1                     تشغيل الفيديو        مين تفاعل بـ أحببته                
