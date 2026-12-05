@@ -4,3 +4,5 @@ PASS | story-seeded-mine | http 201
 PASS | story-seeded-other | http 201
 PASS | app-booted | API 35
 PASS | ui-login | API 35
+PASS | ring-own-profile | label_waited=2.1s
+PASS | story-opens-own |                خلصت الستوري ونس · 3 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق      إغلا
