@@ -2,3 +2,5 @@ PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b
 PASS | app-booted | API 35
 PASS | ui-login | API 35
 PASS | story-seeded | http 201 id=570aecf5-9498-4d33-aded-350ffd795ee5
+PASS | profile-ring-visible | avatar carries the story label
+PASS | profile-avatar-opens-story |                خلصت الستوري ونس · 2 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق     إغلاق  عرض نظيف  خيارات
