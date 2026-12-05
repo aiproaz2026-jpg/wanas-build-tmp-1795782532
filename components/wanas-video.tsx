@@ -10,6 +10,7 @@ import { Alert } from "react-native";
 import { setAudioModeAsync } from "expo-audio";
 import * as SecureStore from "expo-secure-store";
 import { colors } from "@/constants/wanas";
+import { probeVideoDuration } from "@/lib/video-duration";
 import { publicMediaUrl } from "@/lib/media";
 import { ClipPlayer } from "@/components/clip-player";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -75,6 +76,14 @@ export function WanasVideo({
   const [speed, setSpeed] = useState(1);
   const [pos, setPos] = useState(0);
   const [dur, setDur] = useState(0);
+  // بعض الفيديوهات المشغّل بيرجّع مدتها صفر على أندرويد (الـ moov في آخر الملف)،
+  // فبنقرا المدة من بايتات الملف نفسها مرة واحدة.
+  useEffect(() => {
+    if (dur > 0 || !url) return;
+    let alive = true;
+    void probeVideoDuration(url).then((d) => { if (alive && d > 0) setDur(d); });
+    return () => { alive = false; };
+  }, [url, dur]);
   const [ended, setEnded] = useState(false);
   const [full, setFull] = useState(false);
   // قايمة فيديوهات نفس صاحب المنشور (لو اتفتح من الملف الشخصي أو الخبر): سحب لفوق/تحت يتنقل بينهم
@@ -166,7 +175,7 @@ export function WanasVideo({
         }
         setPos(player.currentTime ?? 0);
         const d = player.duration ?? 0;
-        setDur(d);
+        setDur((prev) => (d > 0 ? d : prev));
         const en = d > 0 && (player.currentTime ?? 0) >= d - 0.25 && !player.playing && !loop;
         if (en && !endedRef.current) onEndRef.current?.();
         endedRef.current = en;

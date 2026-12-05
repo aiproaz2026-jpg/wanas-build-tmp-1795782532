@@ -115,6 +115,10 @@ if "دخول" in _t:
 # ---------- ١) الفيديو بيلعب والمدة مش صفر ----------
 try:
     go("post/" + POST, 18)
+    # المشغّل الكامل (اللي فيه زرار القفل) بيتفتح من زرار ملء الشاشة في شاشة المنشور
+    fs = find("ملء الشاشة")
+    if fs: tap_node(fs); time.sleep(6)
+    else: tap_f(0.9, 0.19); time.sleep(6)
     if "Allow WANAS" in text():
         for lbl in ("While using the app", "أثناء استخدام التطبيق", "السماح"):
             if tap(lbl, 2): break

@@ -27,6 +27,7 @@ import { playReactionSound } from "@/lib/reactions";
 import { useVideoGuard } from "@/lib/use-video-guard";
 import { VideoOptions } from "@/components/video-options";
 import { QUALITY_OPTIONS, usePlaybackUrl, type Renditions } from "@/lib/video-renditions";
+import { probeVideoDuration } from "@/lib/video-duration";
 import { setMediaPrefs, useMediaPrefs } from "@/lib/media-prefs";
 import { ShareSheet } from "@/components/share-sheet";
 import { setAudioModeAsync } from "expo-audio";
@@ -298,6 +299,14 @@ export function ClipPlayer({
 
   const prefs = useMediaPrefs();
   const playback = usePlaybackUrl(uri, renditions ?? rd);
+  // نفس السبب: المدة من الملف لو المشغّل رجّع صفر
+  useEffect(() => {
+    const u = playback.url ?? uri;
+    if (!u) return;
+    let alive = true;
+    void probeVideoDuration(u).then((d) => { if (alive && d > 0) setDur((prev) => (prev > 0 ? prev : d)); });
+    return () => { alive = false; };
+  }, [playback.url, uri]);
   const player = useVideoPlayer(visible ? playback.url ?? uri : "", (p) => {
     p.loop = false;
     p.muted = muted;
@@ -348,7 +357,7 @@ export function ClipPlayer({
     const t = setInterval(() => {
       try {
         setPos(player.currentTime ?? 0);
-        setDur(player.duration ?? 0);
+        setDur((prev) => { const d = player.duration ?? 0; return d > 0 ? d : prev; });
       } catch {
         /* المشغّل اتقفل */
       }
