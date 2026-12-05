@@ -12,7 +12,6 @@ import { LaunchSplash } from "@/components/launch-splash";
 import { DownloadBar } from "@/components/download-bar";
 import { KeyboardHeightListener } from "@/lib/keyboard-lift";
 import { RootOverlayHost } from "@/lib/root-overlay";
-import { KbDebug } from "@/components/kb-debug";
 import { DialogHost } from "@/lib/dialog";
 import { StatusBar } from "expo-status-bar";
 import { reloadAppAsync } from "expo";
@@ -246,7 +245,6 @@ export default function RootLayout() {
                   <Stack.Screen name="auth-callback" />
                 </Stack>
                 <RootOverlayHost />
-                <KbDebug />
                 <ScheduledMessageWorker />
               </WellbeingGuard>
               </MfaGate>
