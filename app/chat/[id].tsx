@@ -329,6 +329,12 @@ function ChatScreenInner() {
   const insets = useSafeAreaInsets();
   // الكيبورد: نفس الحل المشترك لكل الشاشات (lib/keyboard-lift) — قياس الـime insets الحقيقي.
   const { lift: kbPad, kb: kbHeight, onLayout: onRootLayout } = useKeyboardLift();
+  // الكيبورد لما يفتح: القائمة (inverted) تروح لآخر رسالة عند أوفست 0
+  useEffect(() => {
+    if (kbPad <= 0) return undefined;
+    const t = setTimeout(() => { try { listRef.current?.scrollToOffset({ offset: 0, animated: false }); } catch { /* تجاهل */ } }, 90);
+    return () => clearTimeout(t);
+  }, [kbPad]);
 
   // لما الكيبورد يفتح: آخر رسالة تفضل ظاهرة (القائمة مقلوبة، فآخر رسالة عند offset صفر)
   useEffect(() => {
@@ -1405,7 +1411,10 @@ function ChatScreenInner() {
     >
       {colorScheme !== "light" && <ChatWallpaper />}
       {chatUnlock.element}
-      <SafeAreaView style={{ flex: 1 }} edges={kbHeight > 0 ? ["top"] : ["top", "bottom"]}>
+      <SafeAreaView
+        style={[styles.safeRoot, kbPad > 0 ? { paddingBottom: kbPad } : null]}
+        edges={kbHeight > 0 ? ["top"] : ["top", "bottom"]}
+      >
       <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
@@ -1628,7 +1637,7 @@ function ChatScreenInner() {
         </View>
         </>
       ) : null}
-      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }, kbPad > 0 ? { marginBottom: kbPad } : null]}>
+      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
@@ -1802,6 +1811,7 @@ function fmtDate(iso?: string | null) {
 
 const styles = themedStyles(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  safeRoot: { flex: 1 },
   topBar: { flexDirection: "row-reverse", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   searchBar: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.surface2, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   searchField: { flex: 1, color: colors.text, fontSize: 14, textAlign: "right", paddingVertical: 4 },
