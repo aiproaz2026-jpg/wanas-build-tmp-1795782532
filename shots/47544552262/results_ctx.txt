@@ -3,3 +3,4 @@ PASS | screen | 1080x2400 ime=336 api=35
 PASS | story-seeded-mine | http 201
 PASS | story-seeded-other | http 201
 PASS | app-booted | API 35
+PASS | ui-login | API 35
