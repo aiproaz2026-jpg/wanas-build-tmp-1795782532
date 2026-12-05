@@ -5,3 +5,9 @@ Events injected: 1
 ## Network stats: elapsed time=91ms (0ms mobile, 0ms wifi, 91ms not connected)
 pid-after-monkey | none
 focus-after-monkey | unknown
+deeplink | Starting: Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=wanas:///... pkg=space.manus.wanas.t236350328582319 } ERR:
+pid-after-deeplink | 3767
+focus-after-deeplink | unknown
+error-lines | 2
+  err | 12-05 07:39:54.569  1542  1776 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.provi
+  err | 12-05 07:39:54.647  1542  1776 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.down
