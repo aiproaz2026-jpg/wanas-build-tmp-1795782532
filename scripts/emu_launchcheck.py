@@ -54,7 +54,7 @@ if not pid():
     save()
 
 # ٣) logcat كامل (آخر ٦٠٠ سطر) — عشان أي كراش native مابيسيبش FATAL
-log = sh("logcat", "-d", "-t", "600").stdout.decode("utf8", "ignore")
+log = sh("shell", "logcat -d | grep -iE 'wanas|FATAL|AndroidRuntime|StackOverflow|signal 11|Exception|keeps stopping' | tail -250").stdout.decode("utf8", "ignore")
 open(f"{OUT}/lc-logcat.txt", "w").write(log)
 errs = [l for l in log.splitlines() if re.search(r"FATAL|AndroidRuntime|StackOverflow|SIGSEGV|signal 11|Unable to start|Exception|ReactNativeJS", l)]
 rec("error-lines", str(len(errs)))
