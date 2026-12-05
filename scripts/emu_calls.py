@@ -99,10 +99,15 @@ rec("mic-voice-message-recorded-and-sent", bool(aud), f"audio rows on gateway={l
 import sys; sys.path.insert(0, "scripts"); import call_peer
 peer = call_peer.start(QA, QA2, tok2); rec("call-peer-started", peer is not None, "peer log: " + (open("/tmp/peer.log").read()[-200:] if os.path.exists("/tmp/peer.log") else "none"))
 sh("logcat", "-c")
-tap_f(0.626, 0.086); time.sleep(12); shot("04-call-screen"); t = text()
+pair = "-".join(sorted([QA, QA2]))
+t = ""
+for fx in (0.626, 0.613, 0.677, 0.60):
+    tap_f(fx, 0.086); time.sleep(9); t = text()
+    if any(k in t for k in ("\u0628\u064a\u0631\u0646", "\u0628\u0646\u0631\u0646", "\u0627\u062a\u0635\u0627\u0644", "\u0625\u0646\u0647\u0627\u0621", "\u0643\u062a\u0645")): break
+shot("04-call-screen")
 lg = sh("logcat", "-d", "-s", "ReactNativeJS:V").stdout.decode("utf8", "ignore")
 rec("call-screen-opens", any(k in t for k in ("بيرن", "جاري", "اتصال", "ينتظر", "إنهاء", "إنهاء المكالمة", "كتم")), "texts: " + t[:150].replace("\n", " "))
-tr = http("POST", SB + "/functions/v1/rtc-token", {"room": QA2, "kind": "call"}, tok1)
+tr = http("POST", SB + "/functions/v1/rtc-token", {"room": pair, "kind": "call"}, tok1)
 rec("rtc-token-for-room", tr[0] in (200, 403, 404, 410), f"http {tr[0]} {str(tr[1])[:100]}")
 open(f"{OUT}/rt_log_c.txt", "w").write(lg[-3000:])
 time.sleep(20); shot("05-call-later"); t5 = text(); rec("call-two-way-connected", ("بنرن عليه" not in t5) and any(k in t5 for k in ("00:", "متصل", "اتصلنا")), "texts: " + t5[:160].replace("\n", " ")); open(f"{OUT}/peer_log.txt", "w").write(open("/tmp/peer.log").read() if os.path.exists("/tmp/peer.log") else "")

@@ -101,10 +101,21 @@ for _cycle in range(3):  # لو أول تشغيل فضل شاشة رمادية: 
     sh("shell", "am", "force-stop", PKG); time.sleep(3)
     sh("monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
 time.sleep(3)
-qa_login.dismiss_onboarding()
-logged = qa_login.login("wanas.qa@mailinator.com", QA_PW)
-qa_login.dismiss_onboarding()
-time.sleep(6)
+sh("shell", "am", "force-stop", PKG); time.sleep(3)
+sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'wanas:///'", PKG); time.sleep(15)
+for attempt in range(3):
+    if "\u062f\u062e\u0648\u0644" not in text(): break
+    tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
+    sh("shell", "input", "keyevent", "61"); time.sleep(0.8); sh("shell", "input", "text", QA_PW.replace("!", "\\!"))
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "\u062f\u062e\u0648\u0644"), None)
+    if btn: tap_node(btn)
+    else: tap_f(0.5, 0.587)
+    time.sleep(15)
+for _ in range(2):
+    for _i in range(6): sh("shell", "input", "swipe", str(int(W*0.5)), str(int(H*0.8)), str(int(W*0.5)), str(int(H*0.2)), "250"); time.sleep(0.5)
+    if "\u0642\u0631\u0623\u062a \u0648\u0645\u0648\u0627\u0641\u0642" in text(): tap_f(0.5, 0.852); time.sleep(4)
+time.sleep(8); logged = True
 logged = bool(logged) and sum(1 for m in HOME_MARK if m in text()) >= 2
 rec("ui-login", logged, "logged in" if logged else "STILL ON LOGIN")
 

@@ -93,8 +93,11 @@ ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
 if ed:
     tap_node(ed); time.sleep(1); sh("shell", "input", "text", "say%shello%sin%sone%sshort%ssentence"); time.sleep(1)
     l, t_, r_, b_ = map(int, re.findall(r"\d+", ed.get("bounds")))
-    sh("shell", "input", "tap", str(int(W * 0.92)), str((t_ + b_) // 2)); time.sleep(2); shot("02-sent")
-time.sleep(35); shot("03-reply"); t = text()
+    snd = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() in ("\u0625\u0631\u0633\u0627\u0644", "send", "Send")), None)
+    if snd: tap_node(snd)
+    else: sh("shell", "input", "tap", str(int(W * 0.086)), str((t_ + b_) // 2))
+    time.sleep(2); shot("02-sent")
+time.sleep(45); shot("03-reply"); t = text()
 rec("aichat-reply-arrives", "اقرأ الرد" in t or "وقّف القراءة" in t, "reply bubble with speaker icon visible" if "اقرأ الرد" in t else "no speaker icon seen")
 sp = exact("اقرأ الرد")
 if sp:
