@@ -123,6 +123,14 @@ try:
     t0 = text()
     rec("story-open", "ابعت رد" in t0 or "رد" in t0, "texts: " + t0[:110].replace("\n", " "))
     ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    if not ed:
+        bar = find("ابعت رد") or find("رد في الونسة") or find("اكتب")
+        if bar:
+            tap_node(bar); time.sleep(2.5); shot("02b-story-bar")
+            ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    if not ed:
+        tap_f(0.45, 0.90); time.sleep(2.5); shot("02c-story-bar-tap")
+        ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
     if ed:
         tap_node(ed); time.sleep(1.5)
         sh("shell", "input", "text", "nice%swansa"); time.sleep(1.5)
