@@ -10,7 +10,6 @@ import { silenceReasonNow } from "@/lib/focus";
 import { reportCrash } from "@/lib/crash-report";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const ONESIGNAL_APP_ID = "9dd7f98e-74c0-40a0-a4b5-9009574d0205"; // معرّف عام للتطبيق (مش سري)
 const DEVICE_KEY = "wanas.push.device-id";
 
 /** معرّف جهاز UUID ثابت: كل التوكنات بتاعة الجهاز ده تتسجل بيه عشان السيرفر يبعت إشعار واحد للجهاز. */
@@ -24,22 +23,6 @@ async function stableDeviceId(): Promise<string> {
     await AsyncStorage.setItem(DEVICE_KEY, id);
     return id;
   } catch { return "00000000-0000-4000-a000-000000000000"; }
-}
-
-/** اشتراك OneSignal عن طريق REST بتوكن FCM الحالي (من غير SDK تقيل). بيرجّع subscription id. */
-async function oneSignalSubscribe(fcm: string): Promise<string | null> {
-  try {
-    const cached = await AsyncStorage.getItem(`wanas.push.os.${fcm.slice(-24)}`);
-    if (cached) return cached;
-    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10000);
-    const r = await fetch(`https://api.onesignal.com/apps/${ONESIGNAL_APP_ID}/users`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscriptions: [{ type: "AndroidPush", token: fcm, enabled: true }] }), signal: ctl.signal });
-    clearTimeout(to);
-    if (!r.ok) return null;
-    const j = (await r.json()) as { subscriptions?: { id?: string }[] };
-    const id = j.subscriptions?.[0]?.id ?? null;
-    if (id) await AsyncStorage.setItem(`wanas.push.os.${fcm.slice(-24)}`, id);
-    return id;
-  } catch { return null; }
 }
 
 function pushLog(m: string) { void reportCrash({ message: `push: ${m}`, phase: "launch" }); }
@@ -156,7 +139,6 @@ export function installNotificationHandler() {
  */
 let currentToken: string | null = null;
 let currentFcmToken: string | null = null;
-let currentOsToken: string | null = null;
 
 export async function registerForPushNotifications(userId: string): Promise<string | null> {
   if (Platform.OS === "web") return null;
@@ -221,36 +203,11 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       }
     }
 
-    let osToken: string | null = null;
-    if (fcmToken) {
-      const sid = await oneSignalSubscribe(fcmToken.slice(4));
-      if (sid) {
-        const { error: osErr } = await supabase.from("push_tokens").upsert({ ...base, token: `onesignal:${sid}` }, { onConflict: "token" });
-        if (osErr) pushLog(`onesignal save failed ${osErr.message}`); else { osToken = `onesignal:${sid}`; pushLog("registered onesignal"); }
-      } else pushLog("onesignal subscribe failed");
-    }
-    currentOsToken = osToken;
-
-    let token: string | null = null;
-    if (true) try {
-      const projectId =
-        (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
-        Constants.easConfig?.projectId;
-      const tokenResponse = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-      token = tokenResponse.data;
-      const { error } = await supabase.from("push_tokens").upsert({ ...base, token }, { onConflict: "token" });
-      if (error) {
-        pushLog(`expo save failed ${error.message}`);
-        if (__DEV__) console.warn("Could not save push token:", error.message);
-        token = null;
-      }
-    } catch (error) {
-      pushLog(`expo token skipped ${String((error as Error)?.message ?? error).slice(0, 200)}`);
-      if (__DEV__) console.warn("[WANAS] Expo push token skipped:", error);
-    }
-    token = token ?? fcmToken;
+    // مسار واحد للإشعارات: توكن FCM الأصلي (شغال ومثبت على السيرفر).
+    // مساري Expo وOneSignal اتشالوا: Expo بيرجع InvalidCredentials على السيرفر، وOneSignal مفيش SDK ليه في التطبيق أصلاً.
+    const token: string | null = fcmToken;
     if (!token) { pushLog("no token"); return null; }
-    pushLog(fcmToken ? "registered fcm" : "registered expo");
+    pushLog("registered fcm");
     currentFcmToken = fcmToken;
     currentToken = token;
     return token;
@@ -289,9 +246,5 @@ export async function unregisterCurrentDevice(): Promise<void> {
   if (currentFcmToken) {
     await unregisterPushToken(currentFcmToken);
     currentFcmToken = null;
-  }
-  if (currentOsToken) {
-    await unregisterPushToken(currentOsToken);
-    currentOsToken = null;
   }
 }

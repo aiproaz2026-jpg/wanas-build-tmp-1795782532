@@ -819,7 +819,11 @@ function ChatScreenInner() {
     if (m.pending) { setToast("الرسالة لسه بتتبعت، جرّب بعد لحظة"); return; }
     const { error } = await dmUpdate(m.id, peerId as string, { reaction: reaction || null });
     if (error) setToast(`التفاعل ما اتحفظش: ${error.message}`);
-    else void load();
+    else {
+      void load();
+      // إشارة لحظية للطرف التاني عشان التفاعل يظهر عنده من غير ما يعمل تحديث
+      void supabase.rpc("dm_rt_signal", { p_peer: peerId, p_id: m.id }).then(() => undefined, () => undefined);
+    }
     setSelectedMessage(null);
   }
 
