@@ -8,7 +8,11 @@ SB = "https://jsahypfghttityckdkpu.supabase.co"
 ANON = os.environ.get("WANAS_ANON_KEY", ""); QA_PW = os.environ.get("WANAS_QA_PASSWORD", ""); QA2_PW = os.environ.get("WANAS_QA2_PASSWORD", "")
 ids = json.load(open("scripts/qa_posts.json")); QA, QA2 = ids["qa"], ids["qa2"]
 res = []
-def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
+class _R:
+    def __init__(self, out=b""): self.stdout = out; self.stderr = b""; self.returncode = 1
+def sh(*a):
+    try: return subprocess.run(["adb", *a], capture_output=True, timeout=25)
+    except Exception: return _R()
 def shot(n): open(f"{OUT}/c-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
 def nodes():
     for _ in range(6):

@@ -103,7 +103,14 @@ for _cycle in range(3):  # لو أول تشغيل فضل شاشة رمادية: 
 time.sleep(3)
 sh("shell", "am", "force-stop", PKG); time.sleep(3)
 sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'wanas:///'", PKG); time.sleep(15)
-for attempt in range(3):
+def kill_anr():
+    for n in nodes():
+        lbl = (n.get("text") or "").strip()
+        if lbl in ("Wait", "انتظار", "Close app", "إغلاق التطبيق"):
+            tap_node(n); time.sleep(2); return True
+    return False
+for attempt in range(4):
+    kill_anr()
     if "\u062f\u062e\u0648\u0644" not in text(): break
     tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
     sh("shell", "input", "keyevent", "61"); time.sleep(0.8); sh("shell", "input", "text", QA_PW.replace("!", "\\!"))

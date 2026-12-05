@@ -125,7 +125,9 @@ if "\u0627\u0642\u0631\u0623 \u0627\u0644\u0631\u062f" not in t and "\u0648\u064
 rec("aichat-reply-arrives", "\u0627\u0642\u0631\u0623 \u0627\u0644\u0631\u062f" in t or "\u0648\u0642\u0651\u0641 \u0627\u0644\u0642\u0631\u0627\u0621\u0629" in t, "send=" + st + " | reply bubble with speaker icon=" + str("\u0627\u0642\u0631\u0623 \u0627\u0644\u0631\u062f" in t))
 sp = exact("اقرأ الرد")
 if sp:
-    tap_node(sp); time.sleep(10); shot("04-speaking"); t2 = text()
+    tap_node(sp); time.sleep(2); shot("04-speaking"); t2 = text()
+    if "وقّف القراءة" not in t2:
+        tap_node(sp); time.sleep(1.5); t2 = text()
     au = sh("shell", "dumpsys", "audio").stdout.decode("utf8", "ignore")
     lg_tts = sh("logcat", "-d").stdout.decode("utf8", "ignore")
     rec("tts-speaks-after-tap", ("وقّف القراءة" in t2) or ("ai-tts" in lg_tts) or ("MediaPlayer" in au and "state:started" in au.lower().replace(" ", "")), "stop-icon=" + str("وقّف القراءة" in t2) + " ai-tts-in-log=" + str("ai-tts" in lg_tts))
