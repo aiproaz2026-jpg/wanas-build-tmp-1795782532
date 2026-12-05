@@ -25,6 +25,7 @@ import { setCachedAvatar } from "@/lib/avatar-cache";
 import { getProfile, updateProfile, myEarnings, friendsCount, type PublicProfile, TONES, TONE_LABELS } from "@/lib/social";
 import { BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 import { ImageCropper } from "@/components/image-cropper";
+import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -57,6 +58,24 @@ export default function ProfileTab() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [myPosts, setMyPosts] = useState<FeedPost[]>([]);
+  // قصصي: لو فيه قصة شغالة، الضغط على الصورة أو الغلاف بيفتحها زي فيسبوك، والتعديل من أيقونة الكاميرا
+  const [myStories, setMyStories] = useState<ViewerStory[]>([]);
+  const [storyOpen, setStoryOpen] = useState(false);
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    void supabase
+      .from("stories")
+      .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, expires_at")
+      .eq("user_id", uid)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: true })
+      .then(({ data }) => { if (alive) setMyStories(((data ?? []) as unknown) as ViewerStory[]); }, () => undefined);
+    return () => { alive = false; };
+  }, [uid]);
+  const hasStory = myStories.length > 0;
+  const openStory = () => { if (hasStory) setStoryOpen(true); };
+
   const upload = useUploadStatus();
   useEffect(() => {
     if (upload.state !== "done") return;
@@ -263,12 +282,15 @@ export default function ProfileTab() {
       >
         {/* الغلاف */}
         <View style={styles.coverBox}>
-          {coverUrl ? (
-            <Image source={{ uri: coverUrl }} style={styles.cover} resizeMode="cover" />
-          ) : (
-            <View style={[styles.cover, styles.coverEmpty]} />
-          )}
-          <Pressable style={styles.coverEdit} onPress={() => changeImage("cover")}>
+          <Pressable style={styles.coverFill} onPress={() => (hasStory ? openStory() : changeImage("cover"))} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "غيّر الغلاف"}>
+            {coverUrl ? (
+              <Image source={{ uri: coverUrl }} style={styles.cover} resizeMode="cover" />
+            ) : (
+              <View style={[styles.cover, styles.coverEmpty]} />
+            )}
+            {hasStory && <View pointerEvents="none" style={styles.coverRing} />}
+          </Pressable>
+          <Pressable style={styles.coverEdit} onPress={() => changeImage("cover")} accessibilityRole="button" accessibilityLabel="غيّر الغلاف">
             <Ionicons name="camera-outline" size={16} color="#fff" />
             <Text style={styles.coverEditText}>غيّر الغلاف</Text>
           </Pressable>
@@ -276,15 +298,15 @@ export default function ProfileTab() {
 
         {/* الصورة والاسم: الصورة بس هي اللي بتدخل على الغلاف، والاسم تحت الغلاف كله */}
         <View style={styles.identity}>
-          <Pressable onPress={() => changeImage("avatar")} style={styles.avatarWrap}>
+          <Pressable onPress={() => (hasStory ? openStory() : changeImage("avatar"))} style={[styles.avatarWrap, hasStory ? styles.avatarRing : null]} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "غيّر صورة الملف الشخصي"}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
             ) : (
               <Avatar initial={name[0]} color={colors.surface3} size={84} />
             )}
-            <View style={styles.avatarEdit}>
+            <Pressable onPress={() => changeImage("avatar")} hitSlop={8} style={styles.avatarEdit} accessibilityRole="button" accessibilityLabel="غيّر صورة الملف الشخصي">
               <Ionicons name="camera" size={13} color={colors.ink} />
-            </View>
+            </Pressable>
           </Pressable>
           <View style={styles.identityText}>
             <View style={styles.nameRow}>
@@ -502,6 +524,16 @@ export default function ProfileTab() {
           }}
         />
       )}
+      {storyOpen && hasStory && (
+        <StoryViewer
+          items={myStories}
+          startIndex={0}
+          me={uid}
+          onClose={() => setStoryOpen(false)}
+          onDeleted={() => { setStoryOpen(false); setMyStories([]); void load(); }}
+          onSeen={() => undefined}
+        />
+      )}
     </ScreenShell>
   );
 }
@@ -711,6 +743,8 @@ const styles = themedStyles(() =>
     emptyPosts: { alignItems: "center", gap: 10, padding: 20, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
     emptyPostsText: { color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 20 },
     coverBox: { height: 150 },
+    coverFill: { width: "100%", height: "100%" },
+    coverRing: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderWidth: 3, borderColor: colors.gold },
     cover: { width: "100%", height: "100%" },
     coverEmpty: { backgroundColor: colors.surface2 },
     coverEdit: { position: "absolute", bottom: 10, left: 10, flexDirection: "row-reverse", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
@@ -722,6 +756,7 @@ const styles = themedStyles(() =>
     identity: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, marginTop: 0 },
     identityText: { flex: 1, gap: 2, paddingTop: 6 },
     avatarWrap: { width: 88, height: 88, borderRadius: 44, borderWidth: 3, borderColor: colors.background, overflow: "visible", marginTop: -44 },
+    avatarRing: { borderColor: colors.gold, borderWidth: 3.5 },
     avatarImg: { width: 84, height: 84, borderRadius: 42 },
     avatarEdit: { position: "absolute", bottom: 0, left: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
     nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },

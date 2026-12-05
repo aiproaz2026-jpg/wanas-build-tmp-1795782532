@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
+import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
 import { Image } from "@/components/fast-image";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -55,6 +56,23 @@ export default function UserProfileScreen() {
   const liveHere = useLiveNow().find((l) => l.host_id === String(id)) ?? null;
   const [me, setMe] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  // قصص صاحب الملف: الدوسة على صورته أو غلافه بتفتحها (زي فيسبوك، بتصميم ونس)
+  const [stories, setStories] = useState<ViewerStory[]>([]);
+  const [storyOpen, setStoryOpen] = useState(false);
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    void supabase
+      .from("stories")
+      .select("id, user_id, media_url, media_type, audience, caption, overlays, music, created_at, expires_at")
+      .eq("user_id", id)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: true })
+      .then(({ data }) => { if (alive) setStories(((data ?? []) as unknown) as ViewerStory[]); }, () => undefined);
+    return () => { alive = false; };
+  }, [id]);
+  const hasStory = stories.length > 0;
+
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [following, setFollowing] = useState(false);
   const [requested, setRequested] = useState(false);
@@ -282,13 +300,15 @@ export default function UserProfileScreen() {
       >
         <View style={styles.cover}>
           {!!profile?.cover_url && <Image source={{ uri: publicMediaUrl(profile.cover_url) ?? undefined }} style={styles.coverImg} resizeMode="cover" />}
+          {hasStory && <Pressable style={StyleSheet.absoluteFill} onPress={() => setStoryOpen(true)} accessibilityRole="button" accessibilityLabel="افتح القصة" />}
+          {hasStory && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderWidth: 3, borderColor: colors.gold }} />}
           <Pressable style={styles.back} onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={10}>
             <Ionicons name="arrow-forward" size={22} color="#fff" />
           </Pressable>
         </View>
 
         <View style={styles.head}>
-          <Pressable style={[styles.avatarWrap, liveHere ? { borderWidth: 3, borderColor: "#d62d20", borderRadius: 50, padding: 2 } : null]} disabled={!liveHere} onPress={() => liveHere && router.push(`/live/${liveHere.id}` as never)}>
+          <Pressable style={[styles.avatarWrap, liveHere ? { borderWidth: 3, borderColor: "#d62d20", borderRadius: 50, padding: 2 } : null, hasStory && !liveHere ? { borderColor: colors.gold, borderWidth: 3.5 } : null]} disabled={!liveHere && !hasStory} onPress={() => { if (liveHere) router.push(`/live/${liveHere.id}` as never); else if (hasStory) setStoryOpen(true); }} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "الصورة الشخصية"}>
             <Avatar initial={(profile?.display_name ?? profile?.username ?? "و")[0]} color={colors.surface3} size={84} userId={id} />
             {!!liveHere && (
               <View style={{ position: "absolute", bottom: -8, alignSelf: "center", backgroundColor: "#d62d20", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -373,6 +393,16 @@ export default function UserProfileScreen() {
           ))}
         </View>}
       </ScrollView>
+      {storyOpen && hasStory && (
+        <StoryViewer
+          items={stories}
+          startIndex={0}
+          me={me}
+          onClose={() => setStoryOpen(false)}
+          onDeleted={() => setStories([])}
+          onSeen={(st) => { if (me && st.user_id !== me) void supabase.from("story_views").insert({ story_id: st.id, viewer_id: me }).then(() => undefined, () => undefined); }}
+        />
+      )}
     </ScreenShell>
   );
 }
