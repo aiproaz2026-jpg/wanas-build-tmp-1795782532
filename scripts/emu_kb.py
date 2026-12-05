@@ -169,4 +169,39 @@ sh("shell", "input", "keyevent", "4"); time.sleep(3)
 shot("05-kb-closed")
 rec("keyboard-closed", not kb_shown(), "after back")
 save()
+# ===== رد الستوري فوق الكيبورد =====
+try:
+    go("public-stories", 12); time.sleep(3); shot("06-stories")
+    eb = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    if eb:
+        l, t, r, b = map(int, re.findall(r"\d+", eb.get("bounds")))
+        before_b = b
+        tap_f((l + r) / 2.0 / W, (t + b) / 2.0 / H)
+        time.sleep(5); shot("07-story-reply-kb")
+        eb2 = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+        after_b = int(re.findall(r"\d+", eb2.get("bounds"))[3]) if eb2 else 0
+        shown = kb_shown()
+        rec("story-reply-above-keyboard", bool(shown and eb2 and after_b < before_b - 80), f"before={before_b} after={after_b} kb={shown}")
+    else:
+        rec("story-reply-above-keyboard", False, "no reply input on public-stories")
+except Exception as e:
+    rec("story-reply-above-keyboard", False, "exception: " + str(e)[:150])
+save()
+
+# ===== حذف إشعار فردي: نفس مسار RLS اللي التطبيق بيستخدمه =====
+try:
+    s1, rows = http("GET", SB + "/rest/v1/notifications?select=id,read_at&limit=5", None, tok1)
+    if isinstance(rows, list) and rows:
+        nid = rows[0]["id"]
+        before = len(rows)
+        s2, _ = http("DELETE", SB + "/rest/v1/notifications?id=eq." + str(nid), None, tok1)
+        s3, after = http("GET", SB + "/rest/v1/notifications?select=id&limit=50", None, tok1)
+        gone = isinstance(after, list) and all(r.get("id") != nid for r in after)
+        rec("notif-delete-rls", s2 in (200, 204) and gone, f"delete_status={s2} gone={gone} before={before}")
+    else:
+        rec("notif-delete-rls", False, f"no notifications to test: {str(rows)[:120]}")
+except Exception as e:
+    rec("notif-delete-rls", False, "exception: " + str(e)[:150])
+save()
+
 print("\n".join(res))
