@@ -5,3 +5,19 @@ Events injected: 1
 ## Network stats: elapsed time=48ms (0ms mobile, 0ms wifi, 48ms not connected)
 pid-after-monkey | none
 focus-after-monkey | unknown
+deeplink | Starting: Intent { act=android.intent.action.VIEW cat=[android.intent.category.BROWSABLE] dat=wanas:///... pkg=space.manus.wanas.t236350328582319 } ERR:
+pid-after-deeplink | 4404
+focus-after-deeplink | unknown
+error-lines | 214
+  err | 12-05 07:59:27.992  1102  3454 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+  err | 12-05 07:59:28.039  1102  3454 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.accessibility.magnifier
+  err | 12-05 07:59:28.039  1102  3454 E Settings: android.content.pm.PackageManager$NameNotFoundException: com.google.android.apps.tips
+  err | 12-05 07:59:28.089  1102  3454 W BaseSearchIndex: Error initializing controller in fragment: com.android.settings.network.NetworkDashboardFragment$1@122aa5d, e: java.lang.IllegalArgumentException: Lif
+  err | 12-05 07:59:28.113  1102  3454 E HardwareInfoFeatureProviderImpl: java.lang.NumberFormatException: For input string: "E"
+  err | 12-05 07:59:28.158  3539  3592 W Safetyhub.EmergencySearchIndexablesProvider: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: No account, cannot provide search indexables
+  err | 12-05 07:59:28.158  3539  3592 W Safetyhub.EmergencySearchIndexablesProvider: Caused by: java.lang.IllegalStateException: No account, cannot provide search indexables
+  err | 12-05 07:59:29.138  1201  1938 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+  err | 12-05 07:59:32.140  1201  2241 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+  err | 12-05 07:59:37.984  1201  1395 W GLSUser : [AppCertManager] Exception while requesting key: 
+  err | 12-05 07:59:37.984  1201  1395 W GLSUser : java.util.concurrent.ExecutionException: bpcw: Parse Proto Exception with response code 400
+  err | 12-05 07:59:37.984  1201  1395 W GLSUser : Caused by: bpcw: Parse Proto Exception with response code 400
