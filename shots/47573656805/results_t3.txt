@@ -1,3 +1,7 @@
 PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b93-b525-b38a08b0caee
 PASS | app-booted | API 35
 PASS | ui-login | API 35
+PASS | chat-open | API 35
+PASS | tick-sent | http 200 mid=cf088d58-17c3-43d7-b29d-9a411759331b label=حالة الرسالة: اتبعتت after=5.6s dy=6
+PASS | tick-delivered-live | http 200 label=حالة الرسالة: اتسلمت after=5.4s dy=6
+PASS | tick-read-live | http 200 label=حالة الرسالة: اتقرأت after=3.1s dy=6
