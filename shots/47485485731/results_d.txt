@@ -1,2 +1,3 @@
 PASS | ui-login | home visible
 FAIL | ramadan-open |                                   رمضان                                              رمضان جاي  باقي 65 يوم تقريبًا عل
+FAIL | tasbeeh-card-found | not found after 14 swipes
