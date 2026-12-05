@@ -12,7 +12,7 @@ class _R:
 
 
 def sh(*a):
-    try: return subprocess.run(["adb", *a], capture_output=True, timeout=40)
+    try: return subprocess.run(["adb", *a], capture_output=True, timeout=25)
     except Exception: return _R()
 
 
@@ -20,7 +20,7 @@ def shot(n): open(f"{OUT}/d-{n}.png", "wb").write(sh("exec-out", "screencap", "-
 
 
 def nodes():
-    for _ in range(5):
+    for _ in range(2):
         try:
             with anr_guard.LOCK:
                 sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
@@ -28,7 +28,7 @@ def nodes():
             return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
         except Exception:
             with anr_guard.LOCK: sh("shell", "pkill", "-f", "uiautomator")
-            time.sleep(2)
+            time.sleep(1)
     return []
 
 

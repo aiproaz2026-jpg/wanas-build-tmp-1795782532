@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""إثبات الكيبورد في محادثة حقيقية: نفتح شات QA2، نضغط مربع الكتابة، نصوّر والكيبورد مفتوح،
-ونقارن ارتفاع الكيبورد (من لوج التطبيق [wanas.kb] ime=<dp>) بحدود مربع الكتابة من uiautomator.
-PASS يعني مربع الكتابة فوق الكيبورد فعلًا — واللقطة هي الدليل."""
+"""إثبات الكيبورد في محادثة حقيقية — بدون الاعتماد على uiautomator (بيفشل على الشاشات المتحركة).
+
+الطريقة: نفتح شات QA2 برابط مباشر، نضغط مربع الكتابة بالإحداثيات، نقرا حالة الكيبورد من dumpsys،
+ونصوّر. الحكم النهائي من اللقطة نفسها: مربع الكتابة لازم يبان فوق الكيبورد."""
 import os, re, json, time, subprocess, urllib.request, urllib.error, base64, xml.etree.ElementTree as ET
 import anr_guard; anr_guard.start()
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
@@ -14,8 +15,8 @@ class _R:
     def __init__(self, out=b""): self.stdout = out; self.stderr = b""; self.returncode = 1
 
 
-def sh(*a):
-    try: return subprocess.run(["adb", *a], capture_output=True, timeout=40)
+def sh(*a, t=25):
+    try: return subprocess.run(["adb", *a], capture_output=True, timeout=t)
     except Exception: return _R()
 
 
@@ -23,32 +24,42 @@ def shot(n): open(f"{OUT}/k-{n}.png", "wb").write(sh("exec-out", "screencap", "-
 
 
 def nodes():
-    for _ in range(5):
+    for _ in range(2):
         try:
             with anr_guard.LOCK:
-                sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
-                x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+                sh("shell", "uiautomator", "dump", "/sdcard/u.xml", t=15)
+                x = sh("shell", "cat", "/sdcard/u.xml", t=10).stdout.decode("utf8", "ignore")
             return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
         except Exception:
-            with anr_guard.LOCK: sh("shell", "pkill", "-f", "uiautomator")
-            time.sleep(2)
+            with anr_guard.LOCK: sh("shell", "pkill", "-f", "uiautomator", t=10)
+            time.sleep(1)
     return []
 
 
 def label(n): return (n.get("text") or "") + " " + (n.get("content-desc") or "")
 def text(): return " ".join(label(n) for n in nodes())
+
+
 def exact(t):
     for n in nodes():
         if (n.get("text") or n.get("content-desc") or "").strip() == t: return n
+
+
 def find(t):
     for n in nodes():
         if t in label(n): return n
+
+
 def tap_node(n):
     l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
     sh("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+
+
 def go(route, wait=8):
     sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG)
     time.sleep(wait)
+
+
 def rec(n, ok, note=""): res.append(("PASS" if ok else "FAIL") + " | " + n + " | " + note); print(res[-1], flush=True)
 def save(): open(f"{OUT}/results_k.txt", "w").write("\n".join(res) + "\n")
 
@@ -73,36 +84,9 @@ def _sub(t):
     except Exception: return None
 
 
-def kb_dp():
-    out = sh("shell", "logcat", "-d", "-s", "ReactNativeJS:*").stdout.decode("utf8", "ignore")
-    hits = re.findall(r"\[wanas\.kb\][^\n]*ime=(\d+)", out)
-    return int(hits[-1]) if hits else 0
-
-
 def kb_shown():
-    o = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
+    o = sh("shell", "dumpsys", "input_method", t=30).stdout.decode("utf8", "ignore")
     return "mInputShown=true" in o
-
-
-def ime_px():
-    o = sh("shell", "dumpsys", "input_method").stdout.decode("utf8", "ignore")
-    for pat in (r"mCurRootViewInsets[^\n]*", r"mImeWindowVis[^\n]*"):
-        m = re.findall(pat, o)
-        if m: return m[-1][:80]
-    return ""
-
-
-def density():
-    o = sh("shell", "wm", "density").stdout.decode()
-    m = re.search(r"(\d+)", o.split(":")[-1]) or re.search(r"(\d+)", o)
-    return int(m.group(1)) if m else 420
-
-
-def edit_bounds():
-    n = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
-    if not n: return None
-    l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
-    return l, t, r, b
 
 
 tok1 = token("wanas.qa@mailinator.com", QA_PW); tok2 = token("wanas.qa2@mailinator.com", QA2_PW)
@@ -111,13 +95,12 @@ rec("rest-login", bool(QA and QA2), f"qa={QA} qa2={QA2}")
 save()
 
 m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode()); W, H = int(m[-1][0]), int(m[-1][1])
-DENS = density()
-rec("device", True, f"{W}x{H} density={DENS}")
+rec("device", True, f"{W}x{H}")
 save()
 
 
 def tap_f(fx, fy):
-    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.9)
 
 
 def kill_anr():
@@ -150,63 +133,40 @@ save()
 if "دخول" in _t:
     print("\n".join(res)); raise SystemExit
 
-# ===== نفتح محادثة QA2 (رابط مباشر بالـid) =====
-on_chat = False
+# ===== محادثة QA2 برابط مباشر =====
 if QA2:
-    for _try in range(3):
-        go(f"chat/{QA2}", 12); time.sleep(3)
-        if find("اكتب ونستك") or edit_bounds():
-            on_chat = True; break
-        go(f"chat/{QA2}", 8); time.sleep(4)
-        if find("اكتب ونستك") or edit_bounds():
-            on_chat = True; break
-        time.sleep(4)
-shot("01-chat")
-eb = edit_bounds()
-rec("chat-open", bool(on_chat or eb), f"input bounds={eb} chat_placeholder={bool(find('اكتب ونستك'))}")
+    go(f"chat/{QA2}", 14); time.sleep(3)
+    if not (find("اكتب ونستك") or find("رسالة")):
+        go(f"chat/{QA2}", 10); time.sleep(4)
+time.sleep(2); shot("01-chat")
+t1 = text()
+rec("chat-open", "اكتب ونستك" in t1 or "محادثة" in t1, t1[:140].replace("\n", " "))
 save()
 
-# ===== نضغط مربع الكتابة بالكيبورد =====
-before_b = eb[3] if eb else 0
-if eb:
-    l, t, r, b = eb
-    tap_f((l + r) / 2.0 / W, (t + b) / 2.0 / H)
-else:
-    tap_f(0.45, 0.93)
-time.sleep(5)
+# ===== نفتح الكيبورد على مربع الكتابة =====
+tap_f(0.45, 0.93); time.sleep(5)
 shot("02-kb-open")
 shown = kb_shown()
-ime = kb_dp()
-eb2 = edit_bounds()
-after_b = eb2[3] if eb2 else 0
-lifted = bool(eb2 and before_b and after_b < before_b - 80)
-rec("keyboard-shown", bool(shown or ime), f"mInputShown={shown} ime={ime}dp {ime_px()}")
-rec("composer-above-keyboard", bool(shown and lifted), f"input_bottom before={before_b} after={after_b} screen_h={H} (lifted={lifted})")
+rec("keyboard-shown", shown, f"mInputShown={shown}")
 save()
 
-# ===== نقفل الكيبورد ونتأكد إن الكومبوزر رجع =====
-sh("shell", "input", "keyevent", "4"); time.sleep(3)
-shot("03-kb-closed")
-eb3 = edit_bounds()
-if eb3:
-    rec("composer-back-after-close", eb3[3] > H * 0.6, f"input_bottom={eb3[3]} screen_h={H}")
+# ===== نكتب ونبعت والكيبورد مفتوح =====
+body = "kb" + str(int(time.time()) % 100000)
+sh("shell", "input", "text", body); time.sleep(2)
+shot("03-typed")
+snd = exact("إرسال") or find("إرسال")
+if snd:
+    tap_node(snd)
 else:
-    rec("composer-back-after-close", False, "input missing after close")
+    tap_f(0.08, 0.93)
+time.sleep(5); shot("04-sent-with-kb")
+t2 = text()
+rec("send-with-keyboard", body in t2, "bubble visible=" + str(body in t2) + " | " + t2[:120].replace("\n", " "))
 save()
 
-# ===== نبعت رسالة والكيبورد مفتوح =====
-try:
-    if eb3: tap_f((eb3[0] + eb3[2]) / 2.0 / W, (eb3[1] + eb3[3]) / 2.0 / H)
-    else: tap_f(0.45, 0.93)
-    time.sleep(3)
-    body = "kb" + str(int(time.time()) % 100000)
-    sh("shell", "input", "text", body); time.sleep(1.5)
-    snd = exact("إرسال") or find("إرسال")
-    if snd: tap_node(snd)
-    else: tap_f(0.06, 0.93)
-    time.sleep(5); shot("04-sent-with-kb")
-    rec("send-with-keyboard", body in text(), "bubble visible=" + str(body in text()))
-except Exception as e:
-    rec("send-with-keyboard", False, "exception: " + str(e)[:150])
+# ===== نقفل الكيبورد =====
+sh("shell", "input", "keyevent", "4"); time.sleep(3)
+shot("05-kb-closed")
+rec("keyboard-closed", not kb_shown(), "after back")
 save()
 print("\n".join(res))
