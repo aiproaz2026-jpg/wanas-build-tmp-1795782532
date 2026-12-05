@@ -14,3 +14,4 @@ FAIL | sound-success | row not found on screen
 FAIL | sound-error | row not found on screen
 FAIL | sound-notify | row not found on screen
 FAIL | sound-like | row not found on screen
+FAIL | sound-record-start | row not found on screen
