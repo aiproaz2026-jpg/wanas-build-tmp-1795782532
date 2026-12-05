@@ -1,1 +1,4 @@
 PASS | ui-login | home visible
+FAIL | index-counts-visible | index texts:                                           هتونسنا النهارده؟       , 1     1                     تشغيل الفيديو        مين تفاعل بـ أحببته                
+FAIL | index-category-open | len before=888 after=888
+PASS | quran-duas-open |                                   أدعية الأنبياء من القرآن       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس الأذكار وا
