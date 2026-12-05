@@ -4,3 +4,4 @@ PASS | story-seeded-mine | http 201
 PASS | story-seeded-other | http 201
 PASS | app-booted | API 35
 PASS | ui-login | API 35
+PASS | ring-own-profile | waited=2.2s
