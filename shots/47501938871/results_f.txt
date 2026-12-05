@@ -4,3 +4,4 @@ PASS home header + tabs
 PASS messages renders
 PASS messages search row
 PASS councils renders
+PASS profile renders
