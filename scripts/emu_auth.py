@@ -11,7 +11,7 @@ TS = int(time.time())
 BOX = f"wanasnew{TS}"
 EMAIL = f"{BOX}@mailinator.com"
 USER = f"wanasqa{TS % 100000}"
-PASSWORD = "WanasNew!2026"
+PASSWORD = f"Wn!{TS}aZ9"  # بيتولد لكل جولة، مش سر ثابت
 
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def shot(n): open(f"{OUT}/au-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
