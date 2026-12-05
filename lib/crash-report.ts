@@ -17,7 +17,7 @@ const SUPABASE_ANON_KEY =
 export type CrashReportInput = {
   message: string;
   stack?: string | null;
-  phase: "js-error" | "render-error" | "unhandled" | "launch";
+  phase: "js-error" | "render-error" | "unhandled" | "launch" | "ai" | "kb" | "push";
   extra?: Record<string, unknown>;
 };
 

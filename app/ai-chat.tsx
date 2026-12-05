@@ -36,6 +36,12 @@ const IMG_INTENT = /(ارسم|ارسملي|ولّد|ولد|صمم|اعمل|اع�
 const VID_INTENT = /(اعمل|اعملي|اعملّي|سوي|سوّي|ولّد|ولد|صمم|عايز|عاوز|عايزة|هات|جيب|محتاج|أريد|اريد|ابغى|generate|create|make|i want|give me)[^\n]{0,30}(فيديو|فديو|مقطع|clip|video)/i;
 
 const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img && /^https?:/i.test(m.img) ? m.img : undefined, video: m.video, voice: m.voice });
+/** أي فشل في المساعد بيتسجل على السيرفر (phase=ai) عشان نشوفه من بلاغات الجهاز بالأرقام. */
+function logAi(step: string, e?: unknown) {
+  const msg = e === undefined ? step : `${step}: ${String((e as Error)?.message ?? e)}`.slice(0, 300);
+  void reportCrash({ phase: "ai", message: `ai: ${msg}` }).catch(() => undefined);
+}
+
 async function errText(e: unknown): Promise<string> {
   let m = "المساعد مش متاح دلوقتي. جرّب بعد شوية.";
   try {
@@ -88,10 +94,11 @@ export default function AiChat() {
       if (!v) throw new Error("upload");
       const r = await invokeChain(["ai-stt2", "transcribe"], { path: v.path });
       const said = (r?.text ?? "").trim();
-      if (!said) { setNotice("مقدرتش أسمع كلام واضح في التسجيل. جرّب تاني."); setVm("idle"); setBusy(false); return; }
+      if (!said) { logAi("stt-empty"); setNotice("مقدرتش أسمع كلام واضح في التسجيل. جرّب تاني."); setVm("idle"); setBusy(false); return; }
       setNotice(null); setVm("think"); setBusy(false);
       await send(said, v);
-    } catch {
+    } catch (e) {
+      logAi("voice-turn", e);
       setNotice("التسجيل مش وصل. جرّب تاني."); setVm("idle"); setBusy(false);
     }
   }
@@ -401,6 +408,7 @@ export default function AiChat() {
         } catch { /* نكمّل لرسالة الخطأ */ }
       }
       // رسالة الخطأ بتظهر للمستخدم بس، ومش بتتحفظ في التاريخ (ما بتتبعتش للسيرفر)
+      logAi("reply-failed", e);
       setNotice(await errText(e));
     } finally { setWaitMsg(null); setBusy(false); setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50); }
   }
