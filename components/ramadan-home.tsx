@@ -15,8 +15,8 @@ import { ADHKAR as HISN_BASE } from "@/lib/adhkar-data";
 import { ADHKAR_EXTRA } from "@/lib/adhkar-extra";
 import { HADITH_BOOK_CHAPTERS } from "@/lib/hadith-books";
 
-const AR_D = "٠١٢٣٤٥٦٧٨٩";
-const arNum = (n: number) => String(n).replace(/\d/g, (d) => AR_D[Number(d)]);
+/** أرقام عربية-هندية محسوبة من الكود (مفيش نص ثابت محتاج ترجمة). */
+const arNum = (n: number) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x660 + Number(d)));
 const HISN_CH = HISN_BASE.length + ADHKAR_EXTRA.length;
 const HISN_ITEMS = [...HISN_BASE, ...ADHKAR_EXTRA].reduce((n, c) => n + c.items.length, 0);
 const SUNNAH_CH = HADITH_BOOK_CHAPTERS.length;
@@ -159,15 +159,15 @@ export function RamadanHome() {
       <Text style={s.sec}>الأذكار والأدعية</Text>
       <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar" as never)} accessibilityLabel="الأذكار">
         <Text style={s.sec}>الأذكار — حصن المسلم</Text>
-        <Text style={s.note}>{`${arNum(HISN_CH)} باب · ${arNum(HISN_ITEMS)} ذكر`}</Text>
+        <Text style={s.note}>{`${arNum(HISN_CH)} باب · ${arNum(HISN_ITEMS)} ذكر` /* i18n-ignore */}</Text>
       </Pressable>
       <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar?sec=quran" as never)} accessibilityLabel="أدعية الأنبياء من القرآن">
         <Text style={s.sec}>أدعية الأنبياء من القرآن</Text>
-        <Text style={s.note}>{`${arNum(QURAN_DUAS_ALL.length)} آية بسورة ورقم`}</Text>
+        <Text style={s.note}>{`${arNum(QURAN_DUAS_ALL.length)} آية بسورة ورقم` /* i18n-ignore */}</Text>
       </Pressable>
       <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/adhkar?sec=hadith" as never)} accessibilityLabel="أدعية من السنة النبوية">
         <Text style={s.sec}>أدعية من السنة النبوية</Text>
-        <Text style={s.note}>{`${arNum(SUNNAH_ITEMS)} حديث · ${arNum(SUNNAH_CH)} باب`}</Text>
+        <Text style={s.note}>{`${arNum(SUNNAH_ITEMS)} حديث · ${arNum(SUNNAH_CH)} باب` /* i18n-ignore */}</Text>
       </Pressable>
 
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
