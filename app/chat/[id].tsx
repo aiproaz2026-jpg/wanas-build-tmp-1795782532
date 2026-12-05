@@ -33,7 +33,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardLift } from "@/lib/keyboard-lift";
+import { useKeyboardLift, reportKeyboardSnapshot } from "@/lib/keyboard-lift";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { SkeletonBox } from "@/components/skeleton";
@@ -329,6 +329,14 @@ function ChatScreenInner() {
   const insets = useSafeAreaInsets();
   // الكيبورد: نفس الحل المشترك لكل الشاشات (lib/keyboard-lift) — قياس الـime insets الحقيقي.
   const { lift: kbPad, kb: kbHeight, onLayout: onRootLayout } = useKeyboardLift();
+  // أرقام الكيبورد للسيرفر: أول ما الشات يفتح (حتى لو الكيبورد مقفول) وأول ما يظهر —
+  // عشان لو عبدالله لسه شايف مشكلة، الأرقام تبان من جهازه على طول.
+  useEffect(() => { reportKeyboardSnapshot("open"); }, []);
+  const kbShownReported = useRef(false);
+  useEffect(() => {
+    if (kbHeight > 0 && !kbShownReported.current) { kbShownReported.current = true; reportKeyboardSnapshot("shown"); }
+    else if (kbHeight === 0) kbShownReported.current = false;
+  }, [kbHeight]);
   // الكيبورد لما يفتح: القائمة (inverted) تروح لآخر رسالة عند أوفست 0
   useEffect(() => {
     if (kbPad <= 0) return undefined;

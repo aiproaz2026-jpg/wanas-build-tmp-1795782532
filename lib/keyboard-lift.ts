@@ -164,6 +164,20 @@ export function useKeyboardState(): KeyboardState {
 }
 
 /**
+ * يبعت أرقام الكيبورد الحالية للسيرفر فورًا (من غير تهدئة) — بننده عليه أول ما
+ * شاشة الكتابة تفتح وأول ما الكيبورد يظهر، عشان أي عطل على جهاز مستخدم يبان بالأرقام.
+ * tag: open / shown / closed
+ */
+export function reportKeyboardSnapshot(tag: string) {
+  const s = state;
+  const dim = Dimensions.get("window");
+  void reportCrash({
+    phase: "launch",
+    message: `kb:${tag} ime=${s.raw} rn=${s.rn} anim=${s.anim} inset=${s.inset} shrink=${s.shrink} lift=${s.lift} win=${s.winH} dim=${Math.round(dim.height)}x${Math.round(dim.width)}`,
+  }).catch(() => undefined);
+}
+
+/**
  * الرفع الجاهز لأي شريط كتابة.
  * بيرجع { lift, kb, onLayout }: حط onLayout على الحاوية اللي flex:1 في الشاشة،
  * وارفع الشريط بـ lift (marginBottom أو paddingBottom أو spacer).
