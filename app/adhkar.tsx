@@ -240,7 +240,7 @@ export default function AdhkarScreen() {
               <View style={s.rowIcon}><Ionicons name="book-outline" size={18} color={colors.goldText} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={s.rowTitle} numberOfLines={2}>{c.title}</Text>
-                <Text style={s.rowMeta}>{total} ذكر{doneCount ? ` · خلّصت ${doneCount}` : ""}</Text>
+                <Text style={s.rowMeta}>{total} {c.id === 9101 ? "حديث" : "ذكر"}{doneCount ? ` · خلّصت ${doneCount}` : ""}</Text>
               </View>
               <Ionicons name="chevron-back" size={18} color={colors.muted} />
             </Pressable>
