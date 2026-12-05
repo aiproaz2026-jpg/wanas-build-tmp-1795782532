@@ -14,6 +14,7 @@ import { DUA_HADITHS, QURAN_DUAS_ALL } from "@/lib/deen-corpus";
 import { ADHKAR as HISN_BASE } from "@/lib/adhkar-data";
 import { ADHKAR_EXTRA } from "@/lib/adhkar-extra";
 import { HADITH_BOOK_CHAPTERS } from "@/lib/hadith-books";
+import { NAMES_ALLAH } from "@/lib/names-allah";
 
 /** أرقام عربية-هندية محسوبة من الكود (مفيش نص ثابت محتاج ترجمة). */
 const arNum = (n: number) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x660 + Number(d)));
@@ -173,6 +174,10 @@ export function RamadanHome() {
         <Text style={s.note}>{`${arNum(SUNNAH_ITEMS)} حديث · ${arNum(SUNNAH_CH)} باب` /* i18n-ignore */}</Text>
       </Pressable>
 
+      <Pressable style={[s.card, { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" }]} onPress={() => router.push("/names" as never)} accessibilityLabel="أسماء الله الحسنى">
+        <Text style={s.sec}>أسماء الله الحسنى</Text>
+        <Text style={s.note}>{`${arNum(NAMES_ALLAH.length)} اسم · ابن ماجه ٣٨٦١` /* i18n-ignore */}</Text>
+      </Pressable>
       <Text style={s.sec}>مكتبة الأحاديث الصحيحة</Text>
       <Text style={s.note}>أحاديث صحيحة أو حسنة بس من صحيح البخاري ومسلم وأبي داود (بتصحيح الألباني)، متحقق منها في الدرر السنية مع الحكم.</Text>
       <Pressable onPress={() => setIdxOpen((v) => !v)} style={s.idxBtn} accessibilityRole="button" accessibilityLabel="فهرس الأحاديث">
