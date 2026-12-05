@@ -14,3 +14,6 @@ PASS theme bold applies جريء ومرح
 FAIL theme emerald label not found
 FAIL per-tab override row not reachable
 FAIL override reset to global
+PASS offline launch shows content
+PASS no fatal in log
+PASS app alive at end
