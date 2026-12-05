@@ -19,7 +19,7 @@ SRC = "/downloads/adhkar"
 OUT = os.path.join(os.path.dirname(__file__), "..", "content")
 os.makedirs(OUT, exist_ok=True)
 
-DIAC = re.compile(r"[\u0610-\u061A\u064B-\u0652\u0670\u06D6-\u06ED\u0640\u200f\u200e]")
+DIAC = re.compile(r"[\u0610-\u061A\u064B-\u0655\u0670\u06D6-\u06ED\u08F0-\u08FF\u0640\u200f\u200e]")
 TAIL = re.compile(r"\s+")
 
 def clean(t: str) -> str:
@@ -214,6 +214,23 @@ def cat_of(text: str) -> str:
             return key
     return "dua"
 
+def link_verses(rows):
+    """بيربط الآية بسورة ورقم لو الحديث فيه نص قرآني حرفي (مقارنة بعد تجريد التشكيل)."""
+    q = json.load(open(f"{SRC}/q2h.json", encoding="utf-8"))["quran"]
+    pool = []
+    for v in q:
+        n = squash(clean(v.get("text") or ""))
+        if len(n) >= 25:
+            pool.append((n, f"{v['chapter']}:{v['verse']}"))
+    linked = 0
+    for r in rows:
+        n = squash(r["text"])
+        refs = [ref for (vn, ref) in pool if vn in n]
+        if refs:
+            r["verses"] = refs[:2]
+            linked += 1
+    return linked
+
 def emit_ts(rows, quran, path):
     import json as _j
     lines = []
@@ -262,6 +279,8 @@ def main():
         r.pop("book", None)
         r.pop("chapter", None)
         r.pop("origin", None)
+    linked = link_verses(merged)
+    print("verses linked:", linked, "/", len(merged))
     print("merged:", len(merged), "dropped-no-rawi:", no_rawi)
     print("  per cat:", dict(collections.Counter(r["cat"] for r in merged)))
     print("  per grade:", dict(collections.Counter(r["grade"] for r in merged)))
