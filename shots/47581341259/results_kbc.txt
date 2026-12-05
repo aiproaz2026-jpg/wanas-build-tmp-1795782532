@@ -2,3 +2,6 @@ PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=30
 PASS | app-booted | API 30
 PASS | ui-login | API 30
+PASS | chat-open | API 30 coordinate tap
+PASS | kb-log | veJS: [wanas.kb] report=shown ime=330 rn=282 anim=330 inset=330 shrink=0 lift=330 win=914 dim=914x411 || 12-05 23:31:39.189  5211  5342 I ReactNativeJS: [wanas.kb] report=zero-while-typing ime=330 rn=282 anim=330 inset=330 shrink=0 lift=330 win=914 dim=914x411
+PASS | kb-lift-positive | lift=330 ime=336
