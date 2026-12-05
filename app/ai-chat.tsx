@@ -49,6 +49,7 @@ async function errText(e: unknown): Promise<string> {
     const j = ctx && typeof ctx.json === "function" ? await ctx.json() : null;
     if (j?.error && typeof j.error === "string") m = j.error;
   } catch { /* نفضل على الرسالة العامة */ }
+  if ((e as Error)?.message === "ai-timeout") m = "الرد اتأخر جدًا ومجاش. جرّب تبعت تاني، ولو فضل كده اطفي التطبيق وافتحه من جديد.";
   if ((e as Error)?.message === "no-media-claim") m = "المساعد مقدرش يبدأ التوليد من الطلب ده. اكتب بالظبط إيه الصورة أو الفيديو اللي عايزه.";
   return m;
 }
@@ -364,7 +365,12 @@ export default function AiChat() {
           return;
         }
       }
-      const { data, error } = await direct;
+      // لو الطلب اتعلّق في الشبكة (بيحصل على شبكات بتقطع الطلبات الطويلة) لازم نرجع
+      // برسالة واضحة بدل ما الشاشة تفضل «بيفكر» للأبد — ده اللي كان بيبان كأن المساعد مش بيرد.
+      const { data, error } = await Promise.race([
+        direct,
+        new Promise<{ data: null; error: Error }>((r) => setTimeout(() => r({ data: null, error: new Error("ai-timeout") }), 45000)),
+      ]);
       if (error) throw error;
       const d = data as { reply?: string; image?: { mime: string; data: string } };
       if (!d?.reply) throw new Error("empty");
