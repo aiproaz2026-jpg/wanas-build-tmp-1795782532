@@ -759,7 +759,7 @@ const styles = themedStyles(() => (StyleSheet.create({
   iconBtn: { alignItems: "center", gap: 2 },
   iconLabel: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   lockPillOn: { backgroundColor: colors.gold, borderColor: colors.gold },
-  lockPill: { position: "absolute", left: 12, top: "45%", flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.5)", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 },
+  lockPill: { position: "absolute", right: 12, top: "45%", zIndex: 40, elevation: 12, flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.5)", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 },
   lockPillText: { color: "#fff", fontSize: 11.5, fontFamily: "Cairo_600SemiBold" },
   speed: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   overlayGhost: { opacity: 0 },
