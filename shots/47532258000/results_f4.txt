@@ -3,3 +3,5 @@ PASS | app-booted | API 35
 PASS | ui-login | API 35
 PASS | chat-open | API 35
 FAIL | tick-1-sent | http 200 label=حالة الرسالة: اتقرأت
+FAIL | tick-2-delivered | http 200 label=حالة الرسالة: اتقرأت
+PASS | tick-3-read-blue | http 200 label=حالة الرسالة: اتقرأت (6s after the peer read, no manual refresh)
