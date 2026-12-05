@@ -4,7 +4,7 @@ import { onChannelStatus, useResync } from "@/lib/resync";
 import * as Network from "expo-network";
 import { peerPref } from "@/lib/peer-prefs";
 import { tr } from "@/lib/i18n-runtime";
-import { sendTypingTo } from "@/lib/typing-signal";
+import { sendTypingTo, listenTyping } from "@/lib/typing-signal";
 import { markLocalRead } from "@/lib/local-read";
 import { refreshTabBadges } from "@/lib/tab-badges";
 import { peekContentPref } from "@/lib/content-prefs";
@@ -248,6 +248,8 @@ function ChatScreenInner() {
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const liveChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  // قناة «بيكتب» المشتركة بين الطرفين: الاسم ثابت من ترتيب المعرّفين، فاللي بيبعت واللي بيسمع على نفس القناة.
+  const typingChan = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const meta = localState?.conversations[peerId ?? ""] ?? {};
   async function toggleTranslate(m: DM) {
     if (!m.body) return;
@@ -512,7 +514,7 @@ function ChatScreenInner() {
       if (e.t === "resync" || (e.t === "dm" && (e.from === peerId || e.from === me))) {
         if (e.t === "dm" && e.from === peerId) { playUiSound("receive"); setTyping(false); }
         void load();
-      } else if (e.t === "typing" && e.from === peerId && reqStateRef.current === "none") {
+      } else if (e.t === "typing" && reqStateRef.current === "none" && (!e.from || e.from === peerId)) {
         const on = e.on !== false;
         setTyping(on);
         if (typingTimer.current) clearTimeout(typingTimer.current);
@@ -520,6 +522,18 @@ function ChatScreenInner() {
       }
     });
   }, [me, peerId, load]);
+
+  // «بيكتب» من قناة المستخدم الخاصة (نفس اللي الإرسال بيروح عليها: typing-to-<الطرف التاني>)
+  useEffect(() => {
+    if (!me || !peerId) return undefined;
+    const stop = listenTyping(me, (from, on) => {
+      if (from !== peerId || reqStateRef.current !== "none") return;
+      setTyping(on);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      if (on) typingTimer.current = setTimeout(() => setTyping(false), 4000);
+    });
+    return stop;
+  }, [me, peerId]);
 
   useEffect(() => {
     if (!me || !peerId) return;
@@ -558,9 +572,23 @@ function ChatScreenInner() {
         }
       });
     liveChannel.current = channel;
+    const tch = supabase
+      .channel(`dm-typing-${roomId}`)
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if ((payload as { from?: string } | null)?.from === peerId && reqStateRef.current === "none") {
+          const on = Boolean((payload as { typing?: boolean }).typing);
+          setTyping(on);
+          if (typingTimer.current) clearTimeout(typingTimer.current);
+          if (on) typingTimer.current = setTimeout(() => setTyping(false), 4000);
+        }
+      })
+      .subscribe();
+    typingChan.current = tch;
     return () => {
       liveChannel.current = null;
+      typingChan.current = null;
       supabase.removeChannel(channel);
+      supabase.removeChannel(tch);
     };
   }, [localState?.global.hideActivity, load, me, meta.hideActivity, peerId]);
 
@@ -1659,6 +1687,7 @@ function ChatScreenInner() {
             setDraft(t);
             if (!localState?.global.hideTyping && !meta.hideTyping && peekContentPref("messages", "typing", true) !== false) {
               if (reqStateRef.current === "none") void liveChannel.current?.send({ type: "broadcast", event: "typing", payload: { userId: me, typing: Boolean(t.trim()) } });
+              if (reqStateRef.current === "none" && me) void typingChan.current?.send({ type: "broadcast", event: "typing", payload: { from: me, typing: Boolean(t.trim()) } });
               if (reqStateRef.current === "none" && me && peerId) sendTypingTo(peerId, me, Boolean(t.trim()));
             }
             const m = t.match(/@([\p{L}\p{N}_]{0,20})$/u);

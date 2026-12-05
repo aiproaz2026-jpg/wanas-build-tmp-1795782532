@@ -153,7 +153,8 @@ export async function registerForPushNotifications(userId: string): Promise<stri
       const requested = await Notifications.requestPermissionsAsync();
       status = requested.status;
     }
-    if (status !== "granted") { pushLog(`permission ${status}`); return null; }
+    // مش بنقف هنا: توكن FCM بنجيبه ونسجله حتى لو الإذن لسه مقفول، عشان لما المستخدم يسمح من الإعدادات الإشعارات تشتغل على طول.
+    if (status !== "granted") pushLog(`permission ${status}`);
 
     if (Platform.OS === "android") {
       // قناة المكالمات: أعلى أهمية + اهتزاز طويل، عشان «بيرن عليك» يظهر ويرن حتى والتطبيق مقفول

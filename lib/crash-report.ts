@@ -45,9 +45,10 @@ const queue: Ev[] = [];
 let lastFlush = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-/** دفعة واحدة في الدقيقة (حتى 20 بلاغ) عن طريق msg-gw، ولو فشلت نرجع للإدخال المباشر القديم عشان مايضيعش بلاغ. */
+/** دفعة واحدة كل ١٠ ثواني (حتى 20 بلاغ). المسار الأساسي: RPC log_client_event على Supabase
+ *  (جدول client_error_reports مقروء لينا)، ولو فشل نجرّب msg-gw. */
 async function flushQueue(): Promise<void> {
-  const wait = 60_000 - (Date.now() - lastFlush);
+  const wait = 10_000 - (Date.now() - lastFlush);
   if (wait > 0) {
     if (!timer) timer = setTimeout(() => { timer = null; void flushQueue(); }, wait);
     return;
@@ -56,13 +57,25 @@ async function flushQueue(): Promise<void> {
   lastFlush = Date.now();
   const batch = queue.splice(0, 20);
   const headers = { "content-type": "application/json", apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${SUPABASE_ANON_KEY}` };
+  let stored = 0;
+  for (const ev of batch) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/log_client_event`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          p_phase: ev.phase, p_message: ev.message, p_stack: ev.stack,
+          p_platform: ev.platform, p_os_version: ev.os_version,
+          p_app_version: ev.app_version, p_extra: ev.extra,
+        }),
+      });
+      if (r.ok) stored++;
+    } catch { /* نكمّل للباقي */ }
+  }
+  if (stored === batch.length) return;
+  const rest = batch.slice(stored);
   try {
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/msg-gw`, { method: "POST", headers, body: JSON.stringify({ op: "event", kind: "client_error", events: batch }) });
-    const j = (await r.json().catch(() => null)) as { ok?: boolean } | null;
-    if (r.ok && j?.ok) return;
-  } catch { /* نجرّب الإدخال المباشر */ }
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/client_error_reports`, { method: "POST", headers: { ...headers, prefer: "return=minimal" }, body: JSON.stringify(batch) });
+    await fetch(`${SUPABASE_URL}/functions/v1/msg-gw`, { method: "POST", headers, body: JSON.stringify({ op: "event", kind: "client_error", events: rest }) });
   } catch { /* لو الشبكة مش متاحة، مفيش حاجة نعملها: الكراش نفسه الأهم */ }
 }
 

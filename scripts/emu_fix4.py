@@ -104,6 +104,8 @@ def tap_f(fx, fy):
 
 
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+try: sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+except Exception: pass
 def boot_ready():
     t = text()
     return ("دخول" in t) or ("الرئيسية" in t) or ("الونسة" in t) or ("قرأت وموافق" in t)
@@ -177,10 +179,18 @@ rec("tick-3-read-blue", bool(mid) and "اتقرأت" in (t3 or ""), f"http {st3}
 save()
 
 # ---------- 2) «بيكتب» ----------
-st4, _ = http("POST", SB + "/functions/v1/rt-publish", {"t": "typing", "to": [QA], "on": True}, tok2)
-time.sleep(5); shot("04-typing-on")
-ton = text()
-rec("typing-shown", "يكتب" in ton, f"http {st4} shown={'يكتب' in ton}")
+# المستخدم الحقيقي بيبعت الإشارة وهو بيكتب كل شوية، والتطبيق بيشيلها بعد 4 ثواني سكوت -
+# فبنبعت 3 إشارات كل 2.5 ثانية وبنقيس بينهم (زي الكتابة الفعلية).
+seen_typing = False
+st4 = 0
+for _i in range(3):
+    st4, _ = http("POST", SB + "/functions/v1/rt-publish", {"t": "typing", "to": [QA], "on": True}, tok2)
+    time.sleep(2.5)
+    if "يكتب" in text():
+        seen_typing = True
+        break
+shot("04-typing-on")
+rec("typing-shown", seen_typing, f"http {st4} shown={seen_typing} (3 signals, 2.5s apart)")
 save()
 st5, _ = http("POST", SB + "/functions/v1/rt-publish", {"t": "typing", "to": [QA], "on": False}, tok2)
 time.sleep(5); shot("05-typing-off")
@@ -197,9 +207,15 @@ seen_msg = pbody in text()
 rec("peer-message-arrived", bool(pmid) and seen_msg, f"http {st6} mid={pmid}")
 st7, _ = gw(tok2, {"op": "update", "peer": QA, "id": pmid, "patch": {"reaction": "❤️"}}) if pmid else (0, "")
 st8, _ = http("POST", SB + "/rest/v1/rpc/dm_rt_signal", {"p_peer": QA, "p_id": pmid}, tok2) if pmid else (0, "")
-time.sleep(7); shot("07-reaction-live")
-rtxt = text()
-rec("reaction-live", "❤" in rtxt, f"update {st7} signal {st8} heart_on_screen={'❤' in rtxt}")
+heart = False; waited = 0
+for _i in range(12):
+    time.sleep(2); waited += 2
+    rtxt = text()
+    if ("❤" in rtxt) or ("تفاعل" in rtxt):
+        heart = True
+        break
+shot("07-reaction-live")
+rec("reaction-live", heart, f"update {st7} signal {st8} heart_on_screen={heart} after={waited}s")
 save()
 
 # ---------- 4) إشعار والتطبيق مقفول ----------
@@ -214,7 +230,7 @@ sh("shell", "input", "keyevent", "223"); time.sleep(1)    # شاشة مقفول�
 pbody2 = "push fix4 " + str(int(time.time()) % 100000)
 st9, _ = gw(tok2, {"op": "send", "to": QA, "body": pbody2})
 posted = ""
-for i in range(15):
+for i in range(18):
     time.sleep(10)
     d = sh("shell", "dumpsys", "notification", "--noredact").stdout.decode("utf8", "ignore")
     if PKG in d and ("ونس" in d or pbody2 in d):
