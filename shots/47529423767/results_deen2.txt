@@ -5,3 +5,5 @@ PASS | ruqya-opens |                              إغلاق    عرض نظي
 FAIL | ruqya-content | isnad/ref text present
 PASS | ism-opens |                               خلصت الستوري  wanasqa2 · 1 ستوري   إعادة تشغيل الستوري إعادة التشغيل     إغلاق إغلاق    
 FAIL | ism-content | hadith text/grade present
+FAIL | ism-search | typed in search
+PASS | no-crash | pid=True fatal=False
