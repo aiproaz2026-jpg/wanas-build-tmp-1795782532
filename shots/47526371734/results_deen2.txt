@@ -1,1 +1,3 @@
 PASS | logged-in | API 33
+FAIL | home-card-ruqya | visible on home
+FAIL | home-card-ism | visible on home
