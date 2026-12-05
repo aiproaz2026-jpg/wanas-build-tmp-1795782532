@@ -2,3 +2,4 @@ PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=35
 PASS | story-seeded | http 201 id=516ec69b-8012-43c8-98af-765e9d269709
 PASS | story-open |                خلصت الستوري ونس · 4 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق     إغلاق  عرض نظيف  مشاركة
+FAIL | reply-bar-found | no reply bar in the tree
