@@ -67,8 +67,25 @@ def log_rt(): return sh("logcat", "-d", "-s", "ReactNativeJS:V").stdout.decode("
 m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode()); W, H = int(m[-1][0]), int(m[-1][1])
 def tap_f(fx, fy): sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1"); sh("shell", "pm", "disable-user", "--user", "0", "com.google.android.apps.nexuslauncher") if False else None; sh("shell", "pm", "clear", PKG); time.sleep(2); go("", 25); sh("shell", "am", "force-stop", PKG); time.sleep(3); go("", 20)
-for attempt in range(3):
+def kill_anr():
+    for n in nodes():
+        lbl = (n.get("text") or "").strip()
+        if lbl in ("Wait", "انتظار", "Close app", "إغلاق التطبيق"):
+            tap_node(n); time.sleep(2); return True
+    return False
+def login_round():
+    kill_anr()
+    if "دخول" not in text(): return
+    tap_f(0.5, 0.435); time.sleep(1.2); sh("shell", "input", "text", "wanas.qa@mailinator.com"); time.sleep(1.2)
+    sh("shell", "input", "keyevent", "61"); time.sleep(1.0); sh("shell", "input", "text", QA_PW.replace("!", "\\!")); time.sleep(1.2)
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    btn = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() == "دخول"), None)
+    if btn: tap_node(btn)
+    else: tap_f(0.5, 0.587)
+    time.sleep(15)
+for attempt in range(4):
     if "دخول" not in text(): break
+    login_round()
     tap_f(0.5, 0.435); sh("shell", "input", "text", "wanas.qa@mailinator.com")
     sh("shell", "input", "keyevent", "61"); time.sleep(0.8); sh("shell", "input", "text", QA_PW.replace("!", "\\!"))
     sh("shell", "input", "keyevent", "111"); time.sleep(1)
