@@ -1,0 +1,1231 @@
+--------- beginning of main
+12-05 09:43:31.517  8417  8417 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:31.517  8417  8417 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:31.528   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:31.528  8417  8426 I Gralloc4: mapper 4.x is not supported
+--------- beginning of system
+12-05 09:43:31.602   562   647 W ActivityTaskManager: callingPackage for (uid=2000, pid=8429) has no WPC
+12-05 09:43:31.603   562   647 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE
+12-05 09:43:31.603   562   647 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE
+12-05 09:43:31.603   562   647 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+12-05 09:43:31.603   562   647 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10209, packageName = null, attributionTag = null, token = android.os.Binder@ff90ae8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-05 09:43:31.603   562   647 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+12-05 09:43:31.603   562   647 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+12-05 09:43:31.605   940  1330 D KeyguardService: setOccluded(false)
+12-05 09:43:31.605   940  1330 D KeyguardViewMediator: setOccluded(false)
+12-05 09:43:31.606   562   647 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 09:43:31.606  3397  3397 W unknown:BridgelessReact: ReactHost{0}.onHostPause(activity)
+12-05 09:43:31.606   940   940 D KeyguardViewMediator: handleSetOccluded(false)
+12-05 09:43:31.606   940   940 D KeyguardViewMediator: KeyguardViewMediator queue processing message: SET_OCCLUDED
+12-05 09:43:31.606  3397  3397 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostPause()
+12-05 09:43:31.607   940   983 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 09:43:31.607  3397  3397 D InCallManager: onPause()
+12-05 09:43:31.608  3397  3397 W unknown:BridgelessReact: ReactHost{0}.onHostResume(activity)
+12-05 09:43:31.608  3397  3397 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+12-05 09:43:31.609  3397  3397 D InCallManager: onResume()
+12-05 09:43:31.717  3397  3633 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 09:43:31.752  3397  3490 D EGL_emulation: app_time_stats: avg=1314.59ms min=55.96ms max=2573.22ms count=2
+12-05 09:43:32.088   363  8434 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10209 0}
+12-05 09:43:32.089   363  8435 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-05 09:43:32.089   363  8435 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x756764afc810
+12-05 09:43:32.089   363  8435 I resolv  : doQuery: rcode=0, ancount=2, return value=107
+12-05 09:43:32.089   363  8436 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-05 09:43:32.089   363  8436 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x756764afcb70
+12-05 09:43:32.089   363  8436 I resolv  : doQuery: rcode=0, ancount=2, return value=83
+12-05 09:43:32.094  3397  7797 D TrafficStats: tagSocket(150) with statsTag=0xffffffff, statsUid=-1
+12-05 09:43:32.385   372  3380 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 5620608
+12-05 09:43:32.493  3397  3632 I ReactNativeJS: [rt] up cf
+--------- beginning of kernel
+12-05 09:43:33.204     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-05 09:43:33.983   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.984   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.984   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.984   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.984   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.984   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.984   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.985   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:33.985  1214  2405 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:43:33.985  1214  2405 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:43:33.986  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:43:33.987  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:43:33.988  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:43:34.912  8437  8437 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:34.912  8437  8437 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:35.075     0     0 I servicemanager: Caller(pid=8437,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:34.923   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:34.924  8437  8439 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:35.282   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SPEAKER_OFF=1007, arg1=0: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF@APs❗
+12-05 09:43:35.282   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SPEAKER_OFF: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF@APs❗
+12-05 09:43:35.282   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SWITCH_BASELINE_ROUTE=1005, arg1=1: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE@APs❗
+12-05 09:43:35.282   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SWITCH_BASELINE_ROUTE: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE@APs❗
+12-05 09:43:35.282   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SWITCH_SPEAKER=1004, arg1=0: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE->CARSM.pM_SWITCH_SPEAKER@APs❗
+12-05 09:43:35.282   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SWITCH_SPEAKER: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE->CARSM.pM_SWITCH_SPEAKER@APs❗
+12-05 09:43:38.162  8440  8440 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:38.163  8440  8440 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:38.325     0     0 I servicemanager: Caller(pid=8440,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:38.176   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:38.176  8440  8442 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:39.645  3397  3490 D EGL_emulation: app_time_stats: avg=604.14ms min=21.80ms max=7312.23ms count=13
+12-05 09:43:40.001   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:40.004  1214  2697 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:43:40.005  1214  2697 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:43:40.005  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:43:40.005  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:43:40.008  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:43:40.595  8450  8450 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:40.595  8450  8450 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:40.609   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:40.609  8450  8452 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:40.759     0     0 I servicemanager: Caller(pid=8450,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:40.850  3397  3490 D EGL_emulation: app_time_stats: avg=166.92ms min=21.42ms max=883.39ms count=7
+12-05 09:43:41.391   940  1079 D EGL_emulation: app_time_stats: avg=41352.80ms min=41352.80ms max=41352.80ms count=1
+12-05 09:43:41.445  8461  8461 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:41.445  8461  8461 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:41.458   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:41.458  8461  8463 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:41.607     0     0 I servicemanager: Caller(pid=8461,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:41.912  3397  3490 D EGL_emulation: app_time_stats: avg=72.00ms min=21.81ms max=424.61ms count=14
+12-05 09:43:41.956   940   949 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~iqKuLNAvrgpgQdUvQ94kew==/space.manus.wanas.t236350328582319-_dqsdn9WqNSRBeY0a1B6UQ==/base.apk' with 2 weak references
+12-05 09:43:41.957   562   584 I DropBoxManagerService: add tag=system_app_strictmode isTagEnabled=true flags=0x2
+12-05 09:43:43.002   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:43.003  1214  2697 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:43:43.003  1214  2697 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:43:43.004  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:43:43.004  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:43:43.006  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:43:43.546  3397  3490 D EGL_emulation: app_time_stats: avg=544.53ms min=132.65ms max=766.89ms count=3
+12-05 09:43:43.569  1024  2221 D ApfFilter: (wlan0): Adding RA fe80::2 -> ff02::1 1800s fec0::/64 86400s/14400s 
+12-05 09:43:44.561  3397  3490 D EGL_emulation: app_time_stats: avg=338.35ms min=132.31ms max=750.20ms count=3
+12-05 09:43:44.712  8492  8492 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:44.713  8492  8492 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:44.879     0     0 I servicemanager: Caller(pid=8492,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:44.727   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:44.728  8492  8494 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:46.194  3397  3490 D EGL_emulation: app_time_stats: avg=544.26ms min=132.47ms max=750.86ms count=3
+12-05 09:43:47.212  3397  3490 D EGL_emulation: app_time_stats: avg=339.12ms min=132.91ms max=750.58ms count=3
+12-05 09:43:47.966  8518  8518 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:47.966  8518  8518 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:47.998   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:47.998  8518  8525 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:48.150     0     0 I servicemanager: Caller(pid=8518,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:48.862  3397  3490 D EGL_emulation: app_time_stats: avg=550.10ms min=120.55ms max=781.44ms count=3
+12-05 09:43:49.878  3397  3490 D EGL_emulation: app_time_stats: avg=338.69ms min=129.36ms max=752.28ms count=3
+12-05 09:43:51.302  8547  8547 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:51.302  8547  8547 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:51.315   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:51.315  8547  8549 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:51.465     0     0 I servicemanager: Caller(pid=8547,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:51.544  3397  3490 D EGL_emulation: app_time_stats: avg=555.29ms min=131.73ms max=783.61ms count=3
+12-05 09:43:52.545  3397  3490 D EGL_emulation: app_time_stats: avg=333.48ms min=132.79ms max=732.02ms count=3
+12-05 09:43:54.113  1512  1641 I BistoHotwordHelper: (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+12-05 09:43:54.178  8573  8573 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:54.178  8573  8573 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:54.195   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:54.195  8573  8574 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:54.346     0     0 I servicemanager: Caller(pid=8573,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:54.412  3397  3490 D EGL_emulation: app_time_stats: avg=622.39ms min=131.53ms max=966.97ms count=3
+12-05 09:43:54.594  8582  8582 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:54.594  8582  8582 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:54.606   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:54.607  8582  8584 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:54.756     0     0 I servicemanager: Caller(pid=8582,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:55.446  3397  3490 D EGL_emulation: app_time_stats: avg=344.60ms min=131.40ms max=766.74ms count=3
+12-05 09:43:56.048  3397  3402 I 236350328582319: Background concurrent mark compact GC freed 17MB AllocSpace bytes, 152(5440KB) LOS objects, 46% free, 27MB/51MB, paused 637us,5.450ms total 91.219ms
+12-05 09:43:57.096  3397  3490 D EGL_emulation: app_time_stats: avg=550.02ms min=133.48ms max=766.44ms count=3
+12-05 09:43:57.859  8606  8606 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:43:57.859  8606  8606 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:43:57.869   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:43:57.869  8606  8608 I Gralloc4: mapper 4.x is not supported
+12-05 09:43:58.020     0     0 I servicemanager: Caller(pid=8606,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:43:58.025   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.026  1214  2697 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:43:58.026  1214  2697 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:43:58.026   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.026   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.026   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.026   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.028   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.028   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.028   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:43:58.029  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:43:58.029  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:43:58.032  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:43:58.132  3397  3490 D EGL_emulation: app_time_stats: avg=345.25ms min=132.88ms max=766.61ms count=3
+12-05 09:43:59.762  3397  3490 D EGL_emulation: app_time_stats: avg=543.10ms min=133.82ms max=749.03ms count=3
+12-05 09:44:00.002  1535  1685 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-05 09:44:00.002  1535  1685 I AiAiEcho: EchoTargets: 
+12-05 09:44:00.002  1535  1685 I AiAiEcho: Filtered by AiAi flag check: 
+12-05 09:44:00.002  1535  1685 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:44:00.002  1535  1685 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:44:00.003  1535  1685 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-05 09:44:00.003  1535  1685 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-05 09:44:00.003  1535  1685 I AiAiEcho: EchoTargets: 
+12-05 09:44:00.003  1535  1685 I AiAiEcho: Filtered by AiAi flag check: 
+12-05 09:44:00.003  1535  1685 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:44:00.003  1535  1685 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:44:00.003  1535  1685 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-05 09:44:00.003  1535  1685 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-05 09:44:00.003  1535  1685 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-05 09:44:00.004  3430  3430 D SsBaseTemplateCard: No text view can be set up
+12-05 09:44:00.004  3430  3430 D SsBaseTemplateCard: Passed-in item info is null
+12-05 09:44:00.004  3430  3430 D SsBaseTemplateCard: Passed-in item info is null
+12-05 09:44:00.004  3430  3430 D SsBaseTemplateCard: Passed-in item info is null
+12-05 09:44:00.004  3430  3430 I SsBaseTemplateCard: Secondary card pane is null
+12-05 09:44:00.018   940   940 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-05 09:44:00.022   940  1079 D EGL_emulation: app_time_stats: avg=18630.20ms min=18630.20ms max=18630.20ms count=1
+12-05 09:44:00.779  3397  3490 D EGL_emulation: app_time_stats: avg=338.97ms min=131.77ms max=752.11ms count=3
+12-05 09:44:01.182  8637  8637 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:01.182  8637  8637 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:01.198   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:01.198  8637  8639 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:01.349     0     0 I servicemanager: Caller(pid=8637,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:02.412  3397  3490 D EGL_emulation: app_time_stats: avg=544.34ms min=132.73ms max=750.38ms count=3
+12-05 09:44:03.428  3397  3490 D EGL_emulation: app_time_stats: avg=338.80ms min=131.99ms max=751.45ms count=3
+12-05 09:44:04.032   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.033  1214  1225 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:04.033  1214  1225 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:04.033   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.033   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.033   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.033   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.034   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.034   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.034   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:04.035  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:04.035  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:04.037  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:04.448  8668  8668 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:04.448  8668  8668 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:04.460   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:04.461  8668  8670 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:04.612     0     0 I servicemanager: Caller(pid=8668,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:05.063  3397  3490 D EGL_emulation: app_time_stats: avg=544.94ms min=130.92ms max=752.83ms count=3
+12-05 09:44:06.078  3397  3490 D EGL_emulation: app_time_stats: avg=338.13ms min=131.33ms max=750.22ms count=3
+12-05 09:44:07.706  8696  8696 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:07.706  8694  8694 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:07.706  8694  8694 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:07.706  8696  8696 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:07.726   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:07.726  8694  8697 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:07.731   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:07.731  8696  8698 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:07.872     0     0 I servicemanager: Caller(pid=8694,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:07.883     0     0 I servicemanager: Caller(pid=8696,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:08.014  3397  3490 D EGL_emulation: app_time_stats: avg=645.26ms min=133.43ms max=1050.50ms count=3
+12-05 09:44:09.028  3397  3490 D EGL_emulation: app_time_stats: avg=337.92ms min=130.60ms max=751.22ms count=3
+12-05 09:44:10.681  3397  3490 D EGL_emulation: app_time_stats: avg=551.13ms min=132.50ms max=769.08ms count=3
+12-05 09:44:11.054  8728  8728 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:11.055  8728  8728 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:11.069   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:11.069  8728  8730 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:11.219     0     0 I servicemanager: Caller(pid=8728,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:11.318   940  1079 D EGL_emulation: app_time_stats: avg=11295.66ms min=11295.66ms max=11295.66ms count=1
+12-05 09:44:11.683  3397  3490 D EGL_emulation: app_time_stats: avg=334.00ms min=131.26ms max=732.98ms count=3
+12-05 09:44:13.045   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046  1214  1225 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:13.046  1214  1225 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.046   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:13.047  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:13.047  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:13.049  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:13.312  3397  3490 D EGL_emulation: app_time_stats: avg=542.96ms min=135.30ms max=749.69ms count=3
+12-05 09:44:14.333  8759  8759 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:14.333  8759  8759 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:14.336  3397  3490 D EGL_emulation: app_time_stats: avg=341.22ms min=141.93ms max=733.19ms count=3
+12-05 09:44:14.352   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:14.353  8759  8761 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:14.501     0     0 I servicemanager: Caller(pid=8759,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:15.962  3397  3490 D EGL_emulation: app_time_stats: avg=541.87ms min=134.68ms max=748.70ms count=3
+12-05 09:44:16.978  3397  3490 D EGL_emulation: app_time_stats: avg=338.89ms min=131.97ms max=751.32ms count=3
+12-05 09:44:17.617  8783  8783 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:17.617  8783  8783 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:17.790     0     0 I servicemanager: Caller(pid=8783,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:17.641   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:17.642  8783  8785 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:18.630  3397  3490 D EGL_emulation: app_time_stats: avg=550.50ms min=149.04ms max=769.56ms count=3
+12-05 09:44:19.595  1214  2220 I ActivityScheduler: nextTriggerTime: 892327, in 116091ms, detectorType: 39, FULL_TYPE alarmWindowMillis: 80000
+12-05 09:44:19.596  1214  2220 W SystemServiceRegistry: No service published for: wifirtt
+12-05 09:44:19.644  3397  3490 D EGL_emulation: app_time_stats: avg=338.02ms min=132.80ms max=747.87ms count=3
+12-05 09:44:20.384   562  1694 D WifiNl80211Manager: Scan result ready event
+12-05 09:44:20.384   562  1694 D WifiNative: Scan result ready event
+12-05 09:44:20.386   562   855 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-05 09:44:20.389  1214  7204 W GLSUser : [DeviceKeyStore] Cannot load key: Device key file not found.
+12-05 09:44:20.426   562  1694 D ActivityManager: sync unfroze 2431 com.google.android.gms.unstable for 6
+12-05 09:44:20.439   562   647 W ProcessStats: Tracking association SourceState{8497f3b com.google.android.gms.persistent/10143 BFgs #6937} whose proc state 4 is better than process ProcessState{5cdbf6d com.google.android.gms.unstable/10143 pkg=com.google.android.gms} proc state 14 (17 skipped)
+12-05 09:44:20.474  2431  4545 W libc    : Access denied finding property "persist.adb.tls_server.enable"
+12-05 09:44:20.475  2431  4545 W libc    : Access denied finding property "service.adb.tls.port"
+12-05 09:44:20.491   363  8817 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10143 0}
+12-05 09:44:20.492  2431  4545 D TrafficStats: tagSocket(99) with statsTag=0x1809, statsUid=-1
+12-05 09:44:20.468  2431  2431 W binder:2431_6: type=1400 audit(0.0:64): avc:  denied  { read } for  name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=318 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-05 09:44:20.499   562  1475 D FileUtils: Rounded bytes from 4110499840 to 8000000000
+12-05 09:44:20.468  2431  2431 W binder:2431_6: type=1400 audit(0.0:65): avc:  denied  { read } for  name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=63 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+12-05 09:44:20.521  1214  7204 W GmsUrlRequestImpl: Content-Type header is overwritten.
+12-05 09:44:20.527   363  8818 I resolv  : GetAddrInfoHandler::run: {100 786532 100 983140 10143 0}
+12-05 09:44:20.527   363  8819 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-05 09:44:20.527   363  8819 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7567b4af4d10
+12-05 09:44:20.527   363  8819 I resolv  : doQuery: rcode=0, ancount=8, return value=264
+12-05 09:44:20.528   363  8820 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-05 09:44:20.529   363  8820 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x756824afa110
+12-05 09:44:20.529   363  8820 I resolv  : doQuery: rcode=0, ancount=8, return value=168
+12-05 09:44:20.533  1214  2667 D TrafficStats: tagSocket(123) with statsTag=0x401, statsUid=10143
+12-05 09:44:20.596  1214  7204 W GLSUser : [AppCertManager] Exception while requesting key: 
+12-05 09:44:20.596  1214  7204 W GLSUser : java.util.concurrent.ExecutionException: bpcw: Parse Proto Exception with response code 400
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at etvr.s(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at etvr.get(:com.google.android.gms@242335041@24.23.35 (190800-646585959):10)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at yfw.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):477)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at yfu.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):70)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at yfq.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at yfs.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):58)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at yfs.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at anaw.m(:com.google.android.gms@242335041@24.23.35 (190800-646585959):13)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at anbi.g(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at efkz.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):39)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at efkr.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):274)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at ehaz.call(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1026)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):76)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at java.lang.Thread.run(Thread.java:1012)
+12-05 09:44:20.596  1214  7204 W GLSUser : Caused by: bpcw: Parse Proto Exception with response code 400
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at bpdw.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):80)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at bpgb.e(:com.google.android.gms@242335041@24.23.35 (190800-646585959):17)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at bpgp.onSucceeded(:com.google.android.gms@242335041@24.23.35 (190800-646585959):7)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at m.mw.onSucceeded(:com.google.android.gms.dynamite_cronetdynamite@242335041@24.23.35 (190800-0):3)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at m.lt.run(:com.google.android.gms.dynamite_cronetdynamite@242335041@24.23.35 (190800-0):25)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	... 6 more
+12-05 09:44:20.596  1214  7204 W GLSUser : Caused by: fkhe: Protocol message contained an invalid tag (zero).
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkea.k(:com.google.android.gms@242335041@24.23.35 (190800-646585959):39)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkid.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):309)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkid.i(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkgi.fe(:com.google.android.gms@242335041@24.23.35 (190800-646585959):25)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkgc.g(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkdw.e(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkdw.d(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at fkdw.p(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at bpdw.g(:com.google.android.gms@242335041@24.23.35 (190800-646585959):68)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	at bpdw.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):11)
+12-05 09:44:20.596  1214  7204 W GLSUser : 	... 10 more
+12-05 09:44:20.606  1214  7204 W GLSUser : [DeviceKeyStore] Cannot load key: Device key file not found.
+12-05 09:44:20.610  1214  6423 D TrafficStats: tagSocket(125) with statsTag=0x34000609, statsUid=10136
+12-05 09:44:20.624  1214  6423 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-05 09:44:20.624  1214  6423 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@242335041@24.23.35 (190800-646585959):204)
+12-05 09:44:20.624  1214  6423 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@242335041@24.23.35 (190800-646585959):4)
+12-05 09:44:20.644  1214  6423 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-05 09:44:20.644  1214  6423 W Conscrypt: 	at com.google.android.gms.org.conscrypt.Platform.setSocketWriteTimeout(:com.google.android.gms@242335041@24.23.35 (190800-646585959):204)
+12-05 09:44:20.644  1214  6423 W Conscrypt: 	at com.google.android.gms.org.conscrypt.ConscryptFileDescriptorSocket.setSoWriteTimeout(:com.google.android.gms@242335041@24.23.35 (190800-646585959):4)
+12-05 09:44:20.674  3397  3490 D EGL_emulation: app_time_stats: avg=142.40ms min=26.49ms max=768.44ms count=7
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: Voilatile gRPC failure INVALID_ARGUMENT: Application credential header not valid. Please fix the client to pass a valid application credential header. [CONTEXT service_id=6 ]
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: gbzz: INVALID_ARGUMENT: Application credential header not valid. Please fix the client to pass a valid application credential header.
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at gbzy.h(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at anbi.u(:com.google.android.gms@242335041@24.23.35 (190800-646585959):29)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at anbi.g(:com.google.android.gms@242335041@24.23.35 (190800-646585959):97)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at efkz.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):39)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at efkr.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):274)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at ehaz.call(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1026)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):76)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-05 09:44:20.715  1214  7204 W GlsClientGrpc: 	at java.lang.Thread.run(Thread.java:1012)
+12-05 09:44:20.725  1214  2220 W AlarmManager: alarm window unlikely to be respected [CONTEXT service_id=231 ]
+12-05 09:44:20.725  1214  2220 W AlarmManager: java.lang.IllegalArgumentException: alarm "NetworkLocationLocator" has short window length
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at boaw.b(:com.google.android.gms@242335041@24.23.35 (190800-646585959):52)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at ehbk.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):119)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at egxu.q(:com.google.android.gms@242335041@24.23.35 (190800-646585959):107)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at egxu.e(:com.google.android.gms@242335041@24.23.35 (190800-646585959):27)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at egxq.apply(:com.google.android.gms@242335041@24.23.35 (190800-646585959):19)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at etvw.d(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at etvx.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):42)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at android.os.Handler.handleCallback(Handler.java:959)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at bphk.nR(:com.google.android.gms@242335041@24.23.35 (190800-646585959):1)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at bphk.dispatchMessage(:com.google.android.gms@242335041@24.23.35 (190800-646585959):138)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at android.os.Looper.loop(Looper.java:317)
+12-05 09:44:20.725  1214  2220 W AlarmManager: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-05 09:44:20.732  1214  2220 I ActivityScheduler: nextTriggerTime: 892327, in 114955ms, detectorType: 39, FULL_TYPE alarmWindowMillis: 80000
+12-05 09:44:21.003   177  6913 I keystore2: system/security/keystore2/watchdog/src/lib.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-05 09:44:21.079  8827  8827 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:21.079  8827  8827 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:21.271     0     0 I servicemanager: Caller(pid=8827,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:21.125   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:21.125  8827  8834 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:21.683  3397  3490 D EGL_emulation: app_time_stats: avg=53.79ms min=22.32ms max=242.80ms count=17
+12-05 09:44:21.957   562   874 I AS.AudioDeviceBroker: setCommunicationRouteForClient for uid: 10209 device: AudioDeviceAttributes: role:output type:speaker addr: name: profiles:[] descriptors:[] isPrivileged: false from API: setSpeakerphoneOn(true) from u/pid:10209/3397
+12-05 09:44:21.962   562   874 E AS.AudioDeviceBroker: mCommunicationDeviceUpdateCount already 0 in MSG_L_SET_COMMUNICATION_DEVICE_FOR_CLIENT
+12-05 09:44:21.962   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SPEAKER_ON=1006, arg1=0: CARSM.mSPCR->CARSM.pM_SPEAKER_ON@APw❗
+12-05 09:44:21.962   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SPEAKER_ON: CARSM.mSPCR->CARSM.pM_SPEAKER_ON@APw❗
+12-05 09:44:22.007  3397  3397 I ExoPlayerImpl: Init 70ada5e [AndroidXMedia3/1.9.0] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-05 09:44:22.034  3397  3397 I MediaSessionImpl: Init dbce3f [AndroidXMedia3/1.9.0] [emu64xa, sdk_gphone64_x86_64, Google, 35]
+12-05 09:44:22.035  3397  3397 I MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+12-05 09:44:22.040   562  1694 I MediaSessionStack: addSession to bottom of stack | record: space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:22.041  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.042  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.042  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.042   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=778683, actions=7339653, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.043   562   647 D MediaSessionService: onSessionActiveStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=778683, actions=7339653, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.043  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:22.044   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=778684, actions=7339653, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.044   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=778685, actions=7339669, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.044   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=778685, actions=7339669, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.045   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=778685, actions=7339669, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.051  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:22.056   562  1014 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=778695, actions=7339669, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.057  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.057  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.057  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.061   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:22.062   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:22.062   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:22.063   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:22.063   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:22.063   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:22.070  1214  2405 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:22.071  1214  2405 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:22.071  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:22.073  3397  8852 W WavHeaderReader: Ignoring unknown WAV chunk: 1279873876
+12-05 09:44:22.075   562  1475 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/3397 AA=USAGE_UNKNOWN/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@d83e32cexpo.modules.audio.AudioModule$$ExternalSyntheticLambda1@6751f5 callingPack=space.manus.wanas.t236350328582319 req=2 flags=0x1 sdk=36
+12-05 09:44:22.075   562  1475 I AS.FadeOutManager: unfadeOutUid() uid:10209
+12-05 09:44:22.076   562  1694 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:22.076   562  1694 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=778716, actions=7339667, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.077  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:22.080  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:22.085  1085  1093 W droid.bluetooth: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~iqKuLNAvrgpgQdUvQ94kew==/space.manus.wanas.t236350328582319-_dqsdn9WqNSRBeY0a1B6UQ==/base.apk' with 1 weak references
+12-05 09:44:22.093   431   431 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-05 09:44:22.094   431   431 D AudioFlinger: Client defaulted notificationFrames to 8024 for frameCount 16048
+12-05 09:44:22.111   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=778751, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.112   562   562 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:22.112  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:22.112  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:22.113  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:22.113  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:22.113  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=true :  play_state=true :  queue=true
+12-05 09:44:22.116  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdb, expected at least= 7f
+12-05 09:44:22.116  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.116  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.116  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.116  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:22.118   431   431 D audioserver: logFgsApiBegin: FGS Logger Transaction failed, -129
+12-05 09:44:22.118  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.118   562  1475 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=180, speed=1.0, updated=778759, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.119  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:22.119   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=180, speed=1.0, updated=778760, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.120  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature TRACK_TITLE(BIT 5) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature TRACK_DURATION(BIT 6) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature TRACK_DURATION(BIT 6) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature TRACK_DURATION_NOTIFY support: true
+12-05 09:44:22.120  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.120  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.121  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.121  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.121  1085  1085 W MediaControlGattService: Feature TRACK_CHANGED(BIT 4) support: true
+12-05 09:44:22.123  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.125  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=true
+12-05 09:44:22.125  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdb, expected at least= 7f
+12-05 09:44:22.125  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.126  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.126  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.126  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:22.127  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.127  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:22.127  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:22.127  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.128  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.128  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.128  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.128  1085  1085 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): space.manus.wanas.t236350328582319 tried to update with no new data
+12-05 09:44:22.129  1085  1085 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): space.manus.wanas.t236350328582319 tried to update with no new data
+12-05 09:44:22.131  3397  8851 D AudioTrack: stop(44): called with 7938 frames delivered
+12-05 09:44:22.137   562   562 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_168661434/31 (userId=0)
+12-05 09:44:22.140  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:22.140  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:22.140  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:22.140  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:22.141  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.141  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.141  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.142  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=true
+12-05 09:44:22.187   431   536 D AudioFlinger: mixer(0x7c7b86c8b8e0) throttle end: throttle time(24)
+12-05 09:44:22.313   562  1475 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:22.313   562  1475 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=STOPPED(1), position=182, buffered position=180, speed=0.0, updated=778953, actions=7339997, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.314  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:22.314   562  1014 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=STOPPED(1), position=182, buffered position=180, speed=0.0, updated=778954, actions=7339997, custom actions=[], active item id=0, error=null}
+12-05 09:44:22.314  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:22.315   562  1888 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/3397 clientId=android.media.AudioManager@d83e32cexpo.modules.audio.AudioModule$$ExternalSyntheticLambda1@6751f5
+12-05 09:44:22.315  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:22.315  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:22.316  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdd, expected at least= 7f
+12-05 09:44:22.316  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.316  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.316  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:22.316  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:22.317  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.317  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.317  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.317  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:22.318  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=true
+12-05 09:44:22.319  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.319  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.319  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.320  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=true
+12-05 09:44:22.321  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.321  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:22.321  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:22.322  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:22.369   431   536 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+12-05 09:44:23.518  3397  3490 D EGL_emulation: app_time_stats: avg=201.21ms min=28.05ms max=1479.93ms count=9
+12-05 09:44:23.952   562  1014 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:23.952   562  1014 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_168661434/31 (userId=0)
+12-05 09:44:23.952   562  1014 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=780592, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:23.957   562  1014 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=780598, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:23.959  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-05 09:44:23.960  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdb, expected at least= 7f
+12-05 09:44:23.963   562  1475 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/3397 AA=USAGE_UNKNOWN/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@d83e32cexpo.modules.audio.AudioModule$$ExternalSyntheticLambda1@6751f5 callingPack=space.manus.wanas.t236350328582319 req=2 flags=0x1 sdk=36
+12-05 09:44:23.963  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:23.963   562  1475 I AS.FadeOutManager: unfadeOutUid() uid:10209
+12-05 09:44:23.964  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:23.964  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:23.964  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:23.965  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:23.965  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:23.965  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:23.965  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:23.967  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:23.968  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:23.969  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:23.969  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:23.969  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:23.969  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:23.993   431   431 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-05 09:44:23.994   431  6527 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+12-05 09:44:23.995   431   431 D AudioFlinger: Client defaulted notificationFrames to 8024 for frameCount 16048
+12-05 09:44:24.009   562   562 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:24.013   431   431 D audioserver: logFgsApiBegin: FGS Logger Transaction failed, -129
+12-05 09:44:24.014   562  1071 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=180, speed=1.0, updated=780654, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:24.014   562  1014 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=180, speed=1.0, updated=780655, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:24.017  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdb, expected at least= 7f
+12-05 09:44:24.017  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:24.017  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:24.017  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:24.017  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:24.018  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:24.018  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:24.018  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:24.018  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.019  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.019  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:24.019  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:24.020  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:24.020  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:24.020  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:24.020  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:24.021  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-05 09:44:24.030  3397  8851 D AudioTrack: stop(45): called with 7938 frames delivered
+12-05 09:44:24.031   562   562 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_168661434/31 (userId=0)
+12-05 09:44:24.034  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:24.034  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:24.036  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:24.036  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:24.037  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.037  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.037  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.038  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:24.214   562  1014 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:24.214   562  1014 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=STOPPED(1), position=183, buffered position=180, speed=0.0, updated=780854, actions=7339997, custom actions=[], active item id=0, error=null}
+12-05 09:44:24.214  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:24.214  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:24.215  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:24.215  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:24.215   562   647 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=STOPPED(1), position=183, buffered position=180, speed=0.0, updated=780855, actions=7339997, custom actions=[], active item id=0, error=null}
+12-05 09:44:24.216  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdd, expected at least= 7f
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:24.216   562   648 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/3397 clientId=android.media.AudioManager@d83e32cexpo.modules.audio.AudioModule$$ExternalSyntheticLambda1@6751f5
+12-05 09:44:24.216  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.216  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.217  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.217  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:24.217  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:24.219  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=true
+12-05 09:44:24.219  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.220  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.220  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.221  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=true
+12-05 09:44:24.222  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.222  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:24.222  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:24.223  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:24.318   431   536 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+12-05 09:44:24.763  3397  3490 D EGL_emulation: app_time_stats: avg=99.72ms min=22.46ms max=773.71ms count=12
+12-05 09:44:24.767  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:24.783  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:24.805  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:24.840  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:24.877  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:24.919  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:24.962  3397  3397 E SwipeRefreshLayout: Got ACTION_MOVE event but don't have an active pointer id.
+12-05 09:44:25.064   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:25.064   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:25.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:25.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:25.067   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:25.085  1214  1225 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:25.085  1214  1225 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:25.085   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:25.090  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:25.090  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:25.126  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:25.278  8919  8919 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:25.279  8919  8919 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:25.456     0     0 I servicemanager: Caller(pid=8919,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:25.329   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:25.329  8919  8921 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:25.735   562  1071 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:25.735   562  1071 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_168661434/31 (userId=0)
+12-05 09:44:25.735   562  1071 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=782375, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:25.736  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.736  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.736  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.736  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.741   562  1071 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=782381, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:25.741   562  1071 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/3397 AA=USAGE_UNKNOWN/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@d83e32cexpo.modules.audio.AudioModule$$ExternalSyntheticLambda1@6751f5 callingPack=space.manus.wanas.t236350328582319 req=2 flags=0x1 sdk=36
+12-05 09:44:25.742   562  1071 I AS.FadeOutManager: unfadeOutUid() uid:10209
+12-05 09:44:25.744  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdb, expected at least= 7f
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:25.744  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:25.744  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.745  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.745  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.745  1085  1085 W AudioMediaPlayerWrapper: onPlaybackStateChanged(): space.manus.wanas.t236350328582319 tried to update with no new data
+12-05 09:44:25.745  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-05 09:44:25.746  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.749  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.749  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.765  3397  3490 D EGL_emulation: app_time_stats: avg=40.76ms min=24.03ms max=54.88ms count=23
+12-05 09:44:25.776   431   431 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+12-05 09:44:25.787   431   431 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-05 09:44:25.788   431   431 D AudioFlinger: Client defaulted notificationFrames to 8024 for frameCount 16048
+12-05 09:44:25.793   562   562 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:25.793   431   431 D audioserver: logFgsApiBegin: FGS Logger Transaction failed, -129
+12-05 09:44:25.794   562   648 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=180, speed=1.0, updated=782434, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:25.795  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.795  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.796   562  1475 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=180, speed=1.0, updated=782436, actions=7339995, custom actions=[], active item id=0, error=null}
+12-05 09:44:25.798  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=true
+12-05 09:44:25.799  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.799  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.800  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=true
+12-05 09:44:25.802  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdb, expected at least= 7f
+12-05 09:44:25.802  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.802  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.802  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.802  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:25.803  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.803  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:25.803  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:25.803  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.804  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.804  3397  8851 D AudioTrack: stop(46): called with 7938 frames delivered
+12-05 09:44:25.804  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.804  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.804  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:25.804   562   562 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_168661434/31 (userId=0)
+12-05 09:44:25.804  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.804  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.807  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.807  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.808  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.808  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.808  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.808  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:25.808  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.808  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.808  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.808  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.988   562  1019 D MediaSessionService: Media button session is changed to space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0)
+12-05 09:44:25.988   562  1019 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=STOPPED(1), position=184, buffered position=180, speed=0.0, updated=782628, actions=7339997, custom actions=[], active item id=0, error=null}
+12-05 09:44:25.989  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.989   562  1690 D MediaSessionService: onSessionPlaybackStateChanged: record=space.manus.wanas.t236350328582319/androidx.media3.session.id.ExpoAudioBasicMediaSession_118151774/35 (userId=0) playbackState=PlaybackState {state=STOPPED(1), position=184, buffered position=180, speed=0.0, updated=782629, actions=7339997, custom actions=[], active item id=0, error=null}
+12-05 09:44:25.989   562  1690 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/3397 clientId=android.media.AudioManager@d83e32cexpo.modules.audio.AudioModule$$ExternalSyntheticLambda1@6751f5
+12-05 09:44:25.989  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.990  1085  1085 I MediaPlayerList: onMediaKeyEventSessionChanged: token=space.manus.wanas.t236350328582319
+12-05 09:44:25.990  1085  1085 W MediaPlayerList: space.manus.wanas.t236350328582319 is already the active player
+12-05 09:44:25.991  1085  1085 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 6fffdd, expected at least= 7f
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED(BIT 8) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-05 09:44:25.991  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.991  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED(BIT 19) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.991  1085  1085 I AdapterProperties: getBondedDevices: length=0
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.991  1085  1085 W MediaControlGattService: Feature SEEKING_SPEED(BIT 9) support: true
+12-05 09:44:25.992  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.992  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.992  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.993  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-05 09:44:25.994  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.994  1085  1085 W MediaControlGattService: Feature PLAYER_NAME(BIT 1) support: true
+12-05 09:44:25.994  1085  1085 W MediaControlGattService: Feature MEDIA_STATE(BIT 17) support: true
+12-05 09:44:25.995  1085  1085 I bluetooth: system/btif/avrcp/avrcp_service.cc:537 SendMediaUpdate: track_changed=false :  play_state=false :  queue=false
+12-05 09:44:26.029   562  1071 W ActivityTaskManager: callingPackage for (uid=2000, pid=8938) has no WPC
+12-05 09:44:26.029   562  1071 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE
+12-05 09:44:26.030   562  1071 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE
+12-05 09:44:26.030   562  1071 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+12-05 09:44:26.030   562  1071 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10209, packageName = null, attributionTag = null, token = android.os.Binder@ff90ae8, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-05 09:44:26.030   562  1071 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+12-05 09:44:26.030   562  1071 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+12-05 09:44:26.031   940  1330 D KeyguardService: setOccluded(false)
+12-05 09:44:26.031   940  1330 D KeyguardViewMediator: setOccluded(false)
+12-05 09:44:26.031   940   940 D KeyguardViewMediator: handleSetOccluded(false)
+12-05 09:44:26.031   940   940 D KeyguardViewMediator: KeyguardViewMediator queue processing message: SET_OCCLUDED
+12-05 09:44:26.031   562  1071 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 09:44:26.032   940   983 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 09:44:26.032  3397  3397 W unknown:BridgelessReact: ReactHost{0}.onHostPause(activity)
+12-05 09:44:26.032  3397  3397 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostPause()
+12-05 09:44:26.033  3397  3397 D InCallManager: onPause()
+12-05 09:44:26.034  3397  3397 W unknown:BridgelessReact: ReactHost{0}.onHostResume(activity)
+12-05 09:44:26.034  3397  3397 W unknown:BridgelessReact: ReactHost{0}.ReactContext.onHostResume()
+12-05 09:44:26.035  3397  3397 D InCallManager: onResume()
+12-05 09:44:26.109   431   536 D audioserver: logFgsApiEnd: FGS Logger Transaction failed, -129
+12-05 09:44:26.119  3397  3633 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is edge-to-edge.
+12-05 09:44:26.138  3397  3397 D AutofillManager: view not autofillable - not passing ime action check
+12-05 09:44:26.138  3397  3397 D AutofillManager: view not autofillable - not passing ime action check
+12-05 09:44:26.919  3397  7578 V MediaHTTPService: MediaHTTPService(android.media.MediaHTTPService@49c22b): Cookies: null
+12-05 09:44:26.920  3397  7578 V MediaHTTPService: makeHTTPConnection: CookieHandler (java.net.CookieManager@44e8ad1) exists.
+12-05 09:44:26.920  3397  7578 V MediaHTTPService: makeHTTPConnection(android.media.MediaHTTPService@49c22b): cookieHandler: java.net.CookieManager@44e8ad1 Cookies: null
+12-05 09:44:26.922   363  8946 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10209 0}
+12-05 09:44:26.922   363  8947 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-05 09:44:26.922   363  8948 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-05 09:44:26.926   363  8950 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10209 0}
+12-05 09:44:26.926   363  8951 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-05 09:44:26.926   363  8952 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-05 09:44:26.930   363  8954 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10209 0}
+12-05 09:44:26.931   363  8955 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-05 09:44:26.931   363  8955 I resolv  : resolv_cache_lookup: Waiting for previous request
+12-05 09:44:26.931   363  8956 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-05 09:44:26.931   363  8956 I resolv  : resolv_cache_lookup: Waiting for previous request
+12-05 09:44:26.935   363  8952 I resolv  : res_nsend: used send_dg 82 terrno: 0
+12-05 09:44:26.935   363  8952 I resolv  : doQuery: rcode=0, ancount=2, return value=82
+12-05 09:44:26.936   363  8956 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x756764afde90
+12-05 09:44:26.936   363  8956 I resolv  : doQuery: rcode=0, ancount=2, return value=82
+12-05 09:44:26.937   363  8948 I resolv  : res_nsend: used send_dg 82 terrno: 0
+12-05 09:44:26.937   363  8948 I resolv  : resolv_cache_add: ALREADY IN CACHE (0x756764afde90) ? IGNORING ADD
+12-05 09:44:26.937   363  8948 I resolv  : doQuery: rcode=0, ancount=2, return value=82
+12-05 09:44:26.944   363  8951 I resolv  : res_nsend: used send_dg 117 terrno: 0
+12-05 09:44:26.944   363  8955 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x756764afc930
+12-05 09:44:26.944   363  8955 I resolv  : doQuery: rcode=0, ancount=0, return value=117
+12-05 09:44:26.944  3397  8953 D TrafficStats: tagSocket(232) with statsTag=0xffffffff, statsUid=-1
+12-05 09:44:26.945   363  8951 I resolv  : doQuery: rcode=0, ancount=0, return value=117
+12-05 09:44:26.945   363  8947 I resolv  : res_nsend: used send_dg 117 terrno: 0
+12-05 09:44:26.945   363  8947 I resolv  : resolv_cache_add: ALREADY IN CACHE (0x756764afc930) ? IGNORING ADD
+12-05 09:44:26.945   363  8947 I resolv  : doQuery: rcode=0, ancount=0, return value=117
+12-05 09:44:26.946  3397  4622 D TrafficStats: tagSocket(192) with statsTag=0xffffffff, statsUid=-1
+12-05 09:44:26.946  3397  8949 D TrafficStats: tagSocket(236) with statsTag=0xffffffff, statsUid=-1
+12-05 09:44:26.949  3397  3490 D EGL_emulation: app_time_stats: avg=391.66ms min=25.49ms max=765.39ms count=3
+12-05 09:44:26.951  3397  3397 D Glide   : Finished loading BitmapDrawable from DATA_DISK_CACHE for https://jsahypfghttityckdkpu.supabase.co/storage/v1/object/public/chat-media/3211538b-839c-4118-b932-8a520becd40a/1795884500205-pfnm1b.jpg with size [1004x565] in 25.475983 ms
+12-05 09:44:26.952  3397  3397 D Glide   : Finished loading BitmapDrawable from DATA_DISK_CACHE for https://jsahypfghttityckdkpu.supabase.co/storage/v1/object/public/chat-media/3211538b-839c-4118-b932-8a520becd40a/1795793217508-8jkj0w.jpg with size [1004x565] in 24.689045 ms
+12-05 09:44:27.241   363  8958 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10209 0}
+12-05 09:44:27.241   363  8960 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-05 09:44:27.242   363  8959 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-05 09:44:27.260   482  1048 I SampleTable: There are reordered frames present.
+12-05 09:44:27.263   485  8962 D CCodec  : allocate(c2.android.avc.decoder)
+12-05 09:44:27.265   485  8962 I CCodec  : setting up 'default' as default (vendor) store
+12-05 09:44:27.268   485  8962 I CCodec  : Created component [c2.android.avc.decoder]
+12-05 09:44:27.269   485  8962 D CCodecConfig: read media type: video/avc
+12-05 09:44:27.275   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-05 09:44:27.275   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-05 09:44:27.276   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-05 09:44:27.276   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-05 09:44:27.276   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-05 09:44:27.276   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-05 09:44:27.276   485  8962 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-05 09:44:27.277   485  8962 D ReflectedParamUpdater: ignored struct field coded.color-format.locations
+12-05 09:44:27.277   485  8962 D CCodecConfig: ignoring local param raw.size (0xd2001800) as it is already supported
+12-05 09:44:27.277   485  8962 D CCodecConfig: ignoring local param default.color (0x5200180b) as it is already supported
+12-05 09:44:27.277   485  8962 D ReflectedParamUpdater: ignored struct field raw.hdr-static-info.mastering
+12-05 09:44:27.278   363  8959 I resolv  : res_nsend: used send_dg 107 terrno: 0
+12-05 09:44:27.278   363  8959 I resolv  : doQuery: rcode=0, ancount=2, return value=107
+12-05 09:44:27.278   485  8962 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
+12-05 09:44:27.278   485  8962 D CCodecConfig: c2 config diff is Dict {
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 coded.pl.level = 20496
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 coded.vui.color.range = 2
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 default.color.matrix = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 default.color.primaries = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 default.color.range = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 default.color.transfer = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2097152
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   string input.media-type.value = "video/avc"
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 output.delay.value = 8
+12-05 09:44:27.278   485  8962 D CCodecConfig:   string output.media-type.value = "video/raw"
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.color.range = 2
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.color.transfer = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.max-size.height = 240
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.max-size.width = 320
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.pixel-format.value = 35
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::i32 raw.rotation.flip = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::i32 raw.rotation.value = 0
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.sar.height = 1
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.sar.width = 1
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.size.height = 240
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2::u32 raw.size.width = 320
+12-05 09:44:27.278   485  8962 D CCodecConfig:   c2:
+12-05 09:44:27.278   485  8962 W ColorUtils: expected specified color aspects (2:0:0:0)
+12-05 09:44:27.278  3397  3397 D Glide   : Finished loading BitmapDrawable from REMOTE for https://jsahypfghttityckdkpu.supabase.co/storage/v1/object/public/chat-media/3211538b-839c-4118-b932-8a520becd40a/1795841395114-krbsyz.jpg with size [87x86] in 352.856314 ms
+12-05 09:44:27.279  3397  3397 D Glide   : Finished loading BitmapDrawable from REMOTE for https://jsahypfghttityckdkpu.supabase.co/storage/v1/object/public/chat-media/3211538b-839c-4118-b932-8a520becd40a/1795841395114-krbsyz.jpg with size [87x86] in 351.85261499999996 ms
+12-05 09:44:27.283   485  8962 D CCodec  : [c2.android.avc.decoder] buffers are bound to CCodec for this session
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for thumbnail-time
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for durationUs
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for frame-count
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for track-id
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for language
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for display-width
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for display-height
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for color-standard
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for csd-1
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for color-format
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for android._num-input-buffers
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for android._num-output-buffers
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for importance
+12-05 09:44:27.284   485  8962 D CCodecConfig: no c2 equivalents for flags
+12-05 09:44:27.286   485  8962 D CCodecConfig: c2 config diff is   c2::u32 coded.pl.level = 20489
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 coded.pl.profile = 20484
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 default.color.matrix = 1
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 default.color.primaries = 1
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 default.color.range = 2
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 default.color.transfer = 3
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 raw.size.height = 1280
+12-05 09:44:27.286   485  8962 D CCodecConfig:   c2::u32 raw.size.width = 720
+12-05 09:44:27.286   485  8962 W ColorUtils: expected specified color aspects (2:0:0:0)
+12-05 09:44:27.287   485  8962 W Codec2Client: query -- param skipped: index = 1107298332.
+12-05 09:44:27.287   485  8962 D CCodec  : client requested max input size 91427, which is smaller than what component recommended (2097152); overriding with component recommendation.
+12-05 09:44:27.287   485  8962 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-05 09:44:27.287   485  8962 D CCodec  : encoding statistics level = 0
+12-05 09:44:27.287   485  8962 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t height = 1280
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t level = 512
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t max-input-size = 2097152
+12-05 09:44:27.287   485  8962 D CCodec  :   string mime = "video/avc"
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t profile = 8
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t width = 720
+12-05 09:44:27.287   485  8962 D CCodec  :   Rect crop(0, 0, 719, 1279)
+12-05 09:44:27.287   485  8962 D CCodec  : }
+12-05 09:44:27.287   485  8962 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t android._color-format = 2135033992
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t android._video-scaling = 1
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t rotation-degrees = 0
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t color-standard = 0
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t color-range = 2
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t color-transfer = 0
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t sar-height = 1
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t sar-width = 1
+12-05 09:44:27.287   485  8962 D CCodec  :   Rect crop(0, 0, 719, 1279)
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t width = 720
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t height = 1280
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t max-height = 240
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t max-width = 320
+12-05 09:44:27.287   485  8962 D CCodec  :   string mime = "video/raw"
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t android._dataspace = 268435456
+12-05 09:44:27.287   485  8962 D CCodec  :   int32_t color-format = 2135033992
+12-05 09:44:27.287   485  8962 D CCodec  : }
+12-05 09:44:27.287   485  8962 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
+12-05 09:44:27.287   485  8962 D CCodecConfig: c2 config diff is   c2::u32 raw.color.matrix = 1
+12-05 09:44:27.287   485  8962 D CCodecConfig:   c2::u32 raw.color.primaries = 1
+12-05 09:44:27.287   485  8962 D CCodecConfig:   c2::u32 raw.color.transfer = 3
+12-05 09:44:27.287   485  8962 D CCodecConfig:   c2::u32 raw.max-size.height = 1280
+12-05 09:44:27.287   485  8962 D CCodecConfig:   c2::u32 raw.max-size.width = 720
+12-05 09:44:27.296   485  8962 W Codec2Client: query -- param skipped: index = 1342179345.
+12-05 09:44:27.296   485  8962 W Codec2Client: query -- param skipped: index = 2415921170.
+12-05 09:44:27.296   485  8962 W Codec2Client: query -- param skipped: index = 1610614798.
+12-05 09:44:27.296   485  8962 D CCodecBufferChannel: [c2.android.avc.decoder#904] Created input block pool with allocatorID 16 => poolID 18 - OK (0)
+12-05 09:44:27.296   485  8962 D CCodecBufferChannel: [c2.android.avc.decoder#904] Configured output block pool ids 1 => OK
+12-05 09:44:27.299   485  8961 W ResourceManagerServiceUtils: Ignoring request to add new resource entry with value <= 0
+12-05 09:44:27.300   363  8960 I resolv  : res_nsend: used send_dg 83 terrno: 0
+12-05 09:44:27.300   363  8960 I resolv  : doQuery: rcode=0, ancount=2, return value=83
+12-05 09:44:27.301   482  1052 D MediaBufferGroup: creating MemoryDealer
+12-05 09:44:27.301   495   987 D BufferPoolAccessor2.0: bufferpool2 0x70d38ad5d568 : 0(0 size) total buffers - 0(0 size) used buffers - 0/0 (recycle/alloc) - 0/0 (fetch/transfer)
+12-05 09:44:27.303  3397  7797 D TrafficStats: tagSocket(196) with statsTag=0xffffffff, statsUid=-1
+12-05 09:44:27.304   495   987 D BufferPoolAccessor2.0: bufferpool2 0x70d38ad689c8 : 2(8192 size) total buffers - 2(8192 size) used buffers - 20/23 (recycle/alloc) - 5/23 (fetch/transfer)
+12-05 09:44:27.306   495  8963 D SimpleC2Component: Using output block pool with poolID 1 => got 1 - 0
+12-05 09:44:27.308  3397  4813 D BufferPoolAccessor2.0: bufferpool2 0x7f3739089528 : 0(0 size) total buffers - 0(0 size) used buffers - 22/27 (recycle/alloc) - 12/27 (fetch/transfer)
+12-05 09:44:27.308  3397  4813 D BufferPoolAccessor2.0: bufferpool2 0x7f37391ec948 : 0(0 size) total buffers - 0(0 size) used buffers - 27/32 (recycle/alloc) - 13/27 (fetch/transfer)
+12-05 09:44:27.308  3397  4813 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7f37391ec948 cached: 0/0M, 0/0% in use; allocs: 32, 84% recycled; transfers: 27, 52% unfetched
+12-05 09:44:27.315   485  8962 D CCodecConfig: c2 config diff is   c2::u32 output.delay.value = 5
+12-05 09:44:27.315   485  8962 D Codec2-OutputBufferQueue: set max dequeue count 15 from update
+12-05 09:44:27.390   485  8962 D CCodecConfig: c2 config diff is   c2::u32 raw.crop.height = 1280
+12-05 09:44:27.390   485  8962 D CCodecConfig:   c2::u32 raw.crop.left = 0
+12-05 09:44:27.390   485  8962 D CCodecConfig:   c2::u32 raw.crop.top = 0
+12-05 09:44:27.390   485  8962 D CCodecConfig:   c2::u32 raw.crop.width = 720
+12-05 09:44:27.391   485  8962 D CCodecBuffers: [c2.android.avc.decoder#904:2D-BB-Output] updating image-data
+12-05 09:44:27.391   485  8962 D CCodecBuffers: [c2.android.avc.decoder#904:2D-BB-Output] updating stride = 768, width: 720, height: 1280
+12-05 09:44:27.391   485  8962 D CCodecBuffers: [c2.android.avc.decoder#904:2D-BB-Output] updating vstride = 1600
+12-05 09:44:27.396   485  8961 D CCodecBufferChannel: [c2.android.avc.decoder#904] MediaCodec discarded an unknown buffer
+12-05 09:44:27.397   485  8961 D CCodecBufferChannel: [c2.android.avc.decoder#904] MediaCodec discarded an unknown buffer
+12-05 09:44:27.401   485  8962 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-05 09:44:27.401   495   520 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-05 09:44:27.420   485  8945 I NuCachedSource2: caching reached eos.
+12-05 09:44:27.465  3397  3397 D Glide   : Finished loading BitmapDrawable from REMOTE for https://jsahypfghttityckdkpu.supabase.co/storage/v1/object/public/chat-media/3211538b-839c-4118-b932-8a520becd40a/1795841395114-krbsyz.jpg with size [87x87] in 540.390098 ms
+12-05 09:44:27.572  3397  3632 I ReactNativeJS: [rt] up cf
+12-05 09:44:28.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:28.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:28.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:28.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:28.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:28.065   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:28.067  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:28.067  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:28.068  1214  2405 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:28.068  1214  2405 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:28.069  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:28.432   363   425 I netd    : tetherGetStats() -> {[]} <0.33ms>
+12-05 09:44:28.435   363   425 I netd    : bandwidthSetGlobalAlert(2097152) <0.16ms>
+12-05 09:44:28.976   372  3380 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 5952448
+12-05 09:44:29.020  8968  8968 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:29.021  8968  8968 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:29.033   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:29.034  8968  8970 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:29.183     0     0 I servicemanager: Caller(pid=8968,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:31.068   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:31.069  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:31.069  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:31.069   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:31.069   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:31.069   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:31.069   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:31.069   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:31.070  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:31.070  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:31.072  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:31.828   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SPEAKER_OFF=1007, arg1=0: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF@AP0❗
+12-05 09:44:31.828   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SPEAKER_OFF: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF@AP0❗
+12-05 09:44:31.828   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SWITCH_BASELINE_ROUTE=1005, arg1=1: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE@AP0❗
+12-05 09:44:31.828   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SWITCH_BASELINE_ROUTE: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE@AP0❗
+12-05 09:44:31.828   562  1186 I Telecom : CallAudioRouteStateMachine: Message received: SWITCH_SPEAKER=1004, arg1=0: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE->CARSM.pM_SWITCH_SPEAKER@AP0❗
+12-05 09:44:31.828   562  1186 I Telecom : CallAudioRouteStateMachine$QuiescentSpeakerRoute: Processing message SWITCH_SPEAKER: CARSM.mSPCR->CARSM.pM_SPEAKER_OFF->CARSM.pM_SWITCH_BASELINE_ROUTE->CARSM.pM_SWITCH_SPEAKER@AP0❗
+12-05 09:44:32.295  8971  8971 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:32.295  8971  8971 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:32.301   485  4804 D BufferPoolAccessor2.0: bufferpool2 0x797a013d4128 : 0(0 size) total buffers - 0(0 size) used buffers - 0/4 (recycle/alloc) - 3/3 (fetch/transfer)
+12-05 09:44:32.301   485  4804 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-05 09:44:32.310  3397  4812 D BufferPoolAccessor2.0: bufferpool2 0x7f3739089528 : 0(0 size) total buffers - 0(0 size) used buffers - 22/27 (recycle/alloc) - 12/27 (fetch/transfer)
+12-05 09:44:32.310  3397  4812 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 1
+12-05 09:44:32.311   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:32.311  8971  8973 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:32.460     0     0 I servicemanager: Caller(pid=8971,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:33.204     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-05 09:44:34.071  3397  3490 D EGL_emulation: app_time_stats: avg=470.95ms min=12.76ms max=6126.54ms count=15
+12-05 09:44:34.283  3397  3397 D AutofillManager: view not autofillable - not passing ime action check
+12-05 09:44:34.283  3397  3397 D AutofillManager: view not autofillable - not passing ime action check
+12-05 09:44:35.085  8981  8981 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:35.086  8981  8981 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:35.095   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:35.095  8981  8982 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:35.245     0     0 I servicemanager: Caller(pid=8981,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:35.563  8983  8983 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:35.563  8983  8983 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:35.567   562   668 D ActivityManager: freezing 2431 com.google.android.gms.unstable
+12-05 09:44:35.573   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:35.574  8983  8992 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:35.725     0     0 I servicemanager: Caller(pid=8983,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:38.838  9014  9014 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:38.838  9014  9014 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:38.852   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:38.853  9014  9016 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:39.002     0     0 I servicemanager: Caller(pid=9014,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:42.108  9046  9046 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:42.108  9046  9046 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:42.118   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:42.118  9046  9048 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:42.269     0     0 I servicemanager: Caller(pid=9046,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:43.011   562   575 W system_server: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk' with 1 weak references
+12-05 09:44:43.084   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.084   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.084   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.084   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.084   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.085   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.085   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.085   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:43.086  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:43.086  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:43.088  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:43.088  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:43.090  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:45.386  9077  9077 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:45.386  9077  9077 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:45.399   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:45.547     0     0 I servicemanager: Caller(pid=9077,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:45.400  9077  9079 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:48.677  9101  9101 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:48.678  9101  9101 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:48.689   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:48.690  9101  9103 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:48.841     0     0 I servicemanager: Caller(pid=9101,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:48.859  9106  9106 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:48.859  9106  9106 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:48.870   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:48.871  9106  9107 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:49.022     0     0 I servicemanager: Caller(pid=9106,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:52.031  9136  9136 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:52.031  9136  9136 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:52.194     0     0 I servicemanager: Caller(pid=9136,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:52.045   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:52.045  9136  9138 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:52.102   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.103   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.103   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.103   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.103   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.104   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.104   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.104   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:52.104  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:52.104  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:52.105  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:52.106  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:52.109  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:54.113  1512  1641 I BistoHotwordHelper: (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+12-05 09:44:55.104   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.105   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:55.106  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:55.106  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:55.106  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:55.106  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:55.108  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:55.302  9160  9160 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:55.302  9160  9160 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:55.314   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:55.315  9160  9162 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:55.464     0     0 I servicemanager: Caller(pid=9160,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:44:58.110  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.110   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:44:58.111  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:44:58.111  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:44:58.113  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:44:58.576  9191  9191 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:44:58.576  9191  9191 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:44:58.586   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:44:58.586  9191  9193 I Gralloc4: mapper 4.x is not supported
+12-05 09:44:58.739     0     0 I servicemanager: Caller(pid=9191,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:00.002  1535  1685 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-05 09:45:00.002  1535  1685 I AiAiEcho: EchoTargets: 
+12-05 09:45:00.002  1535  1685 I AiAiEcho: Filtered by AiAi flag check: 
+12-05 09:45:00.002  1535  1685 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:45:00.002  1535  1685 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:45:00.002  1535  1685 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-05 09:45:00.002  1535  1685 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-05 09:45:00.002  1535  1685 I AiAiEcho: EchoTargets: 
+12-05 09:45:00.002  1535  1685 I AiAiEcho: Filtered by AiAi flag check: 
+12-05 09:45:00.002  1535  1685 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:45:00.002  1535  1685 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-05 09:45:00.002  1535  1685 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-05 09:45:00.002  1535  1685 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-05 09:45:00.002  1535  1685 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-05 09:45:00.003  3430  3430 D SsBaseTemplateCard: No text view can be set up
+12-05 09:45:00.003  3430  3430 D SsBaseTemplateCard: Passed-in item info is null
+12-05 09:45:00.003  3430  3430 D SsBaseTemplateCard: Passed-in item info is null
+12-05 09:45:00.003  3430  3430 D SsBaseTemplateCard: Passed-in item info is null
+12-05 09:45:00.003  3430  3430 I SsBaseTemplateCard: Secondary card pane is null
+12-05 09:45:00.018   940   940 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-05 09:45:00.022   940  1079 D EGL_emulation: app_time_stats: avg=48703.57ms min=48703.57ms max=48703.57ms count=1
+12-05 09:45:01.849  9222  9222 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:01.849  9222  9222 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:02.015     0     0 I servicemanager: Caller(pid=9222,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:01.864   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:01.864  9222  9224 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:02.649  9227  9227 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:02.650  9227  9227 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:02.657   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:02.657  9227  9228 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:02.809     0     0 I servicemanager: Caller(pid=9227,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:05.119  9250  9250 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:05.119  9250  9250 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:05.286     0     0 I servicemanager: Caller(pid=9250,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:05.136   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:05.136  9250  9252 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:06.135   177  8853 I keystore2: system/security/keystore2/watchdog/src/lib.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-05 09:45:08.398  9274  9274 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:08.398  9274  9274 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:08.415   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:08.415  9274  9283 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:08.565     0     0 I servicemanager: Caller(pid=9274,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:11.667  9307  9307 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:11.667  9307  9307 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:11.682   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:11.682  9307  9309 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:11.831     0     0 I servicemanager: Caller(pid=9307,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:14.492   562  1071 D WifiNl80211Manager: Scan result ready event
+12-05 09:45:14.492   562  1071 D WifiNative: Scan result ready event
+12-05 09:45:14.494   562   855 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-05 09:45:14.934  9338  9338 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:14.934  9338  9338 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:14.947   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:15.098     0     0 I servicemanager: Caller(pid=9338,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:14.948  9338  9340 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:15.539  3397  3490 D EGL_emulation: app_time_stats: avg=2957.95ms min=29.74ms max=40740.99ms count=14
+12-05 09:45:15.926  3397  3397 D AutofillManager: view not autofillable - not passing ime action check
+12-05 09:45:15.926  3397  3397 D AutofillManager: view not autofillable - not passing ime action check
+12-05 09:45:16.142   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.149   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:16.165  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:45:16.165  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:45:16.166  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:45:16.166  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:45:16.173  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:45:16.598  3397  3490 D EGL_emulation: app_time_stats: avg=48.82ms min=24.50ms max=63.17ms count=20
+12-05 09:45:18.203  9400  9400 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-05 09:45:18.203  9400  9400 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-05 09:45:18.219   154   154 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-05 09:45:18.219  9400  9402 I Gralloc4: mapper 4.x is not supported
+12-05 09:45:18.371     0     0 I servicemanager: Caller(pid=9400,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.146   562   862 W IPCThreadState: Sending oneway calls to frozen process.
+12-05 09:45:19.147  1214  1764 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-05 09:45:19.148  4340  4384 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[d013478d-74e6]>Handler" thread_id=62 ]
+12-05 09:45:19.148  4340  4380 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=60 ]
+12-05 09:45:19.148  1214  1764 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-05 09:45:19.150  4340  4384 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=62 ]
+12-05 09:45:20.516     0     0 I logd    : logdr: UID=2000 GID=2000 PID=9450 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
