@@ -153,6 +153,10 @@ export default function VideoScreen() {
     setStories((data ?? []) as unknown as PublicStory[]);
   }, []);
 
+  // الستوريز والقصص: جديد يظهر لوحده
+  useLiveTable("stories", () => { void loadStories(); });
+  useLiveTable("public_stories", () => { void loadStories(); });
+
   const load = useCallback(async () => {
     void loadStories();
     try {

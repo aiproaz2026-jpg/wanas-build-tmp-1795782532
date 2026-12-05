@@ -8,6 +8,7 @@ import { useRouter } from "expo-router";
 import { ScreenShell, Avatar } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { useLiveTable } from "@/lib/use-live-table";
 import { myId } from "@/lib/social";
 import { excludeTestAccounts } from "@/lib/ranking";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -55,6 +56,10 @@ export default function FriendsScreen() {
       setRefreshing(false);
     }
   }, []);
+
+  // طلبات الصداقة والصداقة نفسها: أي تغيير يظهر لوحده
+  useLiveTable("friend_requests", () => { void load(); });
+  useLiveTable("friends", () => { void load(); });
 
   useEffect(() => {
     void load();
