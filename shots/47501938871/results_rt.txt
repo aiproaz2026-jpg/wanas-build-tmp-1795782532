@@ -1,0 +1,18 @@
+PASS rest-login qa token
+PASS ui-login logged in on device
+FAIL conversation-list-realtime http 409
+FAIL list-typing-shown no typing in list
+FAIL list-typing-reverts-to-last-message last message back
+FAIL dm-realtime-insert http 409
+FAIL typing-signal-sent-by-app no typing event in peer log
+FAIL typing-indicator-shown SENT type-on
+PASS typing-indicator-hidden SENT type-off
+FAIL dm-new-message-visible-no-scroll http 409 no manual scroll
+FAIL tick-one-before-read http 409
+FAIL tick-two-delivered one tick -> two grey ticks
+FAIL tick-two-after-read two ticks turn coloured
+FAIL comment-realtime-insert http 403
+FAIL reaction-realtime http 403
+FAIL notification-list-realtime http 403
+FAIL morning-today-question إيه الأكلة اللي لو كلتها تحس إن يومك اتظبط و
+FAIL push-closed-app no wanas notification in shade
