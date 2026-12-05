@@ -231,6 +231,63 @@ def link_verses(rows):
             linked += 1
     return linked
 
+ADHKAR_GROUPS = [
+    ("أذكار التسبيح", r"سبحان"),
+    ("أذكار التحميد", r"الحمد لله|احمده"),
+    ("أذكار التهليل", r"لا اله الا الله"),
+    ("أذكار التكبير", r"الله اكبر"),
+    ("أذكار الاستغفار", r"استغفر|اغفر لي|الاستغفار"),
+    ("الحوقلة", r"لا حول ولا قوه"),
+    ("الصلاة على النبي", r"صلوا علي|صلي علي|صل علي"),
+]
+
+def build_adhkar_sahihayn():
+    """أبواب أذكار من الصحيحين: كل ذكر قصير فيه صيغة ذكر، بمصدره ورقمه."""
+    groups = {k: [] for k, _ in ADHKAR_GROUPS}
+    seen = set()
+    sayyid = None
+    for book, name in (("bukhari", "صحيح البخاري"), ("muslim", "صحيح مسلم")):
+        _secs, hadiths = load(book)
+        for h in hadiths:
+            raw = clean(h.get("text") or "")
+            if not raw:
+                continue
+            body = trim_isnad(raw)
+            num = str(h.get("hadithnumber") or "")
+            if not num or not body:
+                continue
+            n = squash(body)
+            if "انت ربي لا اله الا انت خلقتني" in n and not sayyid:
+                seg = pick_dua(body) or body
+                if seg in raw:
+                    sayyid = {"text": seg[:600], "count": 1, "ref": f"{name}، حديث رقم {num}"}
+            if len(n) > 140 or len(n) < 25:
+                continue
+            for key, pat in ADHKAR_GROUPS:
+                if re.search(pat, n):
+                    # لازم الذكر نفسه يبدأ بالصيغة، مش سرد فيه كلمة ذكر
+                    if not re.match(r"^(سبحان|الحمد لله|لا اله الا|الله اكبر|استغفر|اللهم|لا حول ولا قوه|صلي|صلوا|اللهم صل)", n.strip()):
+                        break
+                    k2 = n[:160]
+                    if k2 in seen:
+                        break
+                    seg = pick_dua(body) or body
+                    if seg not in raw:
+                        break
+                    seen.add(k2)
+                    groups[key].append({"text": seg, "count": 1, "ref": f"{name}، حديث رقم {num}"})
+                    break
+    chapters, cid = [], 9200
+    for key, _ in ADHKAR_GROUPS:
+        items = groups[key]
+        if not items:
+            continue
+        if key == "أذكار الاستغفار" and sayyid:
+            items = [sayyid] + items
+        chapters.append({"id": cid, "title": key, "items": items})
+        cid += 1
+    return chapters
+
 def emit_ts(rows, quran, path):
     import json as _j
     lines = []
@@ -286,6 +343,9 @@ def main():
     print("  per grade:", dict(collections.Counter(r["grade"] for r in merged)))
     json.dump(merged, open(f"{OUT}/dua_hadiths.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     emit_ts(merged, quran, os.path.join(os.path.dirname(__file__), "..", "lib", "deen-corpus.ts"))
+    # الاستخراج الآلي للأذكار من متون الصحيحين مرفوض: بيرجع سرد مش أذكار.
+    # سيد الاستغفار والحوقلة بيتضافوا من نص الحديث المحدد ويتحققوا حرفيًا (شغل منفصل).
+    print("  per chapter:", {c["title"]: len(c["items"]) for c in adh})
     print("wrote lib/deen-corpus.ts")
 
 if __name__ == "__main__":
