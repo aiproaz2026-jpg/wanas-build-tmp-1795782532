@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """يرفع لقطات sweep/*.png الجديدة لفرع shots في نفس الريبو أثناء التشغيل (GITHUB_TOKEN) عشان تتشاف لحظة ما تتصوّر."""
-import base64, glob, json, os, urllib.request, urllib.error
+import base64, glob, json, os, time, urllib.request, urllib.error
 repo = os.environ.get("GITHUB_REPOSITORY"); tok = os.environ.get("GITHUB_TOKEN"); run = os.environ.get("GITHUB_RUN_ID", "x")
 if not (repo and tok): raise SystemExit(0)
 H = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
@@ -19,8 +19,12 @@ for f in sorted(glob.glob("sweep/*.png") + glob.glob("sweep/*.txt") + ["screen.p
     if sig in done: continue
     b = base64.b64encode(open(f, "rb").read()).decode()
     path = f"/contents/shots/{run}/{os.path.basename(f)}"
-    cur = api("GET", path + "?ref=shots"); body = {"message": f"shot {os.path.basename(f)}", "content": b, "branch": "shots"}
-    if cur.get("sha"): body["sha"] = cur["sha"]
-    res = api("PUT", path, body)
+    res = {}
+    for attempt in range(5):
+        cur = api("GET", path + "?ref=shots"); body = {"message": f"shot {os.path.basename(f)}", "content": b, "branch": "shots"}
+        if cur.get("sha"): body["sha"] = cur["sha"]
+        res = api("PUT", path, body)
+        if not res.get("_err"): break
+        time.sleep(1.5 + attempt)
     if not res.get("_err"):
         done.add(sig); open(mark, "a").write(sig + "\n")
