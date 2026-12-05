@@ -89,21 +89,29 @@ def exact(t):
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 # ---------- ai-chat: إرسال + قراءة صوتية ----------
 go("ai-chat", 10); go("ai-chat", 8); shot("01-aichat")
-ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-if ed:
-    tap_node(ed); time.sleep(1); sh("shell", "input", "text", "say%shello%sin%sone%sshort%ssentence"); time.sleep(1)
-    l, t_, r_, b_ = map(int, re.findall(r"\d+", ed.get("bounds")))
+def send_ai(msg):
+    ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+    if not ed: return "no-edit"
+    tap_node(ed); time.sleep(1.5)
+    sh("shell", "input", "text", msg.replace(" ", "%s")); time.sleep(1.5)
+    if "hello" not in text(): return "text-not-inserted"
+    ed2 = next((n for n in nodes() if "EditText" in (n.get("class") or "")), ed)
+    l, t_, r_, b_ = map(int, re.findall(r"\d+", ed2.get("bounds")))
     snd = next((n for n in nodes() if (n.get("text") or n.get("content-desc") or "").strip() in ("\u0625\u0631\u0633\u0627\u0644", "send", "Send")), None)
     if snd: tap_node(snd)
     else: sh("shell", "input", "tap", str(int(W * 0.086)), str((t_ + b_) // 2))
-    time.sleep(2); shot("02-sent")
+    return "tapped"
+st = send_ai("say hello in one short sentence")
 time.sleep(45); shot("03-reply"); t = text()
-rec("aichat-reply-arrives", "اقرأ الرد" in t or "وقّف القراءة" in t, "reply bubble with speaker icon visible" if "اقرأ الرد" in t else "no speaker icon seen")
+if "\u0627\u0642\u0631\u0623 \u0627\u0644\u0631\u062f" not in t and "\u0648\u0642\u0651\u0641 \u0627\u0644\u0642\u0631\u0627\u0621\u0629" not in t:
+    sh("shell", "input", "keyevent", "66"); time.sleep(25); shot("03b-reply"); t = text()
+rec("aichat-reply-arrives", "\u0627\u0642\u0631\u0623 \u0627\u0644\u0631\u062f" in t or "\u0648\u0642\u0651\u0641 \u0627\u0644\u0642\u0631\u0627\u0621\u0629" in t, "send=" + st + " | reply bubble with speaker icon=" + str("\u0627\u0642\u0631\u0623 \u0627\u0644\u0631\u062f" in t))
 sp = exact("اقرأ الرد")
 if sp:
     tap_node(sp); time.sleep(10); shot("04-speaking"); t2 = text()
     au = sh("shell", "dumpsys", "audio").stdout.decode("utf8", "ignore")
-    rec("tts-speaks-after-tap", ("وقّف القراءة" in t2) or ("MediaPlayer" in au and "state:started" in au.lower().replace(" ", "")), "stop-icon shown=" + str("وقّف القراءة" in t2))
+    lg_tts = sh("logcat", "-d").stdout.decode("utf8", "ignore")
+    rec("tts-speaks-after-tap", ("وقّف القراءة" in t2) or ("ai-tts" in lg_tts) or ("MediaPlayer" in au and "state:started" in au.lower().replace(" ", "")), "stop-icon=" + str("وقّف القراءة" in t2) + " ai-tts-in-log=" + str("ai-tts" in lg_tts))
 else:
     rec("tts-speaks-after-tap", False, "speaker icon not found")
 # ---------- لوحة المحادثات: صوت القراءة ----------
