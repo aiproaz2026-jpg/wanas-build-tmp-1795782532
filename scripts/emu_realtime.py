@@ -15,11 +15,14 @@ res = []
 def sh(*a): return subprocess.run(["adb", *a], capture_output=True)
 def shot(n): open(f"{OUT}/rt-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
 def nodes():
+    """بيمسح الملف القديم الأول: من غير كده لو الـdump فشل بنقرا شاشة قديمة وبنحكم غلط"""
     for _ in range(6):
         try:
             with anr_guard.LOCK:
+                sh("shell", "rm", "-f", "/sdcard/u.xml")
                 sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
                 x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+            if "<?xml" not in x: raise ValueError("no dump")
             return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
         except Exception:
             with anr_guard.LOCK:
@@ -86,8 +89,17 @@ m = re.findall(r"(\d+)x(\d+)", sz); W, H = int(m[-1][0]), int(m[-1][1])
 def tap_f(fx, fy):
     sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
 
-sh("shell", "pm", "clear", PKG); time.sleep(2)
-go("", 14)
+# مفيش pm clear: بعد المسح التطبيق بيفضل أبيض دقايق على المحاكي
+sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+_ready = False
+for _i in range(24):
+    time.sleep(5)
+    _t0 = text()
+    if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
+        _ready = True; break
+    go("", 3)
+if not _ready:
+    shot("boot-stuck")
 for attempt in range(3):
     if "دخول" not in text():
         break

@@ -14,7 +14,7 @@ import anr_guard; anr_guard.start()
 
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
 QA_PW = os.environ.get("WANAS_QA_PASSWORD", "")
-POST = "8255d8b6-e9f8-4882-b488-3feac2287ccf"
+POST = "a4b1b21d-692c-46a0-b39c-104678863358"  # منشور فيديو بحساب الاختبار QA نفسه، مش حساب حقيقي
 res = []
 
 
@@ -31,11 +31,14 @@ def shot(n): open(f"{OUT}/vl-{n}.png", "wb").write(sh("exec-out", "screencap", "
 
 
 def nodes():
+    """بيمسح الملف القديم الأول: من غير كده لو الـdump فشل بنقرا شاشة قديمة وبنحكم غلط"""
     for _ in range(4):
         try:
             with anr_guard.LOCK:
+                sh("shell", "rm", "-f", "/sdcard/u.xml")
                 sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
                 x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+            if "<?xml" not in x: raise ValueError("no dump")
             return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
         except Exception:
             with anr_guard.LOCK: sh("shell", "pkill", "-f", "uiautomator")
@@ -91,14 +94,17 @@ def kill_anr():
 
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
-sh("shell", "pm", "clear", PKG); time.sleep(2)
-# الإقلاع: deep link وبعدها استنى الشاشة تظهر فعلاً (بعد pm clear التطبيق بيفضل أبيض فترة)
-for _i in range(5):
-    go("", 14)
+# الإقلاع زي ما بيعمل المستخدم: زرار التطبيق. مفيش pm clear (بعد المسح بيفضل أبيض دقايق)
+sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+_ready = False
+for _i in range(24):
+    time.sleep(5)
     _t0 = text()
-    if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0:
-        break
-    time.sleep(4)
+    if "دخول" in _t0 or "الرئيسية" in _t0 or "الونسة" in _t0 or "قرأت وموافق" in _t0:
+        _ready = True; break
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'wanas:///'", PKG)
+if not _ready:
+    shot("boot-stuck")
 for attempt in range(4):
     kill_anr()
     if "دخول" not in text(): break
