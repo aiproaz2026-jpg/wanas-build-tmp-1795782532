@@ -97,8 +97,6 @@ const config: ExpoConfig = {
     },
     // الكيبورد: الشاشة تتصغّر (resize) بدل ما تتغطى، والكومبوزر يطلع فوقه.
     softwareKeyboardLayoutMode: "resize" as const,
-    // edge-to-edge صريحة ومتظبطة: من غيرها أندرويد 15 مابيبعتش ime insets للـlistener
-    edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     package: env.androidPackage,
     googleServicesFile: "./google-services.json",
