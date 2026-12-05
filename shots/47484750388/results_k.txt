@@ -2,3 +2,6 @@ PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b
 PASS | device | 1080x2400 density=420
 PASS | ui-login | home visible
 FAIL | chat-open | input bounds=None chat_placeholder=False
+PASS | keyboard-shown | mInputShown=True ime=336dp 
+FAIL | composer-above-keyboard | input_bottom before=0 after=0 screen_h=2400 (lifted=False)
+FAIL | composer-back-after-close | input missing after close
