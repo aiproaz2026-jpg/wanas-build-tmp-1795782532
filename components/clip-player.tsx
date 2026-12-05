@@ -224,6 +224,11 @@ export function ClipPlayer({
   // تجربة مشغّل زي FB/IG: ضغطة تشغّل/توقف، أزرار بتختفي لوحدها، شريط تقدم بيتسحب، تقديم/تأخير ١٠ ثواني.
   const [playing, setPlaying] = useState(true);
   const [controls, setControls] = useState(true);
+  const [locked, setLocked] = useState(false);
+  const [lockVisible, setLockVisible] = useState(false);
+  const [centerHint, setCenterHint] = useState<null | "play" | "pause">(null);
+  const centerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** ملء الشاشة: التحكم كله بيختفي، وبيرجع بلمسة على الشاشة (قرار المستخدم مش مؤقت). */
   const [immersive, setImmersive] = useState(false);
   /** عمود التفاعلات: ملزوق تحت (زي الريلز) فوق الكابشن/شريط التقدم بمسافة آمنة، ومش بيطلع فوق شريط الأدوات. */
@@ -300,6 +305,38 @@ export function ClipPlayer({
     p.play();
   });
   useVideoGuard(player as never);
+
+  // المصدر ممكن يتغيّر بعد ما المشغّل اتعمل (نسخة أعلى جودة أو رابط جه متأخر) — لازم نستبدله،
+  // وإلا المشغّل يفضل على مصدر فاضي وتبان المدة 00:00 والفيديو مش بيلعب.
+  const srcRef = useRef<string>(visible ? playback.url ?? uri : "");
+  useEffect(() => {
+    const want = visible ? playback.url ?? uri : "";
+    if (!want || want === srcRef.current) return;
+    srcRef.current = want;
+    void (async () => {
+      try { await player.replaceAsync(want); player.play(); setPlaying(true); } catch { /* بيكمّل */ }
+    })();
+  }, [playback.url, uri, visible, player]);
+
+  // لو المدة فضلت صفر بعد التحميل، بنعيد تحميل نفس المصدر (٣ محاولات) وبعدها نسيبها.
+  const srcTries = useRef(0);
+  useEffect(() => { srcTries.current = 0; }, [playback.url, uri, visible]);
+  useEffect(() => {
+    if (!visible) return;
+    const t = setInterval(() => {
+      let d = 0;
+      try { d = player.duration ?? 0; } catch { return; }
+      if (d > 0) { srcTries.current = 0; return; }
+      if (srcTries.current >= 3) return;
+      const want = srcRef.current;
+      if (!want) return;
+      srcTries.current += 1;
+      void (async () => {
+        try { await player.replaceAsync(want); player.play(); setPlaying(true); } catch { /* المشغّل اتقفل */ }
+      })();
+    }, 2500);
+    return () => clearInterval(t);
+  }, [visible, player]);
   useEffect(() => {
     if (!visible || !autoNext || !onNext) return;
     const sub = (player as unknown as { addListener: (e: string, f: () => void) => { remove: () => void } }).addListener("playToEnd", () => onNext());
@@ -326,6 +363,27 @@ export function ClipPlayer({
     if (hideTimer.current) { clearTimeout(hideTimer.current); hideTimer.current = null; }
   }, []);
 
+  // قفل الشاشة: اللمس كله يتعطّل ما عدا زرار القفل نفسه (زي تيك توك)
+  // زرار القفل بس هو اللي بيظهر باللمس ويختفي لوحده بعد ٣ ثواني (قرار عبدالله ٥ ديسمبر ٢٠٢٦).
+  // باقي التحكم يفضل ظاهر دايمًا (قرار ٢ ديسمبر ٢٠٢٦). وهو مقفول بيفضل ظاهر عشان ينفع يفتح.
+  const hideLockSoon = React.useCallback(() => {
+    if (lockTimer.current) clearTimeout(lockTimer.current);
+    lockTimer.current = setTimeout(() => setLockVisible(false), 3000);
+  }, []);
+  const lockScreen = React.useCallback(() => {
+    if (lockTimer.current) { clearTimeout(lockTimer.current); lockTimer.current = null; }
+    setLocked(true);
+    setLockVisible(true);
+    setPurity(false);
+    setPurityHintOn(false);
+  }, []);
+  const unlockScreen = React.useCallback(() => {
+    setLocked(false);
+    setLockVisible(true);
+    hideLockSoon();
+    wakeControls();
+  }, [hideLockSoon, wakeControls]);
+
   useEffect(() => {
     if (visible && !purity) wakeControls();
     return () => {
@@ -339,13 +397,18 @@ export function ClipPlayer({
   const showChrome = purity ? false : !immersive || chromePeek;
 
   const togglePlay = React.useCallback(() => {
+    const wasPlaying = playing;
     try {
-      if (playing) player.pause();
+      if (wasPlaying) player.pause();
       else player.play();
-      setPlaying(!playing);
+      setPlaying(!wasPlaying);
     } catch {
       /* المشغّل اتقفل */
     }
+    // علامة التشغيل/الإيقاف الكبيرة في نص الفيديو بتظهر باللمس وتختفي بعد ٣ ثواني (قرار ٥ ديسمبر ٢٠٢٦)
+    setCenterHint(wasPlaying ? "pause" : "play");
+    if (centerTimer.current) clearTimeout(centerTimer.current);
+    centerTimer.current = setTimeout(() => setCenterHint(null), 3000);
     wakeControls();
   }, [playing, player, wakeControls]);
 
@@ -443,7 +506,7 @@ export function ClipPlayer({
     if (postId) setShareOpen(true);
   }
 
-  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); }, []);
+  useEffect(() => () => { if (holdTimer.current) clearTimeout(holdTimer.current); if (lockTimer.current) clearTimeout(lockTimer.current); if (centerTimer.current) clearTimeout(centerTimer.current); }, []);
 
   function startPurity() {
     holdTimer.current = setTimeout(() => setPurity(true), 550);
@@ -458,7 +521,7 @@ export function ClipPlayer({
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} transparent>
       <View style={styles.backdrop}>
-        <View style={[styles.videoWrap, { width, height }]} {...swipe.panHandlers}>
+        <View style={[styles.videoWrap, { width, height }]} {...(locked ? {} : swipe.panHandlers)}>
           <Animated.View style={{ width, height, transform: [{ translateY: ty }] }}>
             {!!pSrc && (
               <View pointerEvents="none" style={{ position: "absolute", left: 0, top: -height, width, height, backgroundColor: "#000" }}>
@@ -488,16 +551,26 @@ export function ClipPlayer({
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => {
+              if (locked) return;
+              setLockVisible(true);
+              hideLockSoon();
               if (purity) { setPurity(false); wakeControls(); return; }
               if (immersive && !chromePeek) { setChromePeek(true); return; }
               if (immersive && chromePeek) { setChromePeek(false); return; }
               togglePlay();
             }}
-            onLongPress={startPurity}
+            onLongPress={locked ? undefined : startPurity}
             onPressOut={endPurity}
             delayLongPress={300}
             accessibilityLabel="الفيديو"
           />
+
+          {lockVisible && (
+            <Pressable onPress={locked ? unlockScreen : lockScreen} hitSlop={14} style={[styles.lockPill, locked && styles.lockPillOn]} accessibilityLabel={locked ? "افتح القفل" : "اقفل الشاشة"} accessibilityState={{ selected: locked }}>
+              <Ionicons name={locked ? "lock-closed" : "lock-open-outline"} size={17} color="#fff" />
+              <Text style={styles.lockPillText}>{locked ? "مقفول" : "قفل"}</Text>
+            </Pressable>
+          )}
 
           {purity && purityHintOn && (
             <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 70, alignItems: "center" }}>
@@ -507,7 +580,7 @@ export function ClipPlayer({
           {!purity && (
             <View
               style={[styles.overlay, !showChrome && styles.overlayGhost]}
-              pointerEvents={showChrome ? "box-none" : "none"}
+              pointerEvents={showChrome && !locked ? "box-none" : "none"}
               onLayout={(e) => setOverlayH(Math.round(e.nativeEvent.layout.height))}
             >
               <View
@@ -562,9 +635,9 @@ export function ClipPlayer({
                 </View>
               )}
 
-              {!playing && (
-                <Pressable style={styles.centerPlay} onPress={togglePlay} accessibilityLabel="تشغيل">
-                  <Ionicons name="play" size={30} color="#fff" style={{ marginLeft: 3 }} />
+              {!!centerHint && (
+                <Pressable style={styles.centerPlay} onPress={togglePlay} accessibilityLabel={centerHint === "play" ? "تشغيل" : "إيقاف مؤقت"}>
+                  <Ionicons name={centerHint === "play" ? "play" : "pause"} size={30} color="#fff" style={{ marginLeft: centerHint === "play" ? 3 : 0 }} />
                 </Pressable>
               )}
 
@@ -678,6 +751,9 @@ const styles = themedStyles(() => (StyleSheet.create({
   topRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
   iconBtn: { alignItems: "center", gap: 2 },
   iconLabel: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
+  lockPillOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  lockPill: { position: "absolute", left: 12, top: "45%", flexDirection: "row-reverse", alignItems: "center", gap: 6, backgroundColor: "rgba(0,0,0,0.5)", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20 },
+  lockPillText: { color: "#fff", fontSize: 11.5, fontFamily: "Cairo_600SemiBold" },
   speed: { color: "#fff", fontSize: 13, fontFamily: "Cairo_700Bold", fontWeight: "bold" },
   overlayGhost: { opacity: 0 },
   centerPlay: { position: "absolute", top: "45%", alignSelf: "center", width: 62, height: 62, borderRadius: 31, backgroundColor: "rgba(0,0,0,0.38)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center" },
