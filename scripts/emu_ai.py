@@ -108,8 +108,8 @@ sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 go("ai-chat", 10); go("ai-chat", 8); shot("01-aichat")
 def send_ai(msg):
     ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-    if not ed: return "no-edit"
-    tap_node(ed); time.sleep(1.5)
+    tap_f(0.45, 0.933); time.sleep(2.0)
+    if not ed: ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
     sh("shell", "input", "text", msg.replace(" ", "%s")); time.sleep(1.5)
     if "hello" not in text(): return "text-not-inserted"
     ed2 = next((n for n in nodes() if "EditText" in (n.get("class") or "")), ed)
