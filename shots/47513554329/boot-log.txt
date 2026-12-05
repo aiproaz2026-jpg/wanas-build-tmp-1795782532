@@ -1,0 +1,151 @@
+pid=3595
+focus=topResumedActivity=ActivityRecord{73819ea u0 space.manus.wanas.t236350328582319/.MainActivity t8}
+12-05 11:25:35.401  6182  6182 D AndroidRuntime: Shutting down VM
+12-05 11:25:36.243   568  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:25:36.244   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:25:36.244  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:36.244  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:41.316  6212  6212 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:25:41.319  6212  6212 I AndroidRuntime: Using default boot image
+12-05 11:25:41.319  6212  6212 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:25:41.381  6212  6212 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:25:42.403  6212  6212 D AndroidRuntime: Shutting down VM
+12-05 11:25:43.247   568  1539 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:25:43.247  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:43.247   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:25:43.248  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:48.313  6242  6242 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:25:48.315  6242  6242 I AndroidRuntime: Using default boot image
+12-05 11:25:48.315  6242  6242 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:25:48.399  6242  6242 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:25:49.421  6242  6242 D AndroidRuntime: Shutting down VM
+12-05 11:25:50.262   568  1539 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:25:50.263   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:25:50.263  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:50.263  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:55.332  6275  6275 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:25:55.334  6275  6275 I AndroidRuntime: Using default boot image
+12-05 11:25:55.334  6275  6275 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:25:55.399  6275  6275 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:25:56.419  6275  6275 D AndroidRuntime: Shutting down VM
+12-05 11:25:57.260   568  1539 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:25:57.261   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:25:57.261  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:25:57.262  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:02.332  6304  6304 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:02.335  6304  6304 I AndroidRuntime: Using default boot image
+12-05 11:26:02.335  6304  6304 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:02.398  6304  6304 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:03.415  6304  6304 D AndroidRuntime: Shutting down VM
+12-05 11:26:04.257   568  1661 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:04.257   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:04.257  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:04.257  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:09.321  6336  6336 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:09.324  6336  6336 I AndroidRuntime: Using default boot image
+12-05 11:26:09.324  6336  6336 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:09.384  6336  6336 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:10.407  6336  6336 D AndroidRuntime: Shutting down VM
+12-05 11:26:11.252   568  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:11.252  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:11.252   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:11.252  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:16.320  6374  6374 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:16.323  6374  6374 I AndroidRuntime: Using default boot image
+12-05 11:26:16.323  6374  6374 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:16.379  6374  6374 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:17.398  6374  6374 D AndroidRuntime: Shutting down VM
+12-05 11:26:18.239   568   647 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:18.240  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:18.240  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:18.240   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:23.310  6404  6404 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:23.313  6404  6404 I AndroidRuntime: Using default boot image
+12-05 11:26:23.313  6404  6404 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:23.375  6404  6404 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:24.389  6404  6404 D AndroidRuntime: Shutting down VM
+12-05 11:26:25.228   568  1539 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:25.229  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:25.229  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:25.229   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:30.325  6436  6436 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:30.328  6436  6436 I AndroidRuntime: Using default boot image
+12-05 11:26:30.328  6436  6436 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:30.401  6436  6436 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:31.425  6436  6436 D AndroidRuntime: Shutting down VM
+12-05 11:26:32.286   568  1249 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:32.286  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:32.287  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:32.287   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:37.350  6466  6466 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:37.353  6466  6466 I AndroidRuntime: Using default boot image
+12-05 11:26:37.353  6466  6466 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:37.411  6466  6466 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:38.422  6466  6466 D AndroidRuntime: Shutting down VM
+12-05 11:26:39.262   568  1250 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:39.262  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:39.262  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:39.263   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:44.329  6497  6497 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:44.331  6497  6497 I AndroidRuntime: Using default boot image
+12-05 11:26:44.331  6497  6497 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:44.393  6497  6497 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:45.407  6497  6497 D AndroidRuntime: Shutting down VM
+12-05 11:26:46.250   568  1823 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:46.250  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:46.250  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:46.251   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:51.318  6527  6527 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:51.321  6527  6527 I AndroidRuntime: Using default boot image
+12-05 11:26:51.321  6527  6527 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:51.380  6527  6527 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:52.391  6527  6527 D AndroidRuntime: Shutting down VM
+12-05 11:26:53.236   568  1249 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:26:53.237  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:53.237  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:26:53.237   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:26:58.354  6557  6557 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:26:58.359  6557  6557 I AndroidRuntime: Using default boot image
+12-05 11:26:58.359  6557  6557 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:26:58.429  6557  6557 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:26:59.451  6557  6557 D AndroidRuntime: Shutting down VM
+12-05 11:27:00.292   568  1249 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:27:00.292   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:27:00.293  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:00.293  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:05.364  6587  6587 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:27:05.367  6587  6587 I AndroidRuntime: Using default boot image
+12-05 11:27:05.367  6587  6587 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:27:05.429  6587  6587 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:27:06.444  6587  6587 D AndroidRuntime: Shutting down VM
+12-05 11:27:07.284   568  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:27:07.284  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:07.284  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:07.284   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:27:12.370  6620  6620 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:27:12.372  6620  6620 I AndroidRuntime: Using default boot image
+12-05 11:27:12.372  6620  6620 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:27:12.434  6620  6620 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:27:13.450  6620  6620 D AndroidRuntime: Shutting down VM
+12-05 11:27:14.295   568  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:27:14.296  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:14.296  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:14.296   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:27:19.369  6652  6652 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:27:19.371  6652  6652 I AndroidRuntime: Using default boot image
+12-05 11:27:19.371  6652  6652 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:27:19.429  6652  6652 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:27:20.441  6652  6652 D AndroidRuntime: Shutting down VM
+12-05 11:27:21.279   568  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:27:21.280   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:27:21.280  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:21.280  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:26.351  6683  6683 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 11:27:26.354  6683  6683 I AndroidRuntime: Using default boot image
+12-05 11:27:26.354  6683  6683 I AndroidRuntime: Leaving lock profiling enabled
+12-05 11:27:26.413  6683  6683 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 11:27:27.427  6683  6683 D AndroidRuntime: Shutting down VM
+12-05 11:27:28.272   568  1671 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-05 11:27:28.272  3595  3595 W unknown:BridgelessReact: ReactHost{0}.raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
+12-05 11:27:28.273   940   970 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{space.manus.wanas.t236350328582319/space.manus.wanas.t236350328582319.MainActivity}
+12-05 11:27:28.273  3595  3595 E unknown:ReactHost: com.facebook.react.bridge.ReactNoCrashSoftException: raiseSoftException(onNewIntent(intent = "Intent { act=android.intent.action.VIEW dat=wanas:///... flg=0x10000000 pkg=space.manus.wanas.t236350328582319 cmp=space.manus.wanas.t236350328582319/.MainActivity }")): Tried to access onNewIntent while context is not ready
