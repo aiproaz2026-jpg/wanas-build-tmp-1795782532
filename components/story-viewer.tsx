@@ -323,7 +323,7 @@ export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSee
           {!!story.caption && <Text style={styles.caption}>{story.caption}</Text>}
           <View style={styles.rail}>
             {!!story.music?.preview && <View style={{ alignItems: "flex-end", paddingHorizontal: 12 }}><MusicChip music={story.music} compact /></View>}
-            <StoryEngage me={me} story={{ kind: "home", id: story.id, ownerId: story.user_id, mediaUrl: story.media_url, mediaType: story.media_type, caption: story.caption ?? "" }} />
+            <StoryEngage me={me} selfLift={false} story={{ kind: "home", id: story.id, ownerId: story.user_id, mediaUrl: story.media_url, mediaType: story.media_type, caption: story.caption ?? "" }} />
           </View>
         </View>
 

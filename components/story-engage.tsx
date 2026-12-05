@@ -28,7 +28,7 @@ const REACTIONS: { value: string; icon: string; label: string }[] = [
 type Cmt = { id: string; user_id: string; body: string; profiles?: { username: string | null; display_name: string | null } | null };
 
 /** شريط تفاعل القصة (رد، تفاعل، تعليقات، مشاركة) — واحد لقصص الرئيسية وحكايات العامة. */
-export function StoryEngage({ story, me }: { story: StoryRef; me: string | null }) {
+export function StoryEngage({ story, me, selfLift = true }: { story: StoryRef; me: string | null; selfLift?: boolean }) {
   const { lift } = useKeyboardLift();
   const [reply, setReply] = useState("");
   const [mine, setMine] = useState<string | null>(null);
@@ -137,7 +137,7 @@ export function StoryEngage({ story, me }: { story: StoryRef; me: string | null 
         </Pressable>
       )}
       {!isOwner && (
-        <View style={styles.replyRow}>
+        <View style={[styles.replyRow, selfLift && lift > 0 ? { marginBottom: lift } : null]}>
           <TextInput value={reply} onChangeText={setReply} placeholder="ابعت رد في الونسة..." placeholderTextColor="#bbb" style={styles.input} onSubmitEditing={() => void sendReply()} />
           <Pressable onPress={() => void sendReply()} style={styles.send} accessibilityLabel="ابعت الرد"><Ionicons name="send" size={16} color={colors.ink} /></Pressable>
         </View>

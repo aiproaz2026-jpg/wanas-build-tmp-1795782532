@@ -32,11 +32,11 @@ type Counts = Record<string, number>;
 export default function AdhkarScreen() {
   useThemeContext();
   const router = useRouter();
-  const params = useLocalSearchParams<{ sec?: string }>();
+  const params = useLocalSearchParams<{ sec?: string; q?: string }>();
   const sec = params.sec === "quran" ? "quran" : params.sec === "hadith" ? "hadith" : "all";
   const chapters = sec === "quran" ? [QURAN_CHAPTER] : sec === "hadith" ? HADITH_BOOK_CHAPTERS : ADHKAR;
   const headTitle = sec === "quran" ? "أدعية الأنبياء من القرآن" : sec === "hadith" ? "أدعية من السنة النبوية" : "الأذكار";
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(typeof params.q === "string" ? params.q : "");
   const [open, setOpen] = useState<AdhkarChapter | null>(null);
   const [counts, setCounts] = useState<Counts>({});
   const [idx, setIdx] = useState(false);
@@ -64,7 +64,7 @@ export default function AdhkarScreen() {
   const list = useMemo(() => {
     const s = norm(q.trim());
     if (!s) return chapters;
-    return chapters.filter((c) => norm(c.title).includes(s) || c.items.some((i) => norm(i.text).includes(s)));
+    return chapters.filter((c) => norm(c.title).includes(s) || c.items.some((i) => norm(i.text).includes(s) || norm(i.ref).includes(s)));
   }, [q, chapters]);
 
   const idxList = useMemo(() => {
@@ -72,7 +72,7 @@ export default function AdhkarScreen() {
     if (!s2) return chapters;
     return chapters.map((c) => {
       const titleHit = norm(c.title).includes(s2);
-      const hits = c.items.map((it, i) => ({ it, i })).filter((x) => norm(x.it.text).includes(s2));
+      const hits = c.items.map((it, i) => ({ it, i })).filter((x) => norm(x.it.text).includes(s2) || norm(x.it.ref).includes(s2));
       return { c, titleHit, hits };
     }).filter((x) => x.titleHit || x.hits.length > 0);
   }, [idxQ, chapters]);
@@ -207,6 +207,9 @@ export default function AdhkarScreen() {
           </Pressable>
         )}
       </View>
+      {!!q.trim() && (
+        <Text style={s.hint}>{`${list.length} باب · ${list.reduce((n, c) => n + c.items.filter((i) => norm(i.text).includes(norm(q.trim())) || norm(i.ref).includes(norm(q.trim())) || norm(c.title).includes(norm(q.trim()))).length, 0)} ذكر فيه «${q.trim()}»` /* i18n-ignore */}</Text>
+      )}
       <Pressable onPress={() => setIdx(true)} style={s.idxBtn} accessibilityRole="button" accessibilityLabel="فهرس الأذكار والأدعية">
         <Ionicons name="list-outline" size={17} color={colors.goldText} />
         <Text style={s.tasbeehTx}>الفهرس · كل الأبواب بالأرقام</Text>

@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { hijriDate, formatClock, methodForCountry, prayerTimes, cityTzOffset, type MethodKey } from "@/lib/prayer";
 import { loadRamadanCfg, ramadanInfo, ramadanTimes, RAMADAN_DEFAULTS, type RamadanCfg } from "@/lib/ramadan";
 import { RamadanTools } from "@/components/ramadan-tools";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { HADITH, VERSE, type Hadith } from "@/lib/hadith-data";
 import { DUA_HADITHS, QURAN_DUAS_ALL } from "@/lib/deen-corpus";
 import { ADHKAR as HISN_BASE } from "@/lib/adhkar-data";
@@ -72,7 +72,8 @@ export function RamadanHome() {
   const [now, setNow] = useState(new Date());
   const [loc, setLoc] = useState<{ lat: number; lng: number; country: string; method: MethodKey; hanafi: boolean } | null>(null);
   const [cat, setCat] = useState<Hadith["cat"]>("ramadan");
-  const [search, setSearch] = useState("");
+  const qp = useLocalSearchParams<{ q?: string }>();
+  const [search, setSearch] = useState(typeof qp.q === "string" ? qp.q : "");
   const [idxOpen, setIdxOpen] = useState(false);
   const [idxQ, setIdxQ] = useState("");
   const [idxExp, setIdxExp] = useState<Record<string, boolean>>({});
@@ -110,10 +111,9 @@ export function RamadanHome() {
     return { n: i + 1, date: d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "short" }), suhoor: formatClock(t.suhoor), iftar: formatClock(t.iftar), cur: info.active && info.day === i + 1 };
   }) : [];
   const qn = normAr(search);
-  // بحث فعلي أوفلاين: لو في كلمة بحث، بندوّر في كل الأحاديث مش في التبويب بس
-  const list = qn
-    ? ALL_HADITH.filter((h) => normAr(h.text).includes(qn) || normAr((h as { source?: string }).source ?? "").includes(qn) || normAr((h as { narrator?: string }).narrator ?? "").includes(qn))
-    : ALL_HADITH.filter((h) => h.cat === cat);
+  // بحث أوفلاين في النص والراوي والمصدر ورقم الحديث — بيتجاهل التشكيل والهمزات
+  const hit = (h: Hadith) => normAr(h.text).includes(qn) || normAr(h.rawi).includes(qn) || normAr(h.src).includes(qn) || String(h.num).includes(qn);
+  const list = qn ? ALL_HADITH.filter(hit) : ALL_HADITH.filter((h) => h.cat === cat);
 
   return (
     <View style={s.wrap}>
@@ -198,7 +198,7 @@ export function RamadanHome() {
           {CATS.map((c) => {
             const all = ALL_HADITH.filter((h) => h.cat === c.key);
             const qq = normAr(idxQ.trim());
-            const rows = qq ? all.map((h, i) => ({ h, i })).filter(({ h }) => normAr(h.text).includes(qq) || normAr(h.src).includes(qq) || String(h.num).includes(qq)) : all.map((h, i) => ({ h, i }));
+            const rows = qq ? all.map((h, i) => ({ h, i })).filter(({ h }) => normAr(h.text).includes(qq) || normAr(h.rawi).includes(qq) || normAr(h.src).includes(qq) || String(h.num).includes(qq)) : all.map((h, i) => ({ h, i }));
             if (qq && rows.length === 0) return null;
             const open = !!idxExp[c.key] || !!qq;
             return (
@@ -246,6 +246,9 @@ export function RamadanHome() {
           </Pressable>
         ))}
       </View>
+      {!!qn && (
+        <Text style={s.note}>{`${arNum(list.length)} نتيجة لـ «${search.trim()}» في كل الأبواب` /* i18n-ignore */}</Text>
+      )}
       {list.length === 0 && (
         <View style={s.emptyBox}>
           <AppIcon name="search" size={34} />

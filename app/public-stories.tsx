@@ -41,7 +41,7 @@ export default function PublicStories() {
     setLoading(false);
   }, []);
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
-  const { lift: kbLift } = useKeyboardLift();
+  useKeyboardLift(); // شريط الرد نفسه هو اللي بيترفع فوق الكيبورد
 
   async function remove(r: Row) {
     const { error } = await supabase.from("public_stories").update({ deleted_at: new Date().toISOString() }).eq("id", r.id);
@@ -71,7 +71,7 @@ export default function PublicStories() {
           data={rows}
           keyExtractor={(r) => r.id}
           refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} tintColor={colors.goldText} />}
-          contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: 14 + kbLift }}
+          contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: 14 }}
           ListEmptyComponent={<Text style={styles.empty}>لسه محدش حكى للعامة. كون أول واحد.</Text>}
           renderItem={({ item }) => {
             const uri = publicMediaUrl(item.media_url);

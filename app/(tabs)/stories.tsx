@@ -41,7 +41,7 @@ type Story = {
  * (من غير تسجيل لمشاهدة صاحب القصة نفسه).
  */
 export default function StoriesScreen() {
-  const { lift: kbLift } = useKeyboardLift();
+  useKeyboardLift(); // شريط الرد نفسه هو اللي بيترفع فوق الكيبورد
   useThemeContext();
   const router = useRouter();
   const [stories, setStories] = useState<Story[]>([]);
@@ -124,7 +124,7 @@ export default function StoriesScreen() {
       <Header title="القصص" />
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 + kbLift }}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
