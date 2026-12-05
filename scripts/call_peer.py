@@ -6,14 +6,14 @@ MAJLIS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 def post(path, body, jwt=None):
     r = urllib.request.Request(SUPA + path, json.dumps(body).encode(), {"apikey": ANON, "Authorization": "Bearer " + (jwt or ANON), "Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(r, timeout=30))
-def start():
+def start(q1=None, q2=None, jwt=None):
     """يرجّع Popen لعملية الطرف التاني (QA2) في غرفتي المكالمة الصوتية والفيديو، أو None لو فشل."""
     try:
         pw = os.environ.get("WANAS_QA2_PASSWORD", "")
-        jwt = post("/auth/v1/token?grant_type=password", {"email": "wanas.qa2@mailinator.com", "password": pw})["access_token"]
-        pair = "-".join(sorted([Q1, Q2])); pages = []
+        jwt = jwt or post("/auth/v1/token?grant_type=password", {"email": "wanas.qa2@mailinator.com", "password": pw})["access_token"]
+        pair = "-".join(sorted([q1 or Q1, q2 or Q2])); pages = []
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "peer")
-        for kind, name in (("vcall", "vcall"), ("call", "call"), ("council", "council")):
+        for kind, name in (("call", "call"),):
             t = post("/functions/v1/voice-token", {"kind": kind, "id": (MAJLIS if kind == "council" else pair)}, jwt)
             pages.append({"file": os.path.join(here, ("call" if name == "council" else name) + ".html"), "url": t["url"], "token": t["token"], "name": name})
         env = dict(os.environ, PT_DIR="/tmp/pt")
