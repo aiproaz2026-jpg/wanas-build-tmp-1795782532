@@ -3,3 +3,6 @@ FAIL | video-plays | pos None->None | dur None
 FAIL | duration-not-zero | duration seconds = None
 FAIL | lock-button-shows-on-tap | visible=False
 PASS | lock-button-hides-after-3s | still there=False
+FAIL | lock-sets-state | pill text found=False
+FAIL | locked-blocks-stray-tap | pos None->None (لازم يزيد أو يفضل زي ما هو، مش يرجع لصفر)
+PASS | unlock-works | still locked=False
