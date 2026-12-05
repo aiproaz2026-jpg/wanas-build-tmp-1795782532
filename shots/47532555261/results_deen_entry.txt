@@ -1,2 +1,5 @@
 PASS | app-booted | API 35
 PASS | ui-login | API 35
+PASS | home-card-visible | label found
+PASS | home-card-opens-adhkar |                  الأذكار     قسم اسم الله اسم الله قسم الرقية الرقية قسم السنة السنة قسم القرآن القرآن قسم ا
+PASS | section-chips-visible | 5 chips
