@@ -6,3 +6,4 @@ PASS | app-booted | API 35
 PASS | ui-login | API 35
 PASS | ring-own-profile | waited=2.2s
 FAIL | ring-other-profile | waited=2.0s
+FAIL | kb-story-reply-own | مفيش خانة رد في الستوري
