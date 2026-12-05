@@ -13,6 +13,7 @@ import { WanasVideo } from "@/components/wanas-video";
 import { ScreenShell } from "@/components/wanas-ui";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
+import { useLiveTable } from "@/lib/use-live-table";
 import { fetchRankedPosts, rankSeed } from "@/lib/ranking";
 import { publicMediaUrl } from "@/lib/media";
 import { themedStyles } from "@/lib/theme-runtime";
@@ -203,6 +204,9 @@ export default function VideoScreen() {
       setRefreshing(false);
     }
   }, [loadStories, cat]);
+
+  // تحديث تلقائي: منشور جديد يظهر لوحده من غير سحب
+  useLiveTable("posts", () => { void load(); });
 
   useEffect(() => {
     // تأجيل التحميل لما بعد أول رسم (بدون setState متزامن داخل الـeffect)

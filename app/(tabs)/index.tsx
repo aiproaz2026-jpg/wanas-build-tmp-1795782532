@@ -26,6 +26,7 @@ import { PostCard, type FeedPost } from "@/components/post-card";
 import { colors } from "@/constants/wanas";
 import { FeedSkeleton } from "@/components/skeleton";
 import { supabase } from "@/lib/supabase";
+import { useLiveTable } from "@/lib/use-live-table";
 import { useUploadStatus } from "@/lib/upload-status";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -199,6 +200,9 @@ export default function HomeScreen() {
       firstLoad.current = false;
     }
   }, []);
+
+  // تحديث تلقائي: منشور جديد يظهر لوحده من غير سحب
+  useLiveTable("posts", () => { void load(); });
 
   useEffect(() => {
     // تأجيل التحميل لما بعد أول رسم (بدون setState متزامن داخل الـeffect)
