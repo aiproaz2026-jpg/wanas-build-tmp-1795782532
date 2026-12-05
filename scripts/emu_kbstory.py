@@ -121,6 +121,11 @@ rec("story-open", ("\u0627\u063a\u0644\u0627\u0642" in text()) or (REPLY in text
 save()
 
 # شريط الرد في الستوري مش بيبان في شجرة uiautomator على كل البنيات، فبندوس على مكانه الثابت (آخر الشاشة)
+# لو الستوري خلص وظهرت شاشة «خلصت الستوري» نعيد تشغيله الأول
+if "\u062e\u0644\u0635\u062a" in text():
+    rs = next((n for n in nodes() if "\u0625\u0639\u0627\u062f\u0629" in label(n)), None)
+    if rs:
+        tap_node(rs); time.sleep(2.5)
 bar = next((n for n in nodes() if REPLY in label(n) or (PLACE in label(n))), None)
 if not bar:
     bar = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
@@ -129,7 +134,7 @@ save()
 if bar:
     tap_node(bar)
 else:
-    tap_f(0.5, 0.90)
+    tap_f(0.5, 0.937)
 time.sleep(3)
 shot("02-kb-open")
 time.sleep(1)
@@ -137,7 +142,20 @@ sh("shell", "input", "text", "kbstory")
 time.sleep(1.5)
 shot("03-kb-typing")
 log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
+def _lift(lines):
+    v = 0
+    for l in lines:
+        m3 = re.search(r"lift=(\d+)", l)
+        if m3: v = int(m3.group(1))
+    return v
 kbl = [l for l in log.splitlines() if "wanas.kb" in l][-6:]
+if _lift(kbl) == 0:
+    # محاولة تانية: الدوس على مكان شريط الرد بالظبط
+    tap_f(0.5, 0.937); time.sleep(2.5)
+    sh("shell", "input", "text", "kbstory"); time.sleep(1.5)
+    shot("03-kb-typing")
+    log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
+    kbl = [l for l in log.splitlines() if "wanas.kb" in l][-6:]
 rec("kb-log", bool(kbl), " || ".join(kbl)[-260:])
 lift = 0
 for l in kbl:
