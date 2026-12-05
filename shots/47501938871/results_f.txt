@@ -12,3 +12,4 @@ PASS theme paper applies ورقي فاتح
 PASS theme aurora applies أورورا زجاجي
 PASS theme bold applies جريء ومرح
 FAIL theme emerald label not found
+FAIL per-tab override row not reachable
