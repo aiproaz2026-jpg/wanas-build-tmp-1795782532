@@ -1,0 +1,20 @@
+PASS rest-login qa token
+PASS rest-uid ids from the live tokens
+PASS ui-login logged in on device
+FAIL conversation-list-realtime http 201
+FAIL list-typing-shown no typing in list
+FAIL list-typing-reverts-to-last-message last message back
+FAIL dm-realtime-insert http 201
+FAIL typing-signal-sent-by-app no typing event in peer log
+FAIL typing-indicator-shown SENT type-on
+PASS typing-indicator-hidden SENT type-off
+FAIL dm-new-message-visible-no-scroll http 201 no manual scroll
+FAIL tick-one-before-read http 201
+FAIL tick-two-delivered one tick -> two grey ticks
+FAIL tick-two-after-read two ticks turn coloured
+PASS rt-post-setup http 201
+FAIL comment-realtime-insert http 201
+FAIL reaction-realtime http 201
+FAIL notification-list-realtime http 201
+FAIL morning-today-question إيه الأكلة اللي لو كلتها تحس إن يومك اتظبط و
+FAIL push-closed-app no wanas notification in shade
