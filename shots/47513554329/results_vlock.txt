@@ -1,1 +1,3 @@
 FAIL | ui-login | STILL ON LOGIN
+FAIL | video-plays | pos None->None | dur None
+FAIL | duration-not-zero | duration seconds = None
