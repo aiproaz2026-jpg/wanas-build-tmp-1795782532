@@ -112,7 +112,13 @@ try:
         if n.get("clickable") != "true": continue
         l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
         if b < int(H * 0.3) and int(W * 0.08) < (r - l) < int(W * 0.45): cands.append(n)
-    if cands: tap_node(cands[0]); time.sleep(6)
+    hit = find("AbdAllh") or find("Zohair") or find("عبدالله")
+    if hit: tap_node(hit)
+    elif cands: tap_node(cands[0])
+    time.sleep(7)
+    if "ابعت رد" not in text():
+        # جرب الضغط على حلقة الستوري في الشريط العلوي
+        tap_f(0.18, 0.22); time.sleep(6)
     shot("02-story-open")
     t0 = text()
     rec("story-open", "ابعت رد" in t0 or "رد" in t0, "texts: " + t0[:110].replace("\n", " "))
@@ -133,7 +139,9 @@ save()
 
 # ---------- تعليقات الفيديو + الحفظ ----------
 try:
-    go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 12); shot("04-video")
+    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+    sh("shell", "input", "keyevent", "4"); time.sleep(1)
+    go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 14); shot("04-video")
     ok_c = tap("التعليقات", 4); shot("05-comments")
     if ok_c:
         ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
