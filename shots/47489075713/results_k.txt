@@ -5,3 +5,5 @@ FAIL | chat-open |                 Calendar Calendar Camera Camera Chrome Chrome
 FAIL | keyboard-shown | mInputShown=False
 FAIL | send-with-keyboard | bubble visible=False |                                      YouTube    Search  More options                 Update available  You are using an 
 PASS | keyboard-closed | after back
+FAIL | story-reply-above-keyboard | no reply input on public-stories
+FAIL | notif-delete-rls | no notifications to test: []
