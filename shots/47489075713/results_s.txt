@@ -8,3 +8,4 @@ FAIL | sound-nav | row not found on screen
 FAIL | sound-back | row not found on screen
 FAIL | sound-send | row not found on screen
 FAIL | sound-receive | row not found on screen
+FAIL | sound-share | row not found on screen
