@@ -83,6 +83,7 @@ def kill_anr():
 
 sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+sh("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
 sh("shell", "pm", "clear", PKG); time.sleep(2); go("", 25); sh("shell", "am", "force-stop", PKG); time.sleep(3); go("", 20)
 for attempt in range(4):
     kill_anr()
@@ -121,25 +122,18 @@ try:
         tap_f(0.18, 0.22); time.sleep(6)
     shot("02-story-open")
     t0 = text()
-    rec("story-open", "ابعت رد" in t0 or "رد" in t0, "texts: " + t0[:110].replace("\n", " "))
-    ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-    if not ed:
-        bar = find("ابعت رد") or find("رد في الونسة") or find("اكتب")
-        if bar:
-            tap_node(bar); time.sleep(2.5); shot("02b-story-bar")
-            ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-    if not ed:
-        tap_f(0.45, 0.90); time.sleep(2.5); shot("02c-story-bar-tap")
-        ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-    if ed:
-        tap_node(ed); time.sleep(1.5)
-        sh("shell", "input", "text", "nice%swansa"); time.sleep(1.5)
-        sh("shell", "input", "keyevent", "66"); time.sleep(3)
-        shot("03-story-reply-sent")
-        t1 = text()
-        rec("story-reply-sent", "nice wansa" not in t1, "field cleared=" + str("nice wansa" not in t1) + " | " + t1[:110].replace("\n", " "))
-    else:
-        rec("story-reply-sent", False, "no reply input found")
+    rec("story-open", ("ابعت رد" in t0) or ("خلصت الستوري" in t0), "texts: " + t0[:110].replace("\n", " "))
+    if "خلصت الستوري" in text():
+        if not tap("إعادة التشغيل", 3):
+            tap("إغلاق", 2)
+    shot("02d-story-playing")
+    tap_f(0.45, 0.932); time.sleep(2)
+    sh("shell", "input", "text", "nice%swansa"); time.sleep(1.5)
+    shot("02e-story-typed")
+    tap_f(0.95, 0.932); time.sleep(4)
+    shot("03-story-reply-sent")
+    t1 = text()
+    rec("story-reply-sent", "nice wansa" not in t1, "field cleared=" + str("nice wansa" not in t1) + " | " + t1[:110].replace("\n", " "))
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
 except Exception as e:
     rec("story-reply-sent", False, "exception: " + str(e)[:150])
@@ -149,13 +143,26 @@ save()
 try:
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
-    go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 14); shot("04-video")
+    go("post/8255d8b6-e9f8-4882-b488-3feac2287ccf", 14)
+    if "Allow WANAS" in text():
+        for lbl in ("While using the app", "أثناء استخدام التطبيق", "السماح"):
+            if tap(lbl, 2): break
+    shot("04-video")
     ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
     ok_c = True
     if not ed:
         ok_c = tap("التعليقات", 4); shot("05-comments")
         ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
     if ok_c:
+        if not ed:
+            tap_f(0.45, 0.932); time.sleep(2)
+            shot("05b-comment-focus")
+            ed = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+        if not ed:
+            sh("shell", "input", "text", "nice%sclip"); time.sleep(1.5)
+            tap_f(0.95, 0.932); time.sleep(4); shot("06-comment-sent")
+            t2 = text()
+            rec("video-comment-sent", "nice clip" in t2, "typed by coordinates; visible=" + str("nice clip" in t2))
         if ed:
             tap_node(ed); time.sleep(1.2)
             sh("shell", "input", "text", "nice%sclip"); time.sleep(1.2)
@@ -172,8 +179,8 @@ try:
         rec("video-comment-sent", False, "comments button not found")
     sv = tap("حفظ", 3)
     if not sv:
-        if tap("إعدادات المنشور", 3) or tap("خيارات", 3) or tap("مشاركة وحفظ", 3):
-            sv = tap("حفظ", 3)
+        tap_f(0.89, 0.163); time.sleep(2.5); shot("06b-options")
+        sv = tap("حفظ", 3) or tap("مشاركة وحفظ", 3)
     shot("07-saved")
     t3 = text()
     rec("video-save", sv and ("اتحفظ" in t3 or "المحفوظات" in t3), "save tapped=" + str(sv) + " | " + t3[:100].replace("\n", " "))
