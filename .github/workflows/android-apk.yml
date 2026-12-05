@@ -32,7 +32,7 @@ on:
       api_level:
         description: "صورة المحاكي (نفس إصدار جهاز المستخدم افتراضيًا)"
         required: false
-        default: "37.0"
+        default: "35"
       qa_email:
         description: "إيميل حساب الاختبار"
         required: false
@@ -163,7 +163,7 @@ jobs:
           GOOGLE_PASSWORD: ${{ secrets.GOOGLE_TEST_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          api-level: ${{ github.event.inputs.api_level || '37.0' }}
+          api-level: ${{ github.event.inputs.api_level || '35' }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
