@@ -10,7 +10,9 @@ import * as legacyFs from "expo-file-system/legacy";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from "expo-audio";
 import { reportCrash } from "@/lib/crash-report";
 import { ChatVideo } from "@/components/chat-video";
-import { pickImage, pickVideo, pickFile, type PickedMedia } from "@/lib/media";
+import { pickImage, pickVideo, pickFile, uploadDmMedia, type PickedMedia } from "@/lib/media";
+import { invokeChain } from "@/lib/fn-chain";
+import { playUiSound } from "@/lib/ui-sounds";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Pressable } from "@/components/sound-pressable";
 import { useRouter } from "expo-router";
@@ -25,7 +27,7 @@ import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 import { submitJob, watchJobs, kick, lastContext, CHAT_HANDOFF_MS, isPlaceholder, detectMedia, isMediaComplaint, claimsGeneration, guessMediaFromText, stripMd, type JobsClient, type JobRow } from "@/lib/ai-jobs";
 
-type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string };
+type Msg = { role: "user" | "assistant"; content: string; files?: { name: string; kind: string }[]; img?: string; video?: string; voice?: { path: string; dur?: number } };
 type Att = { uri: string; name: string; mime: string; kind: "image" | "video" | "audio" | "file"; size?: number };
 const MAX_BYTES = 15 * 1024 * 1024;
 const kindIcon = (k: string) => (k === "image" ? "image-outline" : k === "video" ? "videocam-outline" : k === "audio" ? "mic-outline" : "document-outline") as React.ComponentProps<typeof Ionicons>["name"];
@@ -33,7 +35,7 @@ const IMG_INTENT = /(ارسم|ارسملي|ولّد|ولد|صمم|اعمل|اع�
 
 const VID_INTENT = /(اعمل|اعملي|اعملّي|سوي|سوّي|ولّد|ولد|صمم|عايز|عاوز|عايزة|هات|جيب|محتاج|أريد|اريد|ابغى|generate|create|make|i want|give me)[^\n]{0,30}(فيديو|فديو|مقطع|clip|video)/i;
 
-const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img && /^https?:/i.test(m.img) ? m.img : undefined, video: m.video });
+const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img && /^https?:/i.test(m.img) ? m.img : undefined, video: m.video, voice: m.voice });
 async function errText(e: unknown): Promise<string> {
   let m = "المساعد مش متاح دلوقتي. جرّب بعد شوية.";
   try {
@@ -62,6 +64,37 @@ export default function AiChat() {
   const [sel, setSel] = useState<Msg | null>(null);
   const [editIdx, setEditIdx] = useState<number | null>(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  // وضع الكلام: تسجيل → تفريغ → إرسال → رد منطوق (نفس البنية الموجودة: transcribe + ai-tts)
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [vm, setVm] = useState<"idle" | "rec" | "stt" | "think" | "speak">("idle");
+  async function uploadVoice(uri: string, mime?: string): Promise<{ path: string } | undefined> {
+    try {
+      const { data: au } = await supabase.auth.getUser();
+      if (!au.user) return undefined;
+      const path = await uploadDmMedia(au.user.id, { uri, name: `voice-${Date.now()}.m4a`, mime: mime || "audio/mp4", kind: "audio" } as PickedMedia);
+      return { path };
+    } catch { return undefined; }
+  }
+  async function speakReply(txt: string) {
+    setVm("speak");
+    const ok = await speakTts(stripMd(txt), () => setVm("idle"));
+    if (!ok) setVm("idle");
+  }
+  async function voiceTurn(uri: string) {
+    setBusy(true);
+    try {
+      setVm("stt"); setNotice("بيفرّغ التسجيل…");
+      const v = await uploadVoice(uri);
+      if (!v) throw new Error("upload");
+      const r = await invokeChain(["ai-stt2", "transcribe"], { path: v.path });
+      const said = (r?.text ?? "").trim();
+      if (!said) { setNotice("مقدرتش أسمع كلام واضح في التسجيل. جرّب تاني."); setVm("idle"); setBusy(false); return; }
+      setNotice(null); setVm("think"); setBusy(false);
+      await send(said, v);
+    } catch {
+      setNotice("التسجيل مش وصل. جرّب تاني."); setVm("idle"); setBusy(false);
+    }
+  }
   function addAtt(m: PickedMedia | null, kind: Att["kind"]) {
     if (!m) return;
     if ((m.size ?? 0) > MAX_BYTES) { setNotice("الملف كبير. ابعت ملف أصغر من 15 ميجا."); return; }
@@ -73,12 +106,15 @@ export default function AiChat() {
       if (!rec) {
         const p = await requestRecordingPermissionsAsync();
         if (!p.granted) { setNotice("اسمح بالميكروفون عشان تسجّل فويس."); return; }
-        await recorder.prepareToRecordAsync(); recorder.record(); setRec(true); setNotice(null);
+        await recorder.prepareToRecordAsync(); recorder.record(); setRec(true); setNotice(null); setVm("rec");
       } else {
-        await recorder.stop(); setRec(false);
-        if (recorder.uri) addAtt({ uri: recorder.uri, name: "voice.m4a", mime: "audio/mp4", kind: "audio" } as PickedMedia, "audio");
+        await recorder.stop(); setRec(false); setVm("idle");
+        const uri = recorder.uri;
+        if (!uri) return;
+        if (voiceMode) { await voiceTurn(uri); return; }
+        addAtt({ uri, name: "voice.m4a", mime: "audio/mp4", kind: "audio" } as PickedMedia, "audio");
       }
-    } catch { setRec(false); setNotice("التسجيل مش شغّال دلوقتي."); }
+    } catch { setRec(false); setVm("idle"); setNotice("التسجيل مش شغّال دلوقتي."); }
   }
   // محادثات المساعد محفوظة في Supabase (جدول ai_chats، RLS للمالك). المحادثة القديمة اللي على الجهاز بتتنقل مرة واحدة.
   type ChatRow = { id: string; title: string; updated_at: string; pinned: boolean };
@@ -129,7 +165,7 @@ export default function AiChat() {
   const loaded = useRef(false);
   const dirty = useRef(false);
   const slide = useRef(new Animated.Value(0)).current;
-  const strip = (m: Msg): Msg => ({ role: m.role, content: m.img ? `${m.content} (صورة)` : m.video ? `${m.content} (فيديو)` : m.content, files: m.files });
+  const strip = (m: Msg): Msg => ({ role: m.role, content: m.voice ? `${m.content} (رسالة صوتية)` : m.img ? `${m.content} (صورة)` : m.video ? `${m.content} (فيديو)` : m.content, files: m.files });
   const refreshChats = React.useCallback(async () => {
     const { data } = await supabase.from("ai_chats").select("id, title, updated_at, pinned").order("pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(60);
     setChats((data ?? []) as ChatRow[]);
@@ -265,9 +301,9 @@ export default function AiChat() {
     if (m.role === "user" && !m.files?.length && !busy) items.push({ key: "edit", label: "تعديل الرسالة", icon: "create-outline", hint: "هنبعتها تاني ونعيد الرد من هنا", onPress: () => startEditMsg(m) });
     return [{ key: "main", items }];
   }
-  async function send() {
-    const raw = text.trim();
-    if ((!raw && !atts.length) || busy || rec) return;
+  async function send(override?: string, voiceRef?: { path: string }) {
+    const raw = (override ?? text).trim();
+    if ((!raw && !atts.length && !voiceRef) || busy || rec) return;
     const t = raw || "حلّل المرفق ده وقولي إيه فيه.";
     // شكوى «فين الصورة؟»: نعيد آخر طلب صورة/فيديو بدل ما نسأل الموديل
     let promptT = t; let det = !atts.length ? detectMedia(t) : null;
@@ -279,9 +315,20 @@ export default function AiChat() {
     const wantVideo = (vidMode || det === "video") && !atts.length;
     const sent = atts;
     const base = editIdx != null ? msgs.slice(0, editIdx) : msgs;
-    const next: Msg[] = [...base, { role: "user", content: t, files: sent.map((a) => ({ name: a.name, kind: a.kind })) }];
+    // الفويس بيتبعت رسالة صوتية حقيقية فوق السحابة، مش مرفق ملف
+    let voice = voiceRef;
+    let kept = sent;
+    if (!voice) {
+      const aud = sent.find((a) => a.kind === "audio");
+      if (aud) {
+        voice = await uploadVoice(aud.uri, aud.mime);
+        if (voice) kept = sent.filter((a) => a !== aud);
+      }
+    }
+    const next: Msg[] = [...base, { role: "user", content: t, files: kept.map((a) => ({ name: a.name, kind: a.kind })), voice }];
     setEditIdx(null);
     setMsgsTracked(next); setText(""); setAtts([]); setImgMode(false); setVidMode(false); setTray(false); setBusy(true); setNotice(null);
+    try { playUiSound("send"); } catch { /* الصوت مش متاح */ }
     if (wantVideo || wantImage) {
       // التوليد بيتم على السيرفر (ai_jobs): نتيجته بتتحفظ في المحادثة حتى لو التطبيق اتقفل
       const kind = wantVideo ? "video" : "image";
@@ -336,6 +383,7 @@ export default function AiChat() {
         } catch { imgUri = `data:${d.image.mime};base64,${d.image.data}`; }
       }
       setMsgsTracked([...next, { role: "assistant", content: d.reply, img: imgUri }]);
+      if (voiceMode) void speakReply(d.reply);
     } catch (e) {
       // احتياطي الصور: لو مسار الشات فشل نطلب ai-image مباشرة (سلسلة مزودات على السيرفر)
       if (wantImage) {
@@ -371,12 +419,13 @@ export default function AiChat() {
           ListEmptyComponent={<Text style={s.empty}>اسألني أي حاجة — أفكار منشورات، صياغة رسالة، أو أي سؤال.</Text>}
           renderItem={({ item }) => (
             <Pressable onLongPress={() => setSel(item)} delayLongPress={320} accessibilityLabel="خيارات الرسالة" style={[s.bub, item.role === "user" ? s.me : s.bot, (!!item.img || !!item.video) && s.mediaBub]}>
+              {!!item.voice && <VoiceNote path={item.voice.path} label="رسالة صوتية" />}
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
               {!!item.video && <View style={{ width: 250 }}><ChatVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
               {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
-              {!item.img && !item.video && <Text style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
+              {!item.img && !item.video && !item.voice && <Text style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
               {item.role === "assistant" && !item.img && !item.video && !!item.content.trim() && (
                 <Pressable onPress={() => void toggleSpeak(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={speaking === item ? "وقّف القراءة" : "اقرأ الرد"} style={{ alignSelf: "flex-start", marginTop: 6 }}>
                   <Ionicons name={speaking === item ? "stop-circle-outline" : "volume-high-outline"} size={20} color="#000" />
@@ -415,10 +464,15 @@ export default function AiChat() {
             <Pressable style={s.trayBtn} onPress={() => void pickVideo().then((m) => addAtt(m, "video"))} accessibilityLabel="فيديو"><Ionicons name="videocam-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>فيديو</Text></Pressable>
             <Pressable style={s.trayBtn} onPress={() => void pickFile().then((m) => addAtt(m, m?.mime.startsWith("audio/") ? "audio" : "file"))} accessibilityLabel="ملف"><Ionicons name="document-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ملف</Text></Pressable>
             <Pressable style={[s.trayBtn, vidMode && s.trayOn]} onPress={() => { setVidMode((v) => !v); setImgMode(false); setTray(false); }} accessibilityLabel="ولّد فيديو"><Ionicons name="film-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ولّد فيديو</Text></Pressable>
+            <Pressable style={[s.trayBtn, voiceMode && s.trayOn]} onPress={() => { setVoiceMode((v) => !v); setTray(false); }} accessibilityLabel="وضع الكلام"><Ionicons name="mic-circle-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>وضع الكلام</Text></Pressable>
             <Pressable style={[s.trayBtn, imgMode && s.trayOn]} onPress={() => { setImgMode((v) => !v); setVidMode(false); setTray(false); }} accessibilityLabel="ارسم صورة"><Ionicons name="color-palette-outline" size={22} color={colors.goldText} /><Text style={s.trayTx}>ارسم</Text></Pressable>
           </View>
         )}
         {rec && <Text style={[s.empty, { marginTop: 0, color: colors.red }]}>بيسجّل… اضغط الميكروفون تاني عشان توقّف</Text>}
+        {voiceMode && !rec && vm === "idle" && <Text style={[s.empty, { marginTop: 0 }]}>وضع الكلام مفعّل: دوس الميكروفون واتكلم، وأنا هرد عليك بالصوت</Text>}
+        {vm === "stt" && <Text style={[s.empty, { marginTop: 0 }]}>بيفرّغ التسجيل…</Text>}
+        {vm === "think" && <Text style={[s.empty, { marginTop: 0 }]}>بيفكر…</Text>}
+        {vm === "speak" && <Text style={[s.empty, { marginTop: 0 }]}>بيتكلم… دوس على السماعة عشان توقّف</Text>}
         {vidMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الفيديو: اكتب وصف المقطع اللي عايزه</Text>}
         {waitMsg && <Text style={[s.empty, { marginTop: 0 }]}>{waitMsg}</Text>}
         {imgMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الرسم: اكتب وصف الصورة اللي عايزها</Text>}
@@ -430,7 +484,7 @@ export default function AiChat() {
             <Ionicons name={rec ? "stop" : "mic-outline"} size={20} color={rec ? "#fff" : colors.goldText} />
           </Pressable>
           <TextInput value={text} onChangeText={setText} placeholder="اكتب رسالتك…" placeholderTextColor={colors.muted} style={s.input} multiline />
-          <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="إرسال" disabled={busy || rec || (!text.trim() && !atts.length)} style={[s.send, (busy || !text.trim()) && { opacity: 0.5 }]}>
+          <Pressable onPress={() => void send()} accessibilityRole="button" accessibilityLabel="إرسال" disabled={busy || rec || (!text.trim() && !atts.length)} style={[s.send, (busy || !text.trim()) && { opacity: 0.5 }]}>
             <Ionicons name="send" size={20} color={colors.ink} />
           </Pressable>
         </View>
