@@ -18,3 +18,4 @@ FAIL | sound-record-start | row not found on screen
 FAIL | sound-record-stop | row not found on screen
 FAIL | sound-open | row not found on screen
 FAIL | sound-close | row not found on screen
+FAIL | sound-menu | row not found on screen
