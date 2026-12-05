@@ -173,6 +173,19 @@ save()
 try:
     go("public-stories", 12); time.sleep(3); shot("06-stories")
     eb = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    if not eb:
+        # لسه في قائمة القصص: نفتح أول قصة بالضغط في النص، ونجرب تاني
+        tap_f(0.5, 0.5); time.sleep(5); shot("06b-story-open")
+        eb = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
+    if not eb:
+        # شريط الرد ممكن يكون زرار مش حقل: ندوس على «رد» أو على الشريط تحت
+        rb = find("رد") or find("اكتب رد")
+        if rb:
+            tap_node(rb)
+        else:
+            tap_f(0.5, 0.955)
+        time.sleep(4); shot("06c-story-replybar")
+        eb = next((x for x in nodes() if "EditText" in (x.get("class") or "")), None)
     if eb:
         l, t, r, b = map(int, re.findall(r"\d+", eb.get("bounds")))
         before_b = b
