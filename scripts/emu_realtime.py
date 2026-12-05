@@ -101,8 +101,11 @@ for _i in range(60):
 if not _ready:
     shot("boot-stuck")
     _lg = sh("shell", "logcat", "-d", "-t", "4000").stdout.decode("utf8", "ignore")
-    _keep = [l for l in _lg.splitlines() if ("ReactNativeJS" in l or "AndroidRuntime" in l or "FATAL" in l or "ReactNative" in l)]
-    open(f"{OUT}/boot-log.txt", "w").write("\n".join(_keep[-200:]))
+    _keep = [l for l in _lg.splitlines() if ("ReactNativeJS" in l or "AndroidRuntime" in l or "FATAL" in l or "ReactNative" in l or "wanas" in l.lower())]
+    _act = sh("shell", "dumpsys", "activity", "activities").stdout.decode("utf8", "ignore")
+    _focus = [l.strip() for l in _act.splitlines() if "mResumedActivity" in l or "topResumedActivity" in l]
+    _pid = sh("shell", "pidof", PKG).stdout.decode("utf8", "ignore").strip()
+    open(f"{OUT}/boot-log.txt", "w").write("pid=" + (_pid or "none") + "\nfocus=" + " | ".join(_focus) + "\n" + "\n".join(_keep[-200:]))
 for attempt in range(3):
     if "دخول" not in text():
         break
