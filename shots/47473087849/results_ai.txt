@@ -1,0 +1,6 @@
+PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355 qa2=53ede44d-8dc0-4b93-b525-b38a08b0caee
+FAIL | ui-login | logged in: home tab visible
+FAIL | aichat-reply-arrives | send=tapped | reply bubble with speaker icon=False
+FAIL | tts-speaks-after-tap | speaker icon not found
+FAIL | tts-voice-row-visible | panel button not found
+FAIL | export-button-works | button not found
