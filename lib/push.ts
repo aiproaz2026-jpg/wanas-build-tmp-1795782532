@@ -143,6 +143,7 @@ let currentFcmToken: string | null = null;
 export async function registerForPushNotifications(userId: string): Promise<string | null> {
   if (Platform.OS === "web") return null;
   try {
+    pushLog("register start");
     installNotificationHandler();
     // المحاكي كمان بيقدر يجيب توكن لو فيه خدمات جوجل، فبنحاول بدل ما نرجع فورًا.
     // أي فشل بيتلقط في الـcatch تحت والتطبيق بيكمل عادي.
@@ -214,6 +215,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
     return token;
   } catch (error) {
     // بناء من غير Firebase (google-services.json) بيرمي ERR_NOTIFICATIONS_* — التطبيق يكمل عادي.
+    pushLog(`register failed ${String((error as Error)?.message ?? error).slice(0, 180)}`);
     if (__DEV__) console.warn("[WANAS] تسجيل الإشعارات اتخطى:", error);
     return null;
   }
