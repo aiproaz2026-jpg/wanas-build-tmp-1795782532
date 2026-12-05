@@ -1,0 +1,2 @@
+PASS | media-volume-up | stream music current=2
+FAIL | ringer-normal | ringer=?
