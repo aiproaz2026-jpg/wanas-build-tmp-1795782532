@@ -1,3 +1,7 @@
 PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=30
 PASS | story-seeded | http 201 id=aec2af3e-8b52-4651-b9b9-0d52ec94b430
+PASS | story-open |                  إغلاق  عرض نظيف  مشاركة القصة  التعليقات  تفاعل دعاء                تفاعل تصفيق             تفاعل ح
+FAIL | reply-bar-found | coordinate tap
+PASS | kb-log | hrink=0 lift=0 win=914 dim=914x411 || 12-05 19:07:27.151  5347  5495 I ReactNativeJS: [wanas.kb] ime=0 shrink=0 lift=0 inset=0 rn=0 anim=330 win=914 || 12-05 19:07:27.438  5347  5495 I ReactNativeJS: [wanas.kb] ime=0 shrink=0 lift=0 inset=0 rn=0 anim=0 win=914
+FAIL | kb-lift-positive | lift=0 ime=336
