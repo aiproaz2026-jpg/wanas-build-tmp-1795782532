@@ -4,3 +4,4 @@ PASS | ui-login | home visible
 PASS | chat-open |                                    القائمة        بحث جوه المحادثة            عرض الملف الشخصي الونسة  غير متصل 
 PASS | chat-input-above-keyboard | API35 kb_top=1517 edit_bottom=1486 gap=31 shown=True
 PASS | chat-typing-works | text=kb79481 visible=True
+PASS | chat-kb-closes | back closes keyboard
