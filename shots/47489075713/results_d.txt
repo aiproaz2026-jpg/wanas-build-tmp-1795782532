@@ -1,3 +1,5 @@
 PASS | ui-login | home visible
 FAIL | tasbeeh-open |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmai
 FAIL | adhkar-open |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Googl
+FAIL | search-estaghfar-results |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Google Maps Maps Messages
+FAIL | search-ramadan-results |                 Calendar Calendar Camera Camera Chrome Chrome Clock Clock Contacts Contacts Drive Drive Files Files Gmail Gmail Google Google Maps Maps Messages
