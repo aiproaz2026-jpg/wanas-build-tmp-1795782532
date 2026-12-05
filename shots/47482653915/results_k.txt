@@ -1,2 +1,3 @@
 PASS | device | 1080x2400 density=420
 PASS | ui-login | home visible
+FAIL | chat-open | input bounds=None
