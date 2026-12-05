@@ -138,8 +138,18 @@ jobs:
           TAG="${{ github.event.inputs.apk_tag }}"
           if [ -z "$TAG" ]; then TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName'); fi
           echo "using release $TAG"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
+          for i in $(seq 1 30); do
+            if [ -z "$TAG" ]; then
+              TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName' 2>/dev/null)
+            fi
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
+              if gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk 2>/dev/null; then break; fi
+            fi
+            echo "waiting for the apk asset in $TAG (attempt $i)"
+            sleep 15
+          done
           ls -l apk
+          test -n "$(ls -A apk)" || { echo "no apk asset after waiting"; exit 1; }
       - name: Node deps for the realtime peer client
         if: github.event.inputs.sweep_set == 'realtime' || github.event.inputs.sweep_set == 'full'
         run: npm install @supabase/supabase-js@2 --no-save --no-audit --no-fund
