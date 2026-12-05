@@ -129,7 +129,7 @@ save()
 if bar:
     tap_node(bar)
 else:
-    tap_f(0.5, 0.945)
+    tap_f(0.5, 0.90)
 time.sleep(3)
 shot("02-kb-open")
 time.sleep(1)
