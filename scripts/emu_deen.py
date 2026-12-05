@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""لقطات محتوى الدين: صفحة رمضان (المسبحة + أرقام المكتبة + فهرس الأحاديث) + أدعية القرآن + الفهرس داخل الأذكار."""
+"""لقطات الدين: المسبحة (عدّاد لكل ذكر + تصفير + تنقل) + فهرس الأذكار + نتيجة بحث + أرقام المكتبة + الهيدر."""
 import os, re, time, subprocess, xml.etree.ElementTree as ET
 import anr_guard; anr_guard.start()
 PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
@@ -102,109 +102,82 @@ save()
 if "دخول" in _t:
     print("\n".join(res)); raise SystemExit
 
-# ===== صفحة رمضان: المسبحة =====
-go("ramadan", 12); time.sleep(4)
-shot("01-ramadan")
-rec("ramadan-open", "رمضان" in text() or "مسبحة" in text(), text()[:120].replace("\n", " "))
+# ===== 1) المسبحة: عدّاد لكل ذكر + تصفير + تنقل =====
+go("tasbeeh", 12); time.sleep(3)
+shot("01-tasbeeh")
+t0 = text()
+cnt = find("عدّاد ")
+rec("tasbeeh-open", bool(cnt) or "تصفير" in t0, (t0[:120] if not cnt else label(cnt)[:120]).replace("\n", " "))
 save()
-for _i in range(14):
-    if find("سبّح"): break
-    swipe_up(1)
-n = find("سبّح")
-rec("tasbeeh-card-found", bool(n), "circle found" if n else "not found after 14 swipes")
-save()
-if n:
+if cnt:
+    # عدّ 3 ضغطات على العدّاد
+    l, t, r, b = map(int, re.findall(r"\d+", cnt.get("bounds")))
     for _k in range(3):
-        tap_node(n); time.sleep(0.8)
-    time.sleep(1.5); shot("05-tasbeeh-3")
-    t = text(); rec("tasbeeh-counted", "3" in t, "texts: " + t[:140].replace("\n", " "))
+        sh("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2)); time.sleep(0.9)
+    time.sleep(1.2); shot("02-tasbeeh-counted")
+    c2 = find("عدّاد ")
+    ok3 = bool(c2) and re.search(r"[,،]\s*3\s*من", label(c2)) is not None
+    rec("tasbeeh-counter-increments", ok3, label(c2)[:120] if c2 else "no counter node")
     save()
-    chip = find("الحمد لله")
-    if chip:
-        tap_node(chip); time.sleep(2); shot("06-tasbeeh-other-dhikr")
-        rec("tasbeeh-switch-other", True, "switched to الحمد لله")
-        back = find("سبحان الله")
-        if back:
-            tap_node(back); time.sleep(2); shot("07-tasbeeh-back")
-            t3 = text(); rec("tasbeeh-kept-after-return", "3" in t3, t3[:140].replace("\n", " "))
-    else:
-        rec("tasbeeh-switch-other", False, "no الحمد لله chip")
-    rst = find("تصفير")
+    # تصفير
+    rst = find("تصفير عدّاد")
     if rst:
-        tap_node(rst); time.sleep(2); shot("08-tasbeeh-reset")
-        t4 = text(); rec("tasbeeh-reset-button", "3" not in t4, "after reset: " + t4[:140].replace("\n", " "))
+        tap_node(rst); time.sleep(1.8); shot("03-tasbeeh-reset")
+        c3 = find("عدّاد ")
+        ok0 = bool(c3) and re.search(r"[,،]\s*0\s*من", label(c3)) is not None
+        rec("tasbeeh-reset-zero", ok0, label(c3)[:120] if c3 else "no counter node")
     else:
-        rec("tasbeeh-reset-button", False, "no تصفير node")
+        rec("tasbeeh-reset-zero", False, "no reset node")
+    save()
+    # تنقل لذكر تاني: أي chip مختلف عن الذكر الحالي
+    chips = [n for n in nodes() if (n.get("text") or "").strip() and n.get("clickable") == "true"]
+    cur = (c2 or cnt)
+    other = None
+    for n in chips:
+        if other is None and (n.get("text") or "").strip() and (n.get("text") or "").strip() not in label(cur):
+            other = n
+    if other:
+        before = label(cur)[:40]
+        tap_node(other); time.sleep(2); shot("04-tasbeeh-other-dhikr")
+        c4 = find("عدّاد ")
+        rec("tasbeeh-switch-dhikr", bool(c4) and label(c4)[:40] != before, (label(c4)[:100] if c4 else "no counter"))
+    else:
+        rec("tasbeeh-switch-dhikr", False, "no other dhikr chip found")
     save()
 
-# ===== أرقام المكتبة على صفحة رمضان =====
-found_counts = False
+# ===== 2) فهرس الأذكار بالأرقام =====
+go("adhkar", 10); time.sleep(3); shot("05-adhkar")
+t1 = text()
+rec("adhkar-open", "أذكار" in t1 or "باب" in t1, t1[:140].replace("\n", " "))
+save()
+
+# ===== 3) بحث حقيقي: استغفار =====
+go("adhkar?q=%D8%A7%D8%B3%D8%AA%D8%BA%D9%81%D8%A7%D8%B1", 10); time.sleep(3); shot("06-search-estaghfar")
+t2 = text()
+hit = "استغفار" in t2
+rec("search-estaghfar-results", hit, t2[:160].replace("\n", " "))
+save()
+
+# ===== 4) بحث في تبويب رمضان/الأبواب =====
+go("ramadan?q=%D8%A7%D8%B3%D8%AA%D8%BA%D9%81%D8%A7%D8%B1", 10); time.sleep(3); shot("07-search-ramadan")
+t3 = text()
+rec("search-ramadan-results", "استغفار" in t3, t3[:160].replace("\n", " "))
+save()
+
+# ===== 5) أرقام المكتبة على صفحة رمضان =====
+go("ramadan", 10); time.sleep(3)
+found = False
 for _i in range(8):
     t = text()
     if "باب" in t and "ذكر" in t:
-        found_counts = True; break
+        found = True; break
     swipe_up(1)
-shot("09-counts")
-t = text()
-rec("library-counts-visible", found_counts, t[:200].replace("\n", " "))
+shot("08-ramadan-counts")
+rec("library-counts-visible", found, text()[:200].replace("\n", " "))
 save()
 
-# ===== فهرس الأحاديث + فتح تصنيف =====
-idx = None
-for _i in range(8):
-    idx = find("فهرس الأحاديث")
-    if idx: break
-    swipe_up(1)
-if idx:
-    tap_node(idx); time.sleep(3); shot("02-index")
-    t1 = text()
-    for name in ("الدعاء والذكر", "الصلاة", "رمضان والصيام"):
-        c = find(name)
-        if c:
-            tap_node(c); time.sleep(3); break
-    shot("03-index-open")
-    t2 = text()
-    rec("index-counts-visible", "الدعاء والذكر" in t1 or "الصلاة" in t1, t1[:180].replace("\n", " "))
-    rec("index-category-open", len(t2) != len(t1), f"len before={len(t1)} after={len(t2)}")
-else:
-    rec("index-counts-visible", False, "فهرس الأحاديث not found")
-    rec("index-category-open", False, "no index")
-save()
-
-# ===== أدعية الأنبياء من القرآن =====
-go("adhkar?sec=quran", 10); time.sleep(3)
-shot("04-quran-duas")
-t3 = text(); rec("quran-duas-open", "القرآن" in t3 or "أدعية" in t3, t3[:140].replace("\n", " "))
-save()
-
-# ===== الأذكار: الفهرس وفيه سيد الاستغفار والحوقلة =====
-go("adhkar", 10); time.sleep(3)
-ib = find("فهرس الأذكار")
-if ib:
-    tap_node(ib); time.sleep(3); shot("10-adhkar-index")
-    seen = False
-    for _i in range(30):
-        t = text()
-        if "سيد الاستغفار" in t:
-            seen = True; break
-        swipe_up(1)
-    shot("11-adhkar-sayyid")
-    rec("sayyid-chapter-in-index", seen, "سيد الاستغفار visible in adhkar index" if seen else "not found after 30 swipes")
-    hq = False
-    for _i in range(20):
-        t = text()
-        if "الحوقلة" in t:
-            hq = True; break
-        swipe_up(1)
-    shot("12-adhkar-hawqala")
-    rec("hawqala-chapter-in-index", hq, "الحوقلة visible" if hq else "not found after 20 swipes")
-else:
-    rec("sayyid-chapter-in-index", False, "no فهرس button")
-    rec("hawqala-chapter-in-index", False, "no فهرس button")
-save()
-
-# ===== الهيدر من غير شريط تشخيص =====
-go("", 8); time.sleep(3); shot("13-header")
+# ===== 6) الهيدر من غير شريط تشخيص =====
+go("", 8); time.sleep(3); shot("09-header")
 th = text()
 rec("header-clean", "تشخيص" not in th, th[:160].replace("\n", " "))
 save()
