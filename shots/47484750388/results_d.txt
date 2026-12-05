@@ -5,3 +5,6 @@ FAIL | library-counts-visible |                                   أدعية م�
 FAIL | index-counts-visible | فهرس الأحاديث not found
 FAIL | index-category-open | no index
 PASS | quran-duas-open |                                   أدعية الأنبياء من القرآن       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس الأذكار وا
+PASS | sayyid-chapter-in-index | سيد الاستغفار visible in adhkar index
+PASS | hawqala-chapter-in-index | الحوقلة visible
+PASS | header-clean |                                           هتونسنا النهارده؟       , 1     1                     تشغيل الفيديو        مين تفاعل بـ أحببته                
