@@ -5,3 +5,4 @@ FAIL | sounds-screen-open |                 Calendar Calendar Camera Camera Chro
 FAIL | sound-tap | row not found on screen
 FAIL | sound-toggle | row not found on screen
 FAIL | sound-nav | row not found on screen
+FAIL | sound-back | row not found on screen
