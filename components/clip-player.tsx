@@ -226,7 +226,7 @@ export function ClipPlayer({
   const [playing, setPlaying] = useState(true);
   const [controls, setControls] = useState(true);
   const [locked, setLocked] = useState(false);
-  const [lockVisible, setLockVisible] = useState(false);
+  const [lockVisible, setLockVisible] = useState(true);
   const [centerHint, setCenterHint] = useState<null | "play" | "pause">(null);
   const centerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -389,7 +389,6 @@ export function ClipPlayer({
   const unlockScreen = React.useCallback(() => {
     setLocked(false);
     setLockVisible(true);
-    hideLockSoon();
     wakeControls();
   }, [hideLockSoon, wakeControls]);
 
@@ -562,7 +561,6 @@ export function ClipPlayer({
             onPress={() => {
               if (locked) return;
               setLockVisible(true);
-              hideLockSoon();
               if (purity) { setPurity(false); wakeControls(); return; }
               if (immersive && !chromePeek) { setChromePeek(true); return; }
               if (immersive && chromePeek) { setChromePeek(false); return; }
