@@ -1,0 +1,7 @@
+monkey |  -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+Events injected: 1
+## Network stats: elapsed time=91ms (0ms mobile, 0ms wifi, 91ms not connected)
+pid-after-monkey | none
+focus-after-monkey | unknown
