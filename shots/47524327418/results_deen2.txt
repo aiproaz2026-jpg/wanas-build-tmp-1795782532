@@ -3,3 +3,7 @@ FAIL | home-card-ruqya | visible on home
 FAIL | home-card-ism | visible on home
 PASS | ruqya-opens |                                   الرقية الشرعية       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس 
 FAIL | ruqya-content | isnad/ref text present
+PASS | ism-opens |                                   أحاديث اسم الله الأعظم       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار  
+FAIL | ism-content | hadith text/grade present
+FAIL | ism-search | typed in search
+PASS | no-crash | pid=True fatal=False
