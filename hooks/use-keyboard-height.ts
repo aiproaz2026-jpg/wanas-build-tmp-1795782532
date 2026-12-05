@@ -29,7 +29,14 @@ export function useKeyboardHeight(): number {
     const poll = setInterval(() => {
       const metrics = (Keyboard as unknown as { metrics?: () => { height?: number } | undefined }).metrics;
       if (typeof metrics !== "function") return;
-      const h = Math.round(metrics()?.height ?? 0);
+      // Keyboard.metrics() بيرمي TypeError لو الـ observer لسه مش جاهز (بيحصل أول ثانية بعد الفتح)،
+      // فبنلفّه في try/catch عشان مايتسجّلش كخطأ قاتل عند الإقلاع.
+      let h = 0;
+      try {
+        h = Math.round(metrics()?.height ?? 0);
+      } catch {
+        return;
+      }
       setHeight((prev) => (prev === h ? prev : h));
     }, 500);
     return () => {
