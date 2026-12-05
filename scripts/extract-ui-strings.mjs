@@ -9,7 +9,7 @@ function walk(d) {
     if (["node_modules", ".expo", "dev", "i18n-catalog"].includes(f.name)) continue;
     const p = path.join(d, f.name);
     if (f.isDirectory()) walk(p);
-    else if (/\.tsx?$/.test(f.name) && !/i18n(-extra|-world|-runtime)?\.tsx?$/.test(f.name) && !["world-cities-data.ts","adhkar-data.ts","hadith-data.ts","quran-duas-data.ts","hadith-books.ts","deen-corpus.ts","quran-duas-extra.ts"].includes(f.name)) scan(p);
+    else if (/\.tsx?$/.test(f.name) && !/i18n(-extra|-world|-runtime)?\.tsx?$/.test(f.name) && !["world-cities-data.ts","adhkar-data.ts","hadith-data.ts","quran-duas-data.ts","hadith-books.ts","deen-corpus.ts","quran-duas-extra.ts","names-allah.ts"].includes(f.name)) scan(p);
   }
 }
 let src = "";

@@ -1,0 +1,224 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { View, Text, StyleSheet, Animated, Easing, Platform } from "react-native";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
+import { Pressable } from "@/components/sound-pressable";
+import { colors } from "@/constants/wanas";
+import { supabase } from "@/lib/supabase";
+import { uploadDmMedia, type PickedMedia } from "@/lib/media";
+import { invokeChain } from "@/lib/fn-chain";
+import { speakTts, stopTts } from "@/lib/tts";
+import { stripMd } from "@/lib/ai-jobs";
+import { playUiSound } from "@/lib/ui-sounds";
+import { themedStyles } from "@/lib/theme-runtime";
+import { useThemeContext } from "@/lib/theme-provider";
+
+/**
+ * مكالمة صوتية مع مساعد ونس — حلقة مستمرة:
+ * بيسجّل → بيحس بالسكوت (VAD من metering) → يبعت → يفرّغ → المساعد يرد → الرد يتقال بالصوت → يرجع يسجّل.
+ * كل تبادل بيتسجل في محادثة المساعد (ai_chats) زي الشات العادي.
+ */
+type Turn = { role: "user" | "assistant"; text: string };
+type RecWithMeter = { getStatus?: () => { metering?: number; isRecording?: boolean } };
+
+const SILENCE_DB = -34; // أقل من كده = سكوت
+const SPEECH_DB = -30; // أعلى من كده = كلام
+const SILENCE_MS = 1100; // لازم يسكت قد ده بعد ما اتكلم عشان نبعت
+const MIN_MS = 700; // تسجيل أقصر من كده بيتشال
+const MAX_MS = 45000; // سقف أمان
+
+export default function VoiceCallScreen() {
+  useThemeContext();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
+  const [phase, setPhase] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [muted, setMuted] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [level, setLevel] = useState(0);
+  const alive = useRef(true);
+  const busy = useRef(false);
+  const mutedRef = useRef(false);
+  mutedRef.current = muted;
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.in(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    if (phase === "speaking" || phase === "thinking") loop.start();
+    else { loop.stop(); pulse.setValue(0); }
+    return () => loop.stop();
+  }, [phase, pulse]);
+
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  /** بيسجّل لحد ما يحس بسكوت بعد كلام، ويرجع المسار. */
+  const recordTurn = useCallback(async (): Promise<string | null> => {
+    const perm = await requestRecordingPermissionsAsync();
+    if (!perm.granted) { setNote("اسمح بالميكروفون عشان نتكلم."); return null; }
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    setPhase("listening");
+    const started = Date.now();
+    let spoke = false;
+    let silentSince = 0;
+    while (alive.current) {
+      await wait(180);
+      if (mutedRef.current) { silentSince = 0; continue; }
+      let db = SILENCE_DB;
+      try {
+        const st = (recorder as unknown as RecWithMeter).getStatus?.();
+        const m = Number(st?.metering ?? SILENCE_DB);
+        if (Number.isFinite(m)) db = m;
+      } catch { /* مفيش قياس: بنعتمد على السقف الزمني */ }
+      setLevel(Math.max(0, Math.min(1, (db + 60) / 60)));
+      const now = Date.now();
+      if (db > SPEECH_DB) { spoke = true; silentSince = 0; }
+      else if (spoke && !silentSince) silentSince = now;
+      const quietLong = spoke && silentSince > 0 && now - silentSince > SILENCE_MS;
+      const tooLong = now - started > MAX_MS;
+      if (quietLong || tooLong) break;
+    }
+    try { await recorder.stop(); } catch { /* تجاهل */ }
+    const uri = recorder.uri;
+    const dur = Date.now() - started;
+    if (!uri || dur < MIN_MS || !spoke) return null;
+    return uri;
+  }, [recorder]);
+
+  const askAssistant = useCallback(async (said: string): Promise<string | null> => {
+    try {
+      const { data } = await supabase.functions.invoke("ai-chat", { body: { messages: [{ role: "user", content: said }], mode: "chat" } });
+      const reply = String((data as { reply?: string } | null)?.reply ?? "").trim();
+      return reply || null;
+    } catch { return null; }
+  }, []);
+
+  const loop = useCallback(async () => {
+    while (alive.current) {
+      if (busy.current) { await wait(300); continue; }
+      busy.current = true;
+      try {
+        if (mutedRef.current) { setPhase("idle"); await wait(400); busy.current = false; continue; }
+        const uri = await recordTurn();
+        if (!uri) { busy.current = false; continue; }
+        setPhase("thinking");
+        const { data: au } = await supabase.auth.getUser();
+        if (!au.user) { setNote("سجّل دخولك الأول."); busy.current = false; return; }
+        const ref = await uploadDmMedia(au.user.id, { uri, name: `call-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" } as PickedMedia);
+        const stt = await invokeChain(["ai-stt2", "transcribe"], { path: ref });
+        const said = (stt?.text ?? "").trim();
+        if (!said) { busy.current = false; continue; }
+        setTurns((t) => [...t, { role: "user", text: said }]);
+        const reply = await askAssistant(said);
+        if (!reply) { setNote("المساعد مش متاح دلوقتي."); busy.current = false; continue; }
+        setTurns((t) => [...t, { role: "assistant", text: reply }]);
+        setPhase("speaking");
+        await new Promise<void>((resolve) => { void speakTts(stripMd(reply), () => resolve()); });
+        setPhase("idle");
+      } catch {
+        setNote("حصلت مشكلة في المكالمة، بنحاول تاني.");
+        await wait(600);
+      } finally {
+        busy.current = false;
+      }
+    }
+  }, [askAssistant, recordTurn]);
+
+  useEffect(() => {
+    alive.current = true;
+    void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
+    void loop();
+    return () => {
+      alive.current = false;
+      void stopTts();
+      void recorder.stop().catch(() => undefined);
+    };
+  }, [loop, recorder]);
+
+  async function endCall() {
+    alive.current = false;
+    try { await stopTts(); } catch { /* تجاهل */ }
+    try { await recorder.stop(); } catch { /* تجاهل */ }
+    // نحفظ المكالمة في محادثة المساعد عشان تفضل في تاريخه
+    if (turns.length) {
+      try {
+        const { data: au } = await supabase.auth.getUser();
+        if (au.user) {
+          const msgs = turns.map((t) => ({ role: t.role, content: t.text }));
+          const first = turns.find((t) => t.role === "user")?.text ?? "مكالمة صوتية";
+          await supabase.from("ai_chats").insert({ user_id: au.user.id, title: `مكالمة: ${first.slice(0, 30)}`, messages: msgs });
+        }
+      } catch { /* مفيش نت */ }
+    }
+    try { playUiSound("done"); } catch { /* تجاهل */ }
+    router.back();
+  }
+
+  const stateTx = phase === "listening" ? "بيسمع…" : phase === "thinking" ? "بيفكر…" : phase === "speaking" ? "بيتكلم…" : muted ? "المايك مكتوم" : "جاهز…";
+
+  return (
+    <View style={[s.wrap, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 20 }]}>
+      <Text style={s.title}>مكالمة مع مساعد ونس</Text>
+      <View style={s.stage}>
+        <Animated.View style={[s.ring, { transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }], opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.08] }) }]} />
+        <View style={s.avatar}><Ionicons name="sparkles" size={54} color={colors.ink} /></View>
+      </View>
+      <Text style={s.state}>{stateTx}</Text>
+      <View style={s.meter}>
+        <View style={[s.meterFill, { width: `${Math.round((muted ? 0 : level) * 100)}%`, backgroundColor: phase === "listening" ? colors.gold : colors.muted }]} />
+      </View>
+      {!!note && <Text style={s.note}>{note}</Text>}
+      <View style={s.log}>
+        {turns.slice(-3).map((t, i) => (
+          <Text key={i} style={[s.line, t.role === "assistant" ? s.bot : s.me]} numberOfLines={2}>{t.text}</Text>
+        ))}
+        {!turns.length && <Text style={s.hint}>اتكلم عادي، ولما تسكت هبعت اللي قلته وأرد عليك بالصوت.</Text>}
+      </View>
+      <View style={s.actions}>
+        <Pressable onPress={() => { setMuted((m) => !m); }} style={[s.btn, muted && s.btnOn]} accessibilityRole="button" accessibilityLabel={muted ? "شغّل المايك" : "اكتم المايك"}>
+          <Ionicons name={muted ? "mic-off" : "mic"} size={24} color={muted ? colors.ink : colors.text} />
+          <Text style={[s.btnTx, muted && { color: colors.ink }]}>{muted ? "المايك مقفول" : "كتم"}</Text>
+        </Pressable>
+        <Pressable onPress={() => void endCall()} style={[s.btn, s.end]} accessibilityRole="button" accessibilityLabel="إنهاء المكالمة">
+          <Ionicons name="call" size={26} color="#fff" />
+          <Text style={[s.btnTx, { color: "#fff" }]}>إنهاء</Text>
+        </Pressable>
+        <Pressable onPress={() => { void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined); }} style={s.btn} accessibilityRole="button" accessibilityLabel="السماعة">
+          <Ionicons name="volume-high" size={24} color={colors.text} />
+          <Text style={s.btnTx}>السماعة</Text>
+        </Pressable>
+      </View>
+      {Platform.OS === "ios" && <Text style={s.hint}>على iOS المايك بيشتغل مع وضع الصامت مسموح.</Text>}
+    </View>
+  );
+}
+
+const s = themedStyles(() => StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: colors.ink, alignItems: "center", paddingHorizontal: 20 },
+  title: { color: colors.text, fontSize: 16, fontFamily: "Cairo_700Bold", marginBottom: 8 },
+  stage: { width: 220, height: 220, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  ring: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: colors.gold },
+  avatar: { width: 130, height: 130, borderRadius: 65, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  state: { color: colors.text, fontSize: 18, marginTop: 6, fontFamily: "Cairo_700Bold" },
+  meter: { width: "80%", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.12)", marginTop: 14, overflow: "hidden" },
+  meterFill: { height: 6, borderRadius: 3 },
+  note: { color: colors.goldText, fontSize: 12, marginTop: 10, textAlign: "center" },
+  log: { width: "100%", marginTop: 18, gap: 8, minHeight: 90 },
+  line: { fontSize: 14, lineHeight: 22, textAlign: "right" },
+  me: { color: colors.text },
+  bot: { color: colors.goldText },
+  hint: { color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 20 },
+  actions: { flexDirection: "row-reverse", gap: 14, marginTop: "auto", alignItems: "center", justifyContent: "center", width: "100%" },
+  btn: { alignItems: "center", gap: 4, backgroundColor: "rgba(255,255,255,0.10)", paddingHorizontal: 18, paddingVertical: 12, borderRadius: 18, minWidth: 84 },
+  btnOn: { backgroundColor: colors.gold },
+  btnTx: { color: colors.text, fontSize: 12 },
+  end: { backgroundColor: colors.red, paddingHorizontal: 26 },
+}));

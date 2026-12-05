@@ -477,6 +477,9 @@ export default function AiChat() {
         {waitMsg && <Text style={[s.empty, { marginTop: 0 }]}>{waitMsg}</Text>}
         {imgMode && <Text style={[s.empty, { marginTop: 0 }]}>وضع الرسم: اكتب وصف الصورة اللي عايزها</Text>}
         <View style={s.bar}>
+          <Pressable onPress={() => router.push("/voice-call" as never)} accessibilityRole="button" accessibilityLabel="مكالمة صوتية مع المساعد" style={s.attach}>
+            <Ionicons name="call-outline" size={20} color={colors.goldText} />
+          </Pressable>
           <Pressable onPress={() => setTray((v) => !v)} accessibilityRole="button" accessibilityLabel="إرفاق" style={s.attach}>
             <Ionicons name={tray ? "close" : "attach"} size={22} color={colors.goldText} />
           </Pressable>
