@@ -184,62 +184,72 @@ def kb_check(name, shot_name):
     save()
 
 
+def viewer_open():
+    t = text()
+    return ("خلصت الستوري" in t) or ("إعادة التشغيل" in t) or ("خيارات الستوري" in t) or ("ابعت رد في الونسة" in t) or ("المشاهدون" in t)
+
+
+def open_story_from_profile(tag, shot_name):
+    """بيدوس على صورة البروفايل (بمكانها) وبيتأكد إن الستوري فتحت."""
+    tap_f(0.85, 0.215); time.sleep(7)
+    shot(shot_name)
+    ok = viewer_open()
+    rec(f"story-opens-{tag}", ok, text()[:100])
+    save()
+    return ok
+
+
 # ---------- 1) حلقة الستوري على ملفي ----------
-go("profile", 12); time.sleep(2)
+go("profile", 12); time.sleep(3)
 mine, w1 = story_label(15)
 shot("01-my-profile")
-rec("ring-own-profile", bool(mine), f"waited={w1}s")
+rec("ring-own-profile", bool(mine), f"label_waited={w1}s")
 save()
+own_open = open_story_from_profile("own", "02-my-story")
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
 
-# ---------- 2) حلقة الستوري على ملف حد تاني ----------
-go(f"user/{QA2}", 12); time.sleep(2)
+# ---------- 2) حلقة الستوري على ملف حد تاني + الكيبورد في الرد ----------
+go(f"user/{QA2}", 12); time.sleep(3)
 other, w2 = story_label(25)
-shot("02-other-profile")
-rec("ring-other-profile", bool(other), f"waited={w2}s")
+shot("03-other-profile")
+rec("ring-other-profile", bool(other), f"label_waited={w2}s")
 save()
-
-# ---------- 3) الكيبورد جوه ستوري حد تاني (الرد) ----------
-if other:
-    tap_node(other); time.sleep(6); shot("03-other-story")
+other_open = open_story_from_profile("other", "04-other-story")
+if other_open:
     box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
     if box:
         tap_node(box); time.sleep(2)
-        kb_check("kb-story-reply-other", "04-other-story-kb")
+        kb_check("kb-story-reply-other", "05-other-story-kb")
     else:
-        rec("kb-story-reply-other", False, "مفيش خانة رد في الستوري")
-    b = exact("إغلاق") or exact("خلصت الستوري")
-    if b: tap_node(b); time.sleep(2)
-    sh("shell", "input", "keyevent", "4"); time.sleep(2)
-save()
+        # مفيش خانة ظاهرة: ندوس على أيقونة التعليقات اللي بتفتح الرد
+        ic = next((n for n in nodes() if (n.get("content-desc") or "").strip() in ("التعليقات", "مشاركة القصة")), None)
+        if ic:
+            tap_node(ic); time.sleep(2)
+        box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+        if box:
+            tap_node(box); time.sleep(2)
+            kb_check("kb-story-reply-other", "05-other-story-kb")
+        else:
+            rec("kb-story-reply-other", False, "مفيش خانة رد في ستوري الطرف التاني")
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
+sh("shell", "input", "keyevent", "4"); time.sleep(2)
 
-# ---------- 4) الكيبورد جوه ستوريي أنا ----------
-go("profile", 12); time.sleep(2)
-mine, _ = story_label(15)
-if mine:
-    tap_node(mine); time.sleep(6); shot("05-my-story")
-    box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-    if box:
-        tap_node(box); time.sleep(2)
-        kb_check("kb-story-reply-own", "06-my-story-kb")
-    else:
-        rec("kb-story-reply-own", False, "مفيش خانة رد في الستوري")
-    b = exact("إغلاق") or exact("خلصت الستوري")
-    if b: tap_node(b); time.sleep(2)
-    sh("shell", "input", "keyevent", "4"); time.sleep(2)
-else:
-    rec("kb-story-reply-own", False, "حلقة ملفي مش ظاهرة")
-save()
-
-# ---------- 5) الكيبورد في الشات مع شخص ----------
-go(f"chat/{QA2}", 14); time.sleep(3)
+# ---------- 3) الكيبورد في الشات مع شخص (بعد إعادة فتح التطبيق) ----------
+sh("shell", "am", "force-stop", PKG); time.sleep(3)
+sh("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(25)
+go(f"chat/{QA2}", 14); time.sleep(4)
 box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
+if not box:
+    go(f"chat/{QA2}", 12); time.sleep(4)
+    box = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
 if box:
     tap_node(box); time.sleep(2)
-    kb_check("kb-chat-peer", "07-chat-kb")
+    kb_check("kb-chat-peer", "06-chat-kb")
     sh("shell", "input", "keyevent", "4"); time.sleep(1)
 else:
+    shot("06-chat-kb")
     rec("kb-chat-peer", False, "الشات مفتحش")
-save()
 
 open(f"{OUT}/results_ctx.txt", "w").write("\n".join(res) + "\n")
 print("\n".join(res))
