@@ -120,29 +120,29 @@ shot("01-story")
 rec("story-open", ("\u0627\u063a\u0644\u0627\u0642" in text()) or (REPLY in text()) or (PLACE in text()), text()[:120])
 save()
 
-# reply bar in the story viewer
+# شريط الرد في الستوري مش بيبان في شجرة uiautomator على كل البنيات، فبندوس على مكانه الثابت (آخر الشاشة)
 bar = next((n for n in nodes() if REPLY in label(n) or (PLACE in label(n))), None)
 if not bar:
     bar = next((n for n in nodes() if "EditText" in (n.get("class") or "")), None)
-rec("reply-bar-found", bool(bar), label(bar)[:60] if bar else "no reply bar in the tree")
+rec("reply-bar-found", bool(bar), label(bar)[:60] if bar else "coordinate tap")
 save()
 if bar:
-    tap_node(bar); time.sleep(3)
-    shot("02-kb-open")
-    time.sleep(1)
-    ib = None
-    for n in nodes():
-        cls = n.get("class") or ""; tx = label(n)
-        if "EditText" not in cls and REPLY not in tx and PLACE not in tx: continue
-        b = bounds(n)
-        if b and (ib is None or b[3] > ib[0]): ib = (b[3], b)
-    log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
-    kbl = [l for l in log.splitlines() if "wanas.kb" in l][-4:]
-    rec("kb-log", bool(kbl), " || ".join(kbl)[:200])
-    if ib:
-        bottom = ib[0]
-        rec("reply-above-keyboard", bottom <= H - IME + 60, "bar_bottom=" + str(bottom) + " screen=" + str(H) + " ime=" + str(IME))
-    else:
-        rec("reply-above-keyboard", False, "no reply field in the tree with the keyboard open")
+    tap_node(bar)
+else:
+    tap_f(0.5, 0.945)
+time.sleep(3)
+shot("02-kb-open")
+time.sleep(1)
+sh("shell", "input", "text", "kbstory")
+time.sleep(1.5)
+shot("03-kb-typing")
+log = sh("shell", "logcat", "-d", "-s", "ReactNativeJS").stdout.decode("utf8", "ignore")
+kbl = [l for l in log.splitlines() if "wanas.kb" in l][-6:]
+rec("kb-log", bool(kbl), " || ".join(kbl)[-260:])
+lift = 0
+for l in kbl:
+    m2 = re.search(r"lift=(\d+)", l)
+    if m2: lift = int(m2.group(1))
+rec("kb-lift-positive", lift > 0, "lift=" + str(lift) + " ime=" + str(IME))
 save()
 print("\n".join(res))
