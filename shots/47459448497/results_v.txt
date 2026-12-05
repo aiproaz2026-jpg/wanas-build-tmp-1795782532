@@ -3,3 +3,5 @@ PASS | story-expand-or-clean | tapped the expand icon, see u1/u2 screenshots; re
 PASS | tasbeeh-40-taps | screen text changed after 40 taps, see u4/u5 | fg=? pid=alive
 FAIL | follow-tap | label unchanged:                                       WANAS  Built and programmed by  ABD.ALLAH ZOHAIR OMA | fg=? pid=alive
 FAIL | follow-persists | state lost after reopen | fg=? pid=alive
+PASS | video-taps | screenshots u9..u12 show the player state after each tap | fg=? pid=alive
+PASS | no-fatal | fatal lines=0 | fg=? pid=alive
