@@ -4,3 +4,4 @@ FAIL | tasbeeh-card-found | not found after 14 swipes
 FAIL | library-counts-visible |                                   رمضان                                              رمضان جاي  باقي 65 يوم تقريبًا على أول رمضان · 18:04:00 لحد بكرة                                                 
 FAIL | index-counts-visible | فهرس الأحاديث not found
 FAIL | index-category-open | no index
+PASS | quran-duas-open |                                   أدعية الأنبياء من القرآن       عدّاد التسبيح   عدّاد التسبيح      ابحث في الأذكار     فهرس الأذكار وا
