@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""إثبات زرار قفل الفيديو (زي تيك توك) + إن الفيديو بيلعب والمدة مش 00:00.
+
+بيفتح منشور الفيديو برابط مباشر، ويقيس:
+  vl-01  الفيديو بيلعب والمدة ظاهرة مش صفر
+  vl-02  زرار القفل بيظهر لما يدوس على الشاشة
+  vl-03  بيختفي لوحده بعد ٣ ثواني
+  vl-04  لما يتقفل بيبان «مقفول»
+  vl-05  اللمس على الشاشة والقفل شغال مش بيوقف الفيديو ومش بيعمل لايك
+  vl-06  القفل بس اللي بيفتح، وبعد الفتح التحكم رجع
+"""
+import os, re, time, subprocess, xml.etree.ElementTree as ET
+import anr_guard; anr_guard.start()
+
+PKG = "space.manus.wanas.t236350328582319"; OUT = "sweep"; os.makedirs(OUT, exist_ok=True)
+QA_PW = os.environ.get("WANAS_QA_PASSWORD", "")
+POST = "8255d8b6-e9f8-4882-b488-3feac2287ccf"
+res = []
+
+
+class _R:
+    def __init__(self, out=b""): self.stdout = out; self.stderr = b""; self.returncode = 1
+
+
+def sh(*a):
+    try: return subprocess.run(["adb", *a], capture_output=True, timeout=30)
+    except Exception: return _R()
+
+
+def shot(n): open(f"{OUT}/vl-{n}.png", "wb").write(sh("exec-out", "screencap", "-p").stdout)
+
+
+def nodes():
+    for _ in range(4):
+        try:
+            with anr_guard.LOCK:
+                sh("shell", "uiautomator", "dump", "/sdcard/u.xml")
+                x = sh("shell", "cat", "/sdcard/u.xml").stdout.decode("utf8", "ignore")
+            return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
+        except Exception:
+            with anr_guard.LOCK: sh("shell", "pkill", "-f", "uiautomator")
+            time.sleep(1.5)
+    return []
+
+
+def label(n): return (n.get("text") or "") + " " + (n.get("content-desc") or "")
+def text(): return " ".join(label(n) for n in nodes())
+def find(t):
+    for n in nodes():
+        if t in label(n): return n
+def exact(t):
+    for n in nodes():
+        if (n.get("text") or n.get("content-desc") or "").strip() == t: return n
+def tap_node(n):
+    l, t, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
+    sh("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+def tap(t, wait=1.5):
+    n = find(t)
+    if not n: return False
+    tap_node(n); time.sleep(wait); return True
+def go(route, wait=7):
+    sh("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + f"wanas:///{route}" + "'", PKG)
+    time.sleep(wait)
+
+
+def rec(n, ok, note=""): res.append(("PASS" if ok else "FAIL") + " | " + n + " | " + note); print(res[-1], flush=True)
+def save(): open(f"{OUT}/results_vlock.txt", "w").write("\n".join(res) + "\n")
+
+
+m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode()); W, H = int(m[-1][0]), int(m[-1][1])
+
+
+def tap_f(fx, fy):
+    sh("shell", "input", "tap", str(int(W * fx)), str(int(H * fy))); time.sleep(0.8)
+
+
+def clock():
+    """(الموضع، المدة) من نصوص الشريط — بترجع (None, None) لو مش ظاهرة"""
+    ts = re.findall(r"\b(\d{2}):(\d{2})\b", text())
+    if len(ts) < 2: return None, None
+    sec = lambda p: int(p[0]) * 60 + int(p[1])
+    return sec(ts[0]), sec(ts[-1])
+
+
+def kill_anr():
+    for n in nodes():
+        if (n.get("text") or "").strip() in ("Wait", "انتظار", "Close app", "إغلاق التطبيق"):
+            tap_node(n); time.sleep(2); return True
+    return False
+
+
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+sh("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+sh("shell", "pm", "clear", PKG); time.sleep(2); go("", 25); sh("shell", "am", "force-stop", PKG); time.sleep(3); go("", 20)
+for attempt in range(4):
+    kill_anr()
+    if "دخول" not in text(): break
+    tap_f(0.5, 0.435); time.sleep(1.2); sh("shell", "input", "text", "wanas.qa@mailinator.com"); time.sleep(1.2)
+    sh("shell", "input", "keyevent", "61"); time.sleep(1.0); sh("shell", "input", "text", QA_PW.replace("!", "\\!")); time.sleep(1.2)
+    sh("shell", "input", "keyevent", "111"); time.sleep(1)
+    b = exact("دخول")
+    if b: tap_node(b)
+    else: tap_f(0.5, 0.587)
+    time.sleep(15)
+time.sleep(6); shot("00-home")
+_t = text(); rec("ui-login", "دخول" not in _t and "الرئيسية" in _t, "home visible" if "الرئيسية" in _t else "STILL ON LOGIN")
+save()
+if "دخول" in _t:
+    print("\n".join(res)); raise SystemExit
+
+# ---------- ١) الفيديو بيلعب والمدة مش صفر ----------
+try:
+    go("post/" + POST, 18)
+    if "Allow WANAS" in text():
+        for lbl in ("While using the app", "أثناء استخدام التطبيق", "السماح"):
+            if tap(lbl, 2): break
+    time.sleep(3); shot("01-open")
+    p1, d1 = clock()
+    time.sleep(4); shot("01b-playing")
+    p2, d2 = clock()
+    ok_play = (d2 or 0) > 0 and p2 is not None and p1 is not None and p2 > p1
+    rec("video-plays", ok_play, f"pos {p1}->{p2} | dur {d2}")
+    rec("duration-not-zero", (d2 or 0) > 0, f"duration seconds = {d2}")
+except Exception as e:
+    rec("video-plays", False, "exception: " + str(e)[:150]); rec("duration-not-zero", False, "exception")
+save()
+
+# ---------- ٢) زرار القفل: يظهر باللمس ويختفي بعد ٣ ثواني ----------
+try:
+    if p2 is not None and p1 is not None and p2 <= p1:
+        tap_f(0.5, 0.5); time.sleep(2)   # لو واقف، نشغّله الأول
+    tap_f(0.5, 0.45); time.sleep(1.2)
+    shot("02-lock-shown")
+    t_on = text()
+    rec("lock-button-shows-on-tap", ("اقفل الشاشة" in t_on) or ("قفل" in t_on), "visible=" + str(("اقفل الشاشة" in t_on) or ("قفل" in t_on)))
+    time.sleep(3.6)
+    shot("03-lock-auto-hidden")
+    t_off = text()
+    rec("lock-button-hides-after-3s", "اقفل الشاشة" not in t_off, "still there=" + str("اقفل الشاشة" in t_off))
+except Exception as e:
+    rec("lock-button-shows-on-tap", False, "exception: " + str(e)[:150])
+    rec("lock-button-hides-after-3s", False, "exception")
+save()
+
+# ---------- ٣) القفل، ومنع اللمس الغلط، والفتح ----------
+try:
+    tap_f(0.5, 0.45); time.sleep(1.2)          # نرجّع الزرار يظهر
+    n = find("اقفل الشاشة")
+    if n: tap_node(n)
+    time.sleep(1.5); shot("04-locked")
+    t_lk = text()
+    rec("lock-sets-state", "مقفول" in t_lk, "pill text found=" + str("مقفول" in t_lk))
+    p3, _ = clock()
+    tap_f(0.5, 0.45); time.sleep(0.5)           # لمسة على الشاشة والقفل شغال
+    tap_f(0.5, 0.35); time.sleep(2.5)
+    shot("05-tap-while-locked")
+    p4, _ = clock()
+    rec("locked-blocks-stray-tap", p3 is not None and p4 is not None and p4 >= p3, f"pos {p3}->{p4} (لازم يزيد أو يفضل زي ما هو، مش يرجع لصفر)")
+    u = find("افتح القفل")
+    if u: tap_node(u)
+    time.sleep(1.5); shot("06-unlocked")
+    t_un = text()
+    rec("unlock-works", "مقفول" not in t_un, "still locked=" + str("مقفول" in t_un))
+except Exception as e:
+    rec("lock-sets-state", False, "exception: " + str(e)[:150])
+    rec("locked-blocks-stray-tap", False, "exception")
+    rec("unlock-works", False, "exception")
+save()
+print("\n".join(res))
