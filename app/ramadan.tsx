@@ -1,6 +1,7 @@
 import { AppIcon } from "@/components/app-icon";
 import React, { useEffect, useState } from "react";
 import { View, Text, Switch, StyleSheet, ScrollView } from "react-native";
+import { RefreshControl } from "@/components/sound-refresh-control";
 import { Pressable } from "@/components/sound-pressable";
 import { RamadanHome } from "@/components/ramadan-home";
 import { ScreenShell, Header } from "@/components/wanas-ui";
@@ -13,13 +14,18 @@ import { loadRamadanCfg, saveRamadanCfg, type RamadanCfg, RAMADAN_DEFAULTS } fro
 export default function RamadanSettings() {
   useThemeContext();
   const [cfg, setCfg] = useState<RamadanCfg>(RAMADAN_DEFAULTS);
+  const [refreshing, setRefreshing] = useState(false);
+  async function onPullRefresh() {
+    setRefreshing(true);
+    try { setCfg(await loadRamadanCfg()); } finally { setRefreshing(false); }
+  }
   useEffect(() => { void loadRamadanCfg().then(setCfg); }, []);
   const set = (p: Partial<RamadanCfg>) => { setCfg({ ...cfg, ...p }); void saveRamadanCfg(p); };
   const step = (k: "suhoorMin" | "iftarMin", d: number) => set({ [k]: Math.max(5, Math.min(120, cfg[k] + d)) } as Partial<RamadanCfg>);
   return (
     <ScreenShell>
       <Header title="رمضان" />
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onPullRefresh()} tintColor={colors.goldText} />}>
       <RamadanHome />
       <View style={s.card}>
         <View style={s.row}><Switch value={cfg.enabled} onValueChange={(v) => set({ enabled: v })} /><Text style={s.tx}>تفعيل وضع رمضان</Text></View>

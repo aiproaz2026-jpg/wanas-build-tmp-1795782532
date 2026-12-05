@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
+import { RefreshControl } from "@/components/sound-refresh-control";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -42,6 +43,18 @@ export default function AdhkarScreen() {
   const [idx, setIdx] = useState(false);
   const [idxQ, setIdxQ] = useState("");
   const [exp, setExp] = useState<Record<number, boolean>>({});
+  // سحب للتحديث بنفس مكوّن الرئيسية (وصوته): بيعيد قراءة العدّادات المحفوظة
+  const [refreshing, setRefreshing] = useState(false);
+  async function reloadCounts() {
+    try {
+      const r = await AsyncStorage.getItem(K);
+      if (r) setCounts(JSON.parse(r) as Counts);
+    } catch { /* تجاهل */ }
+  }
+  async function onPullRefresh() {
+    setRefreshing(true);
+    try { await reloadCounts(); } finally { setRefreshing(false); }
+  }
   useEffect(() => {
     void AsyncStorage.getItem(K).then((r) => { if (r) { try { setCounts(JSON.parse(r) as Counts); } catch { /* تجاهل */ } } });
   }, []);
@@ -103,7 +116,7 @@ export default function AdhkarScreen() {
             </Pressable>
           )}
         </View>
-        <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onPullRefresh()} tintColor={colors.goldText} />}>
           {idxList.length === 0 && <Text style={s.empty}>مفيش باب أو ذكر بالكلمة دي.</Text>}
           {idxList.map((row) => {
             const c = (row as AdhkarChapter & { c?: AdhkarChapter }).c ?? (row as AdhkarChapter);
@@ -150,7 +163,7 @@ export default function AdhkarScreen() {
           <Text style={s.topTitle} numberOfLines={1}>{open.title}</Text>
           <Text style={s.topMeta}>{open.items.length}</Text>
         </View>
-        <ScrollView contentContainerStyle={s.wrap}>
+        <ScrollView contentContainerStyle={s.wrap} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onPullRefresh()} tintColor={colors.goldText} />}>
           {open.items.map((it, i) => {
             const key = `${open.id}:${i}`;
             const done = (counts[key] ?? 0) >= it.count;
