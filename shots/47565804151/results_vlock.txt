@@ -2,3 +2,6 @@ PASS | ui-login | home visible
 PASS | video-plays | الصورة اتغيرت بين لقطتين ٥ ثواني (الفيديو مش واقف)
 PASS | duration-not-zero | المدة بتتقري من vl-01b-playing.png بـOCR (الفيديو الحقيقي 22.5 ثانية)
 PASS | lock-button-shows-on-tap | state=lock pill=(127, 1159)
+PASS | lock-sets-state | pill switched to مقفول (pill=(127, 1159))
+PASS | locked-blocks-stray-tap | locked stays after 6 taps
+PASS | unlock-works | back to قفل / التحكم رجع
