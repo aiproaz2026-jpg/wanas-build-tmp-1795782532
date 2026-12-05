@@ -9,3 +9,4 @@ PASS chat opens tapped
 PASS theme picker opens
 PASS theme gold applies ونس الذهبي
 PASS theme paper applies ورقي فاتح
+PASS theme aurora applies أورورا زجاجي
