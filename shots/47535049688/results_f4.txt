@@ -7,3 +7,6 @@ FAIL | tick-2-delivered | http 200 label=حالة الرسالة: اتقرأت
 PASS | tick-3-read-blue | http 200 label=حالة الرسالة: اتقرأت (6s after the peer read, no manual refresh)
 PASS | typing-shown | http 200 shown=True (3 signals, 2.5s apart)
 PASS | typing-hidden | http 200
+PASS | peer-message-arrived | http 200 mid=266d6bdb-b77c-4d5e-ba5a-2e559a18365a
+PASS | reaction-live | update 200 signal 204 heart_on_screen=True after=2s
+PASS | device-fcm-token | tokens=39
