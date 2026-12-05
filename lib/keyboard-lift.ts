@@ -120,11 +120,22 @@ export function KeyboardHeightListener() {
     const hide = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
     const onShow = Keyboard.addListener(show, (e) => setRnH(Math.round(e.endCoordinates?.height ?? 0)));
     const onHide = Keyboard.addListener(hide, () => setRnH(0));
+    // مهم: Keyboard.metrics لازم تتنادى كـmethod على الكائن نفسه. لو أخدناها في متغير
+    // وناديناها لوحدها، `this` بيبقى undefined وKeyboard بيرمي TypeError
+    // (_currentlyShowing of undefined) — فالاحتياطي ده كان بيبقى صفر على أي جهاز
+    // أحداث الكيبورد مش بتيجي عليه (أندرويد 15+ edge-to-edge).
     const poll = setInterval(() => {
-      const metrics = (Keyboard as unknown as { metrics?: () => { height?: number } | undefined }).metrics;
-      if (typeof metrics !== "function") return;
-      const h = Math.round(metrics()?.height ?? 0);
-      setRnH((prev) => (prev === h ? prev : h));
+      let h = 0;
+      let visible = false;
+      try {
+        const kb = Keyboard as unknown as { metrics?: () => { height?: number } | undefined; isVisible?: () => boolean };
+        h = Math.round(kb.metrics?.()?.height ?? 0);
+        visible = typeof kb.isVisible === "function" ? kb.isVisible() === true : h > 0;
+      } catch {
+        h = 0;
+      }
+      // لو مفيش قياس بس الكيبورد ظاهر، بنسيب آخر قيمة معروفة بدل ما نصفّرها
+      setRnH((prev) => (h > 0 ? h : visible ? prev : 0));
     }, 400);
     return () => {
       onShow.remove();

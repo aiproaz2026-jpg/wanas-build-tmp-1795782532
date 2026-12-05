@@ -331,6 +331,13 @@ function ChatScreenInner() {
   const insets = useSafeAreaInsets();
   // الكيبورد: نفس الحل المشترك لكل الشاشات (lib/keyboard-lift) — قياس الـime insets الحقيقي.
   const { lift: kbPad, kb: kbHeight, onLayout: onRootLayout } = useKeyboardLift();
+  // لو المستخدم ركّز على خانة الكتابة والكيبورد فضل صفر بعد ثانية ونص، ده عطل حقيقي على الجهاز —
+  // بنبعته للسيرفر بالأرقام عشان يبان من جهاز أي مستخدم من غير adb.
+  const zeroKbTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reportZeroKb = useCallback(() => {
+    if (zeroKbTimer.current) clearTimeout(zeroKbTimer.current);
+    zeroKbTimer.current = setTimeout(() => { if (kbHeight <= 0) reportKeyboardSnapshot("zero-while-typing"); }, 1500);
+  }, [kbHeight]);
   // أرقام الكيبورد للسيرفر: أول ما الشات يفتح (حتى لو الكيبورد مقفول) وأول ما يظهر —
   // عشان لو عبدالله لسه شايف مشكلة، الأرقام تبان من جهازه على طول.
   useEffect(() => { reportKeyboardSnapshot("open"); }, []);
@@ -1683,6 +1690,7 @@ function ChatScreenInner() {
         </Pressable>
         <TextInput
           value={draft}
+          onFocus={reportZeroKb}
           onChangeText={(t) => {
             setDraft(t);
             if (!localState?.global.hideTyping && !meta.hideTyping && peekContentPref("messages", "typing", true) !== false) {
