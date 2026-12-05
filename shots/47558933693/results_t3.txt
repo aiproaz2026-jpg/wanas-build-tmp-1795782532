@@ -4,3 +4,7 @@ PASS | ui-login | API 35
 PASS | chat-open | API 35
 PASS | tick-sent | http 200 mid=48a85d3f-bc92-444c-9495-1088f178aa8d label=حالة الرسالة: اتبعتت after=5.5s dy=6
 PASS | tick-delivered-live | http 200 label=حالة الرسالة: اتسلمت after=5.4s dy=6
+PASS | tick-read-live | http 200 label=حالة الرسالة: اتقرأت after=5.3s dy=6
+PASS | typing-shown | http 200 header_before=غير متصل shot right away
+PASS | typing-hidden | http 200
+PASS | peer-message-arrived | http 200 mid=9dc01db7-793d-47ff-b4ae-53d6e1542721 on_screen=True
