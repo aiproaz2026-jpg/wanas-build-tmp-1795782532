@@ -171,9 +171,11 @@ export function useKeyboardState(): KeyboardState {
 export function reportKeyboardSnapshot(tag: string) {
   const s = state;
   const dim = Dimensions.get("window");
+  const line = `ime=${s.raw} rn=${s.rn} anim=${s.anim} inset=${s.inset} shrink=${s.shrink} lift=${s.lift} win=${s.winH} dim=${Math.round(dim.height)}x${Math.round(dim.width)}`;
+  console.log(`[wanas.kb] report=${tag} ${line}`);
   void reportCrash({
     phase: "launch",
-    message: `kb:${tag} ime=${s.raw} rn=${s.rn} anim=${s.anim} inset=${s.inset} shrink=${s.shrink} lift=${s.lift} win=${s.winH} dim=${Math.round(dim.height)}x${Math.round(dim.width)}`,
+    message: `kb:${tag} ${line}`,
   }).catch(() => undefined);
 }
 
