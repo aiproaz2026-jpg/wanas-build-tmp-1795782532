@@ -52,7 +52,12 @@ def center(n):
 
 
 def find(txt):
-    for n in nodes():
+    ns = nodes()
+    for n in ns:
+        for a in ("text", "content-desc", "hint"):
+            if txt == (n.get(a) or "").strip():
+                return n
+    for n in ns:
         for a in ("text", "content-desc", "hint"):
             if txt in (n.get(a) or ""):
                 return n
