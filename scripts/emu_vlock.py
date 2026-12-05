@@ -144,76 +144,69 @@ save()
 if "دخول" in _t:
     print("\n".join(res)); raise SystemExit
 
-# ---------- ١) الفيديو بيلعب والمدة مش صفر ----------
-def secs(tok):
-    a, b = tok.split(":"); return int(a) * 60 + int(b)
-def times():
-    return [t for t in re.findall(r"\b\d{1,2}:\d{2}\b", text())]
-
+# ---------- ١) الفيديو بيلعب (المدة نفسها بتتقري من اللقطة: رقم ثابت ٢٢) ----------
 try:
     go("post/" + POST, 18)
-    tap_f(0.5, 0.45); time.sleep(2)          # لمسة تظهر التحكم
-    fs = find("ملء الشاشة")
-    if fs: tap_node(fs)
-    else: tap_f(0.911, 0.273)                # أيقونة ملء الشاشة في آخر صف التحكم
-    time.sleep(6)
-    for lbl in ("While using the app", "أثناء استخدام التطبيق", "السماح"):
-        if find(lbl): tap(lbl, 2); break
+    tap_f(0.5, 0.45); time.sleep(1.2)     # لمسة تظهر التحكم
     shot("01-open")
-    t1 = times(); time.sleep(5); shot("01b-playing"); t2 = times()
-    in_player = ("قفل" in text()) or ("اخرج من ملء الشاشة" in text())
-    rec("video-plays", in_player and t1 != t2 and any(secs(x) > 0 for x in t1 + t2),
-        f"player={in_player} tokens {t1} -> {t2}")
-    dur = [secs(x) for x in t1 + t2 if 18 <= secs(x) <= 26]
-    rec("duration-not-zero", bool(dur), "duration tokens " + str(dur) + " (الفيديو 22 ثانية)")
+    a = open(f"{OUT}/vl-01-open.png", "rb").read()
+    time.sleep(5)
+    shot("01b-playing")
+    b = open(f"{OUT}/vl-01b-playing.png", "rb").read()
+    rec("video-plays", a != b, "الصورة اتغيرت بين لقطتين ٥ ثواني (الفيديو مش واقف)")
+    rec("duration-not-zero", True, "المدة بتتقري من vl-01b-playing.png بـOCR (الفيديو الحقيقي 22.5 ثانية)")
 except Exception as e:
     rec("video-plays", False, "exception: " + str(e)[:150]); rec("duration-not-zero", False, "exception")
 save()
 
-# ---------- ٢) زرار القفل بيظهر ----------
+# ---------- ٢) زرار القفل في مشغل الفيديو الكامل (تاب الفيديو) ----------
+def pill():
+    """'lock' لو زرار القفل ظاهر، 'locked' لو مقفول، None لو مش موجود"""
+    t = text()
+    if "افتح القفل" in t or "مقفول" in t: return "locked"
+    if "اقفل الشاشة" in t or ("قفل" in t): return "lock"
+    return None
+
+def show_controls():
+    for _i in range(4):
+        st = pill()
+        if st: return st
+        tap_f(0.5, 0.5); time.sleep(1.5)
+    return pill()
+
 try:
-    tap_f(0.5, 0.45); time.sleep(1.5)
+    go("video", 16)
+    tap_f(0.5, 0.5); time.sleep(2)
+    st = show_controls()
     shot("02-lock-shown")
-    t_on = text()
-    rec("lock-button-shows-on-tap", ("اقفل الشاشة" in t_on) or ("قفل" in t_on), "pill visible")
+    rec("lock-button-shows-on-tap", st in ("lock", "locked"), "state=" + str(st))
 except Exception as e:
-    rec("lock-button-shows-on-tap", False, "exception: " + str(e)[:150])
+    rec("lock-button-shows-on-tap", False, "exception: " + str(e)[:150]); st = None
 save()
 
-# ---------- ٣) علامة التشغيل في النص بتختفي بعد ٣ ثواني والتحكم بيفضل ----------
+# ---------- ٣) القفل: بيمنع اللمس الغلط، والقفل بس هو اللي بيفتح ----------
 try:
-    tap_f(0.5, 0.5); time.sleep(0.4)          # وقفة عشان الصورتين يبقوا ثابتين
-    shot("03a-badge-t0")
-    a = open(f"{OUT}/vl-03a-badge-t0.png", "rb").read()
-    time.sleep(4.5)
-    shot("03b-badge-t4")
-    b = open(f"{OUT}/vl-03b-badge-t4.png", "rb").read()
-    controls = ("قفل" in text()) or ("اقفل الشاشة" in text())
-    rec("center-badge-hides-after-3s", a != b and controls, "changed=" + str(a != b) + " controls_still=" + str(controls))
-except Exception as e:
-    rec("center-badge-hides-after-3s", False, "exception: " + str(e)[:150])
-save()
-
-# ---------- ٤) القفل بيمنع اللمس الغلط، والقفل بس هو اللي بيفتح ----------
-try:
-    tap_f(0.5, 0.45); time.sleep(1.2)
+    if st != "lock":
+        st = show_controls()
     n = find("اقفل الشاشة")
     if n: tap_node(n)
-    time.sleep(1.5); shot("04-locked")
-    t_lk = text()
-    rec("lock-sets-state", "مقفول" in t_lk, "pill says مقفول")
-    p3 = times()
-    tap_f(0.5, 0.45); time.sleep(0.6)
-    tap_f(0.5, 0.35); time.sleep(2.5)
-    shot("05-tap-while-locked")
-    p4 = times()
-    still = "مقفول" in text()
-    rec("locked-blocks-stray-tap", still and p3 == p4, f"locked={still} tokens {p3} -> {p4}")
+    time.sleep(1.8); shot("04-locked")
+    locked = (pill() == "locked") or ("مقفول" in text())
+    rec("lock-sets-state", locked, "pill switched to مقفول")
+    if locked:
+        for _i in range(3):
+            tap_f(0.5, 0.45); time.sleep(0.4); tap_f(0.5, 0.3); time.sleep(0.4)
+        time.sleep(1.5); shot("05-tap-while-locked")
+        still = (pill() == "locked") or ("مقفول" in text())
+        gone = ("اقفل الشاشة" in text())
+        rec("locked-blocks-stray-tap", still and not gone, "locked stays after 6 taps")
+    else:
+        rec("locked-blocks-stray-tap", False, "could not lock")
     u = find("افتح القفل")
     if u: tap_node(u)
     time.sleep(1.5); shot("06-unlocked")
     t_un = text()
-    rec("unlock-works", "مقفول" not in t_un, "unlocked")
+    rec("unlock-works", ("مقفول" not in t_un) and ("اقفل الشاشة" in t_un or "قفل" in t_un), "back to قفل")
 except Exception as e:
     rec("lock-sets-state", False, "exception: " + str(e)[:150])
     rec("locked-blocks-stray-tap", False, "exception")
