@@ -139,7 +139,7 @@ function recompute(patch: { inset?: number; rn?: number; anim?: number }) {
  * نقدر نقفله بـ EXPO_PUBLIC_KB_NATIVE_PAD=0 لو احتجنا نقارن.
  */
 const NATIVE_PAD =
-  Platform.OS === "android" && Number(Platform.Version) >= 35 && process.env.EXPO_PUBLIC_KB_NATIVE_PAD !== "0";
+  Platform.OS === "android" && Number(Platform.Version) >= 35 && process.env.EXPO_PUBLIC_KB_NATIVE_PAD === "1";
 
 export function KeyboardHeightListener() {
   // ١) الأساس: WindowInsets.Type.ime من الموديول الـnative (dp حقيقي)

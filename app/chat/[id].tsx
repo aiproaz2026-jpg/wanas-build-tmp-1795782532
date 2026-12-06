@@ -1459,9 +1459,13 @@ function ChatScreenInner() {
       {colorScheme !== "light" && <ChatWallpaper />}
       {chatUnlock.element}
       <SafeAreaView
-        style={[styles.safeRoot, kbPad > 0 ? { paddingBottom: kbPad } : null]}
+        style={styles.safeRoot}
         edges={kbHeight > 0 ? ["top"] : ["top", "bottom"]}
       >
+      {/* الرفع بيتطبق على View عادي جوه الـSafeAreaView:
+          SafeAreaView بتحسب الـpadding بتاعها native وبتلغي أي paddingBottom جاي من الستايل،
+          فكان الرفع بيتحسب (lift=351 في الشارة) وما بيتطبقش بصريًا. نفس بنية شاشة المساعد. */}
+      <View style={[styles.safeRoot, kbPad > 0 ? { paddingBottom: kbPad } : null]}>
       <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
@@ -1840,6 +1844,7 @@ function ChatScreenInner() {
           </Pressable>
         </Pressable>
       </Modal>
+      </View>
       </SafeAreaView>
     </View>
   );
