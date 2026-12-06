@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
   const { data: u } = await anon.auth.getUser(token);
   const uid = u?.user?.id;
   if (!uid) return J({ error: "auth" }, 401);
-  let body: { action?: string; size?: number; mime?: string; name?: string; refs?: string[] } = {};
+  let body: { action?: string; size?: number; mime?: string; name?: string; refs?: string[]; paths?: unknown; ttl?: number } = {};
   try { body = await req.json(); } catch { /* empty */ }
   if (body.action === "status") {
     const ok = candidates(provs, await usedAll(), 1);
@@ -144,6 +144,45 @@ Deno.serve(async (req) => {
       try { const res = await fetch(del, { method: "DELETE" }); if (res.ok || res.status === 404) deleted++; } catch { /* best effort */ }
     }
     return J({ deleted });
+  }
+  if (body.action === "sign") {
+    // توقيع دفعة مسارات من chat-media بعد فحص إن المستخدم مسموح له يشوفها.
+    // الرد: { urls: { "<نفس المسار اللي اتبعت>": "<رابط موقّع>" }, ttl } — المسارات المرفوضة مش بتظهر (مش خطأ).
+    const list = (Array.isArray(body.paths) ? body.paths : []) as unknown[];
+    const paths = list
+      .filter((x): x is string => typeof x === "string" && x.length > 0 && x.length < 400)
+      .slice(0, 100);
+    if (!paths.length) return J({ error: "paths" }, 400);
+    const { data: okRate } = await svc().rpc("sec_rate_hit", { p_key: `msign:${uid}`, p_max: 600, p_window_seconds: 3600 });
+    if (okRate === false) return J({ error: "rate" }, 429);
+    const ttl = Math.min(Math.max(Number(body.ttl ?? 21600), 60), 86400);
+    // نفس توكن المستخدم: RLS بتاعة المنشورات/الستوري/الكومنتات هي اللي بتحكم على الرؤية
+    const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const admin = svc();
+    const urls: Record<string, string> = {};
+    await Promise.all(paths.map(async (raw) => {
+      const path = raw.replace(/^chat-media\//, "");
+      // مجلد المستخدم نفسه (رفع/معاينة/ميديا الذكاء الاصطناعي بتاعته) مسموح على طول
+      let allowed = path.startsWith(`${uid}/`) || path.startsWith(`ai-video/${uid}/`);
+      if (!allowed) {
+        const [post, postMusic, story, comment, prof, group, dm] = await Promise.all([
+          asUser.from("posts").select("id").eq("media_url", path).limit(1),
+          asUser.from("posts").select("id").eq("music->>vc", path).limit(1),
+          asUser.from("stories").select("id").eq("media_url", path).limit(1),
+          asUser.from("comments").select("id").or(`image_url.eq.${path},video_url.eq.${path}`).limit(1),
+          asUser.from("profiles").select("id").or(`avatar_url.eq.${path},cover_url.eq.${path},media_url.eq.${path},voice_path.eq.${path}`).limit(1),
+          asUser.from("group_messages").select("id").eq("media_url", path).limit(1),
+          asUser.from("direct_messages").select("id").eq("media_url", path).limit(1),
+        ]);
+        allowed = !!(post.data?.length || postMusic.data?.length || story.data?.length || comment.data?.length || prof.data?.length || group.data?.length || dm.data?.length);
+      }
+      if (!allowed) return;
+      const { data: sg } = await admin.storage.from("chat-media").createSignedUrl(path, ttl);
+      if (sg?.signedUrl) urls[raw] = sg.signedUrl;
+    }));
+    return J({ urls, ttl });
   }
   return J({ error: "action" }, 400);
 });

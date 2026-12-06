@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { DrawnIcon } from "@/components/premium-ui";
 import { softDone } from "@/lib/soft-done";
 import { SoftBoundary } from "@/components/soft-boundary";
@@ -84,6 +85,7 @@ function PostCardImpl(props: { post: FeedPost; onPressAuthor?: () => void }) {
 }
 
 function PostCardInner({ post, onPressAuthor }: { post: FeedPost; onPressAuthor?: () => void }) {
+  useMediaVersion();
   const router = useRouter();
   const [viewerOpen, setViewerOpen] = useState(false);
   // العرض النظيف: لمسة واحدة على الفيديو بتخفي الكابشن وأزرار التفاعل (زي الفيديو المرجعي)

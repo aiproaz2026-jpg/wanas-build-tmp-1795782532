@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -23,6 +24,7 @@ function fmt(seconds: number): string {
 }
 
 export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onGold }: { path: string; label?: string; onPlayed?: () => void; onGold?: boolean }) {
+  const mediaV = useMediaVersion();
   const [url, setUrl] = useState<string | null>(null);
   const [player, setPlayer] = useState<AudioPlayer | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -41,13 +43,16 @@ export function VoiceNote({ path, label = "رسالة صوتية", onPlayed, onG
     (async () => {
       // ملف محلي (تسجيل لسه ما اترفعش) — بنشغّله زي ما هو
       if (/^(file|content|ph|assets-library):/.test(path)) { if (active) setUrl(path); return; }
-      const signed = (await signedMediaUrl(path).catch(() => null)) ?? publicMediaUrl(path);
-      if (active) setUrl(signed);
+      // التوقيع الجماعي أولًا (chat-media خاص)، وبعده توقيع فردي كخط تاني
+      const cached = publicMediaUrl(path);
+      if (cached) { if (active) setUrl(cached); return; }
+      const signed = await signedMediaUrl(path).catch(() => null);
+      if (active) setUrl(signed ?? publicMediaUrl(path));
     })();
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [path, mediaV]);
 
   useEffect(() => {
     return () => {

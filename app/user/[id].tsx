@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { showSnack } from "@/lib/dialog";
 import { withTimeout } from "@/lib/with-timeout";
 import React, { useCallback, useEffect, useState } from "react";
@@ -49,6 +50,7 @@ type Profile = {
  * بدء محادثة، حظر وكتم حقيقيان، ومنشوراته العامة.
  */
 export default function UserProfileScreen() {
+  useMediaVersion();
   useThemeContext();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();

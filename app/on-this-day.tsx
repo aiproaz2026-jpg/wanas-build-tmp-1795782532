@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { IText } from "@/components/app-icon";
@@ -21,6 +22,7 @@ function yearsLabel(n: number) {
 
 /** في مثل هذا اليوم: منشوراتك وقصصك من نفس التاريخ في السنين اللي فاتت، مع إعادة مشاركة وزر إيقاف. */
 export default function OnThisDayScreen() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const [rows, setRows] = useState<Memo[]>([]);

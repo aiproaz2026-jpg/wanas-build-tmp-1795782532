@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import { linkify } from "@/components/link-text";
 import { softDone } from "@/lib/soft-done";
@@ -66,6 +67,7 @@ function VideoComment({ url }: { url: string }) {
  * يتيمه من قائمة ⋯ بتقفل الكتابة فعلًا.
  */
 export default function PostDetailScreen() {
+  useMediaVersion();
   useThemeContext();
   const { id, comment: targetComment, reply: replyFlag } = useLocalSearchParams<{ id: string; comment?: string; reply?: string }>();
   const [highlightId, setHighlightId] = useState<string | null>(null);

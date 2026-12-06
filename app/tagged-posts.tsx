@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +16,7 @@ type Row = { id: string; body: string | null; media_url: string | null; media_ty
 
 /** المنشورات اللي حد وسمني فيها. فتح المنشور بيودّي لصفحته، و«شيل وسمي» بيشيل اسمي بس. */
 export default function TaggedPostsScreen() {
+  useMediaVersion();
   const router = useRouter();
   const [rows, setRows] = useState<Row[] | null>(null);
 

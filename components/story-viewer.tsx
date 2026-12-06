@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, Image, StyleSheet, Animated, Easing, PanResponder, Keyboard, BackHandler, useWindowDimensions, Pressable as RNPressable } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -85,6 +86,7 @@ function whenText(iso: string) {
 export function StoryViewer({ items: itemsIn, startIndex = 0, me, onClose, onSeen, onDeleted }: {
   items: ViewerStory[]; startIndex?: number; me: string | null; onClose: () => void; onSeen?: (s: ViewerStory) => void; onDeleted?: (id: string) => void;
 }) {
+  useMediaVersion();
   const [gone, setGone] = useState<string[]>([]);
   const items = React.useMemo(() => itemsIn.filter((x) => !gone.includes(x.id)), [itemsIn, gone]);
   const [delOpen, setDelOpen] = useState(false);

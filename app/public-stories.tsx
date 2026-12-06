@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Alert, RefreshControl } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -21,6 +22,7 @@ type Row = {
 
 /** حكايات العامة — مساحة فيديو منفصلة عن قصص الرئيسية. */
 export default function PublicStories() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);

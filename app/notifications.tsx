@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { enqueueUpdate, flushQueue, isNetworkError } from "@/lib/offline-queue";
 import { AppIcon } from "@/components/app-icon";
 import { IText } from "@/components/app-icon";
@@ -149,6 +150,7 @@ function bodyText(n: Notification): string {
  * الانتقال لمكان الإشعار. لو أعمدة pinned_at/hidden_at مش موجودة في قاعدة البيانات، التثبيت والإخفاء بيتحفظوا على الجهاز.
  */
 export default function NotificationsScreen() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const [items, setItems] = useState<Notification[]>([]);

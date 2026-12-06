@@ -36,8 +36,8 @@ async function ltxTry(prompt: string, secs: number, token: string | null, uid: s
     const path = `ai-video/${uid}/${Date.now()}.mp4`;
     const up = await adm.storage.from("chat-media").upload(path, buf, { contentType: "video/mp4", upsert: false });
     if (up.error) return { note: `${tag}:store:${up.error.message.slice(0, 60)}` };
-    const pub = adm.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
-    return { id: `done:${pub}`, note: "ok" };
+    // chat-media بقى بكت خاص: بنرجّع المسار والتطبيق بيوقّعه عند العرض
+    return { id: `done:${path}`, note: "ok" };
   } catch { return { note: `${tag}:err` }; }
 }
 async function startNov(prompt: string): Promise<{ id?: string; note: string }> {
@@ -58,7 +58,7 @@ async function storeMp4(url: string, uid: string): Promise<string | null> {
     if (!svc || buf.length < 1000) return null;
     const adm = createClient(Deno.env.get("SUPABASE_URL")!, svc); const path = `ai-video/${uid}/${Date.now()}.mp4`;
     const up = await adm.storage.from("chat-media").upload(path, buf, { contentType: "video/mp4" });
-    return up.error ? null : adm.storage.from("chat-media").getPublicUrl(path).data.publicUrl;
+    return up.error ? null : path;
   } catch { return null; }
 }
 const ANIM = "https://bytedance-animatediff-lightning.hf.space";

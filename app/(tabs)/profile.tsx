@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { SearchField } from "@/components/search-field";
 import { useKeyboardLift } from "@/lib/keyboard-lift";
 import { copyText } from "@/lib/copy-text";
@@ -42,6 +43,7 @@ const AUDIENCES = [
 ];
 
 export default function ProfileTab() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const { edit: editParam } = useLocalSearchParams<{ edit?: string }>();

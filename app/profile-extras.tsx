@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useEffect, useState } from "react";
 import { DrawnIcon } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
@@ -25,6 +26,7 @@ const VIS: { k: Vis; label: string }[] = [{ k: "all", label: "الكل" }, { k: 
 
 /** بصمة صوتي (حتى 30 ثانية) + خصوصية كل حقل في البروفايل. */
 export default function ProfileExtras() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const [uid, setUid] = useState<string | null>(null);

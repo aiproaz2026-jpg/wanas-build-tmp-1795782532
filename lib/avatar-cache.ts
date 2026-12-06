@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { publicMediaUrl } from "@/lib/media";
+import { prefetchMedia, publicMediaUrl } from "@/lib/media";
 
 /** كاش صغير لصور الملفات الشخصية: كل صفحة بتطلب صورة المستخدم مرة واحدة بس، والطلبات المتزامنة بتتجمع في استعلام واحد. */
 const cache = new Map<string, string | null>();
@@ -20,6 +20,17 @@ export function cachedAvatar(userId: string): string | null | undefined {
 
 export function setCachedAvatar(userId: string, path: string | null) {
   const url = publicMediaUrl(path);
+  // مسار لسه بيتوقّع: مانخزّنش null (كانت هتفضل فاضية لحد انتهاء الـTTL)
+  if (path && !url) {
+    void prefetchMedia([path]).then(() => {
+      const u = publicMediaUrl(path);
+      if (!u) return;
+      cache.set(userId, u);
+      stamp.set(userId, Date.now());
+      listeners.forEach((l) => l(userId, u));
+    });
+    return;
+  }
   cache.set(userId, url);
   stamp.set(userId, Date.now());
   listeners.forEach((l) => l(userId, url));
@@ -38,6 +49,8 @@ async function flush() {
   try {
     const { data } = await supabase.from("profiles").select("id, avatar_url").in("id", ids);
     const found = new Map((data ?? []).map((r) => [r.id as string, (r.avatar_url as string | null) ?? null]));
+    // وقّع كل الأفاتارات في نداء واحد قبل ما نخزّنها
+    await prefetchMedia(ids.map((id) => found.get(id) ?? null));
     for (const id of ids) {
       const url = publicMediaUrl(found.get(id) ?? null);
       cache.set(id, url);

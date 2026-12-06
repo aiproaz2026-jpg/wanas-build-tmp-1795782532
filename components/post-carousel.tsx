@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -31,6 +32,7 @@ export function PostCarousel({
   postId?: string | null;
   authorId?: string | null;
 }) {
+  useMediaVersion();
   const [width, setWidth] = useState(Dimensions.get("window").width - 32);
   const [index, setIndex] = useState(0);
   const [tagPerson, setTagPerson] = useState<PostMediaTag | null>(null);
@@ -200,6 +202,7 @@ export function PostCarouselViewer({
   postId?: string | null;
   authorId?: string | null;
 }) {
+  useMediaVersion();
   const { width, height } = Dimensions.get("window");
   const [index, setIndex] = useState(startIndex);
   const [viewerTag, setViewerTag] = useState<PostMediaTag | null>(null);

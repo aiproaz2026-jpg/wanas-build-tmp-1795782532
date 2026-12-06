@@ -27,10 +27,30 @@ type Post = {
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+/**
+ * الميديا بقت بتتقدّم من الدالة نفسها (`?m=<path>`) بدل رابط عام: بكت chat-media بقى خاص،
+ * والمعاينات في واتساب/تليجرام محتاجة رابط يشتغل بدون تسجيل دخول — الدالة بتفحص إن الملف
+ * بتاع منشور عام حيّ وبعدين تبعته.
+ */
 function mediaUrl(path: string | null): string | null {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  return `${SB}/storage/v1/object/public/chat-media/${path.replace(/^\/+/, "")}`;
+  const clean = path.replace(/^\/+/, "").replace(/^chat-media\//, "");
+  return `${SB}/functions/v1/share?m=${encodeURIComponent(clean)}`;
+}
+
+/** مسار ميديا صالح داخل chat-media (مجلد مستخدم + ملف، أو ai-video/<uid>/<file>). */
+const MEDIA_PATH = /^(ai-video\/)?[0-9a-f-]{36}\/[A-Za-z0-9._/-]{1,160}$/;
+
+/** الميديا اللي رابط المشاركة بيقدّمها: منشور عام حيّ بس. */
+async function publicPostHasMedia(path: string): Promise<boolean> {
+  const h = { apikey: KEY, authorization: `Bearer ${KEY}` };
+  const base = `${SB}/rest/v1/posts?select=id&audience=eq.public&deleted_at=is.null&archived_at=is.null&limit=1`;
+  const [byMedia, byCover] = await Promise.all([
+    fetch(`${base}&media_url=eq.${encodeURIComponent(path)}`, { headers: h }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch(`${base}&music->>vc=eq.${encodeURIComponent(path)}`, { headers: h }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+  ]);
+  return Boolean((byMedia as unknown[])?.length || (byCover as unknown[])?.length);
 }
 
 async function getPost(id: string): Promise<Post | null> {
@@ -147,6 +167,24 @@ const J = (b: unknown, s = 200) =>
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
+  // ?m=<path>: تقديم ملف ميديا لمنشور عام حيّ (معاينات المشاركة) — مفيش وصول لأي حاجة تانية
+  const mpath = url.searchParams.get("m");
+  if (mpath) {
+    const path = mpath.replace(/^\/+/, "").replace(/^chat-media\//, "");
+    if (path.includes("..") || !MEDIA_PATH.test(path)) return new Response("bad", { status: 400 });
+    if (!(await publicPostHasMedia(path))) return new Response("not found", { status: 404 });
+    const obj = await fetch(`${SB}/storage/v1/object/authenticated/chat-media/${path}`, {
+      headers: { apikey: KEY, authorization: `Bearer ${KEY}` },
+    }).catch(() => null);
+    if (!obj || !obj.ok) return new Response("not found", { status: 404 });
+    return new Response(obj.body, {
+      headers: {
+        "Content-Type": obj.headers.get("content-type") ?? "application/octet-stream",
+        "Cache-Control": "public, max-age=3600",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
   const p = url.searchParams.get("p") ?? url.searchParams.get("path") ?? "/";
   const wantJson = url.searchParams.get("json") === "1";
   const m = /^\/post\/([0-9a-fA-F-]{36})/.exec(p);

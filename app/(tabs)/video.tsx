@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { VIDEO_CATEGORIES, applyVideoCategory, type VideoCategory } from "@/lib/video-category";
 import { GradientFill } from "@/components/gradient-box";
@@ -101,6 +102,7 @@ function VideoCard({ post, onOpen }: { post: VideoPost; onOpen?: (url: string) =
 }
 
 export default function VideoScreen() {
+  useMediaVersion();
   useThemeContext();
   const { t } = useLang();
   const router = useRouter();

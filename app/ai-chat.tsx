@@ -1,3 +1,4 @@
+import { publicMediaUrl, useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, Image, Animated, I18nManager, Modal } from "react-native";
@@ -35,7 +36,8 @@ const IMG_INTENT = /(ارسم|ارسملي|ولّد|ولد|صمم|اعمل|اع�
 
 const VID_INTENT = /(اعمل|اعملي|اعملّي|سوي|سوّي|ولّد|ولد|صمم|عايز|عاوز|عايزة|هات|جيب|محتاج|أريد|اريد|ابغى|generate|create|make|i want|give me)[^\n]{0,30}(فيديو|فديو|مقطع|clip|video)/i;
 
-const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img && /^https?:/i.test(m.img) ? m.img : undefined, video: m.video, voice: m.voice });
+// chat-media بقى بكت خاص: الميديا بتتخزّن كمسار (أو رابط خارجي) والتطبيق بيوقّعه عند العرض
+const persistable = (m: Msg): Msg => ({ role: m.role, content: m.content, files: m.files, img: m.img, video: m.video, voice: m.voice });
 /** أي فشل في المساعد بيتسجل على السيرفر (phase=ai) عشان نشوفه من بلاغات الجهاز بالأرقام. */
 function logAi(step: string, e?: unknown) {
   const msg = e === undefined ? step : `${step}: ${String((e as Error)?.message ?? e)}`.slice(0, 300);
@@ -55,6 +57,7 @@ async function errText(e: unknown): Promise<string> {
 }
 /** مساعد ونس الذكي — بيمر على Edge Function «ai-chat» عشان المفتاح يفضل على السيرفر. */
 export default function AiChat() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -461,8 +464,8 @@ export default function AiChat() {
               {!!item.files?.length && item.files.map((f, i) => (
                 <View key={i} style={s.fileRow}><Ionicons name={kindIcon(f.kind)} size={16} color="#000" /><Text numberOfLines={1} style={[s.tx, { fontSize: 12, flexShrink: 1 }]}>{f.name}</Text></View>
               ))}
-              {!!item.video && <View style={{ width: 250 }}><ChatVideo url={item.video} /><Pressable onPress={() => void saveMedia(item.video as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
-              {!!item.img && <Pressable onPress={() => setViewImg(item.img as string)} accessibilityLabel="صورة"><Image source={{ uri: item.img }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
+              {!!item.video && publicMediaUrl(item.video) && <View style={{ width: 250 }}><ChatVideo url={publicMediaUrl(item.video) as string} /><Pressable onPress={() => void saveMedia(publicMediaUrl(item.video) as string, "mp4")} style={s.dl} accessibilityLabel="حفظ"><Ionicons name="download-outline" size={18} color="#fff" /></Pressable></View>}
+              {!!item.img && publicMediaUrl(item.img) && <Pressable onPress={() => setViewImg(publicMediaUrl(item.img) as string)} accessibilityLabel="صورة"><Image source={{ uri: publicMediaUrl(item.img) as string }} style={s.genImg} resizeMode="cover" onError={(e) => { void reportCrash({ phase: "launch", message: "ai-img " + String(e.nativeEvent?.error ?? "").slice(0, 120) }); }} /></Pressable>}
               {!item.img && !item.video && !item.voice && <Text style={[s.tx, { color: "#000000" }]}>{stripMd(item.content)}</Text>}
               {item.role === "assistant" && !item.img && !item.video && !!item.content.trim() && (
                 <Pressable onPress={() => void toggleSpeak(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={speaking === item ? "وقّف القراءة" : "اقرأ الرد"} style={{ alignSelf: "flex-start", marginTop: 6 }}>

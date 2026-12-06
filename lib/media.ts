@@ -6,6 +6,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import { dlStart, dlUpdate, dlDismiss } from "@/lib/download-progress";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { bigRefUrl, isBigRef } from "@/lib/storage-big";
 
@@ -179,17 +180,93 @@ export async function signedMediaUrl(path: string, seconds = 3600): Promise<stri
   return data.signedUrl;
 }
 
+/* ===== ميديا chat-media بقت خاصة: توقيع دفعات + كاش =====
+ * البكت بقى مقفول على أي حد مش مسجّل، والقراءة بقت من دالة media-sign بعد فحص الرؤية.
+ * الشاشة بتنادي publicMediaUrl زي ما هي — بترجع الرابط الموقّع من الكاش، ولو لسه مش موقّع
+ * بترجّع null وتطلب التوقيع في الخلفية (كل مسارات الرسمة الواحدة في نداء واحد)،
+ * وأول ما يوصل بنبلّغ الشاشات المشتركة في useMediaVersion فتعيد الرسم.
+ */
+type SignedEntry = { url: string; exp: number };
+const signedCache = new Map<string, SignedEntry>();
+/** مسارات السيرفر رفضها (مش مسموح للمستخدم) — مانفضلش نطلبها كل رسمة. */
+const signedMiss = new Map<string, number>();
+const MISS_TTL = 60_000;
+const mediaSubs = new Set<() => void>();
+let mediaVersion = 0;
+
+export function subscribeMedia(f: () => void) {
+  mediaSubs.add(f);
+  return () => { mediaSubs.delete(f); };
+}
+
+/** استخدمه في أول الكومبوننت: بيعيد رسمه أول ما التوقيع يوصل. */
+export function useMediaVersion(): number {
+  const [, force] = useState(0);
+  useEffect(() => subscribeMedia(() => force((x) => x + 1)), []);
+  return mediaVersion;
+}
+
+const isRemotePath = (p: string) => /^https?:/i.test(p);
+const isSignable = (p: string) => !isRemotePath(p) && !isBigRef(p);
+const inMissWindow = (p: string) => Date.now() - (signedMiss.get(p) ?? 0) < MISS_TTL;
+
+/** رابط جاهز من الكاش (أو رابط خارجي/B2 زي ما هو)، أو null لو لسه بيتوقّع. */
+export function mediaUrlSync(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (isRemotePath(path)) return path;
+  if (isBigRef(path)) return bigRefUrl(path);
+  const hit = signedCache.get(path);
+  return hit && hit.exp > Date.now() ? hit.url : null;
+}
+
+/** توقيع دفعة مسارات في نداء واحد وملء الكاش. ناديه بعد ما بيانات الشاشة توصل. */
+export async function prefetchMedia(paths: (string | null | undefined)[], seconds = 6 * 3600): Promise<void> {
+  const want = [...new Set(
+    paths.filter((p): p is string => !!p && isSignable(p) && !mediaUrlSync(p) && !inMissWindow(p)),
+  )].slice(0, 100);
+  if (!want.length) return;
+  try {
+    const { data, error } = await supabase.functions.invoke("media-sign", {
+      body: { action: "sign", paths: want, ttl: seconds },
+    });
+    const urls = (data as { urls?: Record<string, string> } | null)?.urls;
+    if (error || !urls) { for (const p of want) signedMiss.set(p, Date.now()); return; }
+    const exp = Date.now() + Math.max(60, seconds - 120) * 1000;
+    for (const [p, u] of Object.entries(urls)) if (u) { signedCache.set(p, { url: u, exp }); signedMiss.delete(p); }
+    // اللي السيرفر مارجّعوش = مش مسموح للمستخدم، بنسجّله عشان مانطلبوش في كل رسمة
+    for (const p of want) if (!urls[p]) signedMiss.set(p, Date.now());
+    mediaVersion += 1;
+    mediaSubs.forEach((f) => f());
+  } catch { for (const p of want) signedMiss.set(p, Date.now()); }
+}
+
+// طلبات الرسمة الواحدة بتتجمّع في نداء واحد بدل نداء لكل صورة
+const signQueue = new Set<string>();
+let signTimer: ReturnType<typeof setTimeout> | null = null;
+function queueSign(path: string) {
+  if (!isSignable(path) || mediaUrlSync(path) || inMissWindow(path)) return;
+  signQueue.add(path);
+  if (signTimer) return;
+  signTimer = setTimeout(() => {
+    signTimer = null;
+    const batch = [...signQueue];
+    signQueue.clear();
+    void prefetchMedia(batch);
+  }, 80);
+}
+
 /**
- * رابط عام دائم للميديا (صور/فيديو/صوت/PDF) — بيشتغل لأي مستخدم مسجّل،
- * وبيستخدم للعرض في آخر الأخبار والملف الشخصي وتبويب الفيديو.
- * لو المسار أصلاً رابط كامل بيرجّعه زي ما هو.
+ * رابط الميديا للعرض (صور/فيديو/صوت/PDF). لو المسار أصلاً رابط كامل بيرجّعه زي ما هو.
+ * بيرجّع null لحد ما التوقيع يوصل — الشاشة بتعيد الرسم لوحدها لو فيها useMediaVersion().
  */
 export function publicMediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (/^https?:\/\//i.test(path)) return path;
+  if (isRemotePath(path)) return path;
   if (isBigRef(path)) return bigRefUrl(path);
-  const { data } = supabase.storage.from("chat-media").getPublicUrl(path);
-  return data.publicUrl;
+  const hit = signedCache.get(path);
+  if (hit && hit.exp > Date.now()) return hit.url;
+  queueSign(path);
+  return null;
 }
 
 /**

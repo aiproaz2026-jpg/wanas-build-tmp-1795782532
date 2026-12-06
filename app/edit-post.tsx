@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,6 +26,7 @@ const nk = () => `c${++seq}`;
  * الوسوم بتفضل مع عنصرها. لازم يفضل عنصر واحد على الأقل أو المنشور يتحوّل لنصّي/يتحذف بتأكيد.
  */
 export default function EditPostScreen() {
+  useMediaVersion();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [loading, setLoading] = useState(true);

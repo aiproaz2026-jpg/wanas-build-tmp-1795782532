@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { Dimensions, Linking, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -252,6 +253,7 @@ function FileAttachment({ url, label }: { url: string; label: string }) {
  * وفي الملف الشخصي وفي تبويب الفيديو، وكل نوع ليه عارض مناسب.
  */
 export function PostMedia({ path, type, autoPlay, onPress, cover, aspect, onCleanChange, postId, authorId }: PostMediaProps) {
+  useMediaVersion();
   const [imageFailed, setImageFailed] = useState(false);
   const url = publicMediaUrl(path);
   if (!url) return null;
@@ -291,6 +293,7 @@ export function ImageViewer({
   onComments?: () => void;
   onShare?: () => void;
 }) {
+  useMediaVersion();
   const [scale, setScale] = useState(1);
   if (!url) return null;
   return (

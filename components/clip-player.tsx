@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { SoftBoundary } from "@/components/soft-boundary";
 import { wanasShareText, wanasWebLink, wanasAppLink } from "@/lib/links";
 import { getContentPref } from "@/lib/content-prefs";
@@ -85,6 +86,7 @@ export function ClipPlayer({
   nextUri?: string;
   prevUri?: string;
 }) {
+  useMediaVersion();
   const router = useRouter();
   // سحب رأسي زي ريلز: لفوق = التالي، لتحت = السابق (بيلتقط السحب بس، واللمسات العادية بتوصل للأزرار)
   const screen = useWindowDimensions();

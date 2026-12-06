@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Image } from "@/components/fast-image";
@@ -14,6 +15,7 @@ type HL = { id: string; title: string; cover_url: string | null; first?: { media
 
 /** «أبرز الونسات»: دواير على الملف الشخصي (غلاف + اسم). صاحب الحساب يضيف/يعدّل، والباقي يتفرّج. */
 export function HighlightsStrip({ ownerId }: { ownerId?: string | null }) {
+  useMediaVersion();
   const router = useRouter();
   const [items, setItems] = useState<HL[]>([]);
   const [mine, setMine] = useState(false);

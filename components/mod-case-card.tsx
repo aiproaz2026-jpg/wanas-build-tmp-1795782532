@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "@/components/sound-pressable";
@@ -20,6 +21,7 @@ type Preview = { media: { url: string; type: string }[]; text: string | null };
 
 /** كارت حالة إشراف تلقائي للكونسول: معاينة مموّهة (لمسة تكشف) + استرجاع / تثبيت / رفع الحظر. */
 export function ModCaseCard({ c, name, onChanged }: { c: ModCase; name: string; onChanged: () => void }) {
+  useMediaVersion();
   const [pv, setPv] = useState<Preview | null>(null);
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);

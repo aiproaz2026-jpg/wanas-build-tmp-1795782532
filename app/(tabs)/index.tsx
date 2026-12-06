@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { StoryTrunk, groupStories } from "@/components/story-trunk";
 import { ModNoticeBanner } from "@/components/mod-notice";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
@@ -51,6 +52,7 @@ type Story = {
 };
 
 export default function HomeScreen() {
+  useMediaVersion();
   const { t } = useLang();
   useThemeContext();
   const router = useRouter();

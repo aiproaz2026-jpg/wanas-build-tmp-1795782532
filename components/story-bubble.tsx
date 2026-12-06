@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Image } from "@/components/fast-image";
@@ -10,6 +11,7 @@ const cache = new Map<string, string | null>();
 
 /** فقاعة قصة بصورة مصغّرة حقيقية: الصورة نفسها، أو لقطة من الفيديو. */
 export function StoryBubble({ mediaUrl, mediaType, ...rest }: { mediaUrl: string | null | undefined; mediaType: string | null | undefined } & Omit<React.ComponentProps<typeof StoryTrunk>, "uri" | "icon">) {
+  useMediaVersion();
   const pub = publicMediaUrl(mediaUrl ?? null);
   const [thumb, setThumb] = useState<string | null>(pub && cache.has(pub) ? cache.get(pub) ?? null : null);
   useEffect(() => {
@@ -27,6 +29,7 @@ export function StoryBubble({ mediaUrl, mediaType, ...rest }: { mediaUrl: string
 
 /** صورة صغيرة لصاحب القصة تحت كلمة «قصتك». */
 export function OwnAvatar({ url }: { url: string | null | undefined }) {
+  useMediaVersion();
   const u = publicMediaUrl(url ?? null);
   if (!u) return null;
   return <View style={{ width: 22, height: 22, borderRadius: 11, overflow: "hidden", borderWidth: 1, borderColor: colors.gold, marginTop: 2 }}><Image source={{ uri: u }} style={{ width: "100%", height: "100%" }} /></View>;

@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import React, { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Image } from "@/components/fast-image";
@@ -74,6 +75,7 @@ const Act = memo(function Act({ icon, label, onPress, onLongPress, on, a11y, tin
  * حالة التفاعل (mine/saved) بتيجي مجمّعة من الشاشة بدل استعلامين لكل كارت، والشيتات بتتركّب بس لما تتفتح.
  */
 export const VideoFeedCard = memo(function VideoFeedCard({ post, onOpen, mine = null, saved: savedProp = false }: { post: FeedVideo; onOpen: () => void; mine?: string | null; saved?: boolean }) {
+  useMediaVersion();
   const router = useRouter();
   const videoUrl = publicMediaUrl(post.media_url);
   const poster = usePoster(post, videoUrl);

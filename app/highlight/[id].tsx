@@ -1,3 +1,4 @@
+import { useMediaVersion } from "@/lib/media";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import React, { useCallback, useEffect, useState } from "react";
 import { IText } from "@/components/app-icon";
@@ -20,6 +21,7 @@ type Item = Cand & { id: string };
 
 /** أبرز ونسة: id=new لإنشاء جديدة (اسم + غلاف + اختيار منشورات/قصص)، أو id الحقيقي للعرض والتعديل والحذف. */
 export default function HighlightScreen() {
+  useMediaVersion();
   useThemeContext();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
