@@ -22,6 +22,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  */
 class KeyboardInsetsModule : Module() {
   private var probe: View? = null
+  private var nativePad = false
+  private var lastPadPx = -1
   private var lastDp = 0
   private val main = Handler(Looper.getMainLooper())
   private var polling = false
@@ -56,6 +58,17 @@ class KeyboardInsetsModule : Module() {
       if (probe == null) attach()
       readNow()
       lastDp
+    }
+
+    /**
+     * وضع «الوسادة الأصلية»: بنقصّر جذر React Native نفسه بمقدار الكيبورد بدل ما
+     * نعتمد على أي حساب في JS. ده بيشتغل مهما كانت الشاشة أو الليوت، ومابيتأثرش
+     * بأرقام Dimensions اللي بتختلف من روم لروم على أندرويد ١٦+.
+     */
+    Function("setNativePad") { enabled: Boolean ->
+      nativePad = enabled
+      lastPadPx = -1
+      if (enabled) readNow() else applyPad(0)
     }
   }
 
@@ -112,7 +125,21 @@ class KeyboardInsetsModule : Module() {
     emit(imePx, v)
   }
 
+  /** بيقصّر جذر RN بمقدار ارتفاع الكيبورد بالبكسل. */
+  private fun applyPad(imePx: Int) {
+    if (!nativePad) return
+    if (imePx == lastPadPx) return
+    val activity = appContext.currentActivity ?: return
+    val root = activity.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) ?: return
+    lastPadPx = imePx
+    activity.runOnUiThread {
+      root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, Math.max(0, imePx))
+      root.requestLayout()
+    }
+  }
+
   private fun emit(imePx: Int, view: View) {
+    applyPad(imePx)
     val density = view.resources.displayMetrics.density
     val dp = Math.round(imePx / (if (density > 0f) density else 1f))
     if (dp != lastDp) {

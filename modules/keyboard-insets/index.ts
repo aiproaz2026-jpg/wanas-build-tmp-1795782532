@@ -1,1 +1,1 @@
-export { getKeyboardInset, subscribeKeyboardInset } from "./src/keyboard-insets";
+export { getKeyboardInset, subscribeKeyboardInset, setNativeKeyboardPad, hasNativeKeyboardPad } from "./src/keyboard-insets";

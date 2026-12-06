@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Dimensions, Keyboard, Platform, type LayoutChangeEvent } from "react-native";
 import { runOnJS, useAnimatedKeyboard, useAnimatedReaction } from "react-native-reanimated";
-import { getKeyboardInset, subscribeKeyboardInset } from "@/modules/keyboard-insets/src/keyboard-insets";
+import { getKeyboardInset, subscribeKeyboardInset, setNativeKeyboardPad } from "@/modules/keyboard-insets/src/keyboard-insets";
 import { reportCrash } from "@/lib/crash-report";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -132,6 +132,9 @@ function recompute(patch: { inset?: number; rn?: number; anim?: number }) {
 }
 
 /** بيتحمّل مرة واحدة في جذر التطبيق. بيجمع القياس من ٣ مصادر وبيوزّعه على كل الشاشات. */
+/** وضع الوسادة الأصلية: الموديول الـnative بيقصّر جذر RN بنفسه، فمفيش رفع من JS. */
+const NATIVE_PAD = process.env.EXPO_PUBLIC_KB_NATIVE_PAD === "1";
+
 export function KeyboardHeightListener() {
   // ١) الأساس: WindowInsets.Type.ime من الموديول الـnative (dp حقيقي)
   const [insetH, setInsetH] = useState(getKeyboardInset);
@@ -190,6 +193,11 @@ export function KeyboardHeightListener() {
     recompute({ inset: insetH, rn: rnH, anim: animH });
   }, [insetH, rnH, animH]);
 
+  useEffect(() => {
+    if (!NATIVE_PAD) return;
+    setNativeKeyboardPad(true);
+  }, []);
+
   useEffect(() => () => { dimSub.remove(); }, []);
 
   return null;
@@ -197,7 +205,7 @@ export function KeyboardHeightListener() {
 
 /** الرفع الحالي لأي مكوّن في أي شاشة (بيتحدّث لوحده). */
 export function useKeyboardHeight(): number {
-  return useSyncExternalStore(subscribe, () => state.lift, () => state.lift);
+  return useSyncExternalStore(subscribe, () => (NATIVE_PAD ? 0 : state.lift), () => (NATIVE_PAD ? 0 : state.lift));
 }
 
 /** القياس كامل — للتشخيص بس. */
@@ -262,6 +270,6 @@ export function useKeyboardLift() {
   // الحاوية نفسها هي الدليل: لو ارتفاعها مااتغيرش، الليوت ماعملش resize حتى لو النظام
   // قال إن الويندو اتصغرت (بيحصل على رومات زي هواوي مع edge-to-edge) — وقتها الرفع = ارتفاع الكيبورد.
   const shrink = h0.current > 0 && h > 0 ? boxShrink : Math.max(s.shrink, boxShrink);
-  const lift = s.raw > 0 ? Math.max(0, s.raw - shrink) : 0;
+  const lift = NATIVE_PAD ? 0 : s.raw > 0 ? Math.max(0, s.raw - shrink) : 0;
   return { lift, kb: s.raw, onLayout };
 }

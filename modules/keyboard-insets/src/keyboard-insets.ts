@@ -3,6 +3,7 @@ import { requireNativeModule } from "expo-modules-core";
 
 type NativeKeyboardInsets = {
   getInset: () => number;
+  setNativePad?: (enabled: boolean) => void;
   addListener: (event: string, cb: (payload: { height: number }) => void) => { remove: () => void };
 };
 
@@ -31,4 +32,17 @@ export function subscribeKeyboardInset(cb: (height: number) => void): () => void
   } catch {
     return () => undefined;
   }
+}
+
+/** يفعّل تقصير جذر React Native نفسه بمقدار الكيبورد (بدل رفع JS). */
+export function setNativeKeyboardPad(enabled: boolean) {
+  try {
+    native?.setNativePad?.(enabled);
+  } catch {
+    /* الموديول مش موجود — عادي */
+  }
+}
+
+export function hasNativeKeyboardPad(): boolean {
+  return !!native?.setNativePad;
 }

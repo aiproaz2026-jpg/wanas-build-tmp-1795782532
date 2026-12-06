@@ -61,6 +61,10 @@ on:
         description: "1 = تنقّل بالإيماءات بدل الزراير الثلاثة"
         required: false
         default: ""
+      kb_native_pad:
+        description: "1 = الموديول الـnative بيقصّر جذر RN بمقدار الكيبورد (بدل رفع JS)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -89,6 +93,7 @@ jobs:
       EXPO_PUBLIC_GIPHY_API_KEY: ${{ secrets.GIPHY_KEY }}
       EXPO_PUBLIC_KB_FORCE_ZERO: ${{ github.event.inputs.kb_zero }}
       EXPO_PUBLIC_KB_DEBUG: ${{ github.event.inputs.kb_debug }}
+      EXPO_PUBLIC_KB_NATIVE_PAD: ${{ github.event.inputs.kb_native_pad }}
       # نسخة المستخدمين من غير x86_64 = أصغر بحوالي ٥٤ ميجا (المحاكي بس هو اللي محتاجها)
       WANAS_ARCHS: ${{ github.event.inputs.archs || 'armeabi-v7a,arm64-v8a,x86_64' }}
     steps:
