@@ -128,6 +128,10 @@ class KeyboardInsetsModule : Module() {
   /** بيقصّر جذر RN بمقدار ارتفاع الكيبورد بالبكسل. */
   private fun applyPad(imePx: Int) {
     if (!nativePad) return
+    // من أندرويد ١٥ (API 35) النظام بيفرض edge-to-edge فالويندو مابتتصغّرش، والوسادة
+    // هي الحل الصح. قبل كده adjustResize بيصغّر الويندو فعلاً، فلو زوّدنا وسادة كمان
+    // هنرفع المحتوى مرتين — فبنسيب الرفع لـJS هناك.
+    if (android.os.Build.VERSION.SDK_INT < 35) return
     if (imePx == lastPadPx) return
     val activity = appContext.currentActivity ?: return
     val root = activity.findViewById<ViewGroup>(android.R.id.content)?.getChildAt(0) ?: return

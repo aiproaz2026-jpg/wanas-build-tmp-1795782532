@@ -132,8 +132,14 @@ function recompute(patch: { inset?: number; rn?: number; anim?: number }) {
 }
 
 /** بيتحمّل مرة واحدة في جذر التطبيق. بيجمع القياس من ٣ مصادر وبيوزّعه على كل الشاشات. */
-/** وضع الوسادة الأصلية: الموديول الـnative بيقصّر جذر RN بنفسه، فمفيش رفع من JS. */
-const NATIVE_PAD = process.env.EXPO_PUBLIC_KB_NATIVE_PAD === "1";
+/**
+ * وضع الوسادة الأصلية: الموديول الـnative بيقصّر جذر RN بنفسه بمقدار الكيبورد،
+ * فمفيش أي حساب في JS. ده الوضع الافتراضي على أندرويد لأنه بيعتمد على الـime insets
+ * الحقيقية بس — مش على أرقام Dimensions اللي بتختلف من روم لروم (أندرويد ١٦+).
+ * نقدر نقفله بـ EXPO_PUBLIC_KB_NATIVE_PAD=0 لو احتجنا نقارن.
+ */
+const NATIVE_PAD =
+  Platform.OS === "android" && Number(Platform.Version) >= 35 && process.env.EXPO_PUBLIC_KB_NATIVE_PAD !== "0";
 
 export function KeyboardHeightListener() {
   // ١) الأساس: WindowInsets.Type.ime من الموديول الـnative (dp حقيقي)
