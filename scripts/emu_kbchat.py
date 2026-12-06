@@ -206,7 +206,7 @@ try:
     H = int(re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode("utf8", "ignore"))[0][1])
 except Exception:
     H = 2400
-for want in ("tap1", "tap2"):
+for want in ("tap1", "tap2", "tap3"):
     btn = _mode_btn()
     if not btn:
         rec("mode-" + want + "-tap", False, "mode button not in tree")
