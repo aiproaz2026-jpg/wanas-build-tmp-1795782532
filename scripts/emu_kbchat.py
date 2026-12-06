@@ -206,7 +206,7 @@ try:
     H = int(re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode("utf8", "ignore"))[0][1])
 except Exception:
     H = 2400
-for want in ("NAT", "STK"):
+for want in ("tap1", "tap2"):
     btn = _mode_btn()
     if not btn:
         rec("mode-" + want + "-tap", False, "mode button not in tree")
@@ -218,11 +218,13 @@ for want in ("NAT", "STK"):
     if b2:
         sh("shell", "input", "tap", "540", str(b2 - 20))
         time.sleep(2.5)
-    shot("03-mode-" + want)
     bd = _badge()
-    cy = re.search(r"cY=(-?\d+)", bd)
+    mo = re.search(r"mode=([a-z]+)", bd)
+    name = mo.group(1) if mo else want
+    shot("03-mode-" + name)
+    cb = re.search(r"cB=(-?\d+)", bd)
     kt = re.search(r"kT=(-?\d+)", bd)
-    okpos = bool(cy and kt) and int(cy.group(1)) > 0 and int(cy.group(1)) <= int(kt.group(1)) + 10
-    rec("mode-" + want + "-composer-above-kb", okpos, bd)
+    okpos = bool(cb and kt) and int(cb.group(1)) > 0 and int(cb.group(1)) <= int(kt.group(1)) + 10
+    rec("mode-" + name + "-composer-above-kb", okpos, bd)
     save()
 print("\n".join(res))
