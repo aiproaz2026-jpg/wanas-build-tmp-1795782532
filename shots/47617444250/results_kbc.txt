@@ -3,3 +3,7 @@ PASS | screen | 1080x2400 ime=336 api=36
 PASS | app-booted | API 36
 PASS | ui-login | API 36
 PASS | chat-open | API 36 coordinate tap
+PASS | kb-log | 3  5161  5207 I ReactNativeJS: [wanas.kb] ime=336 shrink=0 lift=336 inset=336 rn=312 anim=336 win=914 || 12-06 06:40:37.365  5161  5207 I ReactNativeJS: [wanas.kb] report=zero-while-typing ime=336 rn=312 anim=336 inset=336 shrink=0 lift=336 win=914 dim=914x411
+PASS | kb-lift-positive | lift=336 ime=336
+PASS | mode-NAT-composer-above-kb | mode=js cY=510 cB=578 kT=578
+FAIL | mode-STK-composer-above-kb | mode=native cY=846 cB=914 kT=578
