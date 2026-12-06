@@ -3,3 +3,5 @@ PASS | screen | 1080x2400 ime=336 api=36
 PASS | story-seeded | http 201 id=5952a2c2-a7b9-4e54-a27d-700532ed205d
 FAIL | story-open |      
 FAIL | reply-bar-found | coordinate tap
+PASS | kb-log | 12-06 16:00:58.878  3237  3343 I ReactNativeJS: [wanas.kb] ime=0 shrink=0 lift=0 inset=0 rn=0 anim=0 win=914
+FAIL | kb-lift-positive | lift=0 ime=336
