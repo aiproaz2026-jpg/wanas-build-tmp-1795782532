@@ -163,7 +163,7 @@ export default function VoiceCallScreen() {
           "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
         );
         const said = (stt?.text ?? "").trim();
-        logCall(`stt=${Date.now() - stT}ms len=${said.length} text=${said.slice(0, 40) || "(فاضي)"} silent=${String((stt as { silent?: boolean } | null)?.silent ?? "-")}`);
+        logCall(`stt=${Date.now() - stT}ms len=${said.length} text=${said.slice(0, 40) || "empty"} silent=${String((stt as { silent?: boolean } | null)?.silent ?? "-")}`);
         if (!said) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); busy.current = false; continue; }
         setTurns((t) => [...t, { role: "user", text: said }]);
         const rpT = Date.now();

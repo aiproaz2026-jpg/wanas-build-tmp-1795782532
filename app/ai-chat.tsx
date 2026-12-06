@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IText } from "@/components/app-icon";
 import { View, Text, StyleSheet, TextInput, FlatList, RefreshControl, ActivityIndicator, Image, Animated, I18nManager, Modal } from "react-native";
 import { KeyboardAvoid } from "@/components/keyboard-avoid";
@@ -74,6 +74,15 @@ export default function AiChat() {
   // وضع الكلام: تسجيل → تفريغ → إرسال → رد منطوق (نفس البنية الموجودة: transcribe + ai-tts)
   const [voiceMode, setVoiceMode] = useState(false);
   const [vm, setVm] = useState<"idle" | "rec" | "stt" | "think" | "speak">("idle");
+  // سطر تشخيص ظاهر على الشاشة في وضع الكلام: أي خطوة بتوقف الحلقة بالأرقام
+  const [vmDbg, setVmDbg] = useState<string>("");
+  const vmRef = useRef<"idle" | "rec" | "stt" | "think" | "speak">("idle");
+  vmRef.current = vm;
+  const vlog = useCallback((m: string) => {
+    const line = `${new Date().toISOString().slice(11, 19)} ${m}`;
+    setVmDbg(line);
+    logAi(`vm ${line}`);
+  }, []);
   async function uploadVoice(uri: string, mime?: string): Promise<{ path: string } | undefined> {
     try {
       const { data: au } = await supabase.auth.getUser();
@@ -84,22 +93,37 @@ export default function AiChat() {
   }
   async function speakReply(txt: string) {
     setVm("speak");
-    const ok = await speakTts(stripMd(txt), () => setVm("idle"));
-    if (!ok) setVm("idle");
+    const t = Date.now();
+    // مفيش انتظار بلا نهاية: لو الصوت ماشتغلش أو ماخلصش، بنرجع idle بعد ٢٥ ثانية
+    const ok = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 25000);
+      void speakTts(stripMd(txt), () => { clearTimeout(timer); resolve(true); })
+        .then((started) => { if (!started) { clearTimeout(timer); resolve(false); } })
+        .catch(() => { clearTimeout(timer); resolve(false); });
+    });
+    vlog(`tts ${Date.now() - t}ms ${ok ? "ok" : "fail"}`);
+    setVm("idle");
   }
   async function voiceTurn(uri: string) {
     setBusy(true);
+    const t0 = Date.now();
     try {
-      setVm("stt"); setNotice("بيفرّغ التسجيل…");
+      setVm("stt"); setNotice("بيفرّغ التسجيل…"); vlog("up start");
       const v = await uploadVoice(uri);
       if (!v) throw new Error("upload");
-      const r = await invokeChain(["ai-stt2", "transcribe"], { path: v.path });
+      vlog(`up ok ${Date.now() - t0}ms`);
+      const tS = Date.now();
+      const r = await invokeChain(["transcribe", "ai-stt2"], { path: v.path });
       const said = (r?.text ?? "").trim();
+      vlog(`stt ${Date.now() - tS}ms len=${said.length}${(r as { silent?: boolean } | null)?.silent ? " silent" : ""}`);
       if (!said) { logAi("stt-empty"); setNotice("مقدرتش أسمع كلام واضح في التسجيل. جرّب تاني."); setVm("idle"); setBusy(false); return; }
       setNotice(null); setVm("think"); setBusy(false);
+      const tR = Date.now();
       await send(said, v);
+      vlog(`send done ${Date.now() - tR}ms vm=${vmRef.current}`);
     } catch (e) {
       logAi("voice-turn", e);
+      vlog(`err ${String((e as Error)?.message ?? e).slice(0, 40)}`);
       setNotice("التسجيل مش وصل. جرّب تاني."); setVm("idle"); setBusy(false);
     }
   }
@@ -448,6 +472,7 @@ export default function AiChat() {
             </Pressable>
           )} />
         {notice && <Text style={[s.empty, { marginTop: 0, paddingHorizontal: 16 }]}>{notice}</Text>}
+        {!!vmDbg && voiceMode && <Text style={{ color: colors.muted, fontSize: 10, textAlign: "center", paddingHorizontal: 16 }} numberOfLines={2}>{vmDbg}</Text>}
         {editIdx != null && (
           <View style={s.editBar}>
             <Ionicons name="create-outline" size={18} color={colors.goldText} />
