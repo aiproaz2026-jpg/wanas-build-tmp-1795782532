@@ -173,3 +173,55 @@ for l in kbl:
 rec("kb-lift-positive", lift > 0, "lift=" + str(lift) + " ime=" + str(IME))
 save()
 print("\n".join(res))
+
+# ---- سويتش طرق رفع الشريط: JS -> NAT -> STK (نسخة التشخيص) ----
+def _badge():
+    for n in nodes():
+        t = (n.get("text") or "").strip()
+        if t.startswith("mode="):
+            return t
+    return ""
+
+
+def _mode_btn():
+    for n in nodes():
+        t = (n.get("text") or "").strip()
+        if t in ("JS", "NAT", "STK"):
+            return n
+    return None
+
+
+def _composer_bottom():
+    best = None
+    for n in nodes():
+        if "EditText" in (n.get("class") or ""):
+            b = bounds(n)
+            if b and (best is None or b[3] > best):
+                best = b[3]
+    return best
+
+
+try:
+    H = int(re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode("utf8", "ignore"))[0][1])
+except Exception:
+    H = 2400
+for want in ("NAT", "STK"):
+    btn = _mode_btn()
+    if not btn:
+        rec("mode-" + want + "-tap", False, "mode button not in tree")
+        save()
+        break
+    tap_node(btn)
+    time.sleep(2.5)
+    b2 = _composer_bottom()
+    if b2:
+        sh("shell", "input", "tap", "540", str(b2 - 20))
+        time.sleep(2.5)
+    shot("03-mode-" + want)
+    bd = _badge()
+    cy = re.search(r"cY=(-?\d+)", bd)
+    kt = re.search(r"kT=(-?\d+)", bd)
+    okpos = bool(cy and kt) and int(cy.group(1)) > 0 and int(cy.group(1)) <= int(kt.group(1)) + 10
+    rec("mode-" + want + "-composer-above-kb", okpos, bd)
+    save()
+print("\n".join(res))
