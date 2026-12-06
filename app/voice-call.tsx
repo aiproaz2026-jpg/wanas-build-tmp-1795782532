@@ -8,6 +8,7 @@ import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
 import { supabase } from "@/lib/supabase";
 import { uploadDmMedia, type PickedMedia } from "@/lib/media";
+import { setUploadsQuiet } from "@/lib/upload-global";
 import { invokeChain } from "@/lib/fn-chain";
 import { speakTts, stopTts } from "@/lib/tts";
 import { stripMd } from "@/lib/ai-jobs";
@@ -58,6 +59,14 @@ export default function VoiceCallScreen() {
   }, [phase, pulse]);
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  /** سقف زمني لأي خطوة — عشان الشاشة ماتفضلش «بيفكر» للأبد لو حاجة علّقت. */
+  const withTimeout = useCallback(<T,>(p: Promise<T>, ms: number, msg: string): Promise<T> => {
+    return new Promise<T>((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error(msg)), ms);
+      p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+    });
+  }, []);
 
   /** بيسجّل لحد ما يحس بسكوت بعد كلام، ويرجع المسار. */
   const recordTurn = useCallback(async (): Promise<string | null> => {
@@ -110,22 +119,38 @@ export default function VoiceCallScreen() {
         const uri = await recordTurn();
         if (!uri) { busy.current = false; continue; }
         setPhase("thinking");
+        setNote(null);
         const { data: au } = await supabase.auth.getUser();
         if (!au.user) { setNote("سجّل دخولك الأول."); busy.current = false; return; }
-        const ref = await uploadDmMedia(au.user.id, { uri, name: `call-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" } as PickedMedia);
-        const stt = await invokeChain(["ai-stt2", "transcribe"], { path: ref });
+        // الرفع بيحصل في الخلفية من غير شريط — ده مكالمة صوتية مش مشاركة ملف
+        const ref = await withTimeout(
+          uploadDmMedia(au.user.id, { uri, name: `call-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" } as PickedMedia),
+          40000,
+          "مش قادر أرفع التسجيل دلوقتي — النت بطيء. جرّب تاني.",
+        );
+        const stt = await withTimeout(
+          invokeChain(["ai-stt2", "transcribe"], { path: ref }),
+          25000,
+          "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
+        );
         const said = (stt?.text ?? "").trim();
-        if (!said) { busy.current = false; continue; }
+        if (!said) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); busy.current = false; continue; }
         setTurns((t) => [...t, { role: "user", text: said }]);
-        const reply = await askAssistant(said);
-        if (!reply) { setNote("المساعد مش متاح دلوقتي."); busy.current = false; continue; }
+        const reply = await withTimeout(
+          askAssistant(said),
+          30000,
+          "المساعد اتأخر في الرد — جرّب تاني.",
+        );
+        if (!reply) { setNote("المساعد مش متاح دلوقتي."); setPhase("listening"); busy.current = false; continue; }
         setTurns((t) => [...t, { role: "assistant", text: reply }]);
         setPhase("speaking");
         await new Promise<void>((resolve) => { void speakTts(stripMd(reply), () => resolve()); });
         setPhase("idle");
-      } catch {
-        setNote("حصلت مشكلة في المكالمة، بنحاول تاني.");
-        await wait(600);
+      } catch (e) {
+        const msg = e instanceof Error && e.message ? e.message : "حصلت مشكلة في المكالمة، بنحاول تاني.";
+        setNote(msg);
+        setPhase("listening");
+        await wait(900);
       } finally {
         busy.current = false;
       }
@@ -134,10 +159,12 @@ export default function VoiceCallScreen() {
 
   useEffect(() => {
     alive.current = true;
+    setUploadsQuiet(true);
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
     void loop();
     return () => {
       alive.current = false;
+      setUploadsQuiet(false);
       void stopTts();
       void recorder.stop().catch(() => undefined);
     };

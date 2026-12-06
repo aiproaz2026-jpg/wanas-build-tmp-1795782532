@@ -145,7 +145,19 @@ async function uploadSupabase(
       }
     },
   );
-  const result = await task.uploadAsync();
+  // سقف زمني: createUploadTask مابيرجعش أبدًا لو الشبكة علّقت في آخر الطلب (بيبان عند
+  // المستخدم كشريط واقف على ٩٩٪). بنلغي المهمة ونرمي خطأ واضح بدل التعليق.
+  const UPLOAD_TIMEOUT_MS = 60000;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const result = await Promise.race([
+    task.uploadAsync(),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        try { void task.cancelAsync?.(); } catch { /* تجاهل */ }
+        reject(new Error("الرفع واقف — النت بطيء أو مقطوع، جرّب تاني"));
+      }, UPLOAD_TIMEOUT_MS);
+    }),
+  ]).finally(() => { if (timer) clearTimeout(timer); });
   if (!result || result.status < 200 || result.status >= 300) {
     const message = parseStorageError(result?.body ?? "");
     throw new Error(message ?? `الرفع فشل (${result?.status ?? "?"})`);
