@@ -14,11 +14,11 @@ export function KbDebugBadge() {
   const line1 = `kb ime=${s.raw} inset=${s.inset} rn=${s.rn} anim=${s.anim}`;
   const line2 = `lift=${s.lift} shrink=${s.shrink} win=${s.winH} fb=${s.fallback} safe=${Math.round(insets.bottom)} ${Platform.OS}`;
   // السطر الحاسم: موضع الشريط (cY) وحد الكيبورد (kT) وطريقة الرفع الحالية (mode)
-  const line3 = `mode=${kbMetrics.mode} cY=${kbMetrics.composerY} kT=${kbMetrics.keyboardTop}`;
+  const line3 = `mode=${kbMetrics.mode} cY=${kbMetrics.composerY} cB=${kbMetrics.composerBottom} kT=${kbMetrics.keyboardTop}`;
   return (
     <View
       pointerEvents="none"
-      style={{ position: "absolute", top: Math.max(insets.top, 8) + 4, left: 6, right: 6, zIndex: 9999 }}
+      style={{ position: "absolute", top: Math.max(insets.top, 8) + 52, left: 6, right: 6, zIndex: 9999 }}
     >
       <Text style={{ color: "#FFD54A", fontSize: 10, backgroundColor: "rgba(0,0,0,0.72)", paddingHorizontal: 6, paddingVertical: 2 }}>
         {line1}

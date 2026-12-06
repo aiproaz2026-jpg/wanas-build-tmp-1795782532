@@ -347,14 +347,24 @@ function ChatScreenInner() {
     void AsyncStorage.setItem("wanas:kbmode", kbMode).catch(() => undefined);
   }, [kbMode]);
   const jsLift = kbMode === "js" ? kbPad : 0;
+  const kbNow = useRef(0);
+  kbNow.current = kbHeight;
   useEffect(() => {
-    const t = setTimeout(() => {
-      composerRef.current?.measureInWindow((_x, y) => {
+    const measure = () => {
+      composerRef.current?.measureInWindow((_x, y, _w, h) => {
         const winH = Dimensions.get("window").height;
-        setKbMetrics({ composerY: Math.round(y), keyboardTop: Math.round(winH - kbHeight) });
+        setKbMetrics({
+          composerY: Math.round(y),
+          composerBottom: Math.round(y + h),
+          keyboardTop: Math.round(winH - kbNow.current),
+          mode: kbMode,
+        });
       });
-    }, 260);
-    return () => clearTimeout(t);
+    };
+    measure();
+    const iv = setInterval(measure, 600);
+    const t = setTimeout(() => clearInterval(iv), 8000);
+    return () => { clearInterval(iv); clearTimeout(t); };
   }, [kbHeight, kbMode]);
   // لو المستخدم ركّز على خانة الكتابة والكيبورد فضل صفر بعد ثانية ونص، ده عطل حقيقي على الجهاز —
   // بنبعته للسيرفر بالأرقام عشان يبان من جهاز أي مستخدم من غير adb.

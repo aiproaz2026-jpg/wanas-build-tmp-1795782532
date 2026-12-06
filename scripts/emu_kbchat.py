@@ -186,7 +186,8 @@ def _badge():
 def _mode_btn():
     for n in nodes():
         t = (n.get("text") or "").strip()
-        if t in ("JS", "NAT", "STK"):
+        d = (n.get("content-desc") or "").strip()
+        if t in ("JS", "NAT", "STK") or d == "kb mode":
             return n
     return None
 

@@ -225,7 +225,7 @@ export function useKeyboardState(): KeyboardState {
  * tag: open / shown / closed
  */
 /** أرقام حاسمة للتشخيص: موضع الشريط على الشاشة وحد الكيبورد — بيتحطوا من شاشة المحادثة. */
-export const kbMetrics: { composerY: number; keyboardTop: number; mode: string } = { composerY: -1, keyboardTop: -1, mode: "js" };
+export const kbMetrics: { composerY: number; composerBottom: number; keyboardTop: number; mode: string } = { composerY: -1, composerBottom: -1, keyboardTop: -1, mode: "js" };
 export function setKbMetrics(m: Partial<typeof kbMetrics>) {
   Object.assign(kbMetrics, m);
   listeners.forEach((fn) => fn());
