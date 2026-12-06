@@ -9,8 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { friendIds } from "@/lib/social";
 import { shareWanas } from "@/lib/share";
 import { errorMessage } from "@/lib/errors";
-import { armKeyboardFallback, reportKeyboardSnapshot, useKeyboardLift, useKbLiftMode } from "@/lib/keyboard-lift";
-import { KeyboardStickyView } from "react-native-keyboard-controller";
+import { armKeyboardFallback, reportKeyboardSnapshot, useKeyboardLift } from "@/lib/keyboard-lift";
 import { Avatar } from "@/components/wanas-ui";
 import { themedStyles } from "@/lib/theme-runtime";
 import { sendDm } from "@/lib/dm-gw";
@@ -31,9 +30,7 @@ type Cmt = { id: string; user_id: string; body: string; profiles?: { username: s
 /** شريط تفاعل القصة (رد، تفاعل، تعليقات، مشاركة) — واحد لقصص الرئيسية وحكايات العامة. */
 export function StoryEngage({ story, me, selfLift = true }: { story: StoryRef; me: string | null; selfLift?: boolean }) {
   const { lift } = useKeyboardLift();
-  const liftMode = useKbLiftMode();
-  const stickyOn = liftMode === "sticky";
-  const rowLift = stickyOn || liftMode === "native" ? 0 : lift;
+
   const [reply, setReply] = useState("");
   const [mine, setMine] = useState<string | null>(null);
   const [counts, setCounts] = useState(0);
@@ -141,12 +138,10 @@ export function StoryEngage({ story, me, selfLift = true }: { story: StoryRef; m
         </Pressable>
       )}
       {!isOwner && (
-        <KeyboardStickyView offset={{ closed: 0, opened: 0 }} enabled={stickyOn}>
-        <View style={[styles.replyRow, selfLift && rowLift > 0 ? { marginBottom: rowLift } : null]}>
+        <View style={[styles.replyRow, selfLift && lift > 0 ? { marginBottom: lift } : null]}>
           <TextInput value={reply} onChangeText={setReply} onFocus={armKeyboardFallback} onBlur={() => reportKeyboardSnapshot("closed")} placeholder="ابعت رد في الونسة..." placeholderTextColor="#bbb" style={styles.input} onSubmitEditing={() => void sendReply()} />
           <Pressable onPress={() => void sendReply()} style={styles.send} accessibilityLabel="ابعت الرد"><Ionicons name="send" size={16} color={colors.ink} /></Pressable>
         </View>
-        </KeyboardStickyView>
       )}
       <Modal visible={vOpen} transparent animationType="slide" onRequestClose={() => setVOpen(false)}>
         <View style={styles.sheetBack}><View style={styles.sheet}>
