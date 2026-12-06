@@ -3,3 +3,5 @@ PASS | screen | 1080x2400 ime=336 api=27
 PASS | story-seeded | http 201 id=fe908d3f-29e7-4a0b-bd6d-9693c628cfb8
 PASS | story-open |                  افتح القصة     افتح القصة  w wanasqa2 @wanasqa253ede عضو من 4‏/12‏/2026 0 منشور 1 متابع 0 يتابع احظر 
 FAIL | reply-bar-found | coordinate tap
+PASS | kb-log |  07:00:57.115  2862  2950 I ReactNativeJS: [wanas.kb] ime=343 shrink=0 lift=343 inset=343 rn=295 anim=343 win=914 || 12-06 07:00:57.116  2862  2950 I ReactNativeJS: [wanas.kb] report=shown ime=343 rn=295 anim=343 inset=343 shrink=0 lift=343 win=914 dim=914x411
+PASS | kb-lift-positive | lift=343 ime=336
