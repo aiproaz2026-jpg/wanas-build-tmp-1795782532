@@ -5,3 +5,6 @@ PASS | ui-login | API 36
 PASS | chat-open | API 36 coordinate tap
 PASS | kb-log | 9  5367  5410 I ReactNativeJS: [wanas.kb] ime=336 shrink=0 lift=336 inset=336 rn=312 anim=336 win=914 || 12-06 07:35:44.018  5367  5410 I ReactNativeJS: [wanas.kb] report=zero-while-typing ime=336 rn=312 anim=336 inset=336 shrink=0 lift=336 win=914 dim=914x411
 PASS | kb-lift-positive | lift=336 ime=336
+PASS | mode-js-composer-above-kb | mode=js cY=510 cB=578 kT=578
+FAIL | mode-native-composer-above-kb | mode=native cY=846 cB=914 kT=578
+PASS | mode-sticky-composer-above-kb | mode=sticky cY=509 cB=578 kT=578
