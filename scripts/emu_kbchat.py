@@ -86,7 +86,44 @@ m = re.findall(r"(\d+)x(\d+)", sh("shell", "wm", "size").stdout.decode("utf8", "
 rec("screen", True, f"{W}x{H} ime={IME} api={sdk}")
 save()
 if not (QA and QA2):
-    print("\n".join(res)); raise SystemExit
+    
+# --- شريط المرفقات (+): لازم يفتح وفوق الكيبورد، مش وراه
+try:
+    for _ in range(3):
+        if "mode=sticky" in _badge():
+            break
+        btn = _mode_btn()
+        if not btn:
+            break
+        tap_node(btn)
+        time.sleep(2.5)
+    b2 = _composer_bottom()
+    if b2:
+        sh("shell", "input", "tap", "540", str(b2 - 20))
+        time.sleep(2.0)
+    more = None
+    for n in nodes():
+        if "المزيد" in label(n):
+            more = n
+            break
+    if more:
+        tap_node(more)
+        time.sleep(2.0)
+    shot("04-tray")
+    bd = _badge()
+    kt = re.search(r"kT=(-?\d+)", bd)
+    ktv = int(kt.group(1)) if kt else 0
+    tiles = [n for n in nodes() if (n.get("text") or "").strip() in ("صورة", "فيديو", "ملف", "كاميرا", "الملفات", "الصور")]
+    labels = [(n.get("text") or n.get("content-desc") or "").strip() for n in tiles]
+    boxes = [bounds(n) for n in tiles if bounds(n)]
+    above = bool(boxes) and all(b[3] <= ktv + 10 for b in boxes)
+    rec("tray-open-above-kb", bool(tiles) and above, f"tiles={labels[:5]} kT={ktv} bottoms={[b[3] for b in boxes][:5]}")
+    save()
+except Exception as e:
+    rec("tray-open-above-kb", False, str(e)[:80])
+    save()
+
+print("\n".join(res)); raise SystemExit
 
 
 def tap_f(fx, fy):
