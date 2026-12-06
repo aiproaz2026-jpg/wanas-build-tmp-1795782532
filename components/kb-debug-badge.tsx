@@ -1,5 +1,5 @@
 import { View, Text, Platform } from "react-native";
-import { kbMetrics, useKeyboardState } from "@/lib/keyboard-lift";
+import { kbMetrics, useKeyboardState, useKbMetrics } from "@/lib/keyboard-lift";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /**
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
  */
 export function KbDebugBadge() {
   const s = useKeyboardState();
+  useKbMetrics();
   const insets = useSafeAreaInsets();
   if (process.env.EXPO_PUBLIC_KB_DEBUG !== "1") return null;
   const line1 = `kb ime=${s.raw} inset=${s.inset} rn=${s.rn} anim=${s.anim}`;

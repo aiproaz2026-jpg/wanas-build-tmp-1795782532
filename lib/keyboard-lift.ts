@@ -226,9 +226,15 @@ export function useKeyboardState(): KeyboardState {
  */
 /** أرقام حاسمة للتشخيص: موضع الشريط على الشاشة وحد الكيبورد — بيتحطوا من شاشة المحادثة. */
 export const kbMetrics: { composerY: number; composerBottom: number; keyboardTop: number; mode: string } = { composerY: -1, composerBottom: -1, keyboardTop: -1, mode: "js" };
+let kbMetricsVersion = 0;
 export function setKbMetrics(m: Partial<typeof kbMetrics>) {
   Object.assign(kbMetrics, m);
+  kbMetricsVersion += 1;
   listeners.forEach((fn) => fn());
+}
+/** الشارة لازم تتفاعل مع تغيّر الأرقام — من غير نسخة العداد دي بتفضل على قيم أول رسمة. */
+export function useKbMetrics() {
+  return useSyncExternalStore(subscribe, () => kbMetricsVersion, () => kbMetricsVersion);
 }
 
 export function reportKeyboardSnapshot(tag: string) {

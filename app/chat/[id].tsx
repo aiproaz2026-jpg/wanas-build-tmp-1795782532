@@ -336,7 +336,7 @@ function ChatScreenInner() {
   // سويتش تشخيص (نسخة تجريبية بس): بيبدّل طريقة رفع شريط الكتابة فوق الكيبورد.
   // js = padding في JS، native = وسادة على جذر RN من الطبقة الأصلية، sticky = KeyboardStickyView.
   type KbMode = "js" | "native" | "sticky";
-  const [kbMode, setKbMode] = useState<KbMode>("js");
+  const [kbMode, setKbMode] = useState<KbMode>("sticky");
   const composerRef = useRef<View>(null);
   useEffect(() => {
     void AsyncStorage.getItem("wanas:kbmode").then((v) => { if (v === "native" || v === "sticky" || v === "js") setKbMode(v); }).catch(() => undefined);
