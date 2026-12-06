@@ -91,11 +91,24 @@ class KeyboardInsetsModule : Module() {
     probe = v
   }
 
-  /** قراءة مباشرة من النظام — بتشتغل حتى لو الـlistener ماوصلوش الـinsets. */
+  /**
+   * قراءة مباشرة من النظام — بتشتغل حتى لو الـlistener ماوصلوش الـinsets.
+   *
+   * بنقرا من مصدرين وبناخد الأكبر: عرضنا الصغير جوه المحتوى، والـdecorView نفسه.
+   * على أندرويد ١٦+ (edge-to-edge إجباري) بعض الرومات بتستهلك ime insets قبل ما توصل
+   * للمحتوى، فالقراءة من الـdecorView هي اللي بترجّع الرقم الحقيقي.
+   */
   private fun readNow() {
     val v = probe ?: return
-    val insets = ViewCompat.getRootWindowInsets(v) ?: return
-    val imePx = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+    var imePx = 0
+    val act = appContext.currentActivity
+    val decor = act?.window?.decorView
+    if (decor != null) {
+      val dIns = ViewCompat.getRootWindowInsets(decor)
+      if (dIns != null) imePx = Math.max(imePx, dIns.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+    }
+    val insets = ViewCompat.getRootWindowInsets(v)
+    if (insets != null) imePx = Math.max(imePx, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
     emit(imePx, v)
   }
 

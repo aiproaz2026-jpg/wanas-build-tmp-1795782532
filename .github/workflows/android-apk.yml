@@ -49,6 +49,14 @@ on:
         description: "1 = نسخة اختبار بتحاكي جهاز مش بيوصّل قياس الكيبورد"
         required: false
         default: ""
+      kb_debug:
+        description: "1 = شارة تشخيص على الشاشة بأرقام الكيبورد (نسخة تجريبية بس)"
+        required: false
+        default: ""
+      edge_off:
+        description: "1 = اقفل edge-to-edge (edgeToEdgeEnabled=false) عشان adjustResize يرجع يشتغل"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -76,6 +84,7 @@ jobs:
       NODE_ENV: production
       EXPO_PUBLIC_GIPHY_API_KEY: ${{ secrets.GIPHY_KEY }}
       EXPO_PUBLIC_KB_FORCE_ZERO: ${{ github.event.inputs.kb_zero }}
+      EXPO_PUBLIC_KB_DEBUG: ${{ github.event.inputs.kb_debug }}
       # نسخة المستخدمين من غير x86_64 = أصغر بحوالي ٥٤ ميجا (المحاكي بس هو اللي محتاجها)
       WANAS_ARCHS: ${{ github.event.inputs.archs || 'armeabi-v7a,arm64-v8a,x86_64' }}
     steps:
@@ -100,6 +109,13 @@ jobs:
       - run: npm ci
       - name: Generate native Android project
         run: npx expo prebuild --platform android --clean --no-install
+      - name: Edge-to-edge off (test variant)
+        if: github.event.inputs.edge_off == '1'
+        run: |
+          grep -v '^edgeToEdgeEnabled=' android/gradle.properties > android/gradle.properties.new || true
+          echo "edgeToEdgeEnabled=false" >> android/gradle.properties.new
+          mv android/gradle.properties.new android/gradle.properties
+          tail -3 android/gradle.properties
       - name: Build release APK
         working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx2g"

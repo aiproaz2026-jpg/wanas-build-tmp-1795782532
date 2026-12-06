@@ -11,6 +11,7 @@ import { CallHost } from "@/components/call-host";
 import { LaunchSplash } from "@/components/launch-splash";
 import { DownloadBar } from "@/components/download-bar";
 import { KeyboardHeightListener } from "@/lib/keyboard-lift";
+import { KbDebugBadge } from "@/components/kb-debug-badge";
 import { RootOverlayHost } from "@/lib/root-overlay";
 import { DialogHost } from "@/lib/dialog";
 import { StatusBar } from "expo-status-bar";
@@ -226,6 +227,7 @@ export default function RootLayout() {
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
           <KeyboardHeightListener />
+          <KbDebugBadge />
           <LaunchSplash />
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
