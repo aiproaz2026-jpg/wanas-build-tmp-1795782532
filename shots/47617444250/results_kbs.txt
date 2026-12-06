@@ -1,3 +1,4 @@
 PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=36
 PASS | story-seeded | http 201 id=93d2d2ce-4712-4c3b-a891-23adfead6ee6
+PASS | story-open |                 خلصت الستوري ونس · 21 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق                         إغل
