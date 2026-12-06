@@ -7,3 +7,4 @@ PASS | kb-log | veJS: [wanas.kb] report=shown ime=336 rn=312 anim=336 inset=336 
 PASS | kb-lift-positive | lift=336 ime=336
 PASS | mode-js-composer-above-kb | mode=js cY=510 cB=578 kT=578
 FAIL | mode-native-composer-above-kb | mode=native cY=846 cB=914 kT=578
+PASS | mode-sticky-composer-above-kb | mode=sticky cY=509 cB=578 kT=578
