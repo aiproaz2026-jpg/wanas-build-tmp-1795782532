@@ -1,3 +1,5 @@
 PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=36
 PASS | story-seeded | http 201 id=90ddc3c1-d542-42b5-9a0b-2aedfc4f0443
+PASS | story-open |                خلصت الستوري ونس · 15 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق                   إغلاق  عر
+FAIL | reply-bar-found | coordinate tap
