@@ -13,6 +13,8 @@ import { invokeChain } from "@/lib/fn-chain";
 import { speakTts, stopTts } from "@/lib/tts";
 import { stripMd } from "@/lib/ai-jobs";
 import { playUiSound } from "@/lib/ui-sounds";
+import * as legacyFs from "expo-file-system/legacy";
+import { reportCrash } from "@/lib/crash-report";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
 
@@ -29,6 +31,7 @@ const SPEECH_DB = -30; // أعلى من كده = كلام
 const SILENCE_MS = 1100; // لازم يسكت قد ده بعد ما اتكلم عشان نبعت
 const MIN_MS = 700; // تسجيل أقصر من كده بيتشال
 const MAX_MS = 45000; // سقف أمان
+const FIXED_MS = 6000; // لما الجهاز ميديش قياس صوت (metering): نسجل مدة ثابتة ونبعت
 
 export default function VoiceCallScreen() {
   useThemeContext();
@@ -40,6 +43,9 @@ export default function VoiceCallScreen() {
   const [muted, setMuted] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
+  // سطر تشخيص على الشاشة + بلاغ للسيرفر: طول التسجيل وحجمه وحالة الرفع ونتيجة التفريغ.
+  // ظاهر عشان لو البلاغات مش واصلة من جهازه، صورة الشاشة تكفي.
+  const [dbg, setDbg] = useState<string>("");
   const alive = useRef(true);
   const busy = useRef(false);
   const mutedRef = useRef(false);
@@ -60,6 +66,13 @@ export default function VoiceCallScreen() {
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+  const logCall = useCallback((msg: string) => {
+    const line = `${new Date().toISOString().slice(11, 19)} ${msg}`;
+    console.log(`[wanas.call] ${line}`);
+    setDbg(line);
+    void reportCrash({ phase: "ai", message: `call: ${line}` }).catch(() => undefined);
+  }, []);
+
   /** سقف زمني لأي خطوة — عشان الشاشة ماتفضلش «بيفكر» للأبد لو حاجة علّقت. */
   const withTimeout = useCallback(<T,>(p: Promise<T>, ms: number, msg: string): Promise<T> => {
     return new Promise<T>((resolve, reject) => {
@@ -71,36 +84,47 @@ export default function VoiceCallScreen() {
   /** بيسجّل لحد ما يحس بسكوت بعد كلام، ويرجع المسار. */
   const recordTurn = useCallback(async (): Promise<string | null> => {
     const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) { setNote("اسمح بالميكروفون عشان نتكلم."); return null; }
+    if (!perm.granted) { setNote("اسمح بالميكروفون عشان نتكلم."); logCall("mic=denied"); return null; }
     await recorder.prepareToRecordAsync();
     recorder.record();
     setPhase("listening");
     const started = Date.now();
     let spoke = false;
     let silentSince = 0;
+    let maxDb = -160;
+    // بعض أجهزة أندرويد مابتوصّلش قياس الصوت (metering) خالص، فـ VAD بيفضل فاكر إن فيه سكوت
+    // ومايبيعش حاجة أبدًا — المكالمة تفضل على «بيسمع» للأبد. لو مفيش قياس، بنسجل مدة ثابتة ونبعت.
+    let metered = false;
     while (alive.current) {
       await wait(180);
       if (mutedRef.current) { silentSince = 0; continue; }
       let db = SILENCE_DB;
       try {
         const st = (recorder as unknown as RecWithMeter).getStatus?.();
-        const m = Number(st?.metering ?? SILENCE_DB);
-        if (Number.isFinite(m)) db = m;
+        const m = Number(st?.metering ?? NaN);
+        if (Number.isFinite(m)) { db = m; metered = true; }
       } catch { /* مفيش قياس: بنعتمد على السقف الزمني */ }
       setLevel(Math.max(0, Math.min(1, (db + 60) / 60)));
       const now = Date.now();
+      if (db > maxDb) maxDb = db;
       if (db > SPEECH_DB) { spoke = true; silentSince = 0; }
       else if (spoke && !silentSince) silentSince = now;
       const quietLong = spoke && silentSince > 0 && now - silentSince > SILENCE_MS;
-      const tooLong = now - started > MAX_MS;
+      const tooLong = now - started > (metered ? MAX_MS : FIXED_MS);
       if (quietLong || tooLong) break;
     }
     try { await recorder.stop(); } catch { /* تجاهل */ }
     const uri = recorder.uri;
     const dur = Date.now() - started;
-    if (!uri || dur < MIN_MS || !spoke) return null;
+    let size = -1;
+    if (uri) { try { const info = await legacyFs.getInfoAsync(uri); size = info.exists ? Number(info.size ?? -1) : -1; } catch { /* تجاهل */ } }
+    if (!uri || dur < MIN_MS || (!spoke && metered)) {
+      logCall(`rec=drop dur=${dur}ms size=${size} spoke=${spoke} metered=${metered} maxdb=${Math.round(maxDb)} uri=${uri ? "yes" : "none"}`);
+      return null;
+    }
+    logCall(`rec=ok dur=${dur}ms size=${size} metered=${metered} spoke=${spoke} maxdb=${Math.round(maxDb)}`);
     return uri;
-  }, [recorder]);
+  }, [logCall, recorder]);
 
   const askAssistant = useCallback(async (said: string): Promise<string | null> => {
     try {
@@ -123,11 +147,14 @@ export default function VoiceCallScreen() {
         const { data: au } = await supabase.auth.getUser();
         if (!au.user) { setNote("سجّل دخولك الأول."); busy.current = false; return; }
         // الرفع بيحصل في الخلفية من غير شريط — ده مكالمة صوتية مش مشاركة ملف
+        const upT = Date.now();
         const ref = await withTimeout(
           uploadDmMedia(au.user.id, { uri, name: `call-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" } as PickedMedia),
           40000,
           "مش قادر أرفع التسجيل دلوقتي — النت بطيء. جرّب تاني.",
         );
+        logCall(`upload=ok ${Date.now() - upT}ms path=${ref.slice(-28)}`);
+        const stT = Date.now();
         const stt = await withTimeout(
           // transcribe الأول: ai-stt2 بيرجّع «صمت» لأي مقطع أقصر من ثانيتين تقريبًا،
           // فكان بيبلع «سلام عليكم» ويخلّي المكالمة تفضل مستنية رد مش جاي.
@@ -136,20 +163,24 @@ export default function VoiceCallScreen() {
           "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
         );
         const said = (stt?.text ?? "").trim();
+        logCall(`stt=${Date.now() - stT}ms len=${said.length} text=${said.slice(0, 40) || "(فاضي)"} silent=${String((stt as { silent?: boolean } | null)?.silent ?? "-")}`);
         if (!said) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); busy.current = false; continue; }
         setTurns((t) => [...t, { role: "user", text: said }]);
+        const rpT = Date.now();
         const reply = await withTimeout(
           askAssistant(said),
           30000,
           "المساعد اتأخر في الرد — جرّب تاني.",
         );
         if (!reply) { setNote("المساعد مش متاح دلوقتي."); setPhase("listening"); busy.current = false; continue; }
+        logCall(`reply=${Date.now() - rpT}ms len=${reply.length}`);
         setTurns((t) => [...t, { role: "assistant", text: reply }]);
         setPhase("speaking");
         await new Promise<void>((resolve) => { void speakTts(stripMd(reply), () => resolve()); });
         setPhase("idle");
       } catch (e) {
         const msg = e instanceof Error && e.message ? e.message : "حصلت مشكلة في المكالمة، بنحاول تاني.";
+        logCall(`err=${msg.slice(0, 60)}`);
         setNote(msg);
         setPhase("listening");
         await wait(900);
@@ -205,6 +236,7 @@ export default function VoiceCallScreen() {
         <View style={[s.meterFill, { width: `${Math.round((muted ? 0 : level) * 100)}%`, backgroundColor: phase === "listening" ? colors.gold : colors.muted }]} />
       </View>
       {!!note && <Text style={s.note}>{note}</Text>}
+      {!!dbg && <Text style={s.dbg} numberOfLines={2}>{dbg}</Text>}
       <View style={s.log}>
         {turns.slice(-3).map((t, i) => (
           <Text key={i} style={[s.line, t.role === "assistant" ? s.bot : s.me]} numberOfLines={2}>{t.text}</Text>
@@ -240,6 +272,7 @@ const s = themedStyles(() => StyleSheet.create({
   meter: { width: "80%", height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.12)", marginTop: 14, overflow: "hidden" },
   meterFill: { height: 6, borderRadius: 3 },
   note: { color: colors.goldText, fontSize: 12, marginTop: 10, textAlign: "center" },
+  dbg: { fontSize: 10, color: colors.muted, textAlign: "center", marginTop: 4 },
   log: { width: "100%", marginTop: 18, gap: 8, minHeight: 90 },
   line: { fontSize: 14, lineHeight: 22, textAlign: "right" },
   me: { color: colors.text },
