@@ -224,6 +224,13 @@ export function useKeyboardState(): KeyboardState {
  * شاشة الكتابة تفتح وأول ما الكيبورد يظهر، عشان أي عطل على جهاز مستخدم يبان بالأرقام.
  * tag: open / shown / closed
  */
+/** أرقام حاسمة للتشخيص: موضع الشريط على الشاشة وحد الكيبورد — بيتحطوا من شاشة المحادثة. */
+export const kbMetrics: { composerY: number; keyboardTop: number; mode: string } = { composerY: -1, keyboardTop: -1, mode: "js" };
+export function setKbMetrics(m: Partial<typeof kbMetrics>) {
+  Object.assign(kbMetrics, m);
+  listeners.forEach((fn) => fn());
+}
+
 export function reportKeyboardSnapshot(tag: string) {
   // الكيبورد اتفتح والقياس كله صفر: الجهاز مش بيوصّل الـinsets (بيحصل على بعض أجهزة
   // أندرويد ١٥+ edge-to-edge). بنرفع بالقياس الحقيقي المحفوظ من نفس الجهاز، ولو مفيش

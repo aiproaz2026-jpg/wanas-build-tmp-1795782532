@@ -1,5 +1,5 @@
 import { View, Text, Platform } from "react-native";
-import { useKeyboardState } from "@/lib/keyboard-lift";
+import { kbMetrics, useKeyboardState } from "@/lib/keyboard-lift";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /**
@@ -13,6 +13,8 @@ export function KbDebugBadge() {
   if (process.env.EXPO_PUBLIC_KB_DEBUG !== "1") return null;
   const line1 = `kb ime=${s.raw} inset=${s.inset} rn=${s.rn} anim=${s.anim}`;
   const line2 = `lift=${s.lift} shrink=${s.shrink} win=${s.winH} fb=${s.fallback} safe=${Math.round(insets.bottom)} ${Platform.OS}`;
+  // السطر الحاسم: موضع الشريط (cY) وحد الكيبورد (kT) وطريقة الرفع الحالية (mode)
+  const line3 = `mode=${kbMetrics.mode} cY=${kbMetrics.composerY} kT=${kbMetrics.keyboardTop}`;
   return (
     <View
       pointerEvents="none"
@@ -23,6 +25,9 @@ export function KbDebugBadge() {
       </Text>
       <Text style={{ color: "#FFD54A", fontSize: 10, backgroundColor: "rgba(0,0,0,0.72)", paddingHorizontal: 6, paddingVertical: 2 }}>
         {line2}
+      </Text>
+      <Text style={{ color: "#FFD54A", fontSize: 10, backgroundColor: "rgba(0,0,0,0.72)", paddingHorizontal: 6, paddingVertical: 2 }}>
+        {line3}
       </Text>
     </View>
   );

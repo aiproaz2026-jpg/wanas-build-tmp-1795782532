@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { I18nManager, Platform, View, useColorScheme } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import "react-native-reanimated";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
@@ -226,6 +227,8 @@ export default function RootLayout() {
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* KeyboardProvider: الطبقة الأصلية اللي بتوصل قياسات الكيبورد (بما فيها edge-to-edge على أندرويد ١٥+) */}
+      <KeyboardProvider>
           <KeyboardHeightListener />
           <KbDebugBadge />
           <LaunchSplash />
@@ -257,6 +260,7 @@ export default function RootLayout() {
           <WhatsNewSheet />
           <DialogHost />
           <StatusBar style="auto" />
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 

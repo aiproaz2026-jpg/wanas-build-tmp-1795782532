@@ -12,7 +12,7 @@ import { linkify, URL_RE, openAnyLink } from "@/components/link-text";
 import Svg, { Defs, Pattern, Path, Rect } from "react-native-svg";
 import { IText } from "@/components/app-icon";
 import { ScreenGuard } from "@/components/screen-guard";
-import { PanResponder, I18nManager } from "react-native";
+import { Dimensions, PanResponder, I18nManager } from "react-native";
 import * as Haptics from "expo-haptics";
 import {
   View,
@@ -33,7 +33,9 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardLift, reportKeyboardSnapshot } from "@/lib/keyboard-lift";
+import { useKeyboardLift, reportKeyboardSnapshot, setKbMetrics } from "@/lib/keyboard-lift";
+import { setNativeKeyboardPad } from "@/modules/keyboard-insets";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { SkeletonBox } from "@/components/skeleton";
@@ -331,6 +333,29 @@ function ChatScreenInner() {
   const insets = useSafeAreaInsets();
   // الكيبورد: نفس الحل المشترك لكل الشاشات (lib/keyboard-lift) — قياس الـime insets الحقيقي.
   const { lift: kbPad, kb: kbHeight, onLayout: onRootLayout } = useKeyboardLift();
+  // سويتش تشخيص (نسخة تجريبية بس): بيبدّل طريقة رفع شريط الكتابة فوق الكيبورد.
+  // js = padding في JS، native = وسادة على جذر RN من الطبقة الأصلية، sticky = KeyboardStickyView.
+  type KbMode = "js" | "native" | "sticky";
+  const [kbMode, setKbMode] = useState<KbMode>("js");
+  const composerRef = useRef<View>(null);
+  useEffect(() => {
+    void AsyncStorage.getItem("wanas:kbmode").then((v) => { if (v === "native" || v === "sticky" || v === "js") setKbMode(v); }).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    setKbMetrics({ mode: kbMode });
+    try { setNativeKeyboardPad(kbMode === "native"); } catch { /* الموديول مش موجود */ }
+    void AsyncStorage.setItem("wanas:kbmode", kbMode).catch(() => undefined);
+  }, [kbMode]);
+  const jsLift = kbMode === "js" ? kbPad : 0;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      composerRef.current?.measureInWindow((_x, y) => {
+        const winH = Dimensions.get("window").height;
+        setKbMetrics({ composerY: Math.round(y), keyboardTop: Math.round(winH - kbHeight) });
+      });
+    }, 260);
+    return () => clearTimeout(t);
+  }, [kbHeight, kbMode]);
   // لو المستخدم ركّز على خانة الكتابة والكيبورد فضل صفر بعد ثانية ونص، ده عطل حقيقي على الجهاز —
   // بنبعته للسيرفر بالأرقام عشان يبان من جهاز أي مستخدم من غير adb.
   const zeroKbTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1465,7 +1490,7 @@ function ChatScreenInner() {
       {/* الرفع بيتطبق على View عادي جوه الـSafeAreaView:
           SafeAreaView بتحسب الـpadding بتاعها native وبتلغي أي paddingBottom جاي من الستايل،
           فكان الرفع بيتحسب (lift=351 في الشارة) وما بيتطبقش بصريًا. نفس بنية شاشة المساعد. */}
-      <View style={[styles.safeRoot, kbPad > 0 ? { paddingBottom: kbPad } : null]}>
+      <View style={[styles.safeRoot, jsLift > 0 ? { paddingBottom: jsLift } : null]}>
       <ScreenGuard peerId={peerId} />
       <Stack.Screen
         options={{ presentation: "fullScreenModal", headerShown: false }}
@@ -1498,6 +1523,18 @@ function ChatScreenInner() {
         >
           <Ionicons name="videocam" size={22} color={colors.text} />
         </Pressable>
+        {process.env.EXPO_PUBLIC_KB_DEBUG === "1" && (
+          <Pressable
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="kb mode"
+            onPress={() => setKbMode((m) => (m === "js" ? "native" : m === "native" ? "sticky" : "js"))}
+          >
+            <Text style={{ color: colors.goldText, fontSize: 10, fontWeight: "700" }}>
+              {kbMode === "js" ? "JS" : kbMode === "native" ? "NAT" : "STK"}
+            </Text>
+          </Pressable>
+        )}
         <Pressable hitSlop={10} onPress={() => { setSearchOpen((v) => !v); setSearchQ(""); setSearchHit(null); }} accessibilityLabel="بحث جوه المحادثة">
           <Ionicons name="search" size={22} color={colors.text} />
         </Pressable>
@@ -1688,7 +1725,8 @@ function ChatScreenInner() {
         </View>
         </>
       ) : null}
-      <View style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
+      <KeyboardStickyView offset={{ closed: 0, opened: 0 }} enabled={kbMode === "sticky"}>
+      <View ref={composerRef} style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />
         </Pressable>
@@ -1739,6 +1777,7 @@ function ChatScreenInner() {
           </Pressable>
         )}
       </View>
+      </KeyboardStickyView>
 
       <StickerPicker visible={stickerOpen} onClose={() => setStickerOpen(false)} onPick={(st) => sendSticker(st.image_path)} />
       <GifPicker visible={gifOpen} onClose={() => setGifOpen(false)} onPick={(url) => void sendGif(url)} />
