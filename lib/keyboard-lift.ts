@@ -224,6 +224,21 @@ export function useKeyboardState(): KeyboardState {
  * شاشة الكتابة تفتح وأول ما الكيبورد يظهر، عشان أي عطل على جهاز مستخدم يبان بالأرقام.
  * tag: open / shown / closed
  */
+/** وضع رفع الشريط فوق الكيبورد، مشترك بين شاشة المحادثة وشريط رد الستوري. */
+export type KbLiftMode = "js" | "native" | "sticky";
+let liftMode: KbLiftMode = "sticky";
+let liftModeVersion = 0;
+export function getKbLiftMode() { return liftMode; }
+export function setKbLiftMode(m: KbLiftMode) {
+  liftMode = m;
+  liftModeVersion += 1;
+  listeners.forEach((fn) => fn());
+}
+export function useKbLiftMode(): KbLiftMode {
+  useSyncExternalStore(subscribe, () => liftModeVersion, () => liftModeVersion);
+  return liftMode;
+}
+
 /** أرقام حاسمة للتشخيص: موضع الشريط على الشاشة وحد الكيبورد — بيتحطوا من شاشة المحادثة. */
 export const kbMetrics: { composerY: number; composerBottom: number; keyboardTop: number; mode: string } = { composerY: -1, composerBottom: -1, keyboardTop: -1, mode: "js" };
 let kbMetricsVersion = 0;

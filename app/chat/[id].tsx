@@ -33,7 +33,7 @@ import * as MediaLibrary from "expo-media-library/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { saveToDevice } from "@/lib/media";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useKeyboardLift, reportKeyboardSnapshot, setKbMetrics } from "@/lib/keyboard-lift";
+import { useKeyboardLift, reportKeyboardSnapshot, setKbMetrics, useKbLiftMode, setKbLiftMode, type KbLiftMode } from "@/lib/keyboard-lift";
 import { setNativeKeyboardPad } from "@/modules/keyboard-insets";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
@@ -335,11 +335,10 @@ function ChatScreenInner() {
   const { lift: kbPad, kb: kbHeight, onLayout: onRootLayout } = useKeyboardLift();
   // سويتش تشخيص (نسخة تجريبية بس): بيبدّل طريقة رفع شريط الكتابة فوق الكيبورد.
   // js = padding في JS، native = وسادة على جذر RN من الطبقة الأصلية، sticky = KeyboardStickyView.
-  type KbMode = "js" | "native" | "sticky";
-  const [kbMode, setKbMode] = useState<KbMode>("sticky");
+  const kbMode = useKbLiftMode();
   const composerRef = useRef<View>(null);
   useEffect(() => {
-    void AsyncStorage.getItem("wanas:kbmode").then((v) => { if (v === "native" || v === "sticky" || v === "js") setKbMode(v); }).catch(() => undefined);
+    void AsyncStorage.getItem("wanas:kbmode").then((v) => { if (v === "native" || v === "sticky" || v === "js") setKbLiftMode(v as KbLiftMode); }).catch(() => undefined);
   }, []);
   useEffect(() => {
     setKbMetrics({ mode: kbMode });
@@ -1538,7 +1537,7 @@ function ChatScreenInner() {
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel="kb mode"
-            onPress={() => setKbMode((m) => (m === "js" ? "native" : m === "native" ? "sticky" : "js"))}
+            onPress={() => setKbLiftMode(kbMode === "js" ? "native" : kbMode === "native" ? "sticky" : "js")}
           >
             <Text style={{ color: colors.goldText, fontSize: 10, fontWeight: "700" }}>
               {kbMode === "js" ? "JS" : kbMode === "native" ? "NAT" : "STK"}
