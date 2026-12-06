@@ -9,6 +9,7 @@ import { colors } from "@/constants/wanas";
 import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { setUploadsQuiet } from "@/lib/upload-global";
 import { speakStream, stopTts, ttsDiag } from "@/lib/tts";
+import { startStream, stopStream, streamAvailable } from "@/lib/voice-stream";
 import { stripMd } from "@/lib/ai-jobs";
 import { playUiSound } from "@/lib/ui-sounds";
 import * as legacyFs from "expo-file-system/legacy";
@@ -52,6 +53,8 @@ export default function VoiceCallScreen() {
   const alive = useRef(true);
   const busy = useRef(false);
   const mutedRef = useRef(false);
+  // لو التفريغ المباشر فشل مرتين (محرّك الجهاز مش متاح/مش متصل) بنرجع لمسار التسجيل العادي لوحده
+  const streamOk = useRef(true);
   mutedRef.current = muted;
   const pulse = useRef(new Animated.Value(0)).current;
 
@@ -137,42 +140,101 @@ export default function VoiceCallScreen() {
     } catch { return null; }
   }, []);
 
+  /** تور بالتفريغ المباشر من مايك الجهاز: النص بيطلع كلمة كلمة، والرد بيبدأ على النص المستقر
+   *  قبل ما يسكت خالص — بدل ما نسجّل ونرفع ونستنى التفريغ بعد السكوت. */
+  const streamTurn = useCallback((): Promise<{ said: string; reply: string | null } | null> => {
+    return new Promise((resolve) => {
+      let partial = "";
+      let done = false;
+      let specText = "";
+      let specReply: Promise<string | null> | null = null;
+      let stable: ReturnType<typeof setTimeout> | null = null;
+      const cap = setTimeout(() => finish(partial), 20000);
+      function finish(text: string) {
+        if (done) return;
+        done = true;
+        if (stable) clearTimeout(stable);
+        clearTimeout(cap);
+        stopStream();
+        const t = text.replace(/\s+/g, " ").trim();
+        if (!t) { resolve(null); return; }
+        // لو النص النهائي هو نفسه اللي بدأنا عليه بدري، بنستخدم الرد اللي اتبنى بالفعل
+        const p = specReply && specText && (t === specText || t.startsWith(specText)) ? specReply : askAssistant(t);
+        void p.then((reply) => resolve({ said: t, reply })).catch(() => resolve({ said: t, reply: null }));
+      }
+      void startStream({
+        onPartial: (t) => {
+          partial = t;
+          if (stable) clearTimeout(stable);
+          stable = setTimeout(() => {
+            if (done || specReply || partial.trim().length < 3) return;
+            specText = partial;
+            const t0 = Date.now();
+            specReply = askAssistant(specText);
+            void specReply.then(() => logCall(`spec=${Date.now() - t0}ms len=${specText.length}`)).catch(() => undefined);
+          }, 700);
+        },
+        onFinal: (t) => finish(t),
+        onEnd: () => finish(partial),
+        onError: (m) => { logCall(`stream-err=${m.slice(0, 30)}`); finish(partial); },
+      }).then((ok) => { if (!ok) finish(""); }).catch(() => finish(""));
+    });
+  }, [askAssistant, logCall]);
+
   const loop = useCallback(async () => {
+    let streamFails = 0;
     while (alive.current) {
       if (busy.current) { await wait(300); continue; }
       busy.current = true;
       try {
-        if (mutedRef.current) { setPhase("idle"); await wait(400); busy.current = false; continue; }
-        const uri = await recordTurn();
-        if (!uri) { busy.current = false; continue; }
-        setPhase("thinking");
+        if (mutedRef.current) { setPhase("idle"); await wait(400); continue; }
         setNote(null);
-        // مفيش رفع خالص: التسجيل بيتقري من الجهاز كـbase64 وبيتبعت للتفريغ على طول، والملف بيتشال بعدها.
-        // قبل كده كان بيترفع على storage ثم الدالة بتنزّله تاني — دورة كاملة على النت في نص المكالمة.
-        const stT = Date.now();
-        const b64 = await legacyFs.readAsStringAsync(uri, { encoding: legacyFs.EncodingType.Base64 }).catch(() => "");
-        void legacyFs.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
-        if (!b64) { setNote("مش قادر أقرا التسجيل — جرّب تاني."); setPhase("listening"); busy.current = false; continue; }
-        const stt = await withTimeout(
-          // ai-gateway مباشرة: نفس موديلات التفريغ اللي transcribe بيستخدمها، بس من غير storage
-          supabase.functions
-            .invoke("ai-gateway", { body: { pool: "speech", audio_b64: b64, mime: "audio/mp4", budget_ms: 12000 } })
-            .then((r) => (r.data as { ok?: boolean; text?: string; none?: boolean; model?: string } | null) ?? null),
-          20000,
-          "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
-        );
-        const said = String(stt?.text ?? "").trim();
-        logCall(`stt=${Date.now() - stT}ms ${String(stt?.model ?? "-")} len=${said.length} text=${said.slice(0, 30) || "empty"}`);
-        if (!said || stt?.none) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); busy.current = false; continue; }
+        let said = "";
+        let reply: string | null = null;
+        if (streamOk.current && streamAvailable()) {
+          // المسار السريع: تفريغ مستمر من مايك الجهاز (مفيش رفع ولا دالة تفريغ في النص)
+          setPhase("listening");
+          const tS = Date.now();
+          const turn = await streamTurn();
+          if (!turn) {
+            streamFails += 1;
+            if (streamFails >= 2) { streamOk.current = false; logCall("stream=off fallback=record"); }
+            await wait(300);
+            continue;
+          }
+          streamFails = 0;
+          said = turn.said;
+          reply = turn.reply;
+          logCall(`stream=${Date.now() - tS}ms len=${said.length} text=${said.slice(0, 30)}`);
+        } else {
+          const uri = await recordTurn();
+          if (!uri) continue;
+          setPhase("thinking");
+          // مفيش رفع خالص: التسجيل بيتقري من الجهاز كـbase64 وبيتبعت للتفريغ على طول، والملف بيتشال بعدها.
+          const stT = Date.now();
+          const b64 = await legacyFs.readAsStringAsync(uri, { encoding: legacyFs.EncodingType.Base64 }).catch(() => "");
+          void legacyFs.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+          if (!b64) { setNote("مش قادر أقرا التسجيل — جرّب تاني."); setPhase("listening"); continue; }
+          const stt = await withTimeout(
+            // ai-gateway مباشرة: نفس موديلات التفريغ اللي transcribe بيستخدمها، بس من غير storage
+            supabase.functions
+              .invoke("ai-gateway", { body: { pool: "speech", audio_b64: b64, mime: "audio/mp4", budget_ms: 12000 } })
+              .then((r) => (r.data as { ok?: boolean; text?: string; none?: boolean; model?: string } | null) ?? null),
+            20000,
+            "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
+          );
+          said = String(stt?.text ?? "").trim();
+          logCall(`stt=${Date.now() - stT}ms ${String(stt?.model ?? "-")} len=${said.length} text=${said.slice(0, 30) || "empty"}`);
+          if (!said || stt?.none) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); continue; }
+        }
         setTurns((t) => [...t, { role: "user", text: said }]);
-        const rpT = Date.now();
-        const reply = await withTimeout(
-          askAssistant(said),
-          30000,
-          "المساعد اتأخر في الرد — جرّب تاني.",
-        );
-        if (!reply) { setNote("المساعد مش متاح دلوقتي."); setPhase("listening"); busy.current = false; continue; }
-        logCall(`reply=${Date.now() - rpT}ms len=${reply.length}`);
+        if (!reply) {
+          setPhase("thinking");
+          const rpT = Date.now();
+          reply = await withTimeout(askAssistant(said), 30000, "المساعد اتأخر في الرد — جرّب تاني.");
+          if (!reply) { setNote("المساعد مش متاح دلوقتي."); setPhase("listening"); continue; }
+          logCall(`reply=${Date.now() - rpT}ms len=${reply.length}`);
+        }
         setTurns((t) => [...t, { role: "assistant", text: reply }]);
         setPhase("speaking");
         const tT = Date.now();
@@ -191,7 +253,7 @@ export default function VoiceCallScreen() {
         busy.current = false;
       }
     }
-  }, [askAssistant, recordTurn]);
+  }, [askAssistant, logCall, recordTurn, streamTurn, withTimeout]);
 
   useEffect(() => {
     alive.current = true;
@@ -202,6 +264,7 @@ export default function VoiceCallScreen() {
     return () => {
       alive.current = false;
       setUploadsQuiet(false);
+      try { stopStream(); } catch { /* مفيش استماع شغال */ }
       void stopTts();
       void recorder.stop().catch(() => undefined);
     };
