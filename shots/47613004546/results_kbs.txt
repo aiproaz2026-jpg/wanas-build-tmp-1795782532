@@ -1,3 +1,7 @@
 PASS | rest-login | qa=ea9131a2-0cd7-4c09-9daa-14467d044355
 PASS | screen | 1080x2400 ime=336 api=36
 PASS | story-seeded | http 201 id=29c2f645-3cfa-47ca-9888-58535beba62c
+PASS | story-open |                 خلصت الستوري ونس · 19 ستوري إعادة تشغيل الستوري إعادة التشغيل  إغلاق إغلاق                       إغلاق
+FAIL | reply-bar-found | coordinate tap
+PASS | kb-log |  05:51:10.231  5244  5287 I ReactNativeJS: [wanas.kb] ime=336 shrink=0 lift=336 inset=336 rn=312 anim=336 win=914 || 12-06 05:51:10.599  5244  5287 I ReactNativeJS: [wanas.kb] report=shown ime=336 rn=312 anim=336 inset=336 shrink=0 lift=336 win=914 dim=914x411
+PASS | kb-lift-positive | lift=336 ime=336
