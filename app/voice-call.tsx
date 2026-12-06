@@ -129,7 +129,9 @@ export default function VoiceCallScreen() {
           "مش قادر أرفع التسجيل دلوقتي — النت بطيء. جرّب تاني.",
         );
         const stt = await withTimeout(
-          invokeChain(["ai-stt2", "transcribe"], { path: ref }),
+          // transcribe الأول: ai-stt2 بيرجّع «صمت» لأي مقطع أقصر من ثانيتين تقريبًا،
+          // فكان بيبلع «سلام عليكم» ويخلّي المكالمة تفضل مستنية رد مش جاي.
+          invokeChain(["transcribe", "ai-stt2"], { path: ref }),
           25000,
           "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
         );
