@@ -5,6 +5,7 @@ import { SectionTitle } from "@/components/premium-ui";
 import { IText } from "@/components/app-icon";
 import { HighlightsStrip } from "@/components/highlights-strip";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
+import { PhotoViewer, PhotoMenu, type PhotoKind } from "@/components/profile-photo-actions";
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Switch } from "react-native";
 import { Image } from "@/components/fast-image";
 import { RefreshControl } from "@/components/sound-refresh-control";
@@ -59,6 +60,9 @@ export default function UserProfileScreen() {
   // قصص صاحب الملف: الدوسة على صورته أو غلافه بتفتحها (زي فيسبوك، بتصميم ونس)
   const [stories, setStories] = useState<ViewerStory[]>([]);
   const [storyOpen, setStoryOpen] = useState(false);
+  // الضغط المطوّل على الصورة/الغلاف عند أي حد: فتح الصورة أو القصة
+  const [photoMenu, setPhotoMenu] = useState<PhotoKind | null>(null);
+  const [photoOpen, setPhotoOpen] = useState<string | null>(null);
   useEffect(() => {
     if (!id) return;
     let alive = true;
@@ -298,17 +302,30 @@ export default function UserProfileScreen() {
           />
         }
       >
-        <View style={styles.cover}>
+        <Pressable
+          style={styles.cover}
+          onPress={() => { if (hasStory) setStoryOpen(true); else { const u = publicMediaUrl(profile?.cover_url ?? null); if (u) setPhotoOpen(u); } }}
+          onLongPress={() => setPhotoMenu("cover")}
+          delayLongPress={350}
+          accessibilityRole="button"
+          accessibilityLabel={hasStory ? "افتح القصة" : "صورة الغلاف"}
+        >
           {!!profile?.cover_url && <Image source={{ uri: publicMediaUrl(profile.cover_url) ?? undefined }} style={styles.coverImg} resizeMode="cover" />}
-          {hasStory && <Pressable style={StyleSheet.absoluteFill} onPress={() => setStoryOpen(true)} accessibilityRole="button" accessibilityLabel="افتح القصة" />}
           {hasStory && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderWidth: 3, borderColor: colors.gold }} />}
           <Pressable style={styles.back} onPress={() => (router.canGoBack() ? router.back() : router.push("/(tabs)"))} hitSlop={10}>
             <Ionicons name="arrow-forward" size={22} color="#fff" />
           </Pressable>
-        </View>
+        </Pressable>
 
         <View style={styles.head}>
-          <Pressable style={[styles.avatarWrap, liveHere ? { borderWidth: 3, borderColor: "#d62d20", borderRadius: 50, padding: 2 } : null, hasStory && !liveHere ? { borderColor: colors.gold, borderWidth: 3.5 } : null]} disabled={!liveHere && !hasStory} onPress={() => { if (liveHere) router.push(`/live/${liveHere.id}` as never); else if (hasStory) setStoryOpen(true); }} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "الصورة الشخصية"}>
+          <Pressable
+            style={[styles.avatarWrap, liveHere ? { borderWidth: 3, borderColor: "#d62d20", borderRadius: 50, padding: 2 } : null, hasStory && !liveHere ? { borderColor: colors.gold, borderWidth: 3.5 } : null]}
+            onPress={() => { if (liveHere) router.push(`/live/${liveHere.id}` as never); else if (hasStory) setStoryOpen(true); }}
+            onLongPress={() => setPhotoMenu("avatar")}
+            delayLongPress={350}
+            accessibilityRole="button"
+            accessibilityLabel={hasStory ? "افتح القصة" : "الصورة الشخصية"}
+          >
             <Avatar initial={(profile?.display_name ?? profile?.username ?? "و")[0]} color={colors.surface3} size={84} userId={id} />
             {!!liveHere && (
               <View style={{ position: "absolute", bottom: -8, alignSelf: "center", backgroundColor: "#d62d20", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -393,6 +410,19 @@ export default function UserProfileScreen() {
           ))}
         </View>}
       </ScrollView>
+      <PhotoMenu
+        kind={photoMenu ?? "avatar"}
+        open={photoMenu !== null}
+        hasPhoto={!!(photoMenu === "cover" ? publicMediaUrl(profile?.cover_url ?? null) : publicMediaUrl(profile?.avatar_url ?? null))}
+        hasStory={hasStory}
+        canEdit={false}
+        onClose={() => setPhotoMenu(null)}
+        onChange={() => undefined}
+        onOpenPhoto={() => { const u = publicMediaUrl(photoMenu === "cover" ? (profile?.cover_url ?? null) : (profile?.avatar_url ?? null)); setPhotoMenu(null); if (u) setPhotoOpen(u); }}
+        onOpenStory={() => { setPhotoMenu(null); setStoryOpen(true); }}
+        onDelete={() => undefined}
+      />
+      <PhotoViewer url={photoOpen} onClose={() => setPhotoOpen(null)} />
       {storyOpen && hasStory && (
         <StoryViewer
           items={stories}

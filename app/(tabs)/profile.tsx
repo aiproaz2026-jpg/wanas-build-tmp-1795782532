@@ -21,10 +21,11 @@ import { pickImage, publicMediaUrl } from "@/lib/media";
 import { PostCard, type FeedPost } from "@/components/post-card";
 import { setUploadStatus, useUploadStatus } from "@/lib/upload-status";
 import { uploadWithProgress } from "@/lib/upload";
-import { setCachedAvatar } from "@/lib/avatar-cache";
+import { setCachedAvatar, invalidateAvatar } from "@/lib/avatar-cache";
 import { getProfile, updateProfile, myEarnings, friendsCount, type PublicProfile, TONES, TONE_LABELS } from "@/lib/social";
 import { BADGE_TONES, BADGE_LABELS } from "@/components/verification-badge";
 import { ImageCropper } from "@/components/image-cropper";
+import { PhotoViewer, PhotoMenu, type PhotoKind } from "@/components/profile-photo-actions";
 import { StoryViewer, type ViewerStory } from "@/components/story-viewer";
 import { themedStyles } from "@/lib/theme-runtime";
 import { useThemeContext } from "@/lib/theme-provider";
@@ -61,6 +62,9 @@ export default function ProfileTab() {
   // قصصي: لو فيه قصة شغالة، الضغط على الصورة أو الغلاف بيفتحها زي فيسبوك، والتعديل من أيقونة الكاميرا
   const [myStories, setMyStories] = useState<ViewerStory[]>([]);
   const [storyOpen, setStoryOpen] = useState(false);
+  // الضغط المطوّل على الصورة/الغلاف: شيت إجراءات + عرض الصورة بملء الشاشة
+  const [photoMenu, setPhotoMenu] = useState<PhotoKind | null>(null);
+  const [photoOpen, setPhotoOpen] = useState<string | null>(null);
   useEffect(() => {
     if (!uid) return;
     let alive = true;
@@ -169,6 +173,33 @@ export default function ProfileTab() {
     if (!picked) return;
     // محرّر القص والتموضع قبل الرفع (الأصل بيفضل كامل الدقة)
     setCropping({ kind, picked });
+  }
+
+  /** حذف صورة الملف الشخصي/الغلاف: بترجع للحرف الأول أو اللون الافتراضي، والملف نفسه بيفضل في التخزين. */
+  function removeImage(kind: PhotoKind) {
+    Alert.alert(
+      kind === "cover" ? "حذف صورة الغلاف؟" : "حذف الصورة الشخصية؟",
+      "هترجع للافتراضي، وتقدر تحط صورة تانية في أي وقت.",
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "حذف",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              if (!uid) return;
+              try {
+                await updateProfile(uid, kind === "avatar" ? { avatar_url: null } : { cover_url: null });
+                if (kind === "avatar") { setCachedAvatar(uid, null); invalidateAvatar(uid); setAvatarUrl(null); } else { setCoverUrl(null); }
+                await load();
+              } catch (e) {
+                Alert.alert("مش قادر أحذف الصورة", friendlyError(e, "جرّب تاني"));
+              }
+            })();
+          },
+        },
+      ],
+    );
   }
 
   async function confirmChange() {
@@ -282,7 +313,7 @@ export default function ProfileTab() {
       >
         {/* الغلاف */}
         <View style={styles.coverBox}>
-          <Pressable style={styles.coverFill} onPress={() => (hasStory ? openStory() : changeImage("cover"))} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "غيّر الغلاف"}>
+          <Pressable style={styles.coverFill} onPress={() => (hasStory ? openStory() : changeImage("cover"))} onLongPress={() => setPhotoMenu("cover")} delayLongPress={350} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "غيّر الغلاف"}>
             {coverUrl ? (
               <Image source={{ uri: coverUrl }} style={styles.cover} resizeMode="cover" />
             ) : (
@@ -298,7 +329,7 @@ export default function ProfileTab() {
 
         {/* الصورة والاسم: الصورة بس هي اللي بتدخل على الغلاف، والاسم تحت الغلاف كله */}
         <View style={styles.identity}>
-          <Pressable onPress={() => (hasStory ? openStory() : changeImage("avatar"))} style={[styles.avatarWrap, hasStory ? styles.avatarRing : null]} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "غيّر صورة الملف الشخصي"}>
+          <Pressable onPress={() => (hasStory ? openStory() : changeImage("avatar"))} onLongPress={() => setPhotoMenu("avatar")} delayLongPress={350} style={[styles.avatarWrap, hasStory ? styles.avatarRing : null]} accessibilityRole="button" accessibilityLabel={hasStory ? "افتح القصة" : "غيّر صورة الملف الشخصي"}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
             ) : (
@@ -524,6 +555,19 @@ export default function ProfileTab() {
           }}
         />
       )}
+      <PhotoMenu
+        kind={photoMenu ?? "avatar"}
+        open={photoMenu !== null}
+        hasPhoto={!!(photoMenu === "cover" ? coverUrl : avatarUrl)}
+        hasStory={hasStory}
+        canEdit
+        onClose={() => setPhotoMenu(null)}
+        onChange={() => { const k = photoMenu; setPhotoMenu(null); if (k) void changeImage(k); }}
+        onOpenPhoto={() => { const u = photoMenu === "cover" ? coverUrl : avatarUrl; setPhotoMenu(null); if (u) setPhotoOpen(u); }}
+        onOpenStory={() => { setPhotoMenu(null); openStory(); }}
+        onDelete={() => { const k = photoMenu; setPhotoMenu(null); if (k) removeImage(k); }}
+      />
+      <PhotoViewer url={photoOpen} onClose={() => setPhotoOpen(null)} />
       {storyOpen && hasStory && (
         <StoryViewer
           items={myStories}
