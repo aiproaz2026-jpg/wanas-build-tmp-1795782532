@@ -1703,6 +1703,7 @@ function ChatScreenInner() {
           <Text style={styles.recordHint}>اسحب يمين للإلغاء</Text>
         </View>
       )}
+      <KeyboardStickyView offset={{ closed: 0, opened: 0 }} enabled={kbMode === "sticky"}>
       {trayOpen ? (
         <>
         <View style={styles.attachGrid}>
@@ -1734,7 +1735,6 @@ function ChatScreenInner() {
         </View>
         </>
       ) : null}
-      <KeyboardStickyView offset={{ closed: 0, opened: 0 }} enabled={kbMode === "sticky"}>
       <View ref={composerRef} style={[styles.composer, { backgroundColor: chatTheme.bg, borderTopColor: chatTheme.border }]}>
         <Pressable style={styles.bagBtn} onPress={() => setTrayOpen((v) => !v)} accessibilityLabel="المزيد" accessibilityState={{ expanded: trayOpen }}>
           <Ionicons name={trayOpen ? "close" : "add"} size={24} color={colors.goldText} />

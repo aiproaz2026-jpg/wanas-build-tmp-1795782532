@@ -6,11 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from "expo-audio";
 import { Pressable } from "@/components/sound-pressable";
 import { colors } from "@/constants/wanas";
-import { supabase } from "@/lib/supabase";
-import { uploadDmMedia, type PickedMedia } from "@/lib/media";
+import { supabase, SUPABASE_URL } from "@/lib/supabase";
 import { setUploadsQuiet } from "@/lib/upload-global";
-import { invokeChain } from "@/lib/fn-chain";
-import { speakTts, stopTts } from "@/lib/tts";
+import { speakStream, stopTts, ttsDiag } from "@/lib/tts";
 import { stripMd } from "@/lib/ai-jobs";
 import { playUiSound } from "@/lib/ui-sounds";
 import * as legacyFs from "expo-file-system/legacy";
@@ -28,10 +26,15 @@ type RecWithMeter = { getStatus?: () => { metering?: number; isRecording?: boole
 
 const SILENCE_DB = -34; // أقل من كده = سكوت
 const SPEECH_DB = -30; // أعلى من كده = كلام
-const SILENCE_MS = 1100; // لازم يسكت قد ده بعد ما اتكلم عشان نبعت
-const MIN_MS = 700; // تسجيل أقصر من كده بيتشال
+const SILENCE_MS = 650; // أقل مدة سكوت بعد الكلام قبل ما نبعت (كانت ١١٠٠ = ثانية كاملة سكوت في المكالمة)
+const MIN_MS = 450; // تسجيل أقصر من كده بيتشال
 const MAX_MS = 45000; // سقف أمان
 const FIXED_MS = 6000; // لما الجهاز ميديش قياس صوت (metering): نسجل مدة ثابتة ونبعت
+
+/** تسخين دوال المساعد: طلب OPTIONS بيفتح الـisolate من غير ما يستهلك أي مزوّد. */
+function warmFns() {
+  for (const fn of ["ai-gateway", "ai-chat", "ai-tts"]) void fetch(`${SUPABASE_URL}/functions/v1/${fn}`, { method: "OPTIONS" }).catch(() => undefined);
+}
 
 export default function VoiceCallScreen() {
   useThemeContext();
@@ -96,7 +99,7 @@ export default function VoiceCallScreen() {
     // ومايبيعش حاجة أبدًا — المكالمة تفضل على «بيسمع» للأبد. لو مفيش قياس، بنسجل مدة ثابتة ونبعت.
     let metered = false;
     while (alive.current) {
-      await wait(180);
+      await wait(90);
       if (mutedRef.current) { silentSince = 0; continue; }
       let db = SILENCE_DB;
       try {
@@ -107,7 +110,7 @@ export default function VoiceCallScreen() {
       setLevel(Math.max(0, Math.min(1, (db + 60) / 60)));
       const now = Date.now();
       if (db > maxDb) maxDb = db;
-      if (db > SPEECH_DB) { spoke = true; silentSince = 0; }
+      if (db > SPEECH_DB) { if (!spoke) warmFns(); spoke = true; silentSince = 0; }
       else if (spoke && !silentSince) silentSince = now;
       const quietLong = spoke && silentSince > 0 && now - silentSince > SILENCE_MS;
       const tooLong = now - started > (metered ? MAX_MS : FIXED_MS);
@@ -144,27 +147,23 @@ export default function VoiceCallScreen() {
         if (!uri) { busy.current = false; continue; }
         setPhase("thinking");
         setNote(null);
-        const { data: au } = await supabase.auth.getUser();
-        if (!au.user) { setNote("سجّل دخولك الأول."); busy.current = false; return; }
-        // الرفع بيحصل في الخلفية من غير شريط — ده مكالمة صوتية مش مشاركة ملف
-        const upT = Date.now();
-        const ref = await withTimeout(
-          uploadDmMedia(au.user.id, { uri, name: `call-${Date.now()}.m4a`, mime: "audio/mp4", kind: "audio" } as PickedMedia),
-          40000,
-          "مش قادر أرفع التسجيل دلوقتي — النت بطيء. جرّب تاني.",
-        );
-        logCall(`upload=ok ${Date.now() - upT}ms path=${ref.slice(-28)}`);
+        // مفيش رفع خالص: التسجيل بيتقري من الجهاز كـbase64 وبيتبعت للتفريغ على طول، والملف بيتشال بعدها.
+        // قبل كده كان بيترفع على storage ثم الدالة بتنزّله تاني — دورة كاملة على النت في نص المكالمة.
         const stT = Date.now();
+        const b64 = await legacyFs.readAsStringAsync(uri, { encoding: legacyFs.EncodingType.Base64 }).catch(() => "");
+        void legacyFs.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
+        if (!b64) { setNote("مش قادر أقرا التسجيل — جرّب تاني."); setPhase("listening"); busy.current = false; continue; }
         const stt = await withTimeout(
-          // transcribe الأول: ai-stt2 بيرجّع «صمت» لأي مقطع أقصر من ثانيتين تقريبًا،
-          // فكان بيبلع «سلام عليكم» ويخلّي المكالمة تفضل مستنية رد مش جاي.
-          invokeChain(["transcribe", "ai-stt2"], { path: ref }),
-          25000,
+          // ai-gateway مباشرة: نفس موديلات التفريغ اللي transcribe بيستخدمها، بس من غير storage
+          supabase.functions
+            .invoke("ai-gateway", { body: { pool: "speech", audio_b64: b64, mime: "audio/mp4", budget_ms: 12000 } })
+            .then((r) => (r.data as { ok?: boolean; text?: string; none?: boolean; model?: string } | null) ?? null),
+          20000,
           "مش قادر أسمع التسجيل — جرّب تتكلم تاني.",
         );
-        const said = (stt?.text ?? "").trim();
-        logCall(`stt=${Date.now() - stT}ms len=${said.length} text=${said.slice(0, 40) || "empty"} silent=${String((stt as { silent?: boolean } | null)?.silent ?? "-")}`);
-        if (!said) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); busy.current = false; continue; }
+        const said = String(stt?.text ?? "").trim();
+        logCall(`stt=${Date.now() - stT}ms ${String(stt?.model ?? "-")} len=${said.length} text=${said.slice(0, 30) || "empty"}`);
+        if (!said || stt?.none) { setNote("ماسمعتش كلام — اتكلم تاني."); setPhase("listening"); busy.current = false; continue; }
         setTurns((t) => [...t, { role: "user", text: said }]);
         const rpT = Date.now();
         const reply = await withTimeout(
@@ -176,8 +175,12 @@ export default function VoiceCallScreen() {
         logCall(`reply=${Date.now() - rpT}ms len=${reply.length}`);
         setTurns((t) => [...t, { role: "assistant", text: reply }]);
         setPhase("speaking");
-        await new Promise<void>((resolve) => { void speakTts(stripMd(reply), () => resolve()); });
-        setPhase("idle");
+        const tT = Date.now();
+        // الرد بيتقسم جمل: أول جملة تتولّد وتتسمع فورًا، والباقي بيتولّد وهو بيتكلم
+        const sp = await speakStream(stripMd(reply), () => undefined);
+        logCall(`tts first=${sp.firstMs}ms via=${sp.via} total=${Date.now() - tT}ms ${ttsDiag}`);
+        if (!sp.started) setNote("الصوت مش شغال على الجهاز دلوقتي — الرد مكتوب تحت.");
+        setPhase("listening");
       } catch (e) {
         const msg = e instanceof Error && e.message ? e.message : "حصلت مشكلة في المكالمة، بنحاول تاني.";
         logCall(`err=${msg.slice(0, 60)}`);
@@ -193,6 +196,7 @@ export default function VoiceCallScreen() {
   useEffect(() => {
     alive.current = true;
     setUploadsQuiet(true);
+    warmFns();
     void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
     void loop();
     return () => {
